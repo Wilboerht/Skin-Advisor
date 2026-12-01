@@ -21,6 +21,13 @@ import { generateCsrfToken, CSRF_COOKIE_NAME } from '@/lib/csrf';
 import { SSO_INSECURE_LOCAL_DEV } from '@/lib/sso-config';
 import { isDisabledUser } from '@/lib/permissions';
 import { logger } from '@/lib/logger';
+import {
+    consumeOnce,
+    getDistributedStateMode,
+    readSharedJson,
+    release,
+    writeSharedJson,
+} from '@/lib/distributed-state';
 
 export {
     AUTH_COOKIE_NAME,
@@ -82,11 +89,21 @@ function hashToken(token: string): string {
 
 type RefreshTokenDb = Pick<Prisma.TransactionClient, "refreshToken">;
 
-async function saveRefreshTokenToDb(userId: string, token: string, db: RefreshTokenDb = prisma): Promise<void> {
+async function saveRefreshTokenToDb(
+    userId: string,
+    token: string,
+    db: RefreshTokenDb = prisma,
+    options?: { oauthSessionId?: string }
+): Promise<void> {
     const tokenHash = hashToken(token);
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
     await db.refreshToken.create({
-        data: { userId, token: tokenHash, expiresAt },
+        data: {
+            userId,
+            token: tokenHash,
+            expiresAt,
+            oauthSessionId: options?.oauthSessionId ?? null,
+        },
     });
 }
 
@@ -96,11 +113,6 @@ export interface IssuedLocalSession {
     csrfToken: string;
 }
 
-/**
- * 签发本地双 Token（不写 Cookie）：
- * - Route Handler 可以拿到 token 后先构造响应体，再统一写 Cookie；
- * - refresh 轮换时也复用同一套签发/落库逻辑。
- */
 export async function issueLocalSession(user: {
     id: string;
     email?: string | null;
@@ -109,13 +121,10 @@ export async function issueLocalSession(user: {
     role: string;
     tokenVersion: number;
     dailyTestLimit?: number | null;
-}, db: RefreshTokenDb = prisma): Promise<IssuedLocalSession | null> {
+}, db: RefreshTokenDb = prisma, options?: { oauthSessionId?: string }): Promise<IssuedLocalSession | null> {
     try {
         const csrfToken = generateCsrfToken();
-
-        // Access token 30 分钟（原 2h）：配合主站 backchannel logout——本地 JWT
-        // 无状态无法即时撤销，缩短 TTL 把远程登出/撤销授权后的失效窗口压到 ≤30min；
-        // 过期后由 session-init / fetchWithCsrf 凭 SSO 会话或本地 refresh token 静默重建。
+        const oauthSessionId = options?.oauthSessionId;
         const accessToken = await signToken({
             sub: user.id,
             email: user.email ?? null,
@@ -125,16 +134,16 @@ export async function issueLocalSession(user: {
             tokenVersion: user.tokenVersion,
             dailyTestLimit: user.dailyTestLimit ?? null,
             csrf: csrfToken,
+            ...(oauthSessionId ? { oauthSessionId } : {}),
         }, "30m");
 
         const refreshToken = await signRefreshToken({
             sub: user.id,
             tokenVersion: user.tokenVersion,
+            ...(oauthSessionId ? { oauthSessionId } : {}),
         });
 
-        // 持久化 refresh token 哈希到数据库
-        await saveRefreshTokenToDb(user.id, refreshToken, db);
-
+        await saveRefreshTokenToDb(user.id, refreshToken, db, options);
         return { accessToken, refreshToken, csrfToken };
     } catch (err) {
         logger.error("[auth] Failed to issue local session", { userId: user.id, error: err });
@@ -173,10 +182,10 @@ export async function signLocalSession(
         tokenVersion: number;
         dailyTestLimit?: number | null;
     },
-    options?: { secure?: boolean }
+    options?: { secure?: boolean; oauthSessionId?: string }
 ): Promise<boolean> {
     const secure = options?.secure ?? true;
-    const issued = await issueLocalSession(user);
+    const issued = await issueLocalSession(user, prisma, { oauthSessionId: options?.oauthSessionId });
     if (!issued) return false;
 
     applyLocalSessionCookies(response, issued, secure);
@@ -191,31 +200,79 @@ export async function signLocalSession(
     return true;
 }
 
-const localRefreshInflight = new Map<string, Promise<{ user: SessionUser; issued: IssuedLocalSession } | null>>();
-/** 登出时毒化旧 refresh token：即使在途轮换完成，也不得返回新会话（防止退出后复活） */
-const poisonedLocalRefreshTokens = new Set<string>();
+type LocalRotatedSession = { user: SessionUser; issued: IssuedLocalSession } | null;
 
-export function poisonLocalRefreshCache(refreshToken: string): void {
-    poisonedLocalRefreshTokens.add(refreshToken);
-    setTimeout(() => poisonedLocalRefreshTokens.delete(refreshToken), 30 * 1000);
+const localRefreshInflight = new Map<string, Promise<LocalRotatedSession>>();
+const poisonedLocalRefreshTokens = new Set<string>();
+const LOCAL_REFRESH_RESULT_TTL_MS = 30_000;
+
+async function isLocalRefreshPoisoned(refreshToken: string): Promise<boolean> {
+    if (poisonedLocalRefreshTokens.has(refreshToken)) return true;
+    if (getDistributedStateMode() === "memory") return false;
+    const state = await readSharedJson<boolean>("local-refresh-poison", hashToken(refreshToken));
+    return !state.available || state.value === true;
 }
 
-/**
- * 用本地 refresh token 轮换新会话（微信登录用户没有 SSO Cookie，必须靠这条链路续期）。
- *
- * 校验：JWT 类型/签名/有效期 → DB 中未撤销且未过期 → 用户 tokenVersion 一致 → 用户未禁用。
- * 成功后签发新双 token 并撤销旧 refresh token；旧 token 不可重放。
- *
- * 单飞：同一 refresh token 的并发请求共享一次轮换，避免旧 token 被并发消费后
- * 后到请求误判为失效。
- */
-export function rotateLocalSession(
-    refreshToken: string
-): Promise<{ user: SessionUser; issued: IssuedLocalSession } | null> {
+async function readLocalRotation(refreshToken: string): Promise<{
+    available: boolean;
+    found: boolean;
+    result: LocalRotatedSession;
+}> {
+    const cached = await readSharedJson<LocalRotatedSession>("local-refresh-result", hashToken(refreshToken));
+    return {
+        available: cached.available,
+        found: Object.prototype.hasOwnProperty.call(cached, "value"),
+        result: cached.value ?? null,
+    };
+}
+
+async function rotateLocalSessionCoordinated(refreshToken: string): Promise<LocalRotatedSession> {
+    if (getDistributedStateMode() === "memory") return rotateLocalSessionInternal(refreshToken);
+    if (await isLocalRefreshPoisoned(refreshToken)) return null;
+
+    const cached = await readLocalRotation(refreshToken);
+    if (!cached.available) return null;
+    if (cached.found) return cached.result;
+
+    const key = hashToken(refreshToken);
+    const locked = await consumeOnce("local-refresh-lock", key, 15_000);
+    if (!locked) {
+        for (let attempt = 0; attempt < 40; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            if (await isLocalRefreshPoisoned(refreshToken)) return null;
+            const waiting = await readLocalRotation(refreshToken);
+            if (!waiting.available) return null;
+            if (waiting.found) return waiting.result;
+        }
+        return null;
+    }
+
+    try {
+        const rotated = await rotateLocalSessionInternal(refreshToken);
+        if (await isLocalRefreshPoisoned(refreshToken)) {
+            if (rotated) await revokeLocalRefreshToken(rotated.issued.refreshToken);
+            await writeSharedJson("local-refresh-result", key, null, LOCAL_REFRESH_RESULT_TTL_MS);
+            return null;
+        }
+        await writeSharedJson("local-refresh-result", key, rotated, LOCAL_REFRESH_RESULT_TTL_MS);
+        return rotated;
+    } finally {
+        await release("local-refresh-lock", key).catch(() => undefined);
+    }
+}
+
+export async function poisonLocalRefreshCache(refreshToken: string): Promise<boolean> {
+    poisonedLocalRefreshTokens.add(refreshToken);
+    setTimeout(() => poisonedLocalRefreshTokens.delete(refreshToken), LOCAL_REFRESH_RESULT_TTL_MS);
+    if (getDistributedStateMode() === "memory") return true;
+    return writeSharedJson("local-refresh-poison", hashToken(refreshToken), true, LOCAL_REFRESH_RESULT_TTL_MS);
+}
+
+export function rotateLocalSession(refreshToken: string): Promise<LocalRotatedSession> {
     const existing = localRefreshInflight.get(refreshToken);
     if (existing) return existing;
 
-    const task = rotateLocalSessionInternal(refreshToken);
+    const task = rotateLocalSessionCoordinated(refreshToken);
     localRefreshInflight.set(refreshToken, task);
     return task.finally(() => {
         localRefreshInflight.delete(refreshToken);
@@ -280,7 +337,9 @@ async function rotateLocalSessionInternal(
                 totalSpent: dbUser.totalSpent,
             };
 
-            const issued = await issueLocalSession(user, tx);
+            const issued = await issueLocalSession(user, tx, {
+                oauthSessionId: typeof payload?.oauthSessionId === "string" ? payload.oauthSessionId : undefined,
+            });
             if (!issued) throw new Error("Failed to issue rotated local session");
             return { user, issued };
         });
@@ -324,27 +383,45 @@ export function clearLocalSession(response: NextResponse): void {
  * 撤销本地 refresh token（登出时调用）：按哈希标记 revokedAt。
  * 表保留记录供审计，由 data-cleanup 定时清除过期/已撤销数据。
  */
-export async function revokeLocalRefreshToken(token: string): Promise<void> {
+export async function revokeLocalRefreshToken(token: string): Promise<boolean> {
     try {
         await prisma.refreshToken.updateMany({
             where: { token: hashToken(token), revokedAt: null },
             data: { revokedAt: new Date() },
         });
+        return true;
     } catch (err) {
-        // 尽力而为：撤销失败不阻断登出（Cookie 已清除，token 最长 30 天自然过期）
         logger.warn("[auth] Failed to revoke local refresh token", { error: String(err) });
+        return false;
     }
 }
 
-/**
- * 撤销某用户的全部本地 refresh token（backchannel logout 接收端调用）：
- * 主站全局登出/撤销授权时，本地各设备签发的 refresh token 需一并失效。
- * 返回撤销条数；失败抛错由调用方记录并让主站重投。
- */
 export async function revokeAllLocalRefreshTokens(userId: string): Promise<number> {
     const result = await prisma.refreshToken.updateMany({
         where: { userId, revokedAt: null },
         data: { revokedAt: new Date() },
     });
     return result.count;
+}
+
+export async function revokeLocalSessionBySid(userId: string, oauthSessionId: string): Promise<number> {
+    const result = await prisma.refreshToken.updateMany({
+        where: { userId, oauthSessionId, revokedAt: null },
+        data: { revokedAt: new Date() },
+    });
+    return result.count;
+}
+
+export async function revokeAllLocalSessionsAndInvalidateAccess(userId: string): Promise<number> {
+    return prisma.$transaction(async (tx) => {
+        const result = await tx.refreshToken.updateMany({
+            where: { userId, revokedAt: null },
+            data: { revokedAt: new Date() },
+        });
+        await tx.user.update({
+            where: { id: userId },
+            data: { tokenVersion: { increment: 1 } },
+        });
+        return result.count;
+    });
 }

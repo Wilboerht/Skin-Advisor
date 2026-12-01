@@ -70,6 +70,15 @@ describe("rotateLocalSession", () => {
         });
     });
 
+    it("轮换保留 oauthSessionId", async () => {
+        const token = await signRefreshToken({ sub: "user-1", tokenVersion: 0, oauthSessionId: "sid-1" });
+        const rotated = await rotateLocalSession(token);
+        expect(rotated).not.toBeNull();
+        expect(mocks.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({ oauthSessionId: "sid-1" }),
+        });
+    });
+
     it("旧令牌已被消费时拒绝重放且不再签发", async () => {
         mocks.updateMany.mockResolvedValue({ count: 0 });
         const token = await signRefreshToken({ sub: "user-1", tokenVersion: 0 });

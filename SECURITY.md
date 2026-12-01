@@ -117,4 +117,4 @@ git push origin --force --all
 - 在 `.env.production` 中设置预算熔断阈值。
 - 定期查询 `AIUsageLog` 表，监控单日/单月 token 与费用。
 - 对单用户/单 IP 的用量突增设置告警。
-- 如需水平扩容，必须将内存限流器（`src/lib/ratelimit.ts`）替换为 Redis/Upstash 分布式限流。
+- 如需水平扩容，必须配置 `REDIS_URL`，使限流、SSO JTI/nonce、撤销状态和刷新协调共享；未配置 Redis 时仅支持单实例。

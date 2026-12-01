@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse, after } from "next/server";
-import { createLogoutRouteHandler } from "@nihplod/sso-sdk/next";
+import {
+  createLogoutRouteHandler,
+  toInsecureCookieName,
+} from "@nihplod/sso-sdk/next";
+import { queueSsoTokenRevocation, retrySsoRevocationTasks } from "@/lib/sso-revocation";
 import { clearLocalSession, revokeLocalRefreshToken, poisonLocalRefreshCache } from "@/lib/auth";
 import { AUTH_REFRESH_COOKIE_NAME } from "@/lib/auth-config";
 import { verifyCsrfToken } from "@/lib/csrf";
@@ -18,6 +22,8 @@ import {
     REFRESH_TOKEN_COOKIE,
     ACCESS_TOKEN_COOKIE,
 } from "@/lib/sso-auth";
+
+const PENDING_REVOCATION_COOKIE_NAME = "__Host-nihplod_sso_pending_revoke";
 
 const handler = createLogoutRouteHandler({
   clientId: process.env.NEXT_PUBLIC_SSO_CLIENT_ID!,
@@ -122,64 +128,80 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const rotated = refreshToken ? await awaitInflightRotation(refreshToken) : null;
 
   const response = await handler(sdkRequest);
-  // 不论 SSO 登出是否成功，始终清除本地 JWT + CSRF Cookie
   clearLocalSession(response);
 
-  const revocations: Promise<void>[] = [];
+  const sdkRevocationFailed =
+    response.status === 503 || response.headers.get("X-SSO-Revocation") === "failed";
+  if (sdkRevocationFailed) {
+    const pendingCookieName = SSO_INSECURE_LOCAL_DEV
+      ? toInsecureCookieName(PENDING_REVOCATION_COOKIE_NAME)
+      : PENDING_REVOCATION_COOKIE_NAME;
+    const failedTokens = new Set<string>();
+    try {
+      const pending = JSON.parse(response.cookies.get(pendingCookieName)?.value ?? "[]");
+      if (Array.isArray(pending)) {
+        for (const token of pending) {
+          if (typeof token === "string" && token) failedTokens.add(token);
+        }
+      }
+    } catch {
+      // The current refresh token below is always retained as a fallback.
+    }
+    if (refreshToken) failedTokens.add(refreshToken);
+    await Promise.allSettled(
+      [...failedTokens].map((token) => queueSsoTokenRevocation(token, "refresh_token"))
+    );
+  }
+
+  const revocations: Promise<boolean>[] = [];
   if (refreshToken) {
-    poisonRefreshCache(refreshToken);
+    revocations.push(poisonRefreshCache(refreshToken));
     if (rotated) {
       revocations.push(revokeSsoToken(rotated.refresh_token, "refresh_token"));
       revocations.push(revokeSsoToken(rotated.access_token, "access_token"));
-      // 本地撤销登记：掐掉新 access token 在本站的剩余有效窗口
       revocations.push(markAccessTokenRevoked(rotated.access_token));
     }
   }
-  // 同时撤销浏览器当前持有的 access token：否则轮换响应若已把新 token
-  // 种回 Cookie，未撤销的 access token 在剩余有效期内仍可通过 /api/auth/me 校验
   const accessToken = req.cookies.get(ACCESS_TOKEN_COOKIE)?.value ?? null;
   if (accessToken) {
     revocations.push(revokeSsoToken(accessToken, "access_token"));
     revocations.push(markAccessTokenRevoked(accessToken));
   }
-  // 本地 refresh token 同步撤销（原实现只清 Cookie，DB 里哈希长期有效）
   const localRefreshToken = req.cookies.get(AUTH_REFRESH_COOKIE_NAME)?.value ?? null;
   if (localRefreshToken) {
-    // 先毒化在途轮换，再撤销旧 token：防止退出瞬间的 /api/auth/me 轮换把新会话种回
-    poisonLocalRefreshCache(localRefreshToken);
+    revocations.push(poisonLocalRefreshCache(localRefreshToken));
     revocations.push(revokeLocalRefreshToken(localRefreshToken));
   }
-  if (revocations.length > 0) {
-    // 撤销是尽力而为的清理（revokeSsoToken 内部已 catch），不阻断响应：
-    // await 会让登出请求多等若干次子站→主站（经 Cloudflare 回源）的 HTTP 往返，
-    // 用户点击退出后长时间无反馈。after() 保证响应发出后继续执行完毕。
-    after(() => Promise.allSettled(revocations).then(() => undefined));
+  const revocationResults = await Promise.all(revocations);
+  const revocationFailed = sdkRevocationFailed || revocationResults.some((result) => !result);
+  if (revocationFailed) {
+    after(async () => {
+      await retrySsoRevocationTasks(20).catch(() => undefined);
+    });
   }
 
-  // 微信登录种在子站域名下的官网凭证 Cookie 一并清除
-  //（SDK 只清 SSO Cookie，clearLocalSession 只清本地 JWT/CSRF）
   response.cookies.set(USER_COOKIE_NAME, "", { ...USER_ACCESS_COOKIE_OPTIONS, maxAge: 0 });
   response.cookies.set(USER_REFRESH_COOKIE_NAME, "", { ...USER_REFRESH_COOKIE_OPTIONS, maxAge: 0 });
 
-  // SDK 的 global 分支返回 307（RP-Initiated Logout 指向主站 end-session），
-  // local 分支返回 307 回本站首页。
-  // 前端以 fetch 调用时跨域跳转不会真正执行主站登出（主站 /logout 是交互确认页，
-  // fetch 不执行页面 JS；且 credentials: same-origin 下跨域 Cookie 不发送/不落地），
-  // 因此两种分支都改写为 200 JSON 并保留所有清 Cookie 头：
-  // - global：{ ssoLogoutUrl }，前端整页跳转主站 end-session
-  // - local：{ ok: true }，前端跳回本站首页即可
   const ssoLogoutUrl = scope === "global" ? response.headers.get("location") : null;
-  if (ssoLogoutUrl) {
-    const json = NextResponse.json({ success: true, ssoLogoutUrl });
-    for (const h of response.headers.getSetCookie?.() ?? []) {
-      json.headers.append("Set-Cookie", h);
-    }
-    return json;
-  }
-
-  const localJson = NextResponse.json({ ok: true });
+  const body = revocationFailed
+    ? {
+        success: false,
+        error: {
+          code: "REVOCATION_FAILED",
+          message: "本地已退出，但服务端凭证撤销未确认，系统将自动重试",
+        },
+        ...(ssoLogoutUrl ? { ssoLogoutUrl } : {}),
+      }
+    : ssoLogoutUrl
+      ? { success: true, ssoLogoutUrl }
+      : { ok: true };
+  const json = NextResponse.json(body, {
+    status: revocationFailed ? 503 : 200,
+    headers: { "Cache-Control": "no-store" },
+  });
   for (const h of response.headers.getSetCookie?.() ?? []) {
-    localJson.headers.append("Set-Cookie", h);
+    json.headers.append("Set-Cookie", h);
   }
-  return localJson;
+  return json;
 }

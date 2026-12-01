@@ -45,6 +45,8 @@ curl -s http://localhost:3002/api/health
 
 构建期间不要 `pm2 restart`，避免 `.next/standalone` 重建窗口出现 `Cannot find module` 重启循环。
 
+本次 SSO 会话撤销升级包含迁移 `20261201000000_sso_session_revocation`，会新增本地会话的 `oauthSessionId` 和加密撤销重试表。必须先通过 `node scripts/prepare-production.js` 完成 `migrate deploy` 再启动新版本。撤销失败会立即触发一次补偿，并由 `/api/cron/data-cleanup` 持续重试；保持该 cron 每 30 分钟运行。
+
 ## 3. 数据库 baseline（P0，需要先备份）
 
 当前仓库已改为单一 PostgreSQL baseline：`prisma/migrations/20261020000000_baseline`。

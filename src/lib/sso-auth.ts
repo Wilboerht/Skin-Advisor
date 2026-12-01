@@ -18,7 +18,15 @@ import { logger } from "@/lib/logger";
 import { isMainUserActive } from "@/lib/main-user-status";
 import prisma from "@/lib/prisma";
 import { mergeUserByPhone } from "@/lib/user-merge";
-import { consumeOnce, exists } from "@/lib/distributed-state";
+import {
+    consumeOnce,
+    exists,
+    getDistributedStateMode,
+    put,
+    readSharedJson,
+    release,
+    writeSharedJson,
+} from "@/lib/distributed-state";
 import type { SessionUser } from "@/lib/auth";
 
 const SSO_BASE_URL = process.env.NEXT_PUBLIC_SSO_BASE_URL || "https://nihplod.cn";
@@ -157,6 +165,15 @@ export const mpVerifier = createTokenVerifier({
     verificationMode: "auto",
 });
 
+function isDpopBound(payload: VerifiedTokenPayload | null): boolean {
+    return payload?.token_type === "DPoP" || Boolean(payload?.cnf?.jkt);
+}
+
+export async function verifySsoAccessToken(token: string): Promise<VerifiedTokenPayload | null> {
+    const payload = await ssoVerifier.verify(token);
+    return isDpopBound(payload) ? null : payload;
+}
+
 /**
  * 本地撤销集合：登出时已向主站撤销的 access token 在其剩余有效期内
  * 仍可能通过本地 RS256 验签（JWKS 路径不感知撤销）或 introspect 缓存，
@@ -175,7 +192,7 @@ function hashAccessToken(token: string): string {
  * 标记 access token 已撤销。expiresAtMs 缺省时按 token JWT 的 exp 解析，
  * 解析失败按 8 小时兜底（主站 access token 默认有效期）。
  */
-export async function markAccessTokenRevoked(token: string, expiresAtMs?: number): Promise<void> {
+export async function markAccessTokenRevoked(token: string, expiresAtMs?: number): Promise<boolean> {
     let exp = expiresAtMs;
     if (exp === undefined) {
         try {
@@ -188,8 +205,8 @@ export async function markAccessTokenRevoked(token: string, expiresAtMs?: number
     }
     const until = exp ?? Date.now() + DEFAULT_ACCESS_TOKEN_TTL_MS;
     const ttlMs = until - Date.now();
-    if (ttlMs <= 0) return;
-    await consumeOnce("sso-revoked-at", hashAccessToken(token), ttlMs);
+    if (ttlMs <= 0) return true;
+    return put("sso-revoked-at", hashAccessToken(token), ttlMs);
 }
 
 export async function isAccessTokenRevoked(token: string): Promise<boolean> {
@@ -206,27 +223,77 @@ export interface RefreshedTokens {
     refresh_expires_in?: number;
 }
 
-/**
- * 单飞缓存：同一 refresh token 的并发轮换共享同一个 Promise。
- * 主站 refresh_token 是一次性原子轮换——并发请求各自独立轮换会互相踩踏
- * （只有一个能成功，其余拿到 user:null 被误判为"未登录"）。
- * 轮换完成后结果保留 30 秒：紧随其后的请求仍带着旧 Cookie 到达时，
- * 直接复用已轮换的新 token，而不是拿已作废的旧 refresh token 再换一次。
- */
 const inflightRefresh = new Map<string, Promise<RefreshedTokens | null>>();
-/** 登出时已毒化的 refresh token：即使在途轮换完成，也不得把新 token 返回给调用方 */
 const poisonedRefreshTokens = new Set<string>();
 const REFRESH_RESULT_TTL_MS = 30 * 1000;
+const REFRESH_LOCK_TTL_MS = 15 * 1000;
+
+function refreshStateKey(refreshToken: string): string {
+    return hashAccessToken(refreshToken);
+}
+
+async function isRefreshPoisonedShared(refreshToken: string): Promise<boolean> {
+    if (poisonedRefreshTokens.has(refreshToken)) return true;
+    if (getDistributedStateMode() === "memory") return false;
+    const state = await readSharedJson<boolean>("sso-refresh-poison", refreshStateKey(refreshToken));
+    return !state.available || state.value === true;
+}
+
+async function readSharedRotation(refreshToken: string): Promise<{
+    available: boolean;
+    found: boolean;
+    tokens: RefreshedTokens | null;
+}> {
+    const cached = await readSharedJson<RefreshedTokens | null>(
+        "sso-refresh-result",
+        refreshStateKey(refreshToken)
+    );
+    return {
+        available: cached.available,
+        found: Object.prototype.hasOwnProperty.call(cached, "value"),
+        tokens: cached.value ?? null,
+    };
+}
+
+async function refreshSsoTokensCoordinated(refreshToken: string): Promise<RefreshedTokens | null> {
+    if (getDistributedStateMode() === "memory") {
+        const tokens = await refreshSsoTokens(refreshToken);
+        return poisonedRefreshTokens.has(refreshToken) ? null : tokens;
+    }
+    if (await isRefreshPoisonedShared(refreshToken)) return null;
+
+    const cached = await readSharedRotation(refreshToken);
+    if (!cached.available) return null;
+    if (cached.found) return cached.tokens;
+
+    const key = refreshStateKey(refreshToken);
+    const locked = await consumeOnce("sso-refresh-lock", key, REFRESH_LOCK_TTL_MS);
+    if (!locked) {
+        for (let attempt = 0; attempt < 40; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            if (await isRefreshPoisonedShared(refreshToken)) return null;
+            const waiting = await readSharedRotation(refreshToken);
+            if (!waiting.available) return null;
+            if (waiting.found) return waiting.tokens;
+        }
+        return null;
+    }
+
+    try {
+        const rotated = await refreshSsoTokens(refreshToken);
+        const tokens = (await isRefreshPoisonedShared(refreshToken)) ? null : rotated;
+        await writeSharedJson("sso-refresh-result", key, tokens, REFRESH_RESULT_TTL_MS);
+        return tokens;
+    } finally {
+        await release("sso-refresh-lock", key).catch(() => undefined);
+    }
+}
 
 export function refreshSsoTokensSingleFlight(refreshToken: string): Promise<RefreshedTokens | null> {
     const existing = inflightRefresh.get(refreshToken);
     if (existing) return existing;
 
-    const promise = refreshSsoTokens(refreshToken).then((tokens) => {
-        // 登出发生在轮换请求返回前：丢弃结果，防止 Set-Cookie 把会话复活
-        if (poisonedRefreshTokens.has(refreshToken)) return null;
-        return tokens;
-    });
+    const promise = refreshSsoTokensCoordinated(refreshToken);
     inflightRefresh.set(refreshToken, promise);
     promise.finally(() => {
         setTimeout(() => {
@@ -238,25 +305,13 @@ export function refreshSsoTokensSingleFlight(refreshToken: string): Promise<Refr
     return promise;
 }
 
-/**
- * 登出时撤销在途轮换：等待该 refresh token 尚未完成的单飞轮换，
- * 返回轮换出的新 token（若有），供登出路由一并撤销。
- * 无在途轮换时立即返回 null。
- */
 export function awaitInflightRotation(refreshToken: string): Promise<RefreshedTokens | null> {
     const existing = inflightRefresh.get(refreshToken);
     if (!existing) return Promise.resolve(null);
     return existing.catch(() => null);
 }
 
-/**
- * 登出后毒化该 refresh token 的单飞缓存：30 秒内任何携带该旧 token
- * 到达的静默轮换请求直接得到 null（视为已登出），阻止在途
- * /api/auth/me（session-init）轮换响应把新 token 种回浏览器。
- */
-export function poisonRefreshCache(refreshToken: string): void {
-    // 必须覆盖已有 promise：旧实现遇到在途轮换直接 return，
-    // 轮换完成后仍会把新 token 种回浏览器，表现为"退出后又自动登录"。
+export async function poisonRefreshCache(refreshToken: string): Promise<boolean> {
     poisonedRefreshTokens.add(refreshToken);
     const poisoned = Promise.resolve(null);
     inflightRefresh.set(refreshToken, poisoned);
@@ -266,35 +321,16 @@ export function poisonRefreshCache(refreshToken: string): void {
             inflightRefresh.delete(refreshToken);
         }
     }, REFRESH_RESULT_TTL_MS);
+    if (getDistributedStateMode() === "memory") return true;
+    return writeSharedJson(
+        "sso-refresh-poison",
+        refreshStateKey(refreshToken),
+        true,
+        REFRESH_RESULT_TTL_MS
+    );
 }
 
-/**
- * 撤销指定 token（尽力而为，失败不抛错）。
- * 登出时用于撤销「轮换后的新 token」与当前 access token，
- * 掐掉 access token 剩余有效期造成的短暂复活窗口。
- */
-export async function revokeSsoToken(
-    token: string,
-    tokenTypeHint: "refresh_token" | "access_token"
-): Promise<void> {
-    if (!SSO_CLIENT_SECRET) return;
-    try {
-        // 3s 超时兜底：撤销请求经 Cloudflare 回源，主站缓慢/不可达时不得长时间挂起
-        await fetch(`${SSO_SERVER_BASE_URL}/api/oauth/revoke`, {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            signal: AbortSignal.timeout(3000),
-            body: new URLSearchParams({
-                token,
-                token_type_hint: tokenTypeHint,
-                client_id: SSO_CLIENT_ID,
-                client_secret: SSO_CLIENT_SECRET,
-            }),
-        });
-    } catch {
-        // 撤销失败不阻断登出流程；SDK 已撤销请求 Cookie 中的旧 refresh token
-    }
-}
+export { revokeSsoToken } from "@/lib/sso-revocation";
 
 /**
  * access_token 过期/失效时的自愈：读 refresh_token Cookie 轮换新 token，
@@ -310,7 +346,7 @@ export async function refreshSessionFromCookie(): Promise<VerifiedTokenPayload |
         const rotated = await refreshSsoTokensSingleFlight(refreshToken);
         if (!rotated) return null;
 
-        const payload = await ssoVerifier.verify(rotated.access_token);
+        const payload = await verifySsoAccessToken(rotated.access_token);
         if (!payload?.sub) return null;
 
         try {
@@ -414,7 +450,7 @@ export async function verifySsoToken(req?: NextRequest): Promise<VerifiedTokenPa
     if (!token) return null;
     // 登出撤销窗口：本地黑名单命中直接拒绝（introspection 有 30s 缓存，前端登出需即时生效）
     if (await isAccessTokenRevoked(token)) return null;
-    return ssoVerifier.verify(token);
+    return verifySsoAccessToken(token);
 }
 
 /**
@@ -431,6 +467,7 @@ export async function verifyMpBearerToken(req: NextRequest): Promise<VerifiedTok
     if (await isAccessTokenRevoked(token)) return null;
     try {
         const payload = await mpVerifier.verify(token);
+        if (isDpopBound(payload)) return null;
         if (!payload) {
             logger.warn("[MP Auth] Bearer token verification failed");
         }
@@ -651,6 +688,18 @@ export async function getLocalSessionDbUser() {
         });
         if (!dbUser) return null;
         if (typeof payload.tokenVersion === "number" && payload.tokenVersion !== dbUser.tokenVersion) return null;
+        if (typeof payload.oauthSessionId === "string" && payload.oauthSessionId) {
+            const activeSession = await prisma.refreshToken.findFirst({
+                where: {
+                    userId: sub,
+                    oauthSessionId: payload.oauthSessionId,
+                    revokedAt: null,
+                    expiresAt: { gt: new Date() },
+                },
+                select: { id: true },
+            });
+            if (!activeSession) return null;
+        }
         if (isDisabledUser(dbUser.role)) return null;
         return dbUser;
     } catch {

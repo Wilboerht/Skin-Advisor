@@ -1,19 +1,11 @@
 
 /**
- * 速率限制工具
- * 使用内存 Map 实现简单的 IP 限流
- *
- * ⚠️ 重要限制：当前实现基于进程内内存缓存，仅在单实例部署下有效。
- * 如果应用水平扩展到多个实例/容器，每个实例拥有独立的内存缓存，
- * 限流将被绕过（一个 IP 可在每个实例上都达到限制上限）。
- *
- * 多实例兼容方案：
- * 1. 使用 Redis / Upstash Redis 等外部存储替代内存 Map
- * 2. 或使用 @upstash/ratelimit 等专门的分布式限流库
- * 当前部署环境为 PM2 单实例常驻进程，故暂使用内存实现。
+ * 配置 REDIS_URL 时使用 Redis 滑动窗口，多实例共享计数且故障时拒绝请求；
+ * 未配置 Redis 时使用进程内内存，仅供单实例部署。
  */
 
 import { FACE_ANALYZE_RATE_LIMIT, COMPREHENSIVE_ANALYZE_RATE_LIMIT } from "@/config/ai";
+import { consumeDistributedRateLimit } from "@/lib/distributed-state";
 
 /** 速率限制配置 */
 export interface RateLimitOptions {
@@ -135,6 +127,8 @@ export async function rateLimit(
     const opts: RateLimitOptions = { ...preset, ...options };
 
     const cacheKey = `${type}:${identifier}`;
+    const distributed = await consumeDistributedRateLimit(cacheKey, opts.maxRequests, opts.windowMs);
+    if (distributed) return distributed;
 
     // 获取或创建请求记录
     let record = rateLimitCache.get(cacheKey);

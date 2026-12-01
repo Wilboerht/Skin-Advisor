@@ -7,6 +7,7 @@ import { buildArchivedSummary } from "@/lib/session-archive";
 import { cleanupOrphanProductAssets } from "@/lib/product-assets";
 import { deleteExpiredOSSGuestFiles } from "@/lib/ali-oss";
 import { DATA_RETENTION, coldSummaryCutoff } from "@/lib/data-retention";
+import { retrySsoRevocationTasks } from "@/lib/sso-revocation";
 
 export const maxDuration = 60;
 
@@ -195,6 +196,10 @@ export async function GET(request: NextRequest) {
         };
 
         const now = Date.now();
+        const ssoRevocations = await retrySsoRevocationTasks().catch((error) => {
+            logger.error("[Cleanup] SSO revocation retry failed", { error: String(error) });
+            return { revoked: 0, failed: 0, expired: 0 };
+        });
 
         // 兜底时限：expiresAt 为 NULL 的会话（从未完成分析，如 analytics track 创建的中断会话）
         // 按 createdAt 满 24 小时清理，避免表无限增长（比较操作符不匹配 NULL）
@@ -538,6 +543,7 @@ export async function GET(request: NextRequest) {
             timestamp: new Date().toISOString(),
             stats: {
                 ...stats,
+                ssoRevocations,
                 aiLogs: deletedAiLogs.count,
                 qualityLogs: deletedQualityLogs.count,
                 auditLogs: deletedAuditLogs.count,

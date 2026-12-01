@@ -308,13 +308,30 @@ model RefreshToken {
   token     String   @unique // SHA-256 哈希后的 refresh token JWT（唯一，防重复行）
   expiresAt DateTime
   revokedAt DateTime?
+  oauthSessionId String?
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 
   @@index([userId, revokedAt, expiresAt])
+  @@index([userId, oauthSessionId, revokedAt])
   @@index([expiresAt])
   @@index([revokedAt])
+}
+
+model SsoRevocationTask {
+  id              String   @id @default(cuid())
+  tokenHash       String   @unique
+  tokenCiphertext String   @db.Text
+  tokenType       String
+  expiresAt       DateTime
+  attempts        Int      @default(0)
+  nextRetryAt     DateTime @default(now())
+  lastError       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([nextRetryAt, expiresAt])
 }
 
 // 测试次数记录

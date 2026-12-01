@@ -47,7 +47,7 @@ function getRedis(): Redis | null {
     });
     redis.on("error", (error) => {
         redisDisabledUntil = Date.now() + REDIS_RETRY_COOLDOWN_MS;
-        logger.warn("[DistributedState] Redis error, falling back to memory", { error: String(error) });
+        logger.warn("[DistributedState] Redis error; security operations will fail closed", { error: String(error) });
     });
     redis.on("end", () => {
         redisDisabledUntil = Date.now() + REDIS_RETRY_COOLDOWN_MS;
@@ -110,6 +110,10 @@ function memoryConsume(key: string, ttlMs: number): boolean {
  * @param id 唯一标识
  * @param ttlMs 过期时间（毫秒），应大于标识本身有效期
  */
+function hasRedisConfiguration(): boolean {
+    return Boolean(process.env.REDIS_URL?.trim());
+}
+
 export async function consumeOnce(
     namespace: string,
     id: string,
@@ -117,42 +121,53 @@ export async function consumeOnce(
 ): Promise<boolean> {
     const key = `ds:${namespace}:${id}`;
     const ttlSeconds = Math.max(1, Math.ceil(ttlMs / 1000));
+    const client = await ensureRedisConnected();
+    if (!client) {
+        return hasRedisConfiguration() ? false : memoryConsume(key, ttlMs);
+    }
+    try {
+        const result = await client.set(key, "1", "EX", ttlSeconds, "NX");
+        return result === "OK";
+    } catch (error) {
+        logger.error("[DistributedState] Redis consumeOnce failed, rejecting", {
+            namespace,
+            error: String(error),
+        });
+        return false;
+    }
+}
 
+export async function put(namespace: string, id: string, ttlMs: number): Promise<boolean> {
+    const key = `ds:${namespace}:${id}`;
+    const ttlSeconds = Math.max(1, Math.ceil(ttlMs / 1000));
     const client = await ensureRedisConnected();
     if (client) {
         try {
-            // SET NX EX：原子占位，已存在则返回 null
-            const result = await client.set(key, "1", "EX", ttlSeconds, "NX");
-            return result === "OK";
-        } catch (error) {
-            // Redis 故障时 fail-closed：无法确认是否重放，拒绝请求
-            logger.error("[DistributedState] Redis consumeOnce failed, rejecting", {
-                namespace,
-                error: String(error),
-            });
+            return (await client.set(key, "1", "EX", ttlSeconds)) === "OK";
+        } catch {
             return false;
         }
     }
-
-    // 无 Redis：单实例内存模式
-    return memoryConsume(key, ttlMs);
+    if (hasRedisConfiguration()) return false;
+    memory.set(key, { expiresAt: Date.now() + ttlMs });
+    if (memory.size > 10000) {
+        const oldest = memory.keys().next().value;
+        if (oldest) memory.delete(oldest);
+    }
+    return true;
 }
 
-/**
- * 检查标识是否已存在（不消费）。
- * 仅用于只读检查场景；防重放请使用 consumeOnce。
- */
 export async function exists(namespace: string, id: string): Promise<boolean> {
     const key = `ds:${namespace}:${id}`;
     const client = await ensureRedisConnected();
     if (client) {
         try {
-            const result = await client.exists(key);
-            return result === 1;
+            return (await client.exists(key)) === 1;
         } catch {
-            return true; // fail-closed
+            return true;
         }
     }
+    if (hasRedisConfiguration()) return true;
     const entry = memory.get(key);
     if (!entry) return false;
     if (entry.expiresAt <= Date.now()) {
@@ -162,21 +177,98 @@ export async function exists(namespace: string, id: string): Promise<boolean> {
     return true;
 }
 
-/**
- * 删除标识（用于业务失败时释放，允许重试）。
- */
 export async function release(namespace: string, id: string): Promise<void> {
     const key = `ds:${namespace}:${id}`;
-    memory.delete(key);
     const client = await ensureRedisConnected();
-    if (!client) return;
+    if (!client) {
+        if (hasRedisConfiguration()) throw new Error("Redis unavailable while releasing shared state");
+        memory.delete(key);
+        return;
+    }
+    await client.del(key);
+}
+
+export async function readSharedJson<T>(
+    namespace: string,
+    id: string
+): Promise<{ available: boolean; value?: T }> {
+    const client = await ensureRedisConnected();
+    if (!client) return { available: false };
     try {
-        await client.del(key);
+        const raw = await client.get(`ds:${namespace}:${id}`);
+        if (raw === null) return { available: true };
+        return { available: true, value: JSON.parse(raw) as T };
     } catch {
-        // ignore
+        return { available: false };
+    }
+}
+
+export async function writeSharedJson(
+    namespace: string,
+    id: string,
+    value: unknown,
+    ttlMs: number
+): Promise<boolean> {
+    const client = await ensureRedisConnected();
+    if (!client) return false;
+    try {
+        const result = await client.set(
+            `ds:${namespace}:${id}`,
+            JSON.stringify(value),
+            "EX",
+            Math.max(1, Math.ceil(ttlMs / 1000))
+        );
+        return result === "OK";
+    } catch {
+        return false;
+    }
+}
+
+export interface DistributedRateLimitResult {
+    success: boolean;
+    remaining: number;
+    reset: number;
+    limit: number;
+}
+
+export async function consumeDistributedRateLimit(
+    key: string,
+    maxRequests: number,
+    windowMs: number
+): Promise<DistributedRateLimitResult | null> {
+    if (!hasRedisConfiguration()) return null;
+    const now = Date.now();
+    const client = await ensureRedisConnected();
+    if (!client) return { success: false, remaining: 0, reset: now + windowMs, limit: maxRequests };
+    try {
+        const result = await client.eval(
+            `redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[2])
+            local count = redis.call('ZCARD', KEYS[1])
+            if count >= tonumber(ARGV[3]) then
+                return {0, 0, tonumber(ARGV[1]) + tonumber(ARGV[4])}
+            end
+            redis.call('ZADD', KEYS[1], ARGV[1], ARGV[5])
+            redis.call('PEXPIRE', KEYS[1], ARGV[4])
+            return {1, tonumber(ARGV[3]) - count - 1, tonumber(ARGV[1]) + tonumber(ARGV[4])}`,
+            1,
+            `ds:rate:${key}`,
+            now,
+            now - windowMs,
+            maxRequests,
+            windowMs,
+            `${now}:${crypto.randomUUID()}`
+        ) as [number, number, number];
+        return {
+            success: result[0] === 1,
+            remaining: result[1],
+            reset: result[2],
+            limit: maxRequests,
+        };
+    } catch {
+        return { success: false, remaining: 0, reset: now + windowMs, limit: maxRequests };
     }
 }
 
 export function getDistributedStateMode(): "redis" | "memory" {
-    return process.env.REDIS_URL?.trim() ? "redis" : "memory";
+    return hasRedisConfiguration() ? "redis" : "memory";
 }

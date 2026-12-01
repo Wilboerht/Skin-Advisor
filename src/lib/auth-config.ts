@@ -116,8 +116,7 @@ export async function verifyRefreshToken(token: string): Promise<JWTPayload | nu
 /**
  * Access Token Cookie 配置（30 分钟）
  *
- * 原为 2h 与 SSO access token 对齐；缩短为 30 分钟以配合 backchannel logout：
- * 本地 JWT 无状态无法即时撤销，TTL 决定主站全局登出/撤销授权后的最长失效窗口。
+ * 带 oauthSessionId 的会话撤销时同时检查数据库；全局撤销由 tokenVersion 即时失效。
  * 过期后由 session-init 静默重建（SSO 会话仍有效时），refresh token（30d）不变。
  */
 export function accessCookieOptions(secure: boolean = true) {

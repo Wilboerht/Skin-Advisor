@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { decodeJwt } from "jose";
-import { getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, ssoVerifier, upsertLocalUser, isAccessTokenRevoked, refreshSsoTokensSingleFlight, clearSsoSessionCookies, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, type RefreshedTokens } from "@/lib/sso-auth";
+import { getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, verifySsoAccessToken, upsertLocalUser, isAccessTokenRevoked, refreshSsoTokensSingleFlight, clearSsoSessionCookies, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, type RefreshedTokens } from "@/lib/sso-auth";
 import { SSO_INSECURE_LOCAL_DEV, getPublicOrigin } from "@/lib/sso-config";
 import { signLocalSession, rotateLocalSession, applyLocalSessionCookies, AUTH_REFRESH_COOKIE_NAME } from "@/lib/auth";
 import {
@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
         let accessToken = await getAccessToken(req);
         // 已登出撤销的 access token 不能换发本地会话
         let payload = accessToken && !(await isAccessTokenRevoked(accessToken))
-            ? await ssoVerifier.verify(accessToken)
+            ? await verifySsoAccessToken(accessToken)
             : null;
 
         // access_token（15 分钟）过期时用 refresh_token 静默轮换——
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
             if (refreshToken) {
                 rotated = await refreshSsoTokensSingleFlight(refreshToken);
                 if (rotated && !(await isAccessTokenRevoked(rotated.access_token))) {
-                    payload = await ssoVerifier.verify(rotated.access_token);
+                    payload = await verifySsoAccessToken(rotated.access_token);
                     accessToken = rotated.access_token;
                 }
             }
@@ -175,7 +175,10 @@ export async function GET(req: NextRequest) {
             role: dbUser.role,
             tokenVersion: dbUser.tokenVersion,
             dailyTestLimit: dbUser.dailyTestLimit,
-        }, { secure: !SSO_INSECURE_LOCAL_DEV });
+        }, {
+            secure: !SSO_INSECURE_LOCAL_DEV,
+            oauthSessionId: typeof payload.sid === "string" ? payload.sid : undefined,
+        });
 
         if (!signed) {
             logger.error("[session-init] signLocalSession failed", { userId: dbUser.id });
