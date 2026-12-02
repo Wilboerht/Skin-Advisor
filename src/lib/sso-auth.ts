@@ -23,11 +23,17 @@ import {
     exists,
     getDistributedStateMode,
     put,
-    readSharedJson,
     release,
-    writeSharedJson,
 } from "@/lib/distributed-state";
 import type { SessionUser } from "@/lib/auth";
+import { revokeSsoToken } from "@/lib/sso-revocation";
+import { decodeSharedSecret, encodeSharedSecret } from "@/lib/shared-crypto";
+import { isBackchannelRevoked } from "@/lib/backchannel-revocation-state";
+import {
+    poisonVersionedValue,
+    readVersionedValue,
+    writeVersionedValue,
+} from "@/lib/versioned-shared-state";
 
 const SSO_BASE_URL = process.env.NEXT_PUBLIC_SSO_BASE_URL || "https://nihplod.cn";
 export { SSO_BASE_URL };
@@ -171,7 +177,8 @@ function isDpopBound(payload: VerifiedTokenPayload | null): boolean {
 
 export async function verifySsoAccessToken(token: string): Promise<VerifiedTokenPayload | null> {
     const payload = await ssoVerifier.verify(token);
-    return isDpopBound(payload) ? null : payload;
+    if (!payload || isDpopBound(payload) || (await isBackchannelRevoked(payload))) return null;
+    return payload;
 }
 
 /**
@@ -221,37 +228,41 @@ export interface RefreshedTokens {
     expires_in: number;
     /** 主站返回的 refresh_token 剩余有效期（秒），缺省 30 天 */
     refresh_expires_in?: number;
+    /** 共享缓存版本；仅用于写 Cookie 前的最终撤销校验 */
+    cacheVersion?: number;
 }
 
 const inflightRefresh = new Map<string, Promise<RefreshedTokens | null>>();
 const poisonedRefreshTokens = new Set<string>();
 const REFRESH_RESULT_TTL_MS = 30 * 1000;
 const REFRESH_LOCK_TTL_MS = 15 * 1000;
+const SSO_REFRESH_STATE = "sso-refresh-state-v2";
 
 function refreshStateKey(refreshToken: string): string {
     return hashAccessToken(refreshToken);
 }
 
-async function isRefreshPoisonedShared(refreshToken: string): Promise<boolean> {
-    if (poisonedRefreshTokens.has(refreshToken)) return true;
-    if (getDistributedStateMode() === "memory") return false;
-    const state = await readSharedJson<boolean>("sso-refresh-poison", refreshStateKey(refreshToken));
-    return !state.available || state.value === true;
+function withCacheVersion(tokens: RefreshedTokens | null, version: number): RefreshedTokens | null {
+    return tokens ? { ...tokens, cacheVersion: version } : null;
 }
 
-async function readSharedRotation(refreshToken: string): Promise<{
-    available: boolean;
-    found: boolean;
-    tokens: RefreshedTokens | null;
-}> {
-    const cached = await readSharedJson<RefreshedTokens | null>(
-        "sso-refresh-result",
-        refreshStateKey(refreshToken)
-    );
+function decodeRotationValue(value: string | null): RefreshedTokens | null {
+    if (value === null) return null;
+    try {
+        return decodeSharedSecret<RefreshedTokens>(value, "sso-refresh-result");
+    } catch {
+        return null;
+    }
+}
+
+async function readSharedRotation(refreshToken: string) {
+    const cached = await readVersionedValue<string | null>(SSO_REFRESH_STATE, refreshStateKey(refreshToken));
     return {
         available: cached.available,
-        found: Object.prototype.hasOwnProperty.call(cached, "value"),
-        tokens: cached.value ?? null,
+        version: cached.state.version,
+        poisoned: cached.state.poisoned,
+        found: cached.state.found,
+        tokens: decodeRotationValue(cached.state.value),
     };
 }
 
@@ -260,30 +271,37 @@ async function refreshSsoTokensCoordinated(refreshToken: string): Promise<Refres
         const tokens = await refreshSsoTokens(refreshToken);
         return poisonedRefreshTokens.has(refreshToken) ? null : tokens;
     }
-    if (await isRefreshPoisonedShared(refreshToken)) return null;
 
     const cached = await readSharedRotation(refreshToken);
-    if (!cached.available) return null;
-    if (cached.found) return cached.tokens;
+    if (!cached.available || cached.poisoned) return null;
+    if (cached.found) return withCacheVersion(cached.tokens, cached.version);
 
     const key = refreshStateKey(refreshToken);
     const locked = await consumeOnce("sso-refresh-lock", key, REFRESH_LOCK_TTL_MS);
     if (!locked) {
         for (let attempt = 0; attempt < 40; attempt++) {
             await new Promise((resolve) => setTimeout(resolve, 200));
-            if (await isRefreshPoisonedShared(refreshToken)) return null;
             const waiting = await readSharedRotation(refreshToken);
-            if (!waiting.available) return null;
-            if (waiting.found) return waiting.tokens;
+            if (!waiting.available || waiting.poisoned) return null;
+            if (waiting.found) return withCacheVersion(waiting.tokens, waiting.version);
         }
         return null;
     }
 
     try {
         const rotated = await refreshSsoTokens(refreshToken);
-        const tokens = (await isRefreshPoisonedShared(refreshToken)) ? null : rotated;
-        await writeSharedJson("sso-refresh-result", key, tokens, REFRESH_RESULT_TTL_MS);
-        return tokens;
+        const latest = await readSharedRotation(refreshToken);
+        if (!latest.available || latest.poisoned) return null;
+        if (latest.found) return withCacheVersion(latest.tokens, latest.version);
+        const encoded = rotated === null ? null : encodeSharedSecret(rotated, "sso-refresh-result");
+        const written = await writeVersionedValue(
+            SSO_REFRESH_STATE,
+            key,
+            latest.version,
+            { poisoned: false, hasValue: true, value: encoded },
+            REFRESH_RESULT_TTL_MS
+        );
+        return written.success ? withCacheVersion(rotated, written.version) : null;
     } finally {
         await release("sso-refresh-lock", key).catch(() => undefined);
     }
@@ -311,6 +329,15 @@ export function awaitInflightRotation(refreshToken: string): Promise<RefreshedTo
     return existing.catch(() => null);
 }
 
+export async function assertSsoRotationCurrent(
+    refreshToken: string,
+    tokens: RefreshedTokens
+): Promise<boolean> {
+    if (tokens.cacheVersion === undefined || getDistributedStateMode() === "memory") return true;
+    const current = await readSharedRotation(refreshToken);
+    return current.available && !current.poisoned && current.version === tokens.cacheVersion;
+}
+
 export async function poisonRefreshCache(refreshToken: string): Promise<boolean> {
     poisonedRefreshTokens.add(refreshToken);
     const poisoned = Promise.resolve(null);
@@ -322,12 +349,21 @@ export async function poisonRefreshCache(refreshToken: string): Promise<boolean>
         }
     }, REFRESH_RESULT_TTL_MS);
     if (getDistributedStateMode() === "memory") return true;
-    return writeSharedJson(
-        "sso-refresh-poison",
+
+    const poisonedState = await poisonVersionedValue<string | null>(
+        SSO_REFRESH_STATE,
         refreshStateKey(refreshToken),
-        true,
         REFRESH_RESULT_TTL_MS
     );
+    if (!poisonedState.success) return false;
+    const tokens = decodeRotationValue(poisonedState.previous?.value ?? null);
+    if (!tokens) return true;
+    const results = await Promise.all([
+        revokeSsoToken(tokens.refresh_token, "refresh_token"),
+        revokeSsoToken(tokens.access_token, "access_token"),
+        markAccessTokenRevoked(tokens.access_token),
+    ]);
+    return results.every(Boolean);
 }
 
 export { revokeSsoToken } from "@/lib/sso-revocation";
@@ -344,7 +380,7 @@ export async function refreshSessionFromCookie(): Promise<VerifiedTokenPayload |
         if (!refreshToken) return null;
 
         const rotated = await refreshSsoTokensSingleFlight(refreshToken);
-        if (!rotated) return null;
+        if (!rotated || !(await assertSsoRotationCurrent(refreshToken, rotated))) return null;
 
         const payload = await verifySsoAccessToken(rotated.access_token);
         if (!payload?.sub) return null;
@@ -467,7 +503,7 @@ export async function verifyMpBearerToken(req: NextRequest): Promise<VerifiedTok
     if (await isAccessTokenRevoked(token)) return null;
     try {
         const payload = await mpVerifier.verify(token);
-        if (isDpopBound(payload)) return null;
+        if (payload && (isDpopBound(payload) || (await isBackchannelRevoked(payload)))) return null;
         if (!payload) {
             logger.warn("[MP Auth] Bearer token verification failed");
         }

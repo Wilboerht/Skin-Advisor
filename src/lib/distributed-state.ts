@@ -16,6 +16,7 @@ import { logger } from "@/lib/logger";
 
 interface MemoryEntry {
     expiresAt: number;
+    value?: string;
 }
 
 const memory = new Map<string, MemoryEntry>();
@@ -192,14 +193,47 @@ export async function readSharedJson<T>(
     namespace: string,
     id: string
 ): Promise<{ available: boolean; value?: T }> {
+    const key = `ds:${namespace}:${id}`;
     const client = await ensureRedisConnected();
-    if (!client) return { available: false };
+    if (!client && hasRedisConfiguration()) return { available: false };
+    if (!client) {
+        const entry = memory.get(key);
+        if (entry && entry.expiresAt <= Date.now()) memory.delete(key);
+    }
     try {
-        const raw = await client.get(`ds:${namespace}:${id}`);
-        if (raw === null) return { available: true };
+        const raw = client ? await client.get(key) : memory.get(key)?.value;
+        if (raw === null || raw === undefined) return { available: true };
         return { available: true, value: JSON.parse(raw) as T };
     } catch {
         return { available: false };
+    }
+}
+
+export async function readSharedJsonMany<T>(
+    entries: { namespace: string; id: string }[]
+): Promise<{ available: boolean; values: (T | undefined)[] }> {
+    if (entries.length === 0) return { available: true, values: [] };
+    const keys = entries.map(({ namespace, id }) => `ds:${namespace}:${id}`);
+    const client = await ensureRedisConnected();
+    if (!client && hasRedisConfiguration()) return { available: false, values: [] };
+    if (!client) {
+        for (const key of keys) {
+            const entry = memory.get(key);
+            if (entry && entry.expiresAt <= Date.now()) memory.delete(key);
+        }
+    }
+    try {
+        const rawValues = client
+            ? await client.mget(...keys)
+            : keys.map((key) => memory.get(key)?.value ?? null);
+        return {
+            available: true,
+            values: rawValues.map((raw) => raw === null || raw === undefined
+                ? undefined
+                : JSON.parse(raw) as T),
+        };
+    } catch {
+        return { available: false, values: [] };
     }
 }
 
@@ -209,19 +243,83 @@ export async function writeSharedJson(
     value: unknown,
     ttlMs: number
 ): Promise<boolean> {
+    const key = `ds:${namespace}:${id}`;
+    const serialized = JSON.stringify(value);
     const client = await ensureRedisConnected();
-    if (!client) return false;
-    try {
-        const result = await client.set(
-            `ds:${namespace}:${id}`,
-            JSON.stringify(value),
-            "EX",
-            Math.max(1, Math.ceil(ttlMs / 1000))
-        );
-        return result === "OK";
-    } catch {
-        return false;
+    if (client) {
+        try {
+            const result = await client.set(
+                key,
+                serialized,
+                "EX",
+                Math.max(1, Math.ceil(ttlMs / 1000))
+            );
+            return result === "OK";
+        } catch {
+            return false;
+        }
     }
+    if (hasRedisConfiguration()) return false;
+    memory.set(key, { expiresAt: Date.now() + ttlMs, value: serialized });
+    if (memory.size > 10000) {
+        const oldest = memory.keys().next().value;
+        if (oldest) memory.delete(oldest);
+    }
+    return true;
+}
+
+export async function compareAndSwapSharedJson(
+    namespace: string,
+    id: string,
+    expectedVersion: number,
+    value: Record<string, unknown>,
+    ttlMs: number
+): Promise<{ success: boolean; version: number }> {
+    const key = `ds:${namespace}:${id}`;
+    const nextVersion = expectedVersion + 1;
+    const client = await ensureRedisConnected();
+    if (client) {
+        try {
+            const result = await client.eval(
+                `local raw = redis.call('GET', KEYS[1])
+                local currentVersion = 0
+                if raw then
+                    currentVersion = cjson.decode(raw).__version or 0
+                end
+                if currentVersion ~= tonumber(ARGV[1]) then
+                    return {0, currentVersion}
+                end
+                local nextValue = cjson.decode(ARGV[2])
+                nextValue.__version = tonumber(ARGV[1]) + 1
+                redis.call('SET', KEYS[1], cjson.encode(nextValue), 'PX', ARGV[3])
+                return {1, nextValue.__version}`,
+                1,
+                key,
+                expectedVersion,
+                JSON.stringify(value),
+                ttlMs
+            ) as [number, number];
+            return { success: result[0] === 1, version: result[1] };
+        } catch {
+            return { success: false, version: expectedVersion };
+        }
+    }
+    if (hasRedisConfiguration()) return { success: false, version: expectedVersion };
+    let currentVersion = 0;
+    const current = memory.get(key);
+    if (current && current.expiresAt > Date.now() && current.value) {
+        try {
+            currentVersion = JSON.parse(current.value).__version ?? 0;
+        } catch {
+            return { success: false, version: expectedVersion };
+        }
+    }
+    if (currentVersion !== expectedVersion) return { success: false, version: currentVersion };
+    memory.set(key, {
+        expiresAt: Date.now() + ttlMs,
+        value: JSON.stringify({ ...value, __version: nextVersion }),
+    });
+    return { success: true, version: nextVersion };
 }
 
 export interface DistributedRateLimitResult {

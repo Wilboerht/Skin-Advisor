@@ -21,7 +21,7 @@ beforeEach(() => {
     mocks.updateUser.mockResolvedValue({});
     mocks.transaction.mockImplementation(async (callback: (tx: unknown) => unknown) => callback({
         refreshToken: { updateMany: mocks.updateMany },
-        user: { update: mocks.updateUser },
+        user: { updateMany: mocks.updateUser },
     }));
 });
 

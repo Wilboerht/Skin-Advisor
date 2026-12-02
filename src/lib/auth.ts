@@ -24,10 +24,14 @@ import { logger } from '@/lib/logger';
 import {
     consumeOnce,
     getDistributedStateMode,
-    readSharedJson,
     release,
-    writeSharedJson,
 } from '@/lib/distributed-state';
+import { decodeSharedSecret, encodeSharedSecret } from '@/lib/shared-crypto';
+import {
+    poisonVersionedValue,
+    readVersionedValue,
+    writeVersionedValue,
+} from '@/lib/versioned-shared-state';
 
 export {
     AUTH_COOKIE_NAME,
@@ -200,72 +204,100 @@ export async function signLocalSession(
     return true;
 }
 
-type LocalRotatedSession = { user: SessionUser; issued: IssuedLocalSession } | null;
+type LocalRotationValue = { user: SessionUser; issued: IssuedLocalSession; cacheVersion?: number };
+type LocalRotatedSession = LocalRotationValue | null;
 
 const localRefreshInflight = new Map<string, Promise<LocalRotatedSession>>();
 const poisonedLocalRefreshTokens = new Set<string>();
 const LOCAL_REFRESH_RESULT_TTL_MS = 30_000;
+const LOCAL_REFRESH_STATE = "local-refresh-state-v2";
 
-async function isLocalRefreshPoisoned(refreshToken: string): Promise<boolean> {
-    if (poisonedLocalRefreshTokens.has(refreshToken)) return true;
-    if (getDistributedStateMode() === "memory") return false;
-    const state = await readSharedJson<boolean>("local-refresh-poison", hashToken(refreshToken));
-    return !state.available || state.value === true;
+function withLocalCacheVersion(result: LocalRotatedSession, version: number): LocalRotatedSession {
+    return result ? { ...result, cacheVersion: version } : null;
 }
 
-async function readLocalRotation(refreshToken: string): Promise<{
-    available: boolean;
-    found: boolean;
-    result: LocalRotatedSession;
-}> {
-    const cached = await readSharedJson<LocalRotatedSession>("local-refresh-result", hashToken(refreshToken));
+function decodeLocalRotationValue(value: string | null): LocalRotatedSession {
+    if (value === null) return null;
+    try {
+        return decodeSharedSecret<LocalRotatedSession>(value, "local-refresh-result");
+    } catch {
+        return null;
+    }
+}
+
+async function readLocalRotation(refreshToken: string) {
+    const cached = await readVersionedValue<string | null>(LOCAL_REFRESH_STATE, hashToken(refreshToken));
     return {
         available: cached.available,
-        found: Object.prototype.hasOwnProperty.call(cached, "value"),
-        result: cached.value ?? null,
+        version: cached.state.version,
+        poisoned: cached.state.poisoned,
+        found: cached.state.found,
+        result: decodeLocalRotationValue(cached.state.value),
     };
 }
 
 async function rotateLocalSessionCoordinated(refreshToken: string): Promise<LocalRotatedSession> {
     if (getDistributedStateMode() === "memory") return rotateLocalSessionInternal(refreshToken);
-    if (await isLocalRefreshPoisoned(refreshToken)) return null;
 
     const cached = await readLocalRotation(refreshToken);
-    if (!cached.available) return null;
-    if (cached.found) return cached.result;
+    if (!cached.available || cached.poisoned) return null;
+    if (cached.found) return withLocalCacheVersion(cached.result, cached.version);
 
     const key = hashToken(refreshToken);
     const locked = await consumeOnce("local-refresh-lock", key, 15_000);
     if (!locked) {
         for (let attempt = 0; attempt < 40; attempt++) {
             await new Promise((resolve) => setTimeout(resolve, 200));
-            if (await isLocalRefreshPoisoned(refreshToken)) return null;
             const waiting = await readLocalRotation(refreshToken);
-            if (!waiting.available) return null;
-            if (waiting.found) return waiting.result;
+            if (!waiting.available || waiting.poisoned) return null;
+            if (waiting.found) return withLocalCacheVersion(waiting.result, waiting.version);
         }
         return null;
     }
 
     try {
         const rotated = await rotateLocalSessionInternal(refreshToken);
-        if (await isLocalRefreshPoisoned(refreshToken)) {
+        const latest = await readLocalRotation(refreshToken);
+        if (!latest.available || latest.poisoned) {
             if (rotated) await revokeLocalRefreshToken(rotated.issued.refreshToken);
-            await writeSharedJson("local-refresh-result", key, null, LOCAL_REFRESH_RESULT_TTL_MS);
             return null;
         }
-        await writeSharedJson("local-refresh-result", key, rotated, LOCAL_REFRESH_RESULT_TTL_MS);
-        return rotated;
+        if (latest.found) return withLocalCacheVersion(latest.result, latest.version);
+        const encoded = rotated === null ? null : encodeSharedSecret(rotated, "local-refresh-result");
+        const written = await writeVersionedValue(
+            LOCAL_REFRESH_STATE,
+            key,
+            latest.version,
+            { poisoned: false, hasValue: true, value: encoded },
+            LOCAL_REFRESH_RESULT_TTL_MS
+        );
+        return written.success ? withLocalCacheVersion(rotated, written.version) : null;
     } finally {
         await release("local-refresh-lock", key).catch(() => undefined);
     }
+}
+
+export async function assertLocalRotationCurrent(
+    refreshToken: string,
+    rotated: LocalRotationValue
+): Promise<boolean> {
+    if (rotated.cacheVersion === undefined || getDistributedStateMode() === "memory") return true;
+    const current = await readLocalRotation(refreshToken);
+    return current.available && !current.poisoned && current.version === rotated.cacheVersion;
 }
 
 export async function poisonLocalRefreshCache(refreshToken: string): Promise<boolean> {
     poisonedLocalRefreshTokens.add(refreshToken);
     setTimeout(() => poisonedLocalRefreshTokens.delete(refreshToken), LOCAL_REFRESH_RESULT_TTL_MS);
     if (getDistributedStateMode() === "memory") return true;
-    return writeSharedJson("local-refresh-poison", hashToken(refreshToken), true, LOCAL_REFRESH_RESULT_TTL_MS);
+    const poisoned = await poisonVersionedValue<string | null>(
+        LOCAL_REFRESH_STATE,
+        hashToken(refreshToken),
+        LOCAL_REFRESH_RESULT_TTL_MS
+    );
+    if (!poisoned.success) return false;
+    const cached = decodeLocalRotationValue(poisoned.previous?.value ?? null);
+    return cached ? revokeLocalRefreshToken(cached.issued.refreshToken) : true;
 }
 
 export function rotateLocalSession(refreshToken: string): Promise<LocalRotatedSession> {
@@ -418,7 +450,7 @@ export async function revokeAllLocalSessionsAndInvalidateAccess(userId: string):
             where: { userId, revokedAt: null },
             data: { revokedAt: new Date() },
         });
-        await tx.user.update({
+        await tx.user.updateMany({
             where: { id: userId },
             data: { tokenVersion: { increment: 1 } },
         });

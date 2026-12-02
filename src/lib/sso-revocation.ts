@@ -50,10 +50,19 @@ function tokenExpiresAt(token: string, tokenType: SsoRevocationTokenType): Date 
     return new Date(Date.now() + ttlMs);
 }
 
-async function attemptRevocation(token: string, tokenType: SsoRevocationTokenType): Promise<boolean> {
+interface RevocationAttemptResult {
+    success: boolean;
+    permanent: boolean;
+    status?: number;
+}
+
+async function attemptRevocation(
+    token: string,
+    tokenType: SsoRevocationTokenType
+): Promise<RevocationAttemptResult> {
     const clientId = process.env.NEXT_PUBLIC_SSO_CLIENT_ID;
     const clientSecret = process.env.SSO_CLIENT_SECRET;
-    if (!clientId || !clientSecret) return false;
+    if (!clientId || !clientSecret) return { success: false, permanent: true };
 
     const body = new URLSearchParams({
         token,
@@ -71,12 +80,16 @@ async function attemptRevocation(token: string, tokenType: SsoRevocationTokenTyp
                 redirect: "error",
                 signal: AbortSignal.timeout(3000),
             });
-            if (response.ok) return true;
+            if (response.ok) return { success: true, permanent: false };
             if (attempt === 0 && (response.status >= 500 || response.status === 429)) {
                 await new Promise((resolve) => setTimeout(resolve, 300));
                 continue;
             }
-            return false;
+            return {
+                success: false,
+                permanent: response.status >= 400 && response.status < 500 && response.status !== 429,
+                status: response.status,
+            };
         } catch {
             if (attempt === 0) {
                 await new Promise((resolve) => setTimeout(resolve, 300));
@@ -84,7 +97,7 @@ async function attemptRevocation(token: string, tokenType: SsoRevocationTokenTyp
             }
         }
     }
-    return false;
+    return { success: false, permanent: false };
 }
 
 export async function queueSsoTokenRevocation(
@@ -120,7 +133,7 @@ export async function revokeSsoToken(
     tokenType: SsoRevocationTokenType
 ): Promise<boolean> {
     const revoked = await attemptRevocation(token, tokenType);
-    if (revoked) return true;
+    if (revoked.success) return true;
     try {
         await queueSsoTokenRevocation(token, tokenType);
     } catch (error) {
@@ -132,42 +145,67 @@ export async function revokeSsoToken(
     return false;
 }
 
-export async function retrySsoRevocationTasks(limit = 50): Promise<{
+interface SsoRevocationRetryOptions {
+    limit?: number;
+    concurrency?: number;
+    timeBudgetMs?: number;
+}
+
+export interface SsoRevocationRetryStats {
     revoked: number;
     failed: number;
     expired: number;
-}> {
+    remaining: number;
+    maxAttempts: number;
+    permanentFailures: number;
+    oldestRetryAt: string | null;
+}
+
+export async function retrySsoRevocationTasks(
+    limitOrOptions: number | SsoRevocationRetryOptions = 50
+): Promise<SsoRevocationRetryStats> {
+    const options = typeof limitOrOptions === "number"
+        ? { limit: limitOrOptions }
+        : limitOrOptions;
+    const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
+    const concurrency = Math.min(Math.max(options.concurrency ?? 5, 1), 20);
+    const deadline = Date.now() + (options.timeBudgetMs ?? 45_000);
     const tasks = await prisma.ssoRevocationTask.findMany({
         where: { nextRetryAt: { lte: new Date() } },
         orderBy: { nextRetryAt: "asc" },
-        take: Math.min(Math.max(limit, 1), 200),
+        take: limit,
     });
     let revoked = 0;
     let failed = 0;
     let expired = 0;
+    let maxAttempts = 0;
+    let permanentFailures = 0;
+    let nextIndex = 0;
 
-    for (const task of tasks) {
+    const processTask = async (task: (typeof tasks)[number]) => {
         if (task.expiresAt <= new Date()) {
             await prisma.ssoRevocationTask.deleteMany({ where: { id: task.id } });
             expired++;
-            continue;
+            return;
         }
 
         const claim = await prisma.ssoRevocationTask.updateMany({
             where: { id: task.id, nextRetryAt: task.nextRetryAt },
             data: { nextRetryAt: new Date(Date.now() + RETRY_DELAY_FLOOR_MS) },
         });
-        if (claim.count === 0) continue;
+        if (claim.count === 0) return;
 
+        let permanentFailure = false;
         try {
             const token = decryptToken(task.tokenCiphertext);
-            const success = await attemptRevocation(token, task.tokenType as SsoRevocationTokenType);
-            if (success) {
+            const attempt = await attemptRevocation(token, task.tokenType as SsoRevocationTokenType);
+            if (attempt.success) {
                 await prisma.ssoRevocationTask.deleteMany({ where: { id: task.id } });
                 revoked++;
-                continue;
+                return;
             }
-            throw new Error("revocation_request_failed");
+            permanentFailure = attempt.permanent;
+            throw new Error(attempt.status ? `http_${attempt.status}` : "revocation_request_failed");
         } catch (error) {
             const attempts = task.attempts + 1;
             const delay = Math.min(RETRY_DELAY_FLOOR_MS * 2 ** Math.min(attempts, 10), RETRY_DELAY_CAP_MS);
@@ -180,8 +218,36 @@ export async function retrySsoRevocationTasks(limit = 50): Promise<{
                 },
             });
             failed++;
+            maxAttempts = Math.max(maxAttempts, attempts);
+            if (permanentFailure) permanentFailures++;
         }
-    }
+    };
 
-    return { revoked, failed, expired };
+    const workers = Array.from({ length: Math.min(concurrency, tasks.length) }, async () => {
+        for (;;) {
+            if (Date.now() >= deadline) return;
+            const index = nextIndex++;
+            if (index >= tasks.length) return;
+            await processTask(tasks[index]);
+        }
+    });
+    await Promise.all(workers);
+
+    const [remaining, oldest] = await Promise.all([
+        prisma.ssoRevocationTask.count({ where: { nextRetryAt: { lte: new Date() } } }),
+        prisma.ssoRevocationTask.findFirst({
+            where: { nextRetryAt: { lte: new Date() } },
+            orderBy: { nextRetryAt: "asc" },
+            select: { nextRetryAt: true },
+        }),
+    ]);
+    return {
+        revoked,
+        failed,
+        expired,
+        remaining,
+        maxAttempts,
+        permanentFailures,
+        oldestRetryAt: oldest?.nextRetryAt.toISOString() ?? null,
+    };
 }

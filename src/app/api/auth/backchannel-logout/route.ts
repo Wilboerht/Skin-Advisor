@@ -6,6 +6,7 @@ import {
 import { SSO_INSECURE_LOCAL_DEV } from "@/lib/sso-config";
 import { consumeOnce, exists, release } from "@/lib/distributed-state";
 import { logger } from "@/lib/logger";
+import { markBackchannelRevoked } from "@/lib/backchannel-revocation-state";
 
 const JTI_NAMESPACE = "backchannel-logout-jti";
 
@@ -26,6 +27,9 @@ export const POST = createBackchannelLogoutRouteHandler({
         if (!sub) {
             logger.warn("[backchannel-logout] logout_token 缺少 sub，跳过本地会话清理");
             return;
+        }
+        if (!(await markBackchannelRevoked(sub, sid))) {
+            throw new Error("Unable to persist backchannel revocation watermark");
         }
         if (sid) {
             const revoked = await revokeLocalSessionBySid(sub, sid);

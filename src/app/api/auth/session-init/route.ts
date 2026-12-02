@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { decodeJwt } from "jose";
-import { getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, verifySsoAccessToken, upsertLocalUser, isAccessTokenRevoked, refreshSsoTokensSingleFlight, clearSsoSessionCookies, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, type RefreshedTokens } from "@/lib/sso-auth";
+import { getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, verifySsoAccessToken, upsertLocalUser, isAccessTokenRevoked, refreshSsoTokensSingleFlight, assertSsoRotationCurrent, clearSsoSessionCookies, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, type RefreshedTokens } from "@/lib/sso-auth";
 import { SSO_INSECURE_LOCAL_DEV, getPublicOrigin } from "@/lib/sso-config";
-import { signLocalSession, rotateLocalSession, applyLocalSessionCookies, AUTH_REFRESH_COOKIE_NAME } from "@/lib/auth";
+import { signLocalSession, rotateLocalSession, assertLocalRotationCurrent, applyLocalSessionCookies, AUTH_REFRESH_COOKIE_NAME } from "@/lib/auth";
 import {
     USER_COOKIE_NAME,
     USER_REFRESH_COOKIE_NAME,
@@ -74,6 +74,9 @@ export async function GET(req: NextRequest) {
             const refreshToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
             if (refreshToken) {
                 rotated = await refreshSsoTokensSingleFlight(refreshToken);
+                if (rotated && !(await assertSsoRotationCurrent(refreshToken, rotated))) {
+                    rotated = null;
+                }
                 if (rotated && !(await isAccessTokenRevoked(rotated.access_token))) {
                     payload = await verifySsoAccessToken(rotated.access_token);
                     accessToken = rotated.access_token;
@@ -88,6 +91,9 @@ export async function GET(req: NextRequest) {
             const localRefreshToken = cookieStore.get(AUTH_REFRESH_COOKIE_NAME)?.value;
             if (localRefreshToken) {
                 const rotated = await rotateLocalSession(localRefreshToken);
+                if (rotated && !(await assertLocalRotationCurrent(localRefreshToken, rotated))) {
+                    return fail("no_session", 401);
+                }
                 if (rotated) {
                     const response = wantsJson
                         ? NextResponse.json({ ok: true })

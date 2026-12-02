@@ -73,7 +73,7 @@
   "overrides": {
     "dompurify": "3.4.17",
     "effect": "3.22.5",
-    "minimatch": "11.0.4",
+    "minimatch": "11.0.10",
     "geoip-lite": {
       "ip-address": "10.7.6"
     },

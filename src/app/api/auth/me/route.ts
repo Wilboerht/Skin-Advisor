@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { verifySsoAccessToken, getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, upsertLocalUser, getLocalSessionDbUser, isAccessTokenRevoked, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, refreshSsoTokensSingleFlight } from "@/lib/sso-auth";
-import { rotateLocalSession, applyLocalSessionCookies, AUTH_REFRESH_COOKIE_NAME } from "@/lib/auth";
+import { verifySsoAccessToken, getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, upsertLocalUser, getLocalSessionDbUser, isAccessTokenRevoked, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, refreshSsoTokensSingleFlight, assertSsoRotationCurrent } from "@/lib/sso-auth";
+import { rotateLocalSession, assertLocalRotationCurrent, applyLocalSessionCookies, AUTH_REFRESH_COOKIE_NAME } from "@/lib/auth";
 import { SSO_INSECURE_LOCAL_DEV } from "@/lib/sso-config";
 import { apiError } from "@/lib/api-response";
 import { ErrorCode } from "@/lib/error-codes";
@@ -27,6 +27,9 @@ export async function GET(req: NextRequest) {
         const refreshToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
         if (refreshToken) {
             refreshed = await refreshSsoTokensSingleFlight(refreshToken);
+            if (refreshed && !(await assertSsoRotationCurrent(refreshToken, refreshed))) {
+                refreshed = null;
+            }
             if (refreshed && !(await isAccessTokenRevoked(refreshed.access_token))) {
                 payload = await verifySsoAccessToken(refreshed.access_token);
             }
@@ -45,6 +48,9 @@ export async function GET(req: NextRequest) {
             const localRefreshToken = cookieStore.get(AUTH_REFRESH_COOKIE_NAME)?.value;
             if (localRefreshToken) {
                 const rotated = await rotateLocalSession(localRefreshToken);
+                if (rotated && !(await assertLocalRotationCurrent(localRefreshToken, rotated))) {
+                    return NextResponse.json({ user: null });
+                }
                 if (rotated) {
                     const response = NextResponse.json({
                         user: {

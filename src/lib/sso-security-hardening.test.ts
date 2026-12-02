@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     ssoVerify: vi.fn(),
@@ -7,6 +7,13 @@ const mocks = vi.hoisted(() => ({
     userFindUnique: vi.fn(),
     refreshFindFirst: vi.fn(),
     cookies: vi.fn(),
+    mode: "memory",
+    readSharedJson: vi.fn(),
+    writeSharedJson: vi.fn(),
+    release: vi.fn(),
+    revokeSsoToken: vi.fn(),
+    compareAndSwap: vi.fn(),
+    fetch: vi.fn(),
 }));
 
 vi.mock("@nihplod/sso-verify", () => ({
@@ -27,6 +34,7 @@ vi.mock("@/lib/auth-config", () => ({
     AUTH_REFRESH_COOKIE_NAME: "__Host-auth_refresh_token",
     verifyToken: mocks.verifyToken,
     verifyRefreshToken: vi.fn(),
+    getJwtSecret: () => new TextEncoder().encode("test-secret-at-least-32-characters-long"),
 }));
 vi.mock("@/lib/permissions", () => ({
     UserRole: { USER: "user" },
@@ -43,21 +51,40 @@ vi.mock("@/lib/user-merge", () => ({ mergeUserByPhone: vi.fn() }));
 vi.mock("@/lib/distributed-state", () => ({
     exists: vi.fn().mockResolvedValue(false),
     put: vi.fn().mockResolvedValue(true),
-    getDistributedStateMode: () => "memory",
+    getDistributedStateMode: () => mocks.mode,
     consumeOnce: vi.fn(),
-    readSharedJson: vi.fn(),
-    release: vi.fn(),
-    writeSharedJson: vi.fn(),
+    readSharedJson: mocks.readSharedJson,
+    release: mocks.release,
+    writeSharedJson: mocks.writeSharedJson,
+    compareAndSwapSharedJson: mocks.compareAndSwap,
 }));
 vi.mock("@/lib/logger", () => ({
     logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
+vi.mock("@/lib/sso-revocation", () => ({
+    revokeSsoToken: mocks.revokeSsoToken,
+}));
 
-import { getLocalSessionDbUser, verifyMpBearerToken, verifySsoAccessToken } from "./sso-auth";
+import {
+    getLocalSessionDbUser,
+    assertSsoRotationCurrent,
+    poisonRefreshCache,
+    refreshSsoTokensSingleFlight,
+    verifyMpBearerToken,
+    verifySsoAccessToken,
+} from "./sso-auth";
+import { encodeSharedSecret } from "./shared-crypto";
 import { NextRequest } from "next/server";
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mocks.mode = "memory";
+    mocks.readSharedJson.mockResolvedValue({ available: true });
+    mocks.writeSharedJson.mockResolvedValue(true);
+    mocks.release.mockResolvedValue(undefined);
+    mocks.revokeSsoToken.mockResolvedValue(true);
+    mocks.compareAndSwap.mockResolvedValue({ success: true, version: 2 });
+    vi.stubGlobal("fetch", mocks.fetch);
     mocks.cookies.mockResolvedValue({
         get: (name: string) => name === "__Host-auth_token" ? { value: "local-access" } : undefined,
     });
@@ -75,6 +102,10 @@ beforeEach(() => {
         dailyTestLimit: 10,
         tokenVersion: 0,
     });
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
 });
 
 describe("DPoP fail-closed", () => {
@@ -118,5 +149,54 @@ describe("本地 access 的 sid 撤销", () => {
         mocks.refreshFindFirst.mockResolvedValue({ id: "refresh-1" });
 
         await expect(getLocalSessionDbUser()).resolves.toMatchObject({ id: "user-1" });
+    });
+});
+
+
+describe("共享刷新毒化与加密", () => {
+    const tokens = {
+        access_token: "cached-access",
+        refresh_token: "cached-refresh",
+        expires_in: 900,
+    };
+    const state = (poisoned = false, version = 1) => ({
+        available: true,
+        value: {
+            __version: version,
+            poisoned,
+            hasValue: true,
+            value: encodeSharedSecret(tokens, "sso-refresh-result"),
+        },
+    });
+
+    it("版本化状态已毒化时拒绝缓存结果", async () => {
+        mocks.mode = "redis";
+        mocks.readSharedJson.mockResolvedValue(state(true));
+        await expect(refreshSsoTokensSingleFlight("old-token-race")).resolves.toBeNull();
+        expect(mocks.fetch).not.toHaveBeenCalled();
+    });
+
+    it("毒化通过 CAS 递增版本并撤销缓存令牌", async () => {
+        mocks.mode = "redis";
+        mocks.readSharedJson.mockResolvedValue(state());
+        await expect(poisonRefreshCache("old-token-poison")).resolves.toBe(true);
+        expect(mocks.compareAndSwap).toHaveBeenCalledWith(
+            "sso-refresh-state-v2",
+            expect.any(String),
+            1,
+            { poisoned: true, hasValue: true, value: null },
+            30_000
+        );
+        expect(mocks.revokeSsoToken).toHaveBeenCalledWith("cached-refresh", "refresh_token");
+        expect(mocks.revokeSsoToken).toHaveBeenCalledWith("cached-access", "access_token");
+    });
+
+    it("Cookie 终检拒绝过期版本并放行当前版本", async () => {
+        mocks.mode = "redis";
+        mocks.readSharedJson.mockResolvedValue(state(false, 2));
+        await expect(assertSsoRotationCurrent("old-token", { ...tokens, cacheVersion: 1 }))
+            .resolves.toBe(false);
+        await expect(assertSsoRotationCurrent("old-token", { ...tokens, cacheVersion: 2 }))
+            .resolves.toBe(true);
     });
 });

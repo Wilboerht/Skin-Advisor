@@ -176,7 +176,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const revocationFailed = sdkRevocationFailed || revocationResults.some((result) => !result);
   if (revocationFailed) {
     after(async () => {
-      await retrySsoRevocationTasks(20).catch(() => undefined);
+      await retrySsoRevocationTasks({ limit: 20, concurrency: 5, timeBudgetMs: 15_000 })
+        .catch(() => undefined);
     });
   }
 
