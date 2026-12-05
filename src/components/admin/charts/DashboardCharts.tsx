@@ -19,10 +19,10 @@ import type { DashboardStatsData } from "./useDashboardStats";
 
 const CHART_COLORS = [
     "#00263E",
-    "#4A6272",
+    "#335569",
     "#B8A47B",
     "#3D8055",
-    "#D9730D",
+    "#B06A3B",
     "#7A9A5B",
 ];
 
@@ -179,13 +179,13 @@ export function DashboardCharts({
                                     dataKey="day"
                                     axisLine={false}
                                     tickLine={false}
-                                    tick={{ fill: "#6b7280", fontSize: 11 }}
+                                    tick={{ fill: "#4F6B7A", fontSize: 11 }}
                                     dy={8}
                                 />
                                 <YAxis
                                     axisLine={false}
                                     tickLine={false}
-                                    tick={{ fill: "#6b7280", fontSize: 11 }}
+                                    tick={{ fill: "#4F6B7A", fontSize: 11 }}
                                 />
                                 <ChartTooltip
                                     cursor={{ fill: "rgba(0,38,62,0.04)" }}

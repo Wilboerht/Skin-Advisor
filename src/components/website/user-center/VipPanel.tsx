@@ -63,23 +63,23 @@ const TIER_CARD_STYLES: Record<string, { card: string; title: string; bar: strin
   },
   SILVER: {
     card: "border-border/70 bg-gradient-to-br from-muted/80 to-muted/40",
-    title: "text-zinc-700",
-    bar: "bg-zinc-400",
+    title: "text-brand-charcoal-light",
+    bar: "bg-brand-ink-soft",
   },
   GOLD: {
-    card: "border-amber-200/70 bg-gradient-to-br from-amber-50/80 to-muted/40",
-    title: "text-amber-800",
-    bar: "bg-amber-400",
+    card: "border-brand-warning/30 bg-gradient-to-br from-brand-warning/20 to-muted/40",
+    title: "text-brand-bronze-dark",
+    bar: "bg-brand-warning",
   },
   ADVANCED: {
-    card: "border-amber-200/70 bg-gradient-to-br from-amber-50/80 to-muted/40",
-    title: "text-amber-800",
-    bar: "bg-amber-400",
+    card: "border-brand-warning/30 bg-gradient-to-br from-brand-warning/20 to-muted/40",
+    title: "text-brand-bronze-dark",
+    bar: "bg-brand-warning",
   },
   DIAMOND: {
-    card: "border-indigo-200/70 bg-gradient-to-br from-indigo-50/80 to-muted/40",
-    title: "text-indigo-800",
-    bar: "bg-indigo-400",
+    card: "border-brand-azure/30 bg-gradient-to-br from-brand-azure/10 to-muted/40",
+    title: "text-brand-charcoal-light",
+    bar: "bg-brand-azure",
   },
 };
 
@@ -355,7 +355,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
   if (!vipData && loading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground/80" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -363,7 +363,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
   if (!vipData) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3">
-        <p className="text-sm text-muted-foreground/80">会员信息加载失败</p>
+        <p className="text-sm text-muted-foreground">会员信息加载失败</p>
         <button
           type="button"
           onClick={() => void loadVIPData()}
@@ -505,7 +505,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                               ¥{nextLevel.spentNeeded.toLocaleString()}
                             </span>
                           </p>
-                          <p className="shrink-0 text-xs text-muted-foreground/80">升级{nextLevel.name}</p>
+                          <p className="shrink-0 text-xs text-muted-foreground">升级{nextLevel.name}</p>
                         </div>
                         <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted/70">
                           <div
@@ -513,12 +513,12 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                             style={{ width: `${nextLevel.progress}%` }}
                           />
                         </div>
-                        <p className="mt-1.5 text-right text-xs text-muted-foreground/80">
+                        <p className="mt-1.5 text-right text-xs text-muted-foreground">
                           {nextLevel.progress}%
                         </p>
                       </div>
                     ) : (
-                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground/80">
+                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                         您已是最高等级会员，全渠道消费记录可随时补录留存。
                       </p>
                     )}
@@ -540,7 +540,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                               exit={{ opacity: 0 }}
                               transition={{ duration: 0.18 }}
                             >
-                              <p className="text-xs leading-relaxed text-muted-foreground/80">
+                              <p className="text-xs leading-relaxed text-muted-foreground">
                                 <button
                                   type="button"
                                   onClick={toggleChannelTip}
@@ -567,7 +567,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                                 "登录中国官网 > 会员中心录入消费 > 提交订单编号与凭证",
                               ].map((step, i) => (
                                 <div key={i} className="flex items-baseline gap-2">
-                                  <span className="shrink-0 text-xs text-muted-foreground/80">{i + 1}.</span>
+                                  <span className="shrink-0 text-xs text-muted-foreground">{i + 1}.</span>
                                   <p className="text-xs leading-relaxed text-muted-foreground">
                                     {step}
                                     {i === 0 && (
@@ -576,7 +576,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                                         onClick={toggleChannelTip}
                                         aria-label="查看官方渠道说明"
                                         aria-expanded={showChannelTip}
-                                        className="relative ml-1 inline-flex translate-y-[2px] text-muted-foreground/80 transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-foreground active:opacity-60"
+                                        className="relative ml-1 inline-flex translate-y-[2px] text-muted-foreground transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-foreground active:opacity-60"
                                       >
                                         <CircleHelp className="h-3.5 w-3.5" />
                                       </button>
@@ -616,13 +616,13 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                     </h5>
                     {!skinTestUsage ? (
                       <div className="mt-2 flex items-center gap-1.5">
-                        <p className="text-xs leading-relaxed text-muted-foreground/80">测肤用量暂不可用</p>
+                        <p className="text-xs leading-relaxed text-muted-foreground">测肤用量暂不可用</p>
                         <button
                           type="button"
                           onClick={() => void refreshSkinTestUsage()}
                           disabled={refreshingUsage}
                           aria-label="刷新测肤用量"
-                          className="text-muted-foreground/80 transition-colors hover:text-muted-foreground disabled:cursor-not-allowed"
+                          className="text-muted-foreground transition-colors hover:text-muted-foreground disabled:cursor-not-allowed"
                         >
                           <RefreshCw
                             className={`h-3.5 w-3.5 ${refreshingUsage ? "animate-spin" : ""}`}
@@ -662,7 +662,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                               <button
                                 type="button"
                                 onClick={() => setView("levels")}
-                                className="mt-3 inline-flex items-center gap-1 rounded-full bg-brand-charcoal px-4 py-2 text-xs text-white transition-colors hover:bg-[#0d3b5c] active:opacity-80"
+                                className="mt-3 inline-flex items-center gap-1 rounded-full bg-brand-charcoal px-4 py-2 text-xs text-white transition-colors hover:bg-brand-primary active:opacity-80"
                               >
                                 了解会员升级
                               </button>
@@ -711,7 +711,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                             <BenefitIcon className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
                             <div className="min-w-0">
                               <p className="text-sm font-medium text-foreground">{b.title}</p>
-                              <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground/80 md:text-xs">
+                              <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground md:text-xs">
                                 {b.desc}
                               </p>
                             </div>
@@ -729,7 +729,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                           transition={{ duration: 0.25 }}
                           aria-hidden
                           data-testid="benefits-fade"
-                          className="pointer-events-none absolute inset-x-px bottom-px h-8 rounded-b-[11px] bg-gradient-to-t from-[#FBF8F0] to-transparent"
+                          className="pointer-events-none absolute inset-x-px bottom-px h-8 rounded-b-[11px] bg-gradient-to-t from-card to-transparent"
                         />
                       )}
                     </AnimatePresence>
@@ -759,7 +759,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                   返回
                 </button>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground/80">
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 会员等级按官方店铺累计消费实时判定，可升可降；当前权益以当前等级为准。
               </p>
 
@@ -809,7 +809,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                                   ? "text-foreground"
                                   : isUnlocked
                                     ? "text-foreground"
-                                    : "text-muted-foreground/80"
+                                    : "text-muted-foreground"
                               }`}
                             >
                               {level.name}
@@ -825,13 +825,13 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                                 已解锁
                               </span>
                             ) : (
-                              <span className="flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-card/40 px-2.5 py-0.5 text-[11px] text-muted-foreground/80">
+                              <span className="flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-card/40 px-2.5 py-0.5 text-[11px] text-muted-foreground">
                                 <Lock className="h-3 w-3" />
                                 未解锁
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-muted-foreground/80">
+                          <p className="text-xs text-muted-foreground">
                             {level.minSpent > 0
                               ? `消费满 ¥${level.minSpent.toLocaleString()}`
                               : "注册即享"}
@@ -846,7 +846,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                               <div key={i} className="flex items-start gap-2.5">
                                 <BenefitIcon
                                   className={`mt-0.5 h-4 w-4 shrink-0 ${
-                                    isLocked ? "text-muted-foreground/80" : "text-foreground"
+                                    isLocked ? "text-muted-foreground" : "text-foreground"
                                   }`}
                                 />
                                 <div className="min-w-0">
@@ -857,7 +857,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                                   >
                                     {b.title}
                                   </p>
-                                  <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground/80 md:text-xs">
+                                  <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground md:text-xs">
                                     {b.desc}
                                   </p>
                                 </div>
@@ -871,7 +871,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                           <div className="-mx-5 -mb-5 mt-4 border-t border-border/60 bg-muted/500/[0.04] px-5 py-4">
                             <div className="flex items-center justify-between gap-3">
                               <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                                <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" />
+                                <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                                 <span>
                                   还差{" "}
                                   <span className="text-sm font-medium text-foreground">
@@ -883,7 +883,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                               <button
                                 type="button"
                                 onClick={focusSpentForm}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-charcoal px-4 py-2 text-xs text-white transition-colors hover:bg-[#0d3b5c] active:opacity-80"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-charcoal px-4 py-2 text-xs text-white transition-colors hover:bg-brand-primary active:opacity-80"
                               >
                                 补录消费记录
                               </button>
@@ -897,7 +897,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                                   style={{ width: `${tierProgress}%` }}
                                 />
                               </div>
-                              <span className="shrink-0 text-[11px] text-muted-foreground/80">
+                              <span className="shrink-0 text-[11px] text-muted-foreground">
                                 {tierProgress}%
                               </span>
                             </div>
@@ -908,7 +908,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                         {isCurrent && level.level === "REGULAR" && (
                           <div className="-mx-5 -mb-5 mt-4 border-t border-border/60 bg-muted/500/[0.04] px-5 py-4">
                             <div className="flex items-start gap-2">
-                              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/80" />
+                              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                               <p className="text-xs leading-relaxed text-muted-foreground">
                                 累计消费满 ¥1,000 升级银卡会员，解锁档案保留、AI
                                 顾问、积分兑礼与生日礼遇等权益
@@ -917,7 +917,7 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                             <button
                               type="button"
                               onClick={focusSpentForm}
-                              className="mt-3 inline-flex items-center gap-1 rounded-full bg-brand-charcoal px-4 py-2 text-xs text-white transition-colors hover:bg-[#0d3b5c] active:opacity-80"
+                              className="mt-3 inline-flex items-center gap-1 rounded-full bg-brand-charcoal px-4 py-2 text-xs text-white transition-colors hover:bg-brand-primary active:opacity-80"
                             >
                               补录消费记录
                             </button>

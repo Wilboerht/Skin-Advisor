@@ -19,7 +19,7 @@ export default function AdminDashboardError({
     return (
         <div className="flex min-h-[60vh] items-center justify-center">
             <PanelCard className="w-full max-w-md text-center">
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-500">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-danger/10 text-brand-danger-strong">
                     <AlertTriangle className="h-7 w-7" />
                 </div>
                 <h2 className="text-base font-medium text-foreground">

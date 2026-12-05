@@ -78,19 +78,19 @@ export function ReportFeedback({ sessionId }: ReportFeedbackProps) {
     };
 
     const baseButton = "inline-flex h-8 items-center gap-1 rounded-full border px-3 text-[12px] transition-colors disabled:opacity-50";
-    const idleButton = "border-[var(--color-brand-espresso)]/15 bg-card text-[var(--color-brand-cocoa)]";
+    const idleButton = "border-[var(--color-brand-charcoal)]/15 bg-card text-[var(--color-brand-charcoal-light)]";
 
     return (
         <>
-            <section aria-labelledby="report-feedback-title" className="rounded-2xl border border-[var(--color-brand-espresso)]/12 bg-card/55 px-4 py-3 lg:px-5 lg:py-4">
-                <h4 id="report-feedback-title" className="text-sm font-medium text-[var(--color-brand-espresso)]">
+            <section aria-labelledby="report-feedback-title" className="rounded-2xl border border-[var(--color-brand-charcoal)]/12 bg-card/55 px-4 py-3 lg:px-5 lg:py-4">
+                <h4 id="report-feedback-title" className="text-sm font-medium text-[var(--color-brand-charcoal)]">
                     这份报告准确吗？
                 </h4>
-                <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-brand-taupe)]">
+                <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-brand-ink-soft)]">
                     你的反馈会帮助我们改进分析，让下一次报告更贴近你的实际情况。
                 </p>
                 {submitted && (
-                    <p role="status" className="mt-2 text-[12px] text-[var(--color-report-success)]">已收到你的反馈，感谢。</p>
+                    <p role="status" className="mt-2 text-[12px] text-[var(--color-brand-success)]">已收到你的反馈，感谢。</p>
                 )}
                 <div className="mt-2 flex flex-wrap gap-2">
                     <button
@@ -100,8 +100,8 @@ export function ReportFeedback({ sessionId }: ReportFeedbackProps) {
                         aria-pressed={submitted === "accurate"}
                         className={`${baseButton} ${
                             submitted === "accurate"
-                                ? "border-[var(--color-report-success)]/50 bg-[var(--color-report-success)]/10 text-[var(--color-report-success)]"
-                                : `${idleButton} hover:border-[var(--color-report-success)]/40 hover:text-[var(--color-report-success)]`
+                                ? "border-[var(--color-brand-success)]/50 bg-[var(--color-brand-success)]/10 text-[var(--color-brand-success)]"
+                                : `${idleButton} hover:border-[var(--color-brand-success)]/40 hover:text-[var(--color-brand-success)]`
                         }`}
                     >
                         <Check className="h-3.5 w-3.5" strokeWidth={2} />
@@ -114,8 +114,8 @@ export function ReportFeedback({ sessionId }: ReportFeedbackProps) {
                         aria-pressed={submitted === "inaccurate"}
                         className={`${baseButton} ${
                             submitted === "inaccurate"
-                                ? "border-[var(--color-report-danger)]/50 bg-[var(--color-report-danger)]/10 text-[var(--color-report-danger)]"
-                                : `${idleButton} hover:border-[var(--color-report-danger)]/40 hover:text-[var(--color-report-danger)]`
+                                ? "border-[var(--color-brand-danger)]/50 bg-[var(--color-brand-danger)]/10 text-[var(--color-brand-danger)]"
+                                : `${idleButton} hover:border-[var(--color-brand-danger)]/40 hover:text-[var(--color-brand-danger)]`
                         }`}
                     >
                         <X className="h-3.5 w-3.5" strokeWidth={2} />
@@ -128,8 +128,8 @@ export function ReportFeedback({ sessionId }: ReportFeedbackProps) {
                         aria-pressed={submitted === "unsure"}
                         className={`${baseButton} ${
                             submitted === "unsure"
-                                ? "border-[var(--color-brand-taupe)]/50 bg-[var(--color-brand-taupe)]/10 text-[var(--color-brand-taupe)]"
-                                : `${idleButton} hover:border-[var(--color-brand-taupe)]/40 hover:text-[var(--color-brand-taupe)]`
+                                ? "border-[var(--color-brand-ink-soft)]/50 bg-[var(--color-brand-ink-soft)]/10 text-[var(--color-brand-ink-soft)]"
+                                : `${idleButton} hover:border-[var(--color-brand-ink-soft)]/40 hover:text-[var(--color-brand-ink-soft)]`
                         }`}
                     >
                         <CircleHelp className="h-3.5 w-3.5" strokeWidth={2} />

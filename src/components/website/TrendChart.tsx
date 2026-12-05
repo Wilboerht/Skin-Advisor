@@ -123,8 +123,8 @@ export function TrendChart({ trends, totalTests, label = "综合评分" }: { tre
                 Math.abs(delta) <= 2
                   ? "bg-brand-charcoal/[0.06] text-muted-foreground"
                   : delta > 0
-                    ? "bg-[#4C8055]/10 text-[#4C8055]"
-                    : "bg-[#D44C47]/10 text-[#D44C47]"
+                    ? "bg-brand-success/10 text-brand-success"
+                    : "bg-brand-danger/10 text-brand-danger"
               }`}
             >
               较上次 {delta > 0 ? `+${delta}` : delta}
@@ -147,8 +147,8 @@ export function TrendChart({ trends, totalTests, label = "综合评分" }: { tre
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`近几次测肤${label}趋势`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#5c4937" stopOpacity="0.12" />
-            <stop offset="100%" stopColor="#5c4937" stopOpacity="0" />
+            <stop offset="0%" stopColor="#335569" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#335569" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -160,11 +160,11 @@ export function TrendChart({ trends, totalTests, label = "综合评分" }: { tre
               y1={yOf(v)}
               x2={W - PAD_R}
               y2={yOf(v)}
-              stroke="#5c4937"
+              stroke="#335569"
               strokeOpacity="0.08"
               strokeDasharray="3 5"
             />
-            <text x={PAD_L - 10} y={yOf(v) + 9} textAnchor="end" fill="#8c7a6b" className="trend-chart-scale">
+            <text x={PAD_L - 10} y={yOf(v) + 9} textAnchor="end" fill="#4F6B7A" className="trend-chart-scale">
               {v}{idx === gridValues.length - 1 ? " 分" : ""}
             </text>
           </g>
@@ -176,7 +176,7 @@ export function TrendChart({ trends, totalTests, label = "综合评分" }: { tre
           y1={baselineY}
           x2={W - PAD_R}
           y2={baselineY}
-          stroke="#5c4937"
+          stroke="#335569"
           strokeOpacity="0.22"
           strokeDasharray="2 6"
           strokeWidth="1"
@@ -189,7 +189,7 @@ export function TrendChart({ trends, totalTests, label = "综合评分" }: { tre
         <path
           d={linePath}
           fill="none"
-          stroke="#5c4937"
+          stroke="#335569"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -229,21 +229,21 @@ export function TrendChart({ trends, totalTests, label = "综合评分" }: { tre
                   y1={PAD_TOP}
                   x2={p.x}
                   y2={H - PAD_BOTTOM}
-                  stroke="#5c4937"
+                  stroke="#335569"
                   strokeOpacity="0.25"
                   strokeDasharray="2 4"
                   pointerEvents="none"
                 />
               )}
               {(isActive || isLatest) && (
-                <circle cx={p.x} cy={p.y} r={isActive ? 11 : 9} fill="none" stroke="#5c4937" strokeOpacity={isActive ? 0.45 : 0.25} strokeWidth="1.5" />
+                <circle cx={p.x} cy={p.y} r={isActive ? 11 : 9} fill="none" stroke="#335569" strokeOpacity={isActive ? 0.45 : 0.25} strokeWidth="1.5" />
               )}
               <circle
                 cx={p.x}
                 cy={p.y}
                 r={isLatest || isActive ? 4.5 : 3}
-                fill={isLatest || isActive ? "#5c4937" : "#FAF7F1"}
-                stroke="#5c4937"
+                fill={isLatest || isActive ? "#335569" : "#FBF8F1"}
+                stroke="#335569"
                 strokeWidth="2"
                 className="pointer-events-none"
               />
@@ -253,7 +253,7 @@ export function TrendChart({ trends, totalTests, label = "综合评分" }: { tre
                   y={H - 8}
                   textAnchor={isLatest ? "end" : "start"}
                   fontWeight={isLatest ? 600 : 400}
-                  fill={isLatest ? "#5c4937" : "#8c7a6b"}
+                  fill={isLatest ? "#335569" : "#4F6B7A"}
                   className="trend-chart-date"
                 >
                   {crossYear && isFirst ? `${firstYear}.${fmtDay(p.date)}` : fmtDay(p.date)}

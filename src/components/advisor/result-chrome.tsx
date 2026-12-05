@@ -109,11 +109,11 @@ export function ResultHeader({
         // 顶部间距：固定顶栏（76/84px）下缘到标题的初始留白，比原 pt-6/8 各加大 16px
         <div className="w-full flex flex-col items-center pt-10 lg:pt-12 pb-4 lg:pb-5">
             {/* 状态标签属于标题一体：紧跟标题文字同行参与布局（整体居中） */}
-            <h1 className="mt-0 mb-4 lg:mb-5 text-base lg:text-lg text-[var(--color-brand-cocoa)] font-medium tracking-wide flex flex-wrap items-center justify-center gap-2.5">
+            <h1 className="mt-0 mb-4 lg:mb-5 text-base lg:text-lg text-[var(--color-brand-charcoal-light)] font-medium tracking-wide flex flex-wrap items-center justify-center gap-2.5">
                 <Sparkles className="w-4 h-4 lg:w-5 lg:h-5" />
                 {nickname} 的专属肌智派在线测肤报告
                 {skinStateLabel && (
-                    <span className="inline-flex h-[22px] px-2 items-center justify-center rounded-full border border-[var(--color-brand-charcoal)]/15 bg-transparent text-[11px] font-bold text-[var(--color-brand-cocoa)] whitespace-nowrap">
+                    <span className="inline-flex h-[22px] px-2 items-center justify-center rounded-full border border-[var(--color-brand-charcoal)]/15 bg-transparent text-[11px] font-bold text-[var(--color-brand-charcoal-light)] whitespace-nowrap">
                         {skinStateLabel}
                     </span>
                 )}

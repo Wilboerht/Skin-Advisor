@@ -282,7 +282,7 @@ export function ProductDrawer({
                       />
                     </m.div>
                   ) : (
-                    <div className="flex h-full items-center justify-center text-muted-foreground/70">
+                    <div className="flex h-full items-center justify-center text-muted-foreground">
                       <span className="text-sm">暂无图片</span>
                     </div>
                   )}
@@ -510,7 +510,7 @@ export function ProductDrawer({
                           "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-all duration-300",
                           activeTab === "description"
                             ? "text-foreground"
-                            : "text-[#4A6272]/60 hover:text-[#4A6272]/80"
+                            : "text-brand-ink-soft hover:text-brand-charcoal"
                         )}
                         style={{ fontFamily: "var(--font-sans)" }}
                       >
@@ -536,7 +536,7 @@ export function ProductDrawer({
                             "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-all duration-300",
                             activeTab === "ingredients"
                               ? "text-foreground"
-                              : "text-[#4A6272]/60 hover:text-[#4A6272]/80"
+                              : "text-brand-ink-soft hover:text-brand-charcoal"
                           )}
                           style={{ fontFamily: "var(--font-sans)" }}
                         >
@@ -563,7 +563,7 @@ export function ProductDrawer({
                             "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-all duration-300",
                             activeTab === "usage"
                               ? "text-foreground"
-                              : "text-[#4A6272]/60 hover:text-[#4A6272]/80"
+                              : "text-brand-ink-soft hover:text-brand-charcoal"
                           )}
                           style={{ fontFamily: "var(--font-sans)" }}
                         >

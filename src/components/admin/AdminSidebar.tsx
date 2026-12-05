@@ -248,7 +248,7 @@ export default function AdminSidebar() {
                     <button
                         onClick={handleLogout}
                         className={cn(
-                            "flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground/75 hover:bg-brand-charcoal/[0.05] hover:text-red-600 transition-colors",
+                            "flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground/75 hover:bg-brand-charcoal/[0.05] hover:text-brand-danger-strong transition-colors",
                             collapsed ? "justify-center" : "",
                         )}
                         title={collapsed ? "退出登录" : undefined}

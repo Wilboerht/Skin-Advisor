@@ -13,6 +13,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Dev: `npm run dev` (webpack)
 - Typecheck: `npm run typecheck`
 - Lint: `npm run lint`
+- Design colors: `npm run colors:check` (palette contrast + removed legacy tokens)
 - Test: `npm test`
 - Build (must use webpack): `npm run build`
 - Production prepare: `node scripts/prepare-production.js` (loads `.env.production`, runs `prisma generate` + `migrate deploy`)

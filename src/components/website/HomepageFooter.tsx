@@ -18,7 +18,7 @@ const LegalModal = dynamic(() => import("@/components/website/LegalModal").then(
  */
 export function HomepageFooter({ onOpenFaq }: { onOpenFaq: () => void }) {
     const linkClass = "flex !min-h-0 !min-w-0 items-center hover:text-muted-foreground transition-colors cursor-pointer";
-    const separatorClass = "text-muted-foreground/80 select-none";
+    const separatorClass = "text-muted-foreground select-none";
 
     // 简版法律文本弹窗：隐私政策 / 服务条款共用一个 LegalModal，同时只开一个
     const [legalDoc, setLegalDoc] = useState<"privacy" | "terms" | null>(null);

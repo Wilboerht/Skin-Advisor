@@ -14,7 +14,7 @@ export default function NotFound() {
         404
       </p>
       <h1 className="text-xl md:text-2xl font-sans mb-3">页面未找到</h1>
-      <p className="text-[14px] text-brand-ink-muted font-light max-w-md mb-8 leading-relaxed">
+      <p className="text-[14px] text-brand-ink-soft font-light max-w-md mb-8 leading-relaxed">
          您访问的页面可能已移动或暂时不可用。不如回到首页，开始一次 AI 肤质分析？
       </p>
       <Link

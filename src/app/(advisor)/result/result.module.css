@@ -5,11 +5,11 @@
    ======================================== */
 .container {
     position: relative;
-    --result-text-primary: #5c4937;
-    --result-text-secondary: #8c7a6b;
-    --result-text-heading: #3d2f25;
-    --result-bg: #E8E2D9;
-    --result-border: #3d2f25;
+    --result-text-primary: var(--color-brand-charcoal);
+    --result-text-secondary: var(--color-brand-ink-soft);
+    --result-text-heading: var(--color-brand-primary);
+    --result-bg: var(--color-brand-canvas);
+    --result-border: var(--color-brand-border);
     /* 顶部栏占用高度：与 questions 页头一致（移动端 pt 28 + logo 28 + pb 20 = 76；md+ logo 36 → 84）。
        pageLayer 的 padding-top 统一引用此变量，调整高度只需改这里 */
     --result-topbar-h: 76px;
@@ -60,7 +60,7 @@
     align-items: center;
     justify-content: center;
     padding: calc(1.75rem + env(safe-area-inset-top, 0px)) 0 20px;
-    background: rgba(232, 226, 217, 0.88);
+    background: color-mix(in srgb, var(--color-brand-canvas) 88%, transparent);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
@@ -80,7 +80,7 @@
 @media (max-width: 767.98px) {
     .topBar {
         /* 与 questions 页头一致：仅移动端有下边框 */
-        border-bottom: 1px solid rgba(61, 47, 37, 0.06);
+        border-bottom: 1px solid color-mix(in srgb, var(--color-brand-charcoal) 6%, transparent);
     }
 }
 
@@ -100,10 +100,10 @@
     }
 }
 
-/* 证书面（第一面）：整面丝绸纹理以伪元素铺设，opacity 单独可调（底色 #F2EDE5 兜底）。
+/* 证书面（第一面）：整面丝绸纹理以伪元素铺设，opacity 单独可调（底色 #F4F1E7 兜底）。
    伪元素是定位元素，会压过未定位内容（按钮/文字），用 > * 抬升直接子级保证内容在纹理之上 */
 .coverLayer {
-    background-color: #F2EDE5;
+    background-color: var(--color-brand-canvas);
 }
 
 .coverLayer::before {

@@ -44,7 +44,7 @@ export default async function AdminDashboardLayout({
                     <div className="mx-auto w-full max-w-7xl">
                         {admin.authSource === "sso" &&
                             admin.mainTotpEnabled === false && (
-                                <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                                <div className="mb-4 rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-sm text-brand-bronze-dark">
                                     您尚未开启 NIHPLOD 主站二次验证，2027-11-01
                                     后将无法访问测肤后台。
                                     <a

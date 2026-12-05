@@ -152,7 +152,7 @@ export function TestHistoryList({
           <button
             type="button"
             onClick={() => onRequestLogin?.()}
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-cocoa)] border border-brand-espresso/20 hover:border-brand-espresso/50 hover:bg-brand-espresso/[0.04] transition-all duration-300"
+            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-all duration-300"
           >
             重新登录
           </button>
@@ -165,19 +165,19 @@ export function TestHistoryList({
             onClick={() => {
               if (!busyRef.current) fetchHistory();
             }}
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-cocoa)] border border-brand-espresso/20 hover:border-brand-espresso/50 hover:bg-brand-espresso/[0.04] transition-all duration-300"
+            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-all duration-300"
           >
             重新加载
           </button>
         </div>
       ) : history.length === 0 ? (
         <div className="text-center py-14 md:py-20">
-          <Clock className="w-7 h-7 mx-auto mb-3 text-muted-foreground/80" strokeWidth={1.5} />
+          <Clock className="w-7 h-7 mx-auto mb-3 text-muted-foreground" strokeWidth={1.5} />
           <h3 className="text-[15px] font-medium text-foreground mb-1.5">暂无测肤记录</h3>
           <p className="text-[13px] text-muted-foreground mb-5">开始第一次 AI 皮肤分析</p>
           <Link
             href="/questions"
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-cocoa)] border border-brand-espresso/20 hover:border-brand-espresso/50 hover:bg-brand-espresso/[0.04] transition-all duration-300"
+            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-all duration-300"
           >
             <ScanFace className="w-3.5 h-3.5" />
             立即测肤
@@ -219,7 +219,7 @@ export function TestHistoryList({
                       {showYear ? `${year}.${day}` : day}
                       <span className="ml-1 font-normal text-muted-foreground">{weekday}</span>
                     </span>
-                    <span className="flex-1 h-px bg-brand-espresso/[0.05]" />
+                    <span className="flex-1 h-px bg-brand-charcoal/[0.05]" />
                   </div>
                 )}
                 <Link
@@ -232,7 +232,7 @@ export function TestHistoryList({
                   <span className="flex-1 min-w-0 truncate text-[13px] text-foreground/85">
                     {skinType || "肌肤分析"}
                     {isExpired && (
-                      <span className="ml-2 inline-flex items-center rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-normal text-amber-700">
+                      <span className="ml-2 inline-flex items-center rounded-full bg-brand-warning/10 px-1.5 py-0.5 text-[10px] font-normal text-brand-bronze-dark">
                         已过期
                       </span>
                     )}
@@ -250,7 +250,7 @@ export function TestHistoryList({
                       "—"
                     )}
                   </span>
-                  <ChevronRight className="w-3.5 h-3.5 shrink-0 text-muted-foreground/80 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
+                  <ChevronRight className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
                 </Link>
               </div>
             );
@@ -267,7 +267,7 @@ export function TestHistoryList({
               setPage((p) => Math.max(1, p - 1));
             }}
             disabled={page <= 1 || loading}
-            className="inline-flex items-center gap-1 h-10 px-3.5 rounded-full border border-brand-espresso/20 text-[12px] text-muted-foreground transition-colors hover:border-brand-espresso/50 hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex items-center gap-1 h-10 px-3.5 rounded-full border border-brand-charcoal/20 text-[12px] text-muted-foreground transition-colors hover:border-brand-charcoal/50 hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             上一页
@@ -284,7 +284,7 @@ export function TestHistoryList({
               setPage((p) => Math.min(totalPages, p + 1));
             }}
             disabled={page >= totalPages || loading}
-            className="inline-flex items-center gap-1 h-10 px-3.5 rounded-full border border-brand-espresso/20 text-[12px] text-muted-foreground transition-colors hover:border-brand-espresso/50 hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex items-center gap-1 h-10 px-3.5 rounded-full border border-brand-charcoal/20 text-[12px] text-muted-foreground transition-colors hover:border-brand-charcoal/50 hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             下一页
             <ChevronRight className="w-3.5 h-3.5" />

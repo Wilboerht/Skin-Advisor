@@ -91,7 +91,7 @@ export function Select({
                     aria-invalid={error ? true : undefined}
                     aria-describedby={describedBy}
                     className={cn(
-                        "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-card/60 px-3 py-2 text-sm whitespace-nowrap text-foreground shadow-[inset_0_1px_2px_rgba(61,47,37,0.04)] transition-[color,box-shadow,border-color] outline-none",
+                        "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-card/60 px-3 py-2 text-sm whitespace-nowrap text-foreground shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)] transition-[color,box-shadow,border-color] outline-none",
                         "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30",
                         "aria-invalid:border-destructive aria-invalid:ring-destructive/20",
                         "disabled:cursor-not-allowed disabled:opacity-50",

@@ -21,15 +21,15 @@ function Section({
 }) {
     if (items.length === 0) return null;
     return (
-        <div className="rounded-xl border border-[var(--color-brand-espresso)]/10 bg-card/65 p-4">
-            <p className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[var(--color-brand-espresso)]">
+        <div className="rounded-xl border border-[var(--color-brand-charcoal)]/10 bg-card/65 p-4">
+            <p className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[var(--color-brand-charcoal)]">
                 {icon}
                 {title}
             </p>
             <ul className="space-y-1.5">
                 {items.map((item, index) => (
-                    <li key={`${title}-${index}`} className="flex gap-1.5 text-[12px] leading-[1.7] text-[var(--color-brand-cocoa)]">
-                        <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-[var(--color-brand-taupe)]" />
+                    <li key={`${title}-${index}`} className="flex gap-1.5 text-[12px] leading-[1.7] text-[var(--color-brand-charcoal-light)]">
+                        <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-[var(--color-brand-ink-soft)]" />
                         {item}
                     </li>
                 ))}
@@ -60,37 +60,37 @@ export function SafetyPanel({ notes, issues = [] }: SafetyPanelProps) {
 
     return (
         <section aria-label="安全与成分">
-            <h4 className="mb-3 border-b border-[var(--color-brand-espresso)]/20 pb-2 text-base font-medium text-[var(--color-brand-espresso)]">
+            <h4 className="mb-3 border-b border-[var(--color-brand-charcoal)]/20 pb-2 text-base font-medium text-[var(--color-brand-charcoal)]">
                 安全与成分 <span className="text-xs lg:text-base">（Safety & Ingredients）</span>
             </h4>
             <div className="grid gap-3 md:grid-cols-2">
                 <Section
-                    icon={<ShieldCheck className="h-3.5 w-3.5 text-[#3d7a4d]" strokeWidth={1.8} />}
+                    icon={<ShieldCheck className="h-3.5 w-3.5 text-brand-success" strokeWidth={1.8} />}
                     title="已为你避开"
                     items={notes.excluded}
                 />
                 <Section
-                    icon={<FlaskConical className="h-3.5 w-3.5 text-[#8B6914]" strokeWidth={1.8} />}
+                    icon={<FlaskConical className="h-3.5 w-3.5 text-brand-bronze" strokeWidth={1.8} />}
                     title="当前方案中的活性成分"
                     items={notes.actives}
                 />
                 <Section
-                    icon={<AlertTriangle className="h-3.5 w-3.5 text-[#b06a3b]" strokeWidth={1.8} />}
+                    icon={<AlertTriangle className="h-3.5 w-3.5 text-brand-warning" strokeWidth={1.8} />}
                     title="叠加与使用禁忌"
                     items={notes.conflicts}
                 />
                 <Section
-                    icon={<TestTube className="h-3.5 w-3.5 text-[#5c6f3d]" strokeWidth={1.8} />}
+                    icon={<TestTube className="h-3.5 w-3.5 text-brand-success" strokeWidth={1.8} />}
                     title="建立耐受 / 斑贴测试"
                     items={notes.patchTest ? [notes.patchTest] : []}
                 />
                 <Section
-                    icon={<Sun className="h-3.5 w-3.5 text-[#8B6914]" strokeWidth={1.8} />}
+                    icon={<Sun className="h-3.5 w-3.5 text-brand-bronze" strokeWidth={1.8} />}
                     title="防晒要求"
                     items={notes.sunProtection ? [notes.sunProtection] : []}
                 />
                 <Section
-                    icon={<Stethoscope className="h-3.5 w-3.5 text-[#c45a4a]" strokeWidth={1.8} />}
+                    icon={<Stethoscope className="h-3.5 w-3.5 text-brand-danger" strokeWidth={1.8} />}
                     title="什么时候需要看医生"
                     items={doctorItems}
                 />

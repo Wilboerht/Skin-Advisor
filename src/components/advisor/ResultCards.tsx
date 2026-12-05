@@ -78,9 +78,9 @@ export default function ResultCards({
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className={`relative rounded-[32px] border border-brand-espresso/8 overflow-hidden ${compact ? "p-4 lg:p-5" : "p-6 lg:p-10"}`}
+        className={`relative rounded-[32px] border border-brand-charcoal/8 overflow-hidden ${compact ? "p-4 lg:p-5" : "p-6 lg:p-10"}`}
         style={{
-          background: '#F5F2ED',
+          background: 'var(--color-brand-surface-warm)',
           boxShadow: '0 8px 32px rgba(0,0,0,0.04)',
         }}
       >
@@ -90,15 +90,15 @@ export default function ResultCards({
               <div className="relative z-10 mb-4 inline-flex h-[24px] px-2 items-center justify-center rounded-full border border-[var(--color-brand-charcoal)]/15 bg-transparent text-xs font-bold text-[var(--color-brand-charcoal)] lg:mb-6 lg:h-[26px] lg:px-2.5 lg:text-xs lg:tracking-wide lg:rounded-lg lg:border lg:border-[var(--color-brand-charcoal)]/30 whitespace-nowrap">
                 专业版报告
               </div>
-              <h2 className="text-lg lg:text-2xl font-bold text-brand-espresso mb-2 relative z-10">
+              <h2 className="text-lg lg:text-2xl font-bold text-brand-charcoal mb-2 relative z-10">
                 深度肌肤检测报告
               </h2>
-              <p className="text-[var(--color-brand-cocoa)] text-xs lg:text-xs max-w-xs leading-relaxed mb-2 font-medium tracking-wide relative z-10">
+              <p className="text-[var(--color-brand-charcoal-light)] text-xs lg:text-xs max-w-xs leading-relaxed mb-2 font-medium tracking-wide relative z-10">
                 {isQuestionnaireOnly
                   ? '本次未进行面部影像分析，报告基于您的问卷回答生成。'
                   : '基于面部影像十维检测与您的问卷数据，全方位解析您的肌肤状态。'}
               </p>
-              <p className="text-[11px] text-[var(--color-brand-taupe)] leading-relaxed mb-4 lg:mb-8 relative z-10">
+              <p className="text-[11px] text-[var(--color-brand-ink-soft)] leading-relaxed mb-4 lg:mb-8 relative z-10">
                 {SCORE_DIRECTION_HINT}
               </p>
             </div>
@@ -113,19 +113,19 @@ export default function ResultCards({
               transition={{ delay: 0.3 }}
               className="p-3 lg:p-4 rounded-xl lg:rounded-2xl flex flex-row lg:flex-col items-center lg:items-start justify-between lg:aspect-[2/3] relative min-h-[48px] lg:min-h-0"
               style={{
-                background: '#F0EDE8',
+                background: 'var(--color-brand-surface-warm)',
                 boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6)',
               }}
             >
               <div className="flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:justify-between w-full h-full relative z-20">
-                <p className="text-xs lg:text-xs text-[#7a6552] font-medium shrink-0">综合评分</p>
+                <p className="text-xs lg:text-xs text-brand-ink-soft font-medium shrink-0">综合评分</p>
                 <div className="flex flex-col items-end lg:items-start gap-1">
                   <div className="flex items-baseline">
-                    <span className="text-xs lg:text-3xl font-bold text-[var(--color-brand-charcoal)] lg:text-[var(--color-brand-cocoa)] leading-none">
+                    <span className="text-xs lg:text-3xl font-bold text-[var(--color-brand-charcoal)] lg:text-[var(--color-brand-charcoal-light)] leading-none">
                       {score === undefined ? '-' : <AnimatedNumber value={score} duration={1.5} />}
                     </span>
                     {score !== undefined && (
-                      <span className="text-xs lg:text-xs text-[#7a6552] ml-0.5 font-medium">分</span>
+                      <span className="text-xs lg:text-xs text-brand-ink-soft ml-0.5 font-medium">分</span>
                     )}
                   </div>
                   {scoreBand && (
@@ -147,28 +147,28 @@ export default function ResultCards({
               transition={{ delay: 0.35 }}
               className="p-3 lg:p-4 rounded-xl lg:rounded-2xl flex flex-row lg:flex-col items-center lg:items-start justify-between lg:aspect-[2/3] min-h-[48px] lg:min-h-0 relative overflow-hidden"
               style={{
-                background: '#EBE8E2',
+                background: 'var(--color-brand-canvas)',
                 boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6)',
               }}
             >
               <div className="flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:justify-between w-full h-full relative z-20">
-                <p className="text-xs lg:text-xs text-[#7a6552] font-medium shrink-0">肌肤年龄</p>
+                <p className="text-xs lg:text-xs text-brand-ink-soft font-medium shrink-0">肌肤年龄</p>
                 <div className="flex flex-col items-end lg:items-start gap-1">
                   <div className="flex items-baseline">
-                    <span className="text-xs lg:text-2xl font-bold text-[var(--color-brand-charcoal)] lg:text-[var(--color-brand-cocoa)] leading-none">
+                    <span className="text-xs lg:text-2xl font-bold text-[var(--color-brand-charcoal)] lg:text-[var(--color-brand-charcoal-light)] leading-none">
                       {skinAge === undefined ? '-' : <>约 <AnimatedNumber value={skinAge} duration={1.5} /></>}
                     </span>
                     {skinAge !== undefined && (
-                      <span className="text-xs lg:text-xs text-[#7a6552] ml-0.5 font-medium">岁</span>
+                      <span className="text-xs lg:text-xs text-brand-ink-soft ml-0.5 font-medium">岁</span>
                     )}
                   </div>
                   {skinAgeRange && (
-                    <span className="text-[10px] text-[var(--color-brand-taupe)]">
+                    <span className="text-[10px] text-[var(--color-brand-ink-soft)]">
                       参考 {skinAgeRange[0]}–{skinAgeRange[1]} 岁
                     </span>
                   )}
                   {skinAgeFactors && skinAgeFactors.length > 0 && (
-                    <span className="hidden lg:block text-[10px] leading-snug text-[var(--color-brand-taupe)] line-clamp-2" title={skinAgeFactors.join('、')}>
+                    <span className="hidden lg:block text-[10px] leading-snug text-[var(--color-brand-ink-soft)] line-clamp-2" title={skinAgeFactors.join('、')}>
                       依据：{skinAgeFactors.slice(0, 2).join('、')}
                     </span>
                   )}
@@ -183,13 +183,13 @@ export default function ResultCards({
               transition={{ delay: 0.4 }}
               className="p-3 lg:p-4 rounded-xl lg:rounded-2xl flex flex-row lg:flex-col items-center lg:items-start justify-between lg:aspect-[2/3] min-h-[48px] lg:min-h-0 relative overflow-hidden"
               style={{
-                background: '#E6E2DA',
+                background: 'var(--color-brand-selected)',
                 boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6)',
               }}
             >
               <div className="flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:justify-between w-full h-full relative z-20">
-                <p className="text-xs lg:text-xs text-[#7a6552] font-medium shrink-0">肤质类型</p>
-                <p className="text-xs lg:text-lg font-bold leading-snug text-right lg:text-left text-[var(--color-brand-charcoal)] lg:text-[var(--color-brand-cocoa)] line-clamp-2">
+                <p className="text-xs lg:text-xs text-brand-ink-soft font-medium shrink-0">肤质类型</p>
+                <p className="text-xs lg:text-lg font-bold leading-snug text-right lg:text-left text-[var(--color-brand-charcoal)] lg:text-[var(--color-brand-charcoal-light)] line-clamp-2">
                   {skinTypeLabel || '-'}
                 </p>
               </div>
@@ -199,13 +199,13 @@ export default function ResultCards({
             <div
               className="flex p-3 lg:p-4 rounded-xl lg:rounded-2xl flex-row lg:flex-col items-center lg:items-start justify-between lg:aspect-[2/3] min-h-[48px] lg:min-h-0 relative overflow-hidden"
               style={{
-                background: '#DDD8CE',
+                background: 'var(--color-brand-selected)',
                 boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6)',
               }}
             >
               <div className="flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:justify-between w-full h-full relative z-20">
-                <p className="text-xs lg:text-xs text-[#7a6552] font-medium shrink-0">主要关注</p>
-                <p className="text-xs lg:text-lg font-bold leading-snug text-right lg:text-left text-[var(--color-brand-charcoal)] lg:text-[var(--color-brand-cocoa)] line-clamp-2">
+                <p className="text-xs lg:text-xs text-brand-ink-soft font-medium shrink-0">主要关注</p>
+                <p className="text-xs lg:text-lg font-bold leading-snug text-right lg:text-left text-[var(--color-brand-charcoal)] lg:text-[var(--color-brand-charcoal-light)] line-clamp-2">
                   {concernsLabel || '暂无重点'}
                 </p>
               </div>

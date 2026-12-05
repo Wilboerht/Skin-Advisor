@@ -10,7 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 /** 彩带配色：品牌金/可可/藏蓝 + 派系点缀色 */
-const CONFETTI_COLORS = ["#C9A86C", "#5c4937", "#00263E", "#E4A6B5", "#A8C6DF", "#E0A75E"];
+const CONFETTI_COLORS = ["#C9A86C", "#335569", "#00263E", "#E4A6B5", "#A8C6DF", "#E0A75E"];
 
 function seededRandom(seed: number): number {
     const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;

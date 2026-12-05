@@ -11,6 +11,7 @@
     "start": "node .next/standalone/server.js",
     "lint": "eslint --max-warnings=0",
     "typecheck": "tsc --noEmit",
+    "colors:check": "node scripts/check-design-colors.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "admin:sso:migrate": "node scripts/admin-sso-migrate.mjs",

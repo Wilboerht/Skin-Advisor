@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FaceCapture, type FaceCaptureImages } from "@/components/advisor/FaceCapture";
 import { m, AnimatePresence } from "framer-motion";
-import { ChevronLeft, Loader2, LogOut } from "lucide-react";
-import Image from "next/image";
+import { Loader2 } from "lucide-react";
+import { FlowChrome } from "@/components/advisor/FlowChrome";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { useToast } from "@/components/ui/Toast";
 import { ScanGuideModal } from "@/components/advisor/ScanGuideModal";
@@ -30,8 +30,8 @@ import { isSkinStateValue, type SkinStateValue } from "@/lib/skin-state";
 
 export default function FaceScanPage() {
     const router = useRouter();
-    // 预取首页与问卷页路由，避免顶部栏按钮冷导航"点了没反应"；isNavigating 提供即时反馈
-    const { push: navPush, isPending: isNavigating } = useNavPush(["/", "/questions?edit=true"]);
+    // 预取首页与问卷页路由，避免顶栏/返回入口冷导航"点了没反应"
+    const { push: navPush } = useNavPush(["/", "/questions?edit=true"]);
     const toast = useToast();
     const { trackFaceScanStart, trackFaceScanComplete } = useAdvisorAnalytics();
     const { user, isInitialized } = useAuth();
@@ -233,13 +233,11 @@ export default function FaceScanPage() {
     }
 
     return (
-        <div className="relative h-dvh overflow-hidden w-full bg-brand-canvas-warm flex flex-col items-center">
-            {/* Top Bar —— 复用 /questions 统一样式 */}
-            <header className={`w-full relative flex items-center justify-center pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-4 md:pt-[calc(1.75rem+env(safe-area-inset-top,0px))] md:pb-4 px-4 md:px-12 lg:px-20 z-[310] shrink-0 border-b border-border transition-colors duration-300 ${isModalOpen ? 'bg-brand-canvas-soft' : 'bg-brand-canvas-warm'}`}>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
+        <>
+            <FlowChrome
+                back={{
+                    label: "返回",
+                    onClick: () => {
                         if (isSubmitting) return;
                         if (hasStarted) {
                             setExitTarget("/questions?edit=true");
@@ -247,85 +245,31 @@ export default function FaceScanPage() {
                         } else {
                             navPush("/questions?edit=true");
                         }
-                    }}
-                    disabled={isNavigating || isSubmitting}
-                    className="absolute left-4 gap-1.5 md:left-12 lg:left-20"
-                    aria-label="返回"
-                >
-                    <ChevronLeft />
-                    <span className="hidden sm:inline">返回</span>
-                </Button>
-
-                <Image
-                    src="/NIHPLOD-logo.svg"
-                    alt="NIHPLOD"
-                    width={120}
-                    height={36}
-                    className="h-7 md:h-9 w-auto object-contain"
-                    priority
-                />
-
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                        if (isSubmitting) return;
-                        setExitTarget("/");
-                        setShowExitConfirm(true);
-                    }}
-                    disabled={isNavigating || isSubmitting}
-                    className="absolute right-4 gap-1.5 md:right-12 lg:right-20"
-                    aria-label="退出测试"
-                >
-                    <LogOut />
-                    <span className="hidden sm:inline">退出</span>
-                </Button>
-            </header>
-
-            {/* Main Content: Mirror Container pushed to center */}
-            <div className="flex-1 flex flex-col items-center justify-center w-full min-h-0 px-6 md:px-0">
-                <AnimatePresence>
-                    {hasStarted && (
-                        <m.div 
-                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                            className="relative w-full max-w-[420px] md:max-w-[480px] aspect-[3/4] max-h-[65dvh] md:max-h-[70dvh] bg-black rounded-[2rem] overflow-hidden shadow-[0_8px_32px_-8px_rgba(0,38,62,0.12),0_24px_60px_-20px_rgba(0,38,62,0.18)] ring-[3px] ring-brand-canvas-soft z-10 flex flex-col before:absolute before:inset-0 before:rounded-[2rem] before:ring-1 before:ring-inset before:ring-white/10 before:pointer-events-none"
-                        >
-                            {/* Real Camera Component */}
-                            <FaceCapture onCapture={handleCaptureComplete} />
-                        </m.div>
-                    )}
-                </AnimatePresence>
-            </div>
-
-            {/* Footer with Copyright & Registration —— Modal 打开时隐藏，避免与 ScanGuideModal 内 footer 重复 */}
-            {!isModalOpen && (
-            <m.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5, duration: 1 }}
-                className="hidden sm:flex justify-center pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,16px))] px-4 shrink-0"
+                    },
+                }}
+                onExit={() => {
+                    if (isSubmitting) return;
+                    setExitTarget("/");
+                    setShowExitConfirm(true);
+                }}
+                exitDisabled={isSubmitting}
+                showFooter={!isModalOpen}
             >
-                <div className="flex flex-col items-center gap-2 text-[11px] font-light text-foreground/[0.48] leading-tight">
-                    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 tracking-[0.1em] md:tracking-[0.12em]">
-                        <p suppressHydrationWarning>&copy; {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</p>
-                        <span className="text-muted-foreground/50">·</span>
-                        <a href="https://nihplod.cn/privacy" target="_blank" rel="noopener noreferrer" className="transition-colors duration-300 hover:text-foreground/75">隐私政策</a>
-                        <span className="text-muted-foreground/50">·</span>
-                        <a href="https://nihplod.cn/terms" target="_blank" rel="noopener noreferrer" className="transition-colors duration-300 hover:text-foreground/75">服务条款</a>
-                    </div>
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3 tracking-[0.12em]">
-                        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className="transition-colors duration-300 hover:text-foreground/75">沪ICP备2026014764号-1</a>
-                        <span aria-hidden="true" className="hidden sm:inline text-muted-foreground/50">|</span>
-                        <a href="http://www.beian.gov.cn/portal/registerSystemInfo" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 transition-colors duration-300 hover:text-foreground/75">
-                            <Image src="/images/beian.webp" alt="" width={12} height={12} className="shrink-0 opacity-80" />
-                            <span>沪公网安备31010702010178号</span>
-                        </a>
-                    </div>
+                <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center px-6 md:px-0">
+                    <AnimatePresence>
+                        {hasStarted && (
+                            <m.div
+                                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                                className="relative z-10 flex aspect-[3/4] max-h-[65dvh] w-full max-w-[420px] flex-col overflow-hidden rounded-[2rem] bg-black shadow-[0_8px_32px_-8px_rgba(0,38,62,0.12),0_24px_60px_-20px_rgba(0,38,62,0.18)] ring-[3px] ring-brand-canvas-soft before:pointer-events-none before:absolute before:inset-0 before:rounded-[2rem] before:ring-1 before:ring-white/10 before:ring-inset md:max-h-[70dvh] md:max-w-[480px]"
+                            >
+                                <FaceCapture onCapture={handleCaptureComplete} />
+                            </m.div>
+                        )}
+                    </AnimatePresence>
                 </div>
-            </m.div>
-            )}
+            </FlowChrome>
 
             {/* 全屏加载遮罩：模型加载中 */}
             <AnimatePresence>
@@ -446,7 +390,7 @@ export default function FaceScanPage() {
                 }}
                 onExit={() => navPush("/questions?edit=true")}
             />
-        </div>
+        </>
     );
 }
 

@@ -125,10 +125,10 @@ function BudgetBar({
     const width = configured ? Math.min(Math.max(percent, 0), 100) : 0;
     const color =
         percent >= 100
-            ? "bg-red-500"
+            ? "bg-brand-danger-strong"
             : percent >= 80
-              ? "bg-amber-500"
-              : "bg-emerald-500";
+              ? "bg-brand-warning"
+              : "bg-brand-success";
     return (
         <div>
             <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -222,7 +222,7 @@ function HealthPanel({
                         percent={health.monthlyUsagePercent}
                     />
                     {health.exhausted && (
-                        <p className="text-xs text-red-600">
+                        <p className="text-xs text-brand-danger-strong">
                             预算已耗尽
                             {health.exhaustedReason
                                 ? `：${health.exhaustedReason}`
@@ -235,7 +235,7 @@ function HealthPanel({
                         熔断器
                     </p>
                     {activeCircuits.length === 0 ? (
-                        <p className="text-sm text-emerald-700">全部正常</p>
+                        <p className="text-sm text-brand-success">全部正常</p>
                     ) : (
                         <div className="space-y-2">
                             {activeCircuits.map((circuit) => {
@@ -253,8 +253,8 @@ function HealthPanel({
                                         <span
                                             className={
                                                 blocked
-                                                    ? "text-red-600"
-                                                    : "text-amber-700"
+                                                    ? "text-brand-danger-strong"
+                                                    : "text-brand-bronze-dark"
                                             }
                                         >
                                             {blocked
@@ -420,7 +420,7 @@ export default function AdminAICostsPage() {
             title: "错误",
             render: (_, item) => (
                 <span
-                    className="block max-w-[240px] truncate font-mono text-xs text-red-600"
+                    className="block max-w-[240px] truncate font-mono text-xs text-brand-danger-strong"
                     title={item.errorCode || ""}
                 >
                     {item.errorCode || "—"}
@@ -478,7 +478,7 @@ export default function AdminAICostsPage() {
                 <PanelCard>
                     <Empty
                         icon={
-                            <AlertTriangle className="h-8 w-8 text-amber-500" />
+                            <AlertTriangle className="h-8 w-8 text-brand-bronze-dark" />
                         }
                         title="成本数据加载失败"
                         description={error}
@@ -654,7 +654,7 @@ export default function AdminAICostsPage() {
                         {!data || data.recentFailures.length === 0 ? (
                             <Empty
                                 icon={
-                                    <CheckCircle2 className="h-8 w-8 text-emerald-500" />
+                                    <CheckCircle2 className="h-8 w-8 text-brand-success" />
                                 }
                                 title="暂无失败记录"
                                 className="py-6"
@@ -674,7 +674,7 @@ export default function AdminAICostsPage() {
                                             <span className="text-sm font-medium text-foreground">
                                                 {item.provider}
                                             </span>
-                                            <span className="font-mono text-xs text-red-600">
+                                            <span className="font-mono text-xs text-brand-danger-strong">
                                                 {item.errorCode || "—"}
                                             </span>
                                         </div>

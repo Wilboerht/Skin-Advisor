@@ -47,14 +47,14 @@ function ReportPanelSkeleton() {
 
 function ExpiredReportBanner() {
     return (
-        <div className="w-full bg-[#f5ead9] px-4 py-2.5">
+        <div className="w-full bg-brand-surface-warm px-4 py-2.5">
             <div className="mx-auto flex max-w-[900px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-center">
-                <p className="text-[12px] text-[#8c6d3f]">
+                <p className="text-[12px] text-brand-bronze-dark">
                     该报告已超过 90 天有效期，皮肤状态可能已变化，建议重新测试更新档案。
                 </p>
                 <Link
                     href="/questions?edit=true"
-                    className="inline-flex h-7 items-center justify-center rounded-full bg-[#5c4937] px-3 text-[11px] font-medium text-white"
+                    className="inline-flex h-7 items-center justify-center rounded-full bg-brand-charcoal-light px-3 text-[11px] font-medium text-white"
                 >
                     重新测试
                 </Link>
@@ -127,7 +127,7 @@ export default function ResultClient(props: ResultClientProps) {
     return (
         <Suspense fallback={
             <div className="flex min-h-screen items-center justify-center bg-brand-canvas">
-                <ScanFace className="w-12 h-12 text-[#D4B78F] animate-pulse" />
+                <ScanFace className="w-12 h-12 text-brand-bronze animate-pulse" />
             </div>
         }>
             <ResultClientContent {...props} />
@@ -1165,7 +1165,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     if (accessDenied === null) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-brand-canvas">
-                <ScanFace className="w-12 h-12 text-[#D4B78F] animate-pulse" />
+                <ScanFace className="w-12 h-12 text-brand-bronze animate-pulse" />
             </div>
         );
     }
@@ -1178,7 +1178,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                 <div className="relative w-full max-w-lg bg-card/95 backdrop-blur-sm rounded-2xl p-8 border border-brand-charcoal/[0.08] shadow-sm">
                     <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
                         <div className="sm:w-[60%] text-center sm:text-left">
-                            <h3 className="text-lg font-bold text-[var(--color-brand-espresso)] mb-3 sm:mb-2">未授权访问</h3>
+                            <h3 className="text-lg font-bold text-[var(--color-brand-charcoal)] mb-3 sm:mb-2">未授权访问</h3>
                             <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em]">请从首页开始皮肤测评，完成问卷后即可查看您的分析报告。</p>
                         </div>
                         <div className="flex flex-col gap-3 sm:gap-2 shrink-0 w-full sm:w-[40%]">
@@ -1207,7 +1207,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                 <div className="relative w-full max-w-lg bg-card/95 backdrop-blur-sm rounded-2xl p-8 border border-brand-charcoal/[0.08] shadow-sm">
                     <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
                         <div className="sm:w-[60%] text-center sm:text-left">
-                            <h3 className="text-lg font-bold text-[var(--color-brand-espresso)] mb-3 sm:mb-2">登录后查看报告</h3>
+                            <h3 className="text-lg font-bold text-[var(--color-brand-charcoal)] mb-3 sm:mb-2">登录后查看报告</h3>
                             <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em]">测肤报告与您的账户绑定，请登录后查看属于您的分析结果。</p>
                         </div>
                         <div className="flex flex-col gap-3 sm:gap-2 shrink-0 w-full sm:w-[40%]">
@@ -1283,7 +1283,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                 <div className="relative w-full max-w-lg bg-card/95 backdrop-blur-sm rounded-2xl p-8 border border-brand-charcoal/[0.08] shadow-sm">
                     <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
                         <div className="sm:w-[60%] text-center sm:text-left">
-                            <h3 className="text-lg font-bold text-[var(--color-brand-espresso)] mb-3 sm:mb-2">
+                            <h3 className="text-lg font-bold text-[var(--color-brand-charcoal)] mb-3 sm:mb-2">
                                 {errorTitle}
                             </h3>
                             <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em]">
@@ -1421,7 +1421,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                 <div className="relative w-full max-w-lg bg-card/95 backdrop-blur-sm rounded-2xl p-8 border border-brand-charcoal/[0.08] shadow-sm">
                     <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
                         <div className="sm:w-[60%] text-center sm:text-left">
-                            <h3 className="text-lg font-bold text-[var(--color-brand-espresso)] mb-3 sm:mb-2">报告暂时无法加载</h3>
+                            <h3 className="text-lg font-bold text-[var(--color-brand-charcoal)] mb-3 sm:mb-2">报告暂时无法加载</h3>
                             <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em]">请重新开始一次肌肤检测，获取您的专属分析报告。</p>
                         </div>
                         <div className="flex flex-col gap-3 sm:gap-2 shrink-0 w-full sm:w-[40%]">
@@ -1590,10 +1590,10 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
 
                                 {/* 带妆拍摄提示条：固定兜底，不依赖 AI 是否在正文写入"仅供参考" */}
                                 {isMakeupCapture && (
-                                    <div className="w-full bg-[#FFF9F0] border-b border-amber-200/50 relative z-10">
+                                    <div className="w-full bg-brand-warning/10 border-b border-brand-warning/30 relative z-10">
                                         <div className="max-w-[1440px] mx-auto px-4 py-2.5 flex items-start gap-2">
-                                            <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" strokeWidth={2} />
-                                            <p className="text-[12px] sm:text-[13px] leading-relaxed text-amber-900">
+                                            <Info className="w-4 h-4 text-brand-warning shrink-0 mt-0.5" strokeWidth={2} />
+                                            <p className="text-[12px] sm:text-[13px] leading-relaxed text-brand-bronze-dark">
                                                 本次为带妆拍摄，色斑、泛红、肤色类结论仅供参考；如需更准确的判断，建议素颜自然光下复测。
                                             </p>
                                         </div>
@@ -1602,12 +1602,12 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
 
                                 {/* Validation Warning Banner */}
                                 {faceAnalysis?.validation && !faceAnalysis.validation.isValid && !dismissValidationWarning && (
-                                    <div className="w-full bg-red-50 border-b border-red-100 relative z-10">
+                                    <div className="w-full bg-brand-danger/10 border-b border-brand-danger/30 relative z-10">
                                         <div className="max-w-[1440px] mx-auto px-4 py-3 pr-10 flex items-start gap-3">
-                                            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                                            <AlertCircle className="w-5 h-5 text-brand-danger shrink-0 mt-0.5" />
                                             <div className="flex-1">
-                                                <h4 className="text-sm font-semibold text-red-900 mb-0.5">照片质量提示</h4>
-                                                <p className="text-sm text-red-700 leading-relaxed">
+                                                <h4 className="text-sm font-semibold text-brand-danger-strong mb-0.5">照片质量提示</h4>
+                                                <p className="text-sm text-brand-danger-strong leading-relaxed">
                                                     {faceAnalysis.validation.message}
                                                 </p>
                                             </div>
@@ -1616,7 +1616,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                                     setDismissValidationWarning(true);
                                                     try { sessionStorage.setItem('advisor_dismiss_validation', 'true'); } catch { /* ignore */ }
                                                 }}
-                                                className="absolute right-4 top-3 p-1 rounded-full hover:bg-red-100 text-red-500 transition-colors"
+                                                className="absolute right-4 top-3 p-1 rounded-full hover:bg-brand-danger/15 text-brand-danger transition-colors"
                                                 aria-label="关闭提示"
                                             >
                                                 <X className="w-4 h-4" />
@@ -1646,10 +1646,10 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     {/* 行动区：把报告建议落到执行层（产品 + 顾问） */}
                                     <section id="action-plan" aria-labelledby="action-plan-title" className="scroll-mt-32 pt-2 lg:pt-4">
                                         <div className="text-center">
-                                            <h2 id="action-plan-title" className="text-lg lg:text-2xl font-bold text-brand-espresso tracking-wide">
+                                            <h2 id="action-plan-title" className="text-lg lg:text-2xl font-bold text-brand-charcoal tracking-wide">
                                                 下一步行动
                                             </h2>
-                                            <p className="mt-2 text-xs lg:text-sm text-brand-taupe">
+                                            <p className="mt-2 text-xs lg:text-sm text-brand-ink-soft">
                                                 把报告里的建议落到每天：选对产品，或让顾问帮你执行
                                             </p>
                                         </div>
@@ -1721,7 +1721,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     const el = document.getElementById("action-plan");
                                     el?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
                                 }}
-                                className="fixed right-4 bottom-[calc(max(1.5rem,env(safe-area-inset-bottom))+3.5rem)] z-40 inline-flex h-10 items-center justify-center rounded-full border border-brand-espresso/10 bg-card/85 px-4 text-[12px] font-medium text-[var(--color-brand-cocoa)] backdrop-blur-md shadow-[0_6px_20px_rgba(61,47,37,0.14)] transition-all duration-200 hover:bg-[var(--color-brand-cocoa)] hover:text-white"
+                                className="fixed right-4 bottom-[calc(max(1.5rem,env(safe-area-inset-bottom))+3.5rem)] z-40 inline-flex h-10 items-center justify-center rounded-full border border-brand-charcoal/10 bg-card/85 px-4 text-[12px] font-medium text-[var(--color-brand-charcoal-light)] backdrop-blur-md shadow-[0_6px_20px_rgba(23,62,85,0.14)] transition-all duration-200 hover:bg-[var(--color-brand-charcoal-light)] hover:text-white"
                             >
                                 下一步行动
                             </m.button>
@@ -1736,7 +1736,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 exit={{ opacity: 0, scale: 0.8, y: 8 }}
                                 transition={{ duration: 0.18, ease: "easeOut" }}
                                 onClick={() => reportLayerRef.current?.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" })}
-                                className="fixed right-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-40 w-11 h-11 inline-flex items-center justify-center rounded-full border border-brand-espresso/10 bg-card/85 backdrop-blur-md text-[var(--color-brand-cocoa)] shadow-[0_6px_20px_rgba(61,47,37,0.14)] hover:bg-[var(--color-brand-cocoa)] hover:text-white hover:border-transparent hover:shadow-[0_8px_24px_rgba(61,47,37,0.22)] active:scale-95 transition-all duration-200"
+                                className="fixed right-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-40 w-11 h-11 inline-flex items-center justify-center rounded-full border border-brand-charcoal/10 bg-card/85 backdrop-blur-md text-[var(--color-brand-charcoal-light)] shadow-[0_6px_20px_rgba(23,62,85,0.14)] hover:bg-[var(--color-brand-charcoal-light)] hover:text-white hover:border-transparent hover:shadow-[0_8px_24px_rgba(23,62,85,0.22)] active:scale-95 transition-all duration-200"
                                 aria-label="回到顶部"
                             >
                                 <ArrowUp className="w-5 h-5" strokeWidth={2.25} />
@@ -1747,7 +1747,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                     {certPoster.posterError && (
                         <div
                             role="alert"
-                            className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-sm shadow-lg"
+                            className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-brand-danger/10 border border-brand-danger/30 text-brand-danger-strong text-sm shadow-lg"
                         >
                             <span>{certPoster.posterError}</span>
                             <button

@@ -73,13 +73,13 @@ const STATUS_ICONS = {
 const STATUS_COLORS = {
   PENDING: "text-muted-foreground",
   APPROVED: "text-foreground",
-  REJECTED: "text-red-500",
+  REJECTED: "text-brand-danger-strong",
 } as const;
 
 const STATUS_BG = {
   PENDING: "bg-muted",
   APPROVED: "bg-brand-charcoal/10",
-  REJECTED: "bg-red-50",
+  REJECTED: "bg-brand-danger/10",
 } as const;
 
 function createRequestId(): string {
@@ -344,7 +344,7 @@ export function SpentAdjustmentPanel({
               返回
             </button>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground/80">
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
             提交订单号与小票凭证，审核通过后计入历史消费并自动更新会员等级。
           </p>
 
@@ -352,7 +352,7 @@ export function SpentAdjustmentPanel({
           <div className="mt-4 space-y-6 rounded-xl border border-border/60 bg-card/40 p-5">
             {/* 待审核上限提示 */}
             {reachedPendingLimit && (
-              <div className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-xs text-amber-700">
+              <div className="flex items-center gap-2 rounded-lg bg-brand-warning/10 px-3 py-2.5 text-xs text-brand-bronze-dark">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                 您已有 {pendingCount} 条待审核申请，请等待审核完成后再提交新申请。
               </div>
@@ -404,7 +404,7 @@ export function SpentAdjustmentPanel({
                     <label htmlFor="spent-dealer" className="text-xs text-muted-foreground">
                       经销商名称 <span className="text-foreground">*</span>
                     </label>
-                    <span className="text-[11px] text-muted-foreground/80">
+                    <span className="text-[11px] text-muted-foreground">
                       {dealerName.length}/{MAX_DEALER_NAME_LENGTH}
                     </span>
                   </div>
@@ -415,7 +415,7 @@ export function SpentAdjustmentPanel({
                     value={dealerName}
                     onChange={(e) => setDealerName(e.target.value)}
                     placeholder="如：XX 美妆集合店 / XX 贸易有限公司"
-                    className="w-full rounded-xl border border-border bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand-charcoal md:text-sm"
+                    className="w-full rounded-xl border border-input bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
                   />
                 </div>
               )}
@@ -425,9 +425,9 @@ export function SpentAdjustmentPanel({
                 <div>
                   <div className="mb-1 flex items-center justify-between">
                     <label htmlFor="spent-other-note" className="text-xs text-muted-foreground">
-                      说明 <span className="font-normal text-muted-foreground/80">（选填）</span>
+                      说明 <span className="font-normal text-muted-foreground">（选填）</span>
                     </label>
-                    <span className="text-[11px] text-muted-foreground/80">
+                    <span className="text-[11px] text-muted-foreground">
                       {note.length}/{MAX_NOTE_LENGTH}
                     </span>
                   </div>
@@ -438,7 +438,7 @@ export function SpentAdjustmentPanel({
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="请说明购买渠道与订单信息（如平台名称、购买方式等）"
-                    className="w-full resize-none rounded-xl border border-border bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand-charcoal md:text-sm"
+                    className="w-full resize-none rounded-xl border border-input bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
                   />
                 </div>
               )}
@@ -448,7 +448,7 @@ export function SpentAdjustmentPanel({
                   <label htmlFor="spent-order-no" className="text-xs text-muted-foreground">
                     订单号 / 小票号 <span className="text-foreground">*</span>
                   </label>
-                  <span className="text-[11px] text-muted-foreground/80">
+                  <span className="text-[11px] text-muted-foreground">
                     {orderNo.length}/{MAX_ORDER_NO_LENGTH}
                   </span>
                 </div>
@@ -459,7 +459,7 @@ export function SpentAdjustmentPanel({
                   value={orderNo}
                   onChange={(e) => setOrderNo(e.target.value)}
                   placeholder="如：天猫订单号 / 线下小票号"
-                  className="w-full rounded-xl border border-border bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand-charcoal md:text-sm"
+                  className="w-full rounded-xl border border-input bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
                 />
               </div>
             </div>
@@ -468,10 +468,10 @@ export function SpentAdjustmentPanel({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="min-w-0">
                 <label htmlFor="spent-amount" className="mb-1 block text-xs text-muted-foreground">
-                  消费金额 <span className="font-normal text-muted-foreground/80">（选填，以人工核实为准）</span>
+                  消费金额 <span className="font-normal text-muted-foreground">（选填，以人工核实为准）</span>
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground/80">
+                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                     ¥
                   </span>
                   <input
@@ -482,13 +482,13 @@ export function SpentAdjustmentPanel({
                     value={amountClaimed}
                     onChange={(e) => setAmountClaimed(e.target.value)}
                     placeholder="1280"
-                    className="w-full rounded-xl border border-border bg-card/70 py-2.5 pl-8 pr-4 text-base text-foreground outline-none transition-colors [appearance:textfield] placeholder:text-muted-foreground/80 focus:border-brand-charcoal md:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    className="w-full rounded-xl border border-input bg-card/70 py-2.5 pl-8 pr-4 text-base text-foreground outline-none transition-colors [appearance:textfield] placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                 </div>
               </div>
               <div className="min-w-0">
                 <label htmlFor="spent-date" className="mb-1 block text-xs text-muted-foreground">
-                  消费日期 <span className="font-normal text-muted-foreground/80">（选填）</span>
+                  消费日期 <span className="font-normal text-muted-foreground">（选填）</span>
                 </label>
                 {/* date 输入框在 iOS/WKWebView 有原生最小宽度，会撑破网格列：
                     网格项 min-w-0 + 输入框 appearance-none/min-w-0 让其遵守 w-full */}
@@ -498,7 +498,7 @@ export function SpentAdjustmentPanel({
                   value={purchasedAt}
                   max={localDateStr(new Date())}
                   onChange={(e) => setPurchasedAt(e.target.value)}
-                  className="w-full min-w-0 appearance-none rounded-xl border border-border bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors focus:border-brand-charcoal md:text-sm"
+                  className="w-full min-w-0 appearance-none rounded-xl border border-input bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors focus:border-brand-charcoal md:text-sm"
                 />
               </div>
             </div>
@@ -507,9 +507,9 @@ export function SpentAdjustmentPanel({
             <section>
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-xs font-medium text-muted-foreground">
-                  凭证截图 <span className="font-normal text-muted-foreground/80">（选填）</span>
+                  凭证截图 <span className="font-normal text-muted-foreground">（选填）</span>
                 </p>
-                <span className="text-[11px] text-muted-foreground/80">
+                <span className="text-[11px] text-muted-foreground">
                   {images.length}/{MAX_IMAGES}
                 </span>
               </div>
@@ -540,7 +540,7 @@ export function SpentAdjustmentPanel({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="flex h-20 w-40 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-input text-muted-foreground/80 transition-colors hover:border-ring hover:text-muted-foreground disabled:opacity-50"
+                    className="flex h-20 w-40 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-input text-muted-foreground transition-colors hover:border-ring hover:text-muted-foreground disabled:opacity-50"
                   >
                     {uploading ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
@@ -568,9 +568,9 @@ export function SpentAdjustmentPanel({
               <section>
                 <div className="mb-1 flex items-center justify-between">
                   <label htmlFor="spent-note" className="text-xs font-medium text-muted-foreground">
-                    备注 <span className="font-normal text-muted-foreground/80">（选填）</span>
+                    备注 <span className="font-normal text-muted-foreground">（选填）</span>
                   </label>
-                  <span className="text-[11px] text-muted-foreground/80">
+                  <span className="text-[11px] text-muted-foreground">
                     {note.length}/{MAX_NOTE_LENGTH}
                   </span>
                 </div>
@@ -581,7 +581,7 @@ export function SpentAdjustmentPanel({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="补充说明（如订单含多个商品、退款情况等）"
-                  className="w-full resize-none rounded-xl border border-border bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand-charcoal md:text-sm"
+                  className="w-full resize-none rounded-xl border border-input bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
                 />
               </section>
             )}
@@ -592,7 +592,7 @@ export function SpentAdjustmentPanel({
                 type="button"
                 onClick={handleSubmit}
                 disabled={submitting || uploading || reachedPendingLimit}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 py-3 text-sm text-white transition-colors hover:bg-[#0d3b5c] active:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 py-3 text-sm text-white transition-colors hover:bg-brand-primary active:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -624,10 +624,10 @@ export function SpentAdjustmentPanel({
           <div className="mt-4 space-y-3">
             {loading ? (
               <div className="flex items-center justify-center py-6">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground/60" />
+                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
             ) : loadError ? (
-              <div className="flex items-center justify-center gap-3 py-4 text-xs text-muted-foreground/80">
+              <div className="flex items-center justify-center gap-3 py-4 text-xs text-muted-foreground">
                 加载申请记录失败
                 <button
                   type="button"
@@ -638,7 +638,7 @@ export function SpentAdjustmentPanel({
                 </button>
               </div>
             ) : applications.length === 0 ? (
-              <p className="py-4 text-center text-xs text-muted-foreground/80">暂无录入提交</p>
+              <p className="py-4 text-center text-xs text-muted-foreground">暂无录入提交</p>
             ) : (
               applications.map((a) => {
                 const StatusIcon = STATUS_ICONS[a.status];
@@ -657,12 +657,12 @@ export function SpentAdjustmentPanel({
                         </span>
                         <span className="truncate text-sm text-foreground">{a.orderNo}</span>
                       </div>
-                      <span className="shrink-0 text-[11px] text-muted-foreground/80">
+                      <span className="shrink-0 text-[11px] text-muted-foreground">
                         {formatDate(a.createdAt)}
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground/80">
+                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span>{SPENT_CHANNEL_LABELS[a.channel] ?? a.channel}</span>
                       {a.dealerName && <span>经销商 {a.dealerName}</span>}
                       {a.amountClaimed != null && (
@@ -716,7 +716,7 @@ export function SpentAdjustmentPanel({
                       </p>
                     )}
                     {a.status === "REJECTED" && a.reviewNote && (
-                      <p className="mt-1.5 text-xs text-red-500">驳回原因：{a.reviewNote}</p>
+                      <p className="mt-1.5 text-xs text-brand-danger-strong">驳回原因：{a.reviewNote}</p>
                     )}
                   </div>
                 );

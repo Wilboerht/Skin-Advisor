@@ -80,7 +80,7 @@ export default async function ReportQualityPage() {
     };
 
     const verdictTone = (value: string) => {
-        if (value === "accurate") return "text-emerald-700 bg-emerald-50 border-emerald-200/60";
+        if (value === "accurate") return "text-brand-success bg-brand-success/10 border-brand-success/30";
         if (value === "inaccurate") return "text-rose-700 bg-rose-50 border-rose-200/60";
         return "text-muted-foreground bg-brand-charcoal/[0.04] border-border/80";
     };
@@ -139,7 +139,7 @@ export default async function ReportQualityPage() {
             <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 className="text-sm font-medium text-foreground">用户反馈</h2>
-                    <span className="text-[11px] text-muted-foreground/80">
+                    <span className="text-[11px] text-muted-foreground">
                         近 {feedback.days} 天 · 来自结果页报告反馈
                     </span>
                 </div>
@@ -164,15 +164,15 @@ export default async function ReportQualityPage() {
                                 >
                                     {targetTypeLabel(target.targetType)} · {target.targetKey} · {target.count}
                                 </span>
-                            )) : <span className="text-sm text-muted-foreground/80">暂无反馈</span>}
+                            )) : <span className="text-sm text-muted-foreground">暂无反馈</span>}
                         </div>
                     </div>
 
                     <div>
                         <div className="flex items-center justify-between gap-2">
                             <h3 className="text-xs font-medium text-foreground/75">近 14 天趋势</h3>
-                            <div className="flex items-center gap-2 text-[10px] text-muted-foreground/80">
-                                <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-emerald-500" />准确</span>
+                            <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                                <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-brand-success" />准确</span>
                                 <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-rose-400" />不准确</span>
                                 <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-brand-charcoal/25" />不确定</span>
                             </div>
@@ -182,16 +182,16 @@ export default async function ReportQualityPage() {
                                 {recentTrend.map((day) => (
                                     <div key={day.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${day.date} · 准确 ${day.accurate} / 不准确 ${day.inaccurate} / 不确定 ${day.unsure}`}>
                                         <div className="flex w-full flex-col justify-end overflow-hidden rounded-sm bg-brand-charcoal/[0.04]" style={{ height: "64px" }}>
-                                            <div className="w-full bg-emerald-500" style={{ height: `${(day.accurate / trendMax) * 64}px` }} />
+                                            <div className="w-full bg-brand-success" style={{ height: `${(day.accurate / trendMax) * 64}px` }} />
                                             <div className="w-full bg-brand-charcoal/25" style={{ height: `${(day.unsure / trendMax) * 64}px` }} />
                                             <div className="w-full bg-rose-400" style={{ height: `${(day.inaccurate / trendMax) * 64}px` }} />
                                         </div>
-                                        <span className="text-[9px] tabular-nums text-muted-foreground/80">{day.date.slice(5)}</span>
+                                        <span className="text-[9px] tabular-nums text-muted-foreground">{day.date.slice(5)}</span>
                                     </div>
                                 ))}
                             </div>
                         ) : (
-                            <p className="mt-3 text-sm text-muted-foreground/80">暂无反馈</p>
+                            <p className="mt-3 text-sm text-muted-foreground">暂无反馈</p>
                         )}
                     </div>
                 </div>
@@ -209,7 +209,7 @@ export default async function ReportQualityPage() {
                                         {item.accuracyRate}% 准确 · {item.total} 条
                                     </span>
                                 </div>
-                            )) : <span className="text-sm text-muted-foreground/80">暂无数据</span>}
+                            )) : <span className="text-sm text-muted-foreground">暂无数据</span>}
                         </div>
                     </div>
                     <div>
@@ -224,7 +224,7 @@ export default async function ReportQualityPage() {
                                         {item.accuracyRate}% 准确 · {item.total} 条
                                     </span>
                                 </div>
-                            )) : <span className="text-sm text-muted-foreground/80">暂无数据</span>}
+                            )) : <span className="text-sm text-muted-foreground">暂无数据</span>}
                         </div>
                     </div>
                     <div>
@@ -239,7 +239,7 @@ export default async function ReportQualityPage() {
                                         {item.accuracyRate}% 准确 · {item.total} 条
                                     </span>
                                 </div>
-                            )) : <span className="text-sm text-muted-foreground/80">暂无数据</span>}
+                            )) : <span className="text-sm text-muted-foreground">暂无数据</span>}
                         </div>
                     </div>
                 </div>
@@ -277,7 +277,7 @@ export default async function ReportQualityPage() {
                                 </tr>
                             )) : (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-8 text-center text-muted-foreground/80">暂无用户反馈</td>
+                                    <td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">暂无用户反馈</td>
                                 </tr>
                             )}
                         </tbody>
@@ -292,7 +292,7 @@ export default async function ReportQualityPage() {
                         <span key={item.source} className="rounded-full border border-border/80 px-3 py-1 text-xs text-foreground/75">
                             {narrativeSourceLabel(item.source)} · {item.count}
                         </span>
-                    )) : <span className="text-sm text-muted-foreground/80">暂无数据</span>}
+                    )) : <span className="text-sm text-muted-foreground">暂无数据</span>}
                 </div>
             </div>
 
@@ -326,7 +326,7 @@ export default async function ReportQualityPage() {
                                 </tr>
                             )) : (
                                 <tr>
-                                    <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground/80">暂无规则兜底记录</td>
+                                    <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">暂无规则兜底记录</td>
                                 </tr>
                             )}
                         </tbody>

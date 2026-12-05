@@ -167,20 +167,20 @@ function ReportArchived() {
         <div className="flex min-h-screen items-center justify-center bg-brand-canvas px-4">
             <div className="text-center max-w-md">
                 <div className="text-5xl mb-4">🗂️</div>
-                <h2 className="text-xl font-bold text-[#5c4937] mb-2">报告已归档</h2>
-                <p className="text-sm text-brand-taupe mb-6">
+                <h2 className="text-xl font-bold text-brand-charcoal-light mb-2">报告已归档</h2>
+                <p className="text-sm text-brand-ink-soft mb-6">
                     每用户保留最近 10 份、且不超过 365 天的完整报告；更早的报告已归档为脱敏统计数据，最长保留 3 年。您的肤质趋势对比不受影响。
                 </p>
                 <div className="flex flex-col items-center gap-3">
                     <Link
                         href="/questions"
-                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#5c4937] px-6 py-3 text-sm font-medium text-white shadow-lg transition-transform active:scale-95"
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-charcoal-light px-6 py-3 text-sm font-medium text-white shadow-lg transition-transform active:scale-95"
                     >
                         重新测试
                     </Link>
                     <Link
                         href="/"
-                        className="text-xs text-brand-taupe underline-offset-4 hover:underline"
+                        className="text-xs text-brand-ink-soft underline-offset-4 hover:underline"
                     >
                         回到首页
                     </Link>

@@ -102,7 +102,7 @@ export function ReportFeedbackButton({ sessionId, targetType, targetKey, targetL
                 type="button"
                 onClick={submitted ? revoke : submit}
                 disabled={pending}
-                className={className || "inline-flex items-center gap-1 text-[11px] text-[var(--color-brand-taupe)] transition-colors hover:text-[var(--color-brand-cocoa)] disabled:opacity-60"}
+                className={className || "inline-flex items-center gap-1 text-[11px] text-[var(--color-brand-ink-soft)] transition-colors hover:text-[var(--color-brand-charcoal-light)] disabled:opacity-60"}
                 aria-label={submitted ? "撤销这条不准确反馈" : "标记这条判断不准确"}
             >
                 <CircleHelp className="h-3 w-3" strokeWidth={1.8} />

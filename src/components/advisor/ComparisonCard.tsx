@@ -49,7 +49,7 @@ function DeltaFigure({ delta, unit, goodWhenNegative = false }: { delta?: number
         <span
             className={cn(
                 "inline-flex items-center gap-1 text-xl lg:text-2xl font-bold leading-none",
-                good ? "text-[#3d7a4d]" : "text-[#c45a4a]"
+                good ? "text-brand-success" : "text-brand-danger"
             )}
         >
             {delta > 0 ? (
@@ -58,7 +58,7 @@ function DeltaFigure({ delta, unit, goodWhenNegative = false }: { delta?: number
                 <TrendingDown className="w-4 h-4" strokeWidth={2} />
             )}
             {delta > 0 ? `+${delta}` : delta}
-            <span className="text-[11px] font-normal text-[#7a6552]/70">{unit}</span>
+            <span className="text-[11px] font-normal text-brand-ink-soft">{unit}</span>
         </span>
     );
 }
@@ -104,8 +104,8 @@ export default function ComparisonCard({ prev, score, skinAge, persona, at, onOp
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05, duration: 0.45 }}
-            className="relative rounded-[20px] lg:rounded-[24px] p-5 lg:p-7 border border-brand-espresso/8"
-            style={{ background: "#F5F2ED" }}
+            className="relative rounded-[20px] lg:rounded-[24px] p-5 lg:p-7 border border-brand-charcoal/8"
+            style={{ background: "var(--color-brand-surface-warm)" }}
             aria-label="与上次测肤对比"
         >
             {/* Header */}
@@ -114,7 +114,7 @@ export default function ComparisonCard({ prev, score, skinAge, persona, at, onOp
                     <span className="relative z-10 inline-flex h-[24px] px-2 items-center justify-center rounded-full border border-[var(--color-brand-charcoal)]/15 bg-transparent text-xs font-bold text-[var(--color-brand-charcoal)] lg:h-[26px] lg:px-2.5 lg:text-xs lg:tracking-wide lg:rounded-lg lg:border lg:border-[var(--color-brand-charcoal)]/30 whitespace-nowrap">
                         趋势对比
                     </span>
-                    <span className="text-[13px] text-[var(--color-brand-cocoa)]">
+                    <span className="text-[13px] text-[var(--color-brand-charcoal-light)]">
                         {gapDays !== null && prevDate
                             ? `距上次测肤 ${gapDays} 天 · ${prevDate}`
                             : prevDate
@@ -125,7 +125,7 @@ export default function ComparisonCard({ prev, score, skinAge, persona, at, onOp
                 {/* 护肤档案入口：历史测肤趋势的完整档案（打开「我的」账户弹层的档案 tab；未登录展示登录引导） */}
                 <button
                     onClick={() => onOpenDiary?.()}
-                    className="inline-flex items-center gap-0.5 text-[12px] font-light tracking-[0.06em] text-[var(--color-brand-cocoa)]/70 hover:text-[var(--color-brand-cocoa)] transition-colors"
+                    className="inline-flex items-center gap-0.5 text-[12px] font-light tracking-[0.06em] text-[var(--color-brand-charcoal-light)]/70 hover:text-[var(--color-brand-charcoal-light)] transition-colors"
                     aria-label="打开护肤档案"
                 >
                     护肤档案
@@ -137,39 +137,39 @@ export default function ComparisonCard({ prev, score, skinAge, persona, at, onOp
                 三卡行结构统一：标题行 → 主值行（固定高度）→ 上次行（mt-auto 吸底：
                 grid stretch 已保证三卡等高，无需 min-h 预留；文字换行时该行仍底部对齐） */}
             <div className="grid grid-cols-3 gap-2 lg:gap-4 mb-4">
-                <div className="rounded-xl p-3 lg:p-4 bg-[#F0EDE8] border border-brand-espresso/5 flex flex-col">
-                    <p className="text-[11px] text-[#7a6552] font-medium mb-1.5 leading-4">综合评分</p>
+                <div className="rounded-xl p-3 lg:p-4 bg-brand-surface-warm border border-brand-charcoal/5 flex flex-col">
+                    <p className="text-[11px] text-brand-ink-soft font-medium mb-1.5 leading-4">综合评分</p>
                     <div className="flex items-center h-6 lg:h-7">
                         <DeltaFigure delta={scoreDelta} unit="分" />
                     </div>
-                    <p className="mt-auto pt-1.5 text-[10px] leading-4 text-[#7a6552]/70 font-light">
+                    <p className="mt-auto pt-1.5 text-[10px] leading-4 text-brand-ink-soft font-light">
                         上次 {typeof prev.score === "number" ? Math.round(prev.score) : "—"} → 本次 {score !== undefined ? Math.round(score) : "—"}
                     </p>
                 </div>
 
-                <div className="rounded-xl p-3 lg:p-4 bg-[#EBE8E2] border border-brand-espresso/5 flex flex-col">
-                    <p className="text-[11px] text-[#7a6552] font-medium mb-1.5 leading-4">肌肤年龄</p>
+                <div className="rounded-xl p-3 lg:p-4 bg-background border border-brand-charcoal/5 flex flex-col">
+                    <p className="text-[11px] text-brand-ink-soft font-medium mb-1.5 leading-4">肌肤年龄</p>
                     <div className="flex items-center h-6 lg:h-7">
                         <DeltaFigure delta={skinAgeDelta} unit="岁" goodWhenNegative />
                     </div>
-                    <p className="mt-auto pt-1.5 text-[10px] leading-4 text-[#7a6552]/70 font-light">
+                    <p className="mt-auto pt-1.5 text-[10px] leading-4 text-brand-ink-soft font-light">
                         上次 {typeof prev.skinAge === "number" ? Math.round(prev.skinAge) : "—"} 岁 → 本次 {skinAge !== undefined ? Math.round(skinAge) : "—"} 岁
                     </p>
                 </div>
 
-                <div className="rounded-xl p-3 lg:p-4 bg-[#E6E2DA] border border-brand-espresso/5 flex flex-col">
-                    <p className="text-[11px] text-[#7a6552] font-medium mb-1.5 leading-4">派系</p>
+                <div className="rounded-xl p-3 lg:p-4 bg-selected border border-brand-charcoal/5 flex flex-col">
+                    <p className="text-[11px] text-brand-ink-soft font-medium mb-1.5 leading-4">派系</p>
                     <div className="flex items-center h-6 lg:h-7">
                         <p className="text-xl lg:text-2xl font-bold text-[var(--color-brand-charcoal)] leading-none truncate">
                             {curLabel}
                         </p>
                     </div>
-                    <p className="mt-auto pt-1.5 text-[10px] leading-4 text-[#7a6552]/70 font-light">上次 {prevLabel}</p>
+                    <p className="mt-auto pt-1.5 text-[10px] leading-4 text-brand-ink-soft font-light">上次 {prevLabel}</p>
                 </div>
             </div>
 
             {/* 一句话结论 */}
-            <p className="text-[13px] leading-relaxed text-[var(--color-brand-cocoa)] border-t border-dashed border-[var(--color-brand-espresso)]/10 pt-3">
+            <p className="text-[13px] leading-relaxed text-[var(--color-brand-charcoal-light)] border-t border-dashed border-[var(--color-brand-charcoal)]/10 pt-3">
                 {conclusion}
             </p>
         </m.div>

@@ -587,7 +587,7 @@ export default function RecommendationRulesPage() {
 
             {loadError && (
                 <div
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-danger/30 bg-brand-danger/10 px-4 py-3 text-sm text-brand-danger-strong"
                     role="alert"
                 >
                     <span className="min-w-0">{loadError}</span>
@@ -603,7 +603,7 @@ export default function RecommendationRulesPage() {
             )}
 
             {productsTruncated && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <div className="rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-sm text-brand-bronze-dark">
                     可选产品已达到 500 个上限，更多产品暂时无法在规则中选择。
                 </div>
             )}
@@ -883,8 +883,8 @@ export default function RecommendationRulesPage() {
                                             className={cn(
                                                 "shrink-0 text-xs",
                                                 product.active
-                                                    ? "text-emerald-600"
-                                                    : "text-muted-foreground/80",
+                                                    ? "text-brand-success"
+                                                    : "text-muted-foreground",
                                             )}
                                         >
                                             {product.active

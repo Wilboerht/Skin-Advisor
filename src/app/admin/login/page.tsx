@@ -76,7 +76,7 @@ function AdminLoginForm() {
                     {error && (
                         <div
                             role="alert"
-                            className="flex items-start gap-2 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600"
+                            className="flex items-start gap-2 rounded-lg border border-brand-danger/30 bg-brand-danger/10 px-4 py-3 text-sm text-brand-danger-strong"
                         >
                             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                             <span>{error}</span>

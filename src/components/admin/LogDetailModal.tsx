@@ -110,7 +110,7 @@ export function LogDetailModal({ isOpen, onClose, log }: LogDetailModalProps) {
                                     <div className="col-span-2 flex items-center justify-center">
                                         <ArrowRight className="w-4 h-4 text-muted-foreground" />
                                     </div>
-                                    <div className="col-span-5 md:col-span-4 bg-emerald-50/50 p-2 rounded border border-emerald-100 text-emerald-700 min-h-[40px] flex items-center overflow-hidden">
+                                    <div className="col-span-5 md:col-span-4 bg-brand-success/10 p-2 rounded border border-brand-success/30 text-brand-success min-h-[40px] flex items-center overflow-hidden">
                                         <div className="truncate w-full font-medium">
                                             {typeof nextVal === "object"
                                                 ? JSON.stringify(nextVal)
@@ -140,7 +140,7 @@ export function LogDetailModal({ isOpen, onClose, log }: LogDetailModalProps) {
                         title="复制内容"
                     >
                         {copied ? (
-                            <Check className="w-4 h-4 text-emerald-500" />
+                            <Check className="w-4 h-4 text-brand-success" />
                         ) : (
                             <Copy className="w-4 h-4" />
                         )}

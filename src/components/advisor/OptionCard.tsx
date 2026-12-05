@@ -1,13 +1,10 @@
 "use client";
 
 import { useId } from "react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroupItem } from "@/components/ui/radio-group";
-import {
-    SELECTABLE_CARD,
-    SELECTABLE_CARD_SELECTED,
-} from "@/components/ui/selection-styles";
 
 interface OptionCardProps {
     value: string;
@@ -18,9 +15,6 @@ interface OptionCardProps {
     role?: "radio" | "checkbox";
 }
 
-/**
- * 选项行：使用 shadcn 原生 Card + RadioGroupItem / Checkbox 样式
- */
 export function OptionCard({
     value,
     label,
@@ -30,34 +24,58 @@ export function OptionCard({
     role = "radio",
 }: OptionCardProps) {
     const id = useId();
+    const hasDescription = Boolean(description);
 
     return (
         <label
             htmlFor={id}
+            onClick={(e) => {
+                if (role === "radio" && isSelected) {
+                    e.preventDefault();
+                    onSelect();
+                }
+            }}
             className={cn(
-                "flex cursor-pointer items-center gap-3.5 rounded-xl px-4 py-4 text-card-foreground",
-                SELECTABLE_CARD,
-                isSelected && SELECTABLE_CARD_SELECTED,
+                "flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-card-foreground transition-colors hover:bg-brand-surface-warm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring pc:h-24 pc:min-h-0 pc:rounded-[32px] pc:px-6 pc:py-0",
+                isSelected && "bg-selected hover:bg-selected",
             )}
         >
-            {role === "radio" ? (
-                <RadioGroupItem value={value} id={id} className="shadow-none" />
-            ) : (
-                <Checkbox
-                    id={id}
-                    checked={isSelected}
-                    onCheckedChange={() => onSelect()}
-                    className="shadow-none"
-                />
-            )}
-            <span className="flex min-w-0 flex-col gap-1">
-                <span className="text-sm leading-snug font-normal text-foreground/90">
+            <span className="flex min-w-0 flex-col gap-0.5 pc:gap-1">
+                <span
+                    className={cn(
+                        "text-sm leading-5 font-normal pc:text-base pc:leading-6",
+                        hasDescription ? "text-brand-charcoal-light" : "text-foreground",
+                    )}
+                >
                     {label}
                 </span>
                 {description && (
-                    <span className="text-[13px] leading-relaxed text-muted-foreground/85">
+                    <span className="text-[13px] leading-[18px] text-muted-foreground pc:leading-5">
                         {description}
                     </span>
+                )}
+            </span>
+            <span className="relative flex size-[22px] shrink-0 items-center justify-center pc:size-[26px]">
+                {role === "radio" ? (
+                    <RadioGroupItem
+                        id={id}
+                        value={value}
+                        className="size-[22px] border-control bg-transparent shadow-none [&_[data-slot=radio-group-indicator]]:hidden data-[state=checked]:border-transparent data-[state=checked]:bg-brand-bronze-light pc:size-[26px]"
+                    />
+                ) : (
+                    <Checkbox
+                        id={id}
+                        checked={isSelected}
+                        onCheckedChange={() => onSelect()}
+                        className="size-[22px] rounded-full border-control bg-transparent shadow-none [&_[data-slot=checkbox-indicator]]:hidden data-[state=checked]:border-transparent data-[state=checked]:bg-brand-bronze-light pc:size-[26px]"
+                    />
+                )}
+                {isSelected && (
+                    <Check
+                        className="pointer-events-none absolute left-1/2 top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 text-white pc:size-4"
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                    />
                 )}
             </span>
         </label>

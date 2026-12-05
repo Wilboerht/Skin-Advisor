@@ -335,13 +335,13 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
         {sessionExpired && (
           <div
             role="alert"
-            className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-900"
+            className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-[12px] text-brand-bronze-dark"
           >
             <span>登录状态已过期，资料信息可能不是最新</span>
             <button
               type="button"
               onClick={onRequestLogin}
-              className="shrink-0 h-7 px-3 rounded-full border border-amber-300 bg-card/70 text-[12px] hover:bg-card transition-colors cursor-pointer"
+              className="shrink-0 h-7 px-3 rounded-full border border-brand-warning/30 bg-card/70 text-[12px] hover:bg-card transition-colors cursor-pointer"
             >
               重新登录
             </button>
@@ -356,7 +356,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
               onClick={() => avatarInputRef.current?.click()}
               disabled={saving !== null}
               aria-label="更换头像"
-              className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-border bg-[#FBF8F0]/20 transition-all group-hover:border-input md:h-20 md:w-20 cursor-pointer disabled:cursor-wait"
+              className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-border bg-card/20 transition-all group-hover:border-input md:h-20 md:w-20 cursor-pointer disabled:cursor-wait"
             >
               {/* 未自定义头像的新用户使用默认头像（与主站 / SSO 输出口径一致） */}
               <Image
@@ -389,7 +389,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
               type="button"
               onClick={() => avatarInputRef.current?.click()}
               disabled={saving !== null}
-              className="mt-1 text-xs text-muted-foreground/80 transition-colors hover:text-foreground cursor-pointer disabled:opacity-50"
+              className="mt-1 text-xs text-muted-foreground transition-colors hover:text-foreground cursor-pointer disabled:opacity-50"
             >
               {saving === "avatar" ? "上传中..." : "点击更换头像"}
             </button>
@@ -402,7 +402,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
           <div className="group -mx-6 flex items-center justify-between rounded-2xl px-6 py-4 transition-all hover:bg-card/40">
             <div className="mr-4 flex min-w-0 flex-1 items-center gap-3 md:gap-6">
               <div className="w-[4.5rem] shrink-0 md:w-20">
-                <p className="text-[13px] text-muted-foreground/80 md:text-sm md:font-light">昵称</p>
+                <p className="text-[13px] text-muted-foreground md:text-sm md:font-light">昵称</p>
               </div>
               <div className="flex w-full min-w-0 flex-1 items-center gap-2">
                 {editingNickname ? (
@@ -420,7 +420,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
                         setEditingNickname(false);
                       }
                     }}
-                    className="w-full border-b border-ring bg-transparent py-1 text-base font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 md:w-56"
+                    className="w-full border-b border-ring bg-transparent py-1 text-base font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground md:w-56"
                   />
                 ) : (
                   <p className="truncate text-[15px] font-medium text-foreground md:text-sm">{displayName}</p>
@@ -454,7 +454,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
                   className="group -my-2 flex items-center gap-1.5 py-2 text-xs font-light text-muted-foreground transition-colors hover:text-foreground active:opacity-60 cursor-pointer"
                 >
                   <span className="opacity-100 md:opacity-60 md:group-hover:opacity-100 focus-visible:opacity-100">修改</span>
-                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 md:hidden" />
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground md:hidden" />
                 </button>
               )}
             </div>
@@ -467,7 +467,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
             <div className="flex items-center justify-between py-4">
               <div className="mr-4 flex min-w-0 flex-1 items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
-                  <p className="text-[13px] text-muted-foreground/80 md:text-sm md:font-light">性别</p>
+                  <p className="text-[13px] text-muted-foreground md:text-sm md:font-light">性别</p>
                 </div>
                 <div className="flex w-full min-w-0 flex-1 items-center gap-2">
                   <p className="truncate text-[15px] font-medium text-foreground md:text-sm">{genderLabel}</p>
@@ -483,12 +483,12 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
                 className="group -my-2 flex shrink-0 items-center gap-1.5 py-2 text-xs font-light text-muted-foreground transition-colors hover:text-foreground active:opacity-60 cursor-pointer"
               >
                 <span className="opacity-100 md:opacity-60 md:group-hover:opacity-100 focus-visible:opacity-100">修改</span>
-                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 md:hidden" />
+                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground md:hidden" />
               </button>
             </div>
             {editingGender && (
               <div className="max-w-md border-t border-border/60 pb-5 pt-4">
-                <p className="mb-3 text-xs text-muted-foreground/80">用于会员服务与个性化推荐；可随时修改或设为保密。</p>
+                <p className="mb-3 text-xs text-muted-foreground">用于会员服务与个性化推荐；可随时修改或设为保密。</p>
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
@@ -530,7 +530,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
           <div className="group -mx-6 flex items-center justify-between rounded-2xl px-6 py-4 transition-all hover:bg-card/40">
             <div className="mr-4 flex min-w-0 flex-1 items-center gap-3 md:gap-6">
               <div className="w-[4.5rem] shrink-0 md:w-20">
-                <p className="text-[13px] text-muted-foreground/80 md:text-sm md:font-light">生日</p>
+                <p className="text-[13px] text-muted-foreground md:text-sm md:font-light">生日</p>
               </div>
               <div className="flex w-full min-w-0 flex-1 items-center gap-2">
                 {editingBirthday ? (
@@ -581,7 +581,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
                   </button>
                 </div>
               ) : profile?.birthday || birthdayLockedHint ? (
-                <span className="flex items-center gap-1.5 text-xs font-light text-muted-foreground/80">
+                <span className="flex items-center gap-1.5 text-xs font-light text-muted-foreground">
                   <Lock className="h-3.5 w-3.5" />
                   已锁定
                 </span>
@@ -596,7 +596,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
                   className="group -my-2 flex items-center gap-1.5 py-2 text-xs font-light text-muted-foreground transition-colors hover:text-foreground active:opacity-60 cursor-pointer"
                 >
                   <span className="opacity-100 md:opacity-60 md:group-hover:opacity-100 focus-visible:opacity-100">设置</span>
-                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 md:hidden" />
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground md:hidden" />
                 </button>
               )}
             </div>
@@ -609,7 +609,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
             <div className="flex items-center justify-between py-4">
               <div className="mr-4 flex min-w-0 flex-1 items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
-                  <p className="text-[13px] text-muted-foreground/80 md:text-sm md:font-light">绑定手机号</p>
+                  <p className="text-[13px] text-muted-foreground md:text-sm md:font-light">绑定手机号</p>
                 </div>
                 <div className="flex w-full min-w-0 flex-1 items-center gap-2">
                   <p className="truncate text-[15px] font-medium text-foreground md:text-sm">{phoneLabel}</p>
@@ -623,7 +623,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
               >
                 <span className="opacity-100 md:opacity-60 md:group-hover:opacity-100 focus-visible:opacity-100">修改</span>
                 <ChevronRight
-                  className={`h-3.5 w-3.5 text-muted-foreground/60 transition-transform duration-200 md:hidden ${
+                  className={`h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 md:hidden ${
                     phoneOpen ? "rotate-90" : ""
                   }`}
                 />
@@ -653,14 +653,14 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
             >
               <div className="flex items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
-                  <p className="text-left text-[13px] text-muted-foreground/80 md:text-sm md:font-light">密码</p>
+                  <p className="text-left text-[13px] text-muted-foreground md:text-sm md:font-light">密码</p>
                 </div>
                 <div>
                   <p className="text-[15px] font-medium text-foreground md:text-sm">{passwordLabel}</p>
                 </div>
               </div>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-muted-foreground/80 transition-transform duration-200 ${
+                className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
                   passwordOpen ? "rotate-180" : ""
                 }`}
               />
@@ -688,14 +688,14 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
             >
               <div className="flex items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
-                  <p className="text-left text-[13px] text-muted-foreground/80 md:text-sm md:font-light">收货地址</p>
+                  <p className="text-left text-[13px] text-muted-foreground md:text-sm md:font-light">收货地址</p>
                 </div>
                 <div>
                   <p className="text-[15px] font-medium text-foreground md:text-sm">{addressLabel}</p>
                 </div>
               </div>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-muted-foreground/80 transition-transform duration-200 ${
+                className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
                   addressOpen ? "rotate-180" : ""
                 }`}
               />

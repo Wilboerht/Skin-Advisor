@@ -118,7 +118,7 @@ function CompactProductCard({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05, duration: 0.3 }}
-            className="group relative overflow-hidden rounded-[20px] bg-[#FAF6F0] shadow-sm transition-all duration-300 hover:shadow-md"
+            className="group relative overflow-hidden rounded-[20px] bg-card shadow-sm transition-all duration-300 hover:shadow-md"
             onClick={handleCardClick}
         >
             <div className="flex flex-row lg:block">
@@ -143,34 +143,34 @@ function CompactProductCard({
 
                         {/* 功效标签 */}
                         {product.benefits && product.benefits.length > 0 && (
-                            <p className="mb-1 truncate text-xs text-brand-gold-soft lg:text-xs">
+                            <p className="mb-1 truncate text-xs text-brand-bronze-dark lg:text-xs">
                                 {product.benefits.join(" | ")}
                             </p>
                         )}
 
                         {/* 推荐理由：引用本次诊断的具体发现，最多展示 3 行 */}
-                        <p className="line-clamp-3 text-xs leading-relaxed text-[var(--color-brand-taupe)] lg:text-[#666]">
+                        <p className="line-clamp-3 text-xs leading-relaxed text-[var(--color-brand-ink-soft)] lg:text-muted-foreground">
                             {product.reason}
                         </p>
 
                         {/* 对应维度：把“为什么推荐”落到本次报告的具体分数上 */}
                         {product.dimensionLink && (
-                            <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[var(--color-brand-espresso)]/[0.06] px-2 py-0.5 text-[10px] text-[var(--color-brand-cocoa)]">
+                            <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[var(--color-brand-charcoal)]/[0.06] px-2 py-0.5 text-[10px] text-[var(--color-brand-charcoal-light)]">
                                 针对 {product.dimensionLink.dimension}
                                 <span className="font-medium tabular-nums">{product.dimensionLink.score} 分</span>
                             </p>
                         )}
                         {product.howToUse && (
-                            <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-[var(--color-brand-taupe)]">
+                            <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-[var(--color-brand-ink-soft)]">
                                 用法：{htmlToPlainText(product.howToUse)}
                             </p>
                         )}
 
                         {/* 社交证明标签 */}
                         {product.socialProof && product.socialProof.affinity >= 10 && (
-                            <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-cream/70 px-2 py-0.5 text-[10px] text-brand-bronze font-medium">
+                            <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-cream/70 px-2 py-0.5 text-[10px] text-brand-bronze-dark font-medium">
                                 <svg className="w-3 h-3" viewBox="0 0 16 16" fill="none">
-                                    <path d="M8 1L10 5l4 0.5-3 3 1 4.5L8 11l-4 2 1-4.5-3-3L6 5 8 1z" fill="var(--color-brand-gold-soft)" opacity="0.7"/>
+                                    <path d="M8 1L10 5l4 0.5-3 3 1 4.5L8 11l-4 2 1-4.5-3-3L6 5 8 1z" fill="var(--color-brand-gold)" opacity="0.7"/>
                                 </svg>
                                 <span>{product.socialProof.label} · {product.socialProof.affinity}%</span>
                             </div>
@@ -187,7 +187,7 @@ function CompactProductCard({
                                 e.stopPropagation();
                                 onViewDetail?.(product);
                             }}
-                            className="inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-cocoa)]/30 bg-transparent px-3 py-1.5 text-xs font-medium text-[var(--color-brand-cocoa)] transition-colors hover:border-[var(--color-brand-cocoa)]/50 hover:bg-[var(--color-brand-cocoa)]/5"
+                            className="inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-charcoal-light)]/30 bg-transparent px-3 py-1.5 text-xs font-medium text-[var(--color-brand-charcoal-light)] transition-colors hover:border-[var(--color-brand-charcoal-light)]/50 hover:bg-[var(--color-brand-charcoal-light)]/5"
                         >
                             查看详情
                             <ChevronRight className="w-3 h-3" />
@@ -204,7 +204,7 @@ function CompactProductCard({
                                 e.stopPropagation();
                                 onViewDetail?.(product);
                             }}
-                            className="group/btn inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-cocoa)]/30 bg-transparent px-4 py-2 text-[13px] font-medium text-[var(--color-brand-cocoa)] transition-colors hover:border-[var(--color-brand-cocoa)]/50 hover:bg-[var(--color-brand-cocoa)]/5"
+                            className="group/btn inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-charcoal-light)]/30 bg-transparent px-4 py-2 text-[13px] font-medium text-[var(--color-brand-charcoal-light)] transition-colors hover:border-[var(--color-brand-charcoal-light)]/50 hover:bg-[var(--color-brand-charcoal-light)]/5"
                         >
                             查看详情
                             <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
@@ -294,7 +294,7 @@ function DefaultProductCard({
             {/* 内容区域 */}
             <div className="p-4">
                 {/* 产品名称 */}
-                <h4 className="mb-1 text-sm font-semibold text-white group-hover:text-blue-300 line-clamp-2">
+                <h4 className="mb-1 text-sm font-semibold text-white group-hover:text-brand-gold line-clamp-2">
                     {product.name}
                 </h4>
 
@@ -380,7 +380,7 @@ function ProductImage({
         return (
             <div className={cn(
                 "flex h-full w-full flex-col items-center justify-center",
-                compact ? "text-[var(--color-brand-taupe)]/50" : "text-white/30"
+                compact ? "text-[var(--color-brand-ink-soft)]/50" : "text-white/30"
             )}>
                 <ImageOff className={cn("h-8 w-8", compact && "h-6 w-6")} />
                 {!compact && (

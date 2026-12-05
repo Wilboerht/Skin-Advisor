@@ -78,10 +78,10 @@ const MENU_ITEMS: { key: AccountTab; label: string; icon: typeof Crown }[] = [
 /** 侧边栏等级徽标样式（四档，与主站用户中心一致） */
 const LEVEL_PILL_STYLES: Record<string, string> = {
   REGULAR: "border-border bg-muted text-muted-foreground",
-  SILVER: "border-zinc-200 bg-zinc-50 text-zinc-600",
-  GOLD: "border-amber-200 bg-amber-50 text-amber-700",
-  DIAMOND: "border-indigo-200 bg-indigo-50 text-indigo-700",
-  ADVANCED: "border-amber-200 bg-amber-50 text-amber-700",
+  SILVER: "border-border bg-card text-brand-ink-soft",
+  GOLD: "border-brand-warning/30 bg-brand-warning/10 text-brand-bronze-dark",
+  DIAMOND: "border-brand-azure/30 bg-brand-azure/10 text-brand-charcoal-light",
+  ADVANCED: "border-brand-warning/30 bg-brand-warning/10 text-brand-bronze-dark",
 };
 
 /** 侧边栏等级文案（钻石档统一为「钻石卡会员」，与主站口径一致） */
@@ -295,7 +295,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               {user ? (
                 <>
                   {/* 底层基础色 */}
-                  <div className="absolute inset-0 z-0 bg-[#FBF8F0]" />
+                  <div className="absolute inset-0 z-0 bg-card" />
 
                   {/* 背景动态装饰层（仅桌面端，移动端纯色底保低端机性能） */}
                   <div className="pointer-events-none absolute inset-0 z-10 hidden overflow-hidden md:block">
@@ -342,7 +342,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                         {/* 用户头像区域 */}
                         <div className="px-12 pb-4 pt-10">
                           <div className="flex flex-col items-start gap-4 text-left">
-                            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#FBF8F0]/40">
+                            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-card/40">
                               {/* 未自定义头像的新用户使用默认头像 */}
                               <Image
                                 src={user.avatar || "/images/default-avatar.png"}
@@ -384,7 +384,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                 className={`group relative -mx-2 flex w-[calc(100%_+_1rem)] items-center justify-start gap-5 rounded-2xl px-2 py-3.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 ${
                                   isActive
                                     ? "font-medium text-foreground"
-                                    : "font-light text-muted-foreground/80 hover:bg-card/30 hover:text-foreground"
+                                    : "font-light text-muted-foreground hover:bg-card/30 hover:text-foreground"
                                 }`}
                               >
                                 {isActive && (
@@ -404,7 +404,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                   className={`h-[18px] w-[18px] shrink-0 transition-colors ${
                                     isActive
                                       ? "text-foreground"
-                                      : "text-muted-foreground/80 group-hover:text-foreground"
+                                      : "text-muted-foreground group-hover:text-foreground"
                                   }`}
                                   strokeWidth={1.5}
                                 />
@@ -412,7 +412,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                   className={`text-[13px] transition-colors ${
                                     isActive
                                       ? "font-medium text-foreground"
-                                      : "font-light text-muted-foreground/80 group-hover:text-foreground"
+                                      : "font-light text-muted-foreground group-hover:text-foreground"
                                   }`}
                                 >
                                   {item.label}
@@ -444,7 +444,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             if (e.button !== undefined && e.button !== 0) return;
                             dragControls.start(e);
                           }}
-                          className="shrink-0 select-none border-b border-border/40 bg-[#FBF8F0] md:hidden"
+                          className="shrink-0 select-none border-b border-border/40 bg-card md:hidden"
                         >
                           <div aria-hidden className="flex justify-center pt-2">
                             <div className="h-1 w-9 rounded-full bg-muted-foreground/40" />
@@ -563,7 +563,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                       {isMobile && (
                         <nav
                           aria-label="用户中心导航"
-                          className="shrink-0 border-t border-border/40 bg-[#FBF8F0]/95 backdrop-blur-md md:hidden"
+                          className="shrink-0 border-t border-border/40 bg-card/95 backdrop-blur-md md:hidden"
                           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
                         >
                           <div className="grid h-16 grid-cols-4">
@@ -578,7 +578,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                   className={`flex flex-col items-center justify-center gap-1 transition-colors active:opacity-60 cursor-pointer ${
                                     isActive
                                       ? "text-foreground"
-                                      : "text-muted-foreground/80 hover:text-foreground"
+                                      : "text-muted-foreground hover:text-foreground"
                                   }`}
                                 >
                                   <Icon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.5} />
@@ -597,7 +597,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                         type="button"
                         onClick={onClose}
                         aria-label="关闭用户中心"
-                        className="absolute right-10 top-10 z-50 hidden h-9 w-9 items-center justify-center text-muted-foreground/80 transition-colors hover:text-foreground md:flex cursor-pointer"
+                        className="absolute right-10 top-10 z-50 hidden h-9 w-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground md:flex cursor-pointer"
                       >
                         <X className="h-5 w-5" strokeWidth={1} />
                       </button>
@@ -642,7 +642,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.96, y: 10 }}
                     transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                    className="relative z-10 w-full max-w-xs rounded-[28px] bg-[#FAF7F1] shadow-dialog sm:rounded-[40px] px-6 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
+                    className="relative z-10 w-full max-w-xs rounded-[28px] bg-card shadow-dialog sm:rounded-[40px] px-6 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <h3 id="logout-confirm-title" className="text-base font-semibold text-foreground mb-2">

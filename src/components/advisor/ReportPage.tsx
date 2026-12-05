@@ -45,9 +45,9 @@ const ZONE_SCORE_LABELS: Record<(typeof ZONE_SCORE_KEYS)[number], string> = {
 };
 
 const CONDITION_SEVERITY: Record<SkinCondition["severity"], { label: string; className: string }> = {
-    mild: { label: "轻度", className: "bg-report-muted text-brand-taupe" },
-    moderate: { label: "中度", className: "bg-amber-100 text-amber-700" },
-    severe: { label: "重度", className: "bg-red-100 text-red-700" },
+    mild: { label: "轻度", className: "bg-brand-surface-warm text-brand-ink-soft" },
+    moderate: { label: "中度", className: "bg-brand-warning/10 text-brand-bronze-dark" },
+    severe: { label: "重度", className: "bg-brand-danger/10 text-brand-danger-strong" },
 };
 
 const REPORT_NAV = [
@@ -83,16 +83,16 @@ function ReportSection({
                 onClick={onToggle}
                 aria-expanded={open}
                 aria-controls={`${id}-content`}
-                className="flex w-full items-center justify-between gap-3 border-b border-[var(--color-brand-espresso)]/20 pb-2 text-left transition-colors hover:border-[var(--color-brand-espresso)]/40"
+                className="flex w-full items-center justify-between gap-3 border-b border-[var(--color-brand-charcoal)]/20 pb-2 text-left transition-colors hover:border-[var(--color-brand-charcoal)]/40"
             >
                 <span className="min-w-0">
-                    <span className="text-base font-medium text-[var(--color-brand-espresso)]">{title}</span>
+                    <span className="text-base font-medium text-[var(--color-brand-charcoal)]">{title}</span>
                     {summary && (
-                        <span className="ml-2 text-[11px] font-light text-[var(--color-brand-taupe)]">{summary}</span>
+                        <span className="ml-2 text-[11px] font-light text-[var(--color-brand-ink-soft)]">{summary}</span>
                     )}
                 </span>
                 <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[var(--color-brand-taupe)] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+                    className={`h-4 w-4 shrink-0 text-[var(--color-brand-ink-soft)] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
                     strokeWidth={1.8}
                     aria-hidden="true"
                 />
@@ -263,7 +263,7 @@ export default function ReportPage({
                         key={item.id}
                         href={`#${item.id}`}
                         onClick={() => handleNavClick(item.id)}
-                        className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-[var(--color-brand-espresso)]/12 bg-card/55 px-3 text-[11px] font-medium text-[var(--color-brand-cocoa)] transition-colors hover:border-[var(--color-brand-espresso)]/30 hover:bg-card active:scale-[0.98]"
+                        className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-[var(--color-brand-charcoal)]/12 bg-card/55 px-3 text-[11px] font-medium text-[var(--color-brand-charcoal-light)] transition-colors hover:border-[var(--color-brand-charcoal)]/30 hover:bg-card active:scale-[0.98]"
                     >
                         {item.label}
                     </a>
@@ -296,8 +296,8 @@ export default function ReportPage({
                     compact
                 />
                 {result.safetyNotes && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-brand-espresso)]/12 bg-card/55 px-4 py-3">
-                        <p className="text-[12px] leading-relaxed text-[var(--color-brand-cocoa)]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-brand-charcoal)]/12 bg-card/55 px-4 py-3">
+                        <p className="text-[12px] leading-relaxed text-[var(--color-brand-charcoal-light)]">
                             安全摘要：{safetySummaryParts.length > 0 ? safetySummaryParts.join(" · ") : "复测与注意事项"}
                         </p>
                         <button
@@ -308,7 +308,7 @@ export default function ReportPage({
                                     document.getElementById("report-safety")?.scrollIntoView({ behavior: "smooth", block: "start" });
                                 });
                             }}
-                            className="text-[12px] font-medium text-[var(--color-brand-cocoa)] underline underline-offset-4"
+                            className="text-[12px] font-medium text-[var(--color-brand-charcoal-light)] underline underline-offset-4"
                         >
                             查看安全与复测
                         </button>
@@ -327,11 +327,11 @@ export default function ReportPage({
             <div className="flex flex-col gap-6 lg:gap-8">
                 {faceAnalysis?.dimensions && (
                     <section aria-labelledby="dimension-overview-title">
-                        <h4 id="dimension-overview-title" className="mb-3 border-b border-[var(--color-brand-espresso)]/20 pb-2 text-base font-medium text-[var(--color-brand-espresso)]">
+                        <h4 id="dimension-overview-title" className="mb-3 border-b border-[var(--color-brand-charcoal)]/20 pb-2 text-base font-medium text-[var(--color-brand-charcoal)]">
                             十维数据总览 <span className="text-xs lg:text-base">（Dimension Overview）</span>
                         </h4>
                         {isMakeupCapture && (
-                            <p className="mb-3 -mt-1 text-[11px] lg:text-[12px] text-[var(--color-brand-taupe)] leading-relaxed">
+                            <p className="mb-3 -mt-1 text-[11px] lg:text-[12px] text-[var(--color-brand-ink-soft)] leading-relaxed">
                                 带妆拍摄：色斑 / 肤色均衡度 / 屏障耐受度三个维度置信度降低，结论仅供参考
                             </p>
                         )}
@@ -341,7 +341,7 @@ export default function ReportPage({
 
                 {faceAnalysis?.zoneAnalysis && (
                     <section aria-labelledby="zone-heatmap-title">
-                        <h4 id="zone-heatmap-title" className="mb-3 border-b border-[var(--color-brand-espresso)]/20 pb-2 text-base font-medium text-[var(--color-brand-espresso)]">
+                        <h4 id="zone-heatmap-title" className="mb-3 border-b border-[var(--color-brand-charcoal)]/20 pb-2 text-base font-medium text-[var(--color-brand-charcoal)]">
                             区域状态示意 <span className="text-xs lg:text-base">（Zone Map）</span>
                         </h4>
                         <ZoneHeatmap zoneAnalysis={faceAnalysis.zoneAnalysis} />
@@ -350,7 +350,7 @@ export default function ReportPage({
 
                 {skinConditions.length > 0 && (
                     <section aria-labelledby="skin-conditions-title">
-                        <h4 id="skin-conditions-title" className="mb-3 border-b border-[var(--color-brand-espresso)]/20 pb-2 text-base font-medium text-[var(--color-brand-espresso)]">
+                        <h4 id="skin-conditions-title" className="mb-3 border-b border-[var(--color-brand-charcoal)]/20 pb-2 text-base font-medium text-[var(--color-brand-charcoal)]">
                             可见皮肤表现 <span className="text-xs lg:text-base">（Visible Findings）</span>
                         </h4>
                         <div className="grid gap-2 sm:grid-cols-2">
@@ -359,14 +359,14 @@ export default function ReportPage({
                                 return (
                                     <div
                                         key={`${condition.condition}-${index}`}
-                                        className="rounded-xl border border-[var(--color-brand-espresso)]/10 bg-card/60 px-4 py-3"
+                                        className="rounded-xl border border-[var(--color-brand-charcoal)]/10 bg-card/60 px-4 py-3"
                                     >
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className="text-[13px] font-medium text-[var(--color-brand-espresso)]">
+                                            <span className="text-[13px] font-medium text-[var(--color-brand-charcoal)]">
                                                 {condition.condition}
                                             </span>
                                             {condition.area && (
-                                                <span className="text-[11px] text-[var(--color-brand-taupe)]">
+                                                <span className="text-[11px] text-[var(--color-brand-ink-soft)]">
                                                     {condition.area}
                                                 </span>
                                             )}
@@ -375,7 +375,7 @@ export default function ReportPage({
                                             </span>
                                         </div>
                                         {condition.description && (
-                                            <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--color-brand-cocoa)]">
+                                            <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--color-brand-charcoal-light)]">
                                                 {condition.description}
                                             </p>
                                         )}
@@ -388,14 +388,14 @@ export default function ReportPage({
 
                 {faceAnalysis?.zoneAnalysis && zoneEntries.length > 0 && (
                     <section aria-labelledby="zone-map-title">
-                        <h4 id="zone-map-title" className="mb-4 border-b border-[var(--color-brand-espresso)]/20 pb-2 text-base font-medium text-[var(--color-brand-espresso)]">
+                        <h4 id="zone-map-title" className="mb-4 border-b border-[var(--color-brand-charcoal)]/20 pb-2 text-base font-medium text-[var(--color-brand-charcoal)]">
                             区域皮肤地图 <span className="text-xs lg:text-base">（Area Focus）</span>
                         </h4>
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             {zoneEntries.map(({ key, label, data: zoneData }) => (
-                                <div key={key} className="rounded-lg border border-[var(--color-brand-espresso)]/15 bg-[var(--color-brand-espresso)]/5 p-4 text-left shadow-sm transition-shadow hover:shadow-md">
-                                    <div className="mb-2 font-semibold text-sm text-[var(--color-brand-espresso)]">{label}</div>
-                                    <p className="mb-2 text-sm leading-snug text-[var(--color-brand-cocoa)] lg:line-clamp-2">
+                                <div key={key} className="rounded-lg border border-[var(--color-brand-charcoal)]/15 bg-[var(--color-brand-charcoal)]/5 p-4 text-left shadow-sm transition-shadow hover:shadow-md">
+                                    <div className="mb-2 font-semibold text-sm text-[var(--color-brand-charcoal)]">{label}</div>
+                                    <p className="mb-2 text-sm leading-snug text-[var(--color-brand-charcoal-light)] lg:line-clamp-2">
                                         {zoneData.condition}
                                     </p>
                                     <div className="mb-2 flex flex-wrap gap-1">
@@ -415,9 +415,9 @@ export default function ReportPage({
                                             );
                                         })}
                                     </div>
-                                    <div className="mt-2 border-t border-dashed border-[var(--color-brand-espresso)]/10 pt-2">
+                                    <div className="mt-2 border-t border-dashed border-[var(--color-brand-charcoal)]/10 pt-2">
                                         <p className="text-xs leading-snug text-[var(--color-brand-charcoal)]">
-                                            <span className="mr-1 font-medium text-[var(--color-brand-cocoa)]">建议:</span>
+                                            <span className="mr-1 font-medium text-[var(--color-brand-charcoal-light)]">建议:</span>
                                             {zoneData.advice}
                                         </p>
                                     </div>
@@ -425,7 +425,7 @@ export default function ReportPage({
                             ))}
                         </div>
                         {hiddenZoneCount > 0 && (
-                            <p className="mt-3 text-[11px] leading-relaxed text-[var(--color-brand-taupe)]">
+                            <p className="mt-3 text-[11px] leading-relaxed text-[var(--color-brand-ink-soft)]">
                                 仅展示需要关注的区域，其余区域本次未标记问题。
                             </p>
                         )}
@@ -479,13 +479,13 @@ export default function ReportPage({
                 <SafetyPanel notes={result.safetyNotes} issues={result.consultantReport?.issues} />
 
                 <section aria-labelledby="retest-title">
-                    <h4 id="retest-title" className="mb-3 border-b border-[var(--color-brand-espresso)]/20 pb-2 text-base font-medium text-[var(--color-brand-espresso)]">
+                    <h4 id="retest-title" className="mb-3 border-b border-[var(--color-brand-charcoal)]/20 pb-2 text-base font-medium text-[var(--color-brand-charcoal)]">
                         复测计划 <span className="text-xs lg:text-base">（Next Test）</span>
                     </h4>
-                    <div className="flex flex-col gap-3 rounded-2xl border border-[var(--color-brand-espresso)]/12 bg-[var(--color-report-paper)] p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 rounded-2xl border border-[var(--color-brand-charcoal)]/12 bg-[var(--color-brand-surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <p className="text-sm font-medium text-[var(--color-brand-espresso)]">建议 4 周后复测</p>
-                            <p className="mt-1 text-[12px] leading-relaxed text-[var(--color-brand-cocoa)]">
+                            <p className="text-sm font-medium text-[var(--color-brand-charcoal)]">建议 4 周后复测</p>
+                            <p className="mt-1 text-[12px] leading-relaxed text-[var(--color-brand-charcoal-light)]">
                                 {retestFocus.length > 0
                                     ? `复测时重点看：${retestFocus.join("、")}。同一光线、素颜拍摄，对比会更可靠。`
                                     : "同一光线、素颜拍摄，4 周后复测对比更可靠。"}
@@ -495,13 +495,13 @@ export default function ReportPage({
                             <button
                                 type="button"
                                 onClick={handleAddRetestReminder}
-                                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-brand-cocoa/25 bg-card px-4 text-[13px] font-medium text-brand-cocoa transition-colors hover:border-brand-cocoa/45 hover:bg-brand-cocoa/[0.06]"
+                                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-brand-charcoal-light/25 bg-card px-4 text-[13px] font-medium text-brand-charcoal-light transition-colors hover:border-brand-charcoal-light/45 hover:bg-brand-charcoal-light/[0.06]"
                             >
                                 <CalendarPlus className="h-4 w-4" strokeWidth={1.8} />
                                 添加到日历
                             </button>
                             {reTestBlockedReason ? (
-                                <span className="inline-flex h-10 items-center justify-center rounded-full border border-brand-cocoa/15 bg-card/60 px-5 text-[12px] font-light text-brand-cocoa/55">
+                                <span className="inline-flex h-10 items-center justify-center rounded-full border border-brand-charcoal-light/15 bg-card/60 px-5 text-[12px] font-light text-brand-ink-soft">
                                     {reTestBlockedReason === "login"
                                         ? "登录后可重新测肤"
                                         : reTestBlockedReason === "lifetime"
@@ -511,7 +511,7 @@ export default function ReportPage({
                             ) : (
                                 <Link
                                     href="/questions?edit=true"
-                                    className="inline-flex h-10 items-center justify-center rounded-full border border-brand-cocoa/25 bg-card px-5 text-[13px] font-medium text-brand-cocoa transition-colors hover:border-brand-cocoa/45 hover:bg-brand-cocoa/[0.06]"
+                                    className="inline-flex h-10 items-center justify-center rounded-full border border-brand-charcoal-light/25 bg-card px-5 text-[13px] font-medium text-brand-charcoal-light transition-colors hover:border-brand-charcoal-light/45 hover:bg-brand-charcoal-light/[0.06]"
                                 >
                                     重新测肤
                                 </Link>
@@ -529,16 +529,16 @@ export default function ReportPage({
                 <>
                     <LegacyReportDetails result={result} />
                     <section>
-                        <h4 className="mb-3 border-b border-[var(--color-brand-espresso)]/20 pb-2 text-base font-medium text-[var(--color-brand-espresso)]">
+                        <h4 className="mb-3 border-b border-[var(--color-brand-charcoal)]/20 pb-2 text-base font-medium text-[var(--color-brand-charcoal)]">
                             报告已升级 <span className="text-xs lg:text-base">（Report Upgraded）</span>
                         </h4>
-                        <div className="rounded-xl border border-dashed border-[var(--color-report-gold)]/40 bg-gradient-to-br from-[var(--color-report-paper)] to-[var(--color-brand-cream)] p-6 text-center">
-                            <p className="mb-2 text-sm leading-relaxed text-[var(--color-brand-cocoa)]">
+                        <div className="rounded-xl border border-dashed border-[var(--color-brand-gold)]/40 bg-gradient-to-br from-[var(--color-brand-surface)] to-[var(--color-brand-surface-warm)] p-6 text-center">
+                            <p className="mb-2 text-sm leading-relaxed text-[var(--color-brand-charcoal-light)]">
                                 这份报告由旧版分析生成。重新测肤即可获得新版顾问报告：逐问题推理、每日护理方案与产品落点。
                             </p>
                             <Link
                                 href="/questions?edit=true"
-                                className="inline-flex h-10 items-center justify-center rounded-full border border-brand-cocoa/25 bg-brand-cocoa/[0.07] px-6 text-[13px] font-medium tracking-[0.08em] text-brand-cocoa transition-colors hover:border-brand-cocoa/40 hover:bg-brand-cocoa/[0.12]"
+                                className="inline-flex h-10 items-center justify-center rounded-full border border-brand-charcoal-light/25 bg-brand-charcoal-light/[0.07] px-6 text-[13px] font-medium tracking-[0.08em] text-brand-charcoal-light transition-colors hover:border-brand-charcoal-light/40 hover:bg-brand-charcoal-light/[0.12]"
                             >
                                 重新测肤
                             </Link>

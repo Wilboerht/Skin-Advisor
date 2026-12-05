@@ -55,7 +55,7 @@ interface ShareCardPageProps {
 }
 
 /** 抽奖按钮悬浮彩带：品牌色系的碎纸片 */
-const GIFT_CONFETTI_COLORS = ["#C9A86C", "#D4B77A", "#B8975B", "#D9730D", "#7A9FD4", "#7A9A5B"];
+const GIFT_CONFETTI_COLORS = ["#C9A86C", "#D4B77A", "#B8975B", "#B06A3B", "#7A9FD4", "#7A9A5B"];
 
 /** 移动端海报评分数字的衬线字体栈（对齐 demo/cert-mobile.html 的 --serif） */
 const POSTER_SERIF_STYLE = { fontFamily: '"Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif' } as const;
@@ -197,7 +197,7 @@ export default function ShareCardPage({
                 initial={{ opacity: 0, y: reduceMotion ? 0 : 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : 0.05 }}
-                className="lg:hidden relative -mx-6 w-[calc(100%_+_3rem)] md:mx-auto md:w-full md:max-w-[480px] h-[clamp(540px,72dvh,560px)] overflow-hidden bg-[#F2EDE5]"
+                className="lg:hidden relative -mx-6 w-[calc(100%_+_3rem)] md:mx-auto md:w-full md:max-w-[480px] h-[clamp(540px,72dvh,560px)] overflow-hidden bg-background"
             >
                 {/* 下部灰蓝色块：斜切 */}
                 <div
@@ -209,17 +209,17 @@ export default function ShareCardPage({
                     顶部偏移 0：tab → 引语 = 页头 ResultHeader pb-4（16px），
                     与标题 mb-4 → tab（16px）等距，tab 上下间距对称 */}
                 <div className="absolute top-0 left-[28px] right-[28px] z-[4]">
-                    <p className="text-[14px] tracking-[0.1em] text-[#22364B]/60">
+                    <p className="text-[14px] tracking-[0.1em] text-brand-primary/60">
                         {isReturning ? "欢迎回来，您的肌肤派系是：" : "根据测肤结果，您的肌肤派系是："}
                     </p>
-                    <h3 className="mt-[12px] text-[34px] font-medium leading-[1.15] tracking-[0.04em] text-[#22364B]">
+                    <h3 className="mt-[12px] text-[34px] font-medium leading-[1.15] tracking-[0.04em] text-brand-primary">
                         「{skinTypeName}」
                     </h3>
-                    <p className="mt-[16px] max-w-[200px] text-[12.5px] leading-[1.9] tracking-[0.03em] text-[#6B7B8C] line-clamp-3">
+                    <p className="mt-[16px] max-w-[200px] text-[12.5px] leading-[1.9] tracking-[0.03em] text-brand-ink-soft line-clamp-3">
                         {factionIntro || summary || "详细分析见下方报告。"}
                     </p>
             {lowPercentile && (
-                        <p className="mt-2 max-w-[210px] text-[9.5px] leading-[1.7] tracking-[0.02em] text-[#6B7B8C]/85">
+                        <p className="mt-2 max-w-[210px] text-[9.5px] leading-[1.7] tracking-[0.02em] text-brand-ink-soft">
                             肌肤状态会随作息、换季和激素波动变化，本次评分仅代表拍摄当时；建议把它作为护理起点，4 周后复测对比。
                         </p>
                     )}
@@ -229,7 +229,7 @@ export default function ShareCardPage({
                         <button
                             type="button"
                             onClick={() => setShowFactionIntro(true)}
-                            className="mt-3 inline-flex h-[30px] items-center gap-1.5 rounded-full border border-[#22364B]/15 bg-card/70 px-3.5 text-[11px] font-medium tracking-[0.08em] text-[#22364B]/75 transition-colors hover:bg-card hover:border-[#22364B]/30 active:scale-[0.98] cursor-pointer"
+                            className="mt-3 inline-flex h-[30px] items-center gap-1.5 rounded-full border border-brand-primary/15 bg-card/70 px-3.5 text-[11px] font-medium tracking-[0.08em] text-brand-primary/75 transition-colors hover:bg-card hover:border-brand-primary/30 active:scale-[0.98] cursor-pointer"
                         >
                             <Info className="h-3.5 w-3.5 flex-none" strokeWidth={1.75} />
                             查看派系介绍
@@ -241,22 +241,22 @@ export default function ShareCardPage({
                         <div className="absolute right-0 top-0 flex flex-col items-center gap-2.5">
                             {/* 综合评分圆环（金边 + 虚线内圈，与桌面端徽章风格一致） */}
                             {score !== undefined && (
-                                <div className="relative flex h-[58px] w-[58px] flex-col items-center justify-center rounded-full border border-[#C9A86C]/70">
+                                <div className="relative flex h-[58px] w-[58px] flex-col items-center justify-center rounded-full border border-brand-gold/70">
                                     <div
                                         aria-hidden="true"
-                                        className="absolute inset-[3px] rounded-full border border-dashed border-[#C9A86C]/40"
+                                        className="absolute inset-[3px] rounded-full border border-dashed border-brand-gold/40"
                                     />
                                     <div className="relative flex flex-col items-center leading-none">
-                                        <span className="text-[18px] font-light text-[#3D2F25] tabular-nums" style={POSTER_SERIF_STYLE}>
+                                        <span className="text-[18px] font-light text-brand-charcoal tabular-nums" style={POSTER_SERIF_STYLE}>
                                             {Math.round(score)}
                                         </span>
-                                        <span className="mt-0.5 text-[8px] tracking-[0.08em] text-[#3D2F25]/55">综合评分</span>
+                                        <span className="mt-0.5 text-[8px] tracking-[0.08em] text-brand-charcoal/55">综合评分</span>
                                     </div>
                                 </div>
                             )}
                             {/* 桂冠徽章：超过 X% 的用户（月桂左右枝合围） */}
                             {percentile !== null && (
-                                <div className="relative flex h-[54px] w-[74px] items-center justify-center text-[#C9A86C]/85">
+                                <div className="relative flex h-[54px] w-[74px] items-center justify-center text-brand-gold/85">
                                     <svg
                                         className="absolute inset-0 h-full w-full"
                                         viewBox="-28 108 1100 808"
@@ -271,16 +271,16 @@ export default function ShareCardPage({
                                         </g>
                                     </svg>
                                     <div className="relative flex flex-col items-center">
-                                        <span className="text-[7px] leading-[1.4] tracking-[0.06em] text-[#3D2F25]/55">超过</span>
-                                        <span className="text-[13px] font-light leading-[1.1] text-[#3D2F25] tabular-nums" style={POSTER_SERIF_STYLE}>
+                                        <span className="text-[7px] leading-[1.4] tracking-[0.06em] text-brand-charcoal/55">超过</span>
+                                        <span className="text-[13px] font-light leading-[1.1] text-brand-charcoal tabular-nums" style={POSTER_SERIF_STYLE}>
                                             {percentile}%
                                         </span>
-                                        <span className="text-[7px] leading-[1.4] tracking-[0.06em] text-[#3D2F25]/55">的用户</span>
+                                        <span className="text-[7px] leading-[1.4] tracking-[0.06em] text-brand-charcoal/55">的用户</span>
                                     </div>
                                 </div>
                             )}
                             {percentile !== null && !isPercentileLoading && percentileSampleSize > 0 && (
-                                <span className="text-[7px] leading-[1.4] tracking-[0.04em] text-[#3D2F25]/40">
+                                <span className="text-[7px] leading-[1.4] tracking-[0.04em] text-brand-charcoal/40">
                                     样本 {percentileSampleSize}
                                 </span>
                             )}
@@ -311,14 +311,14 @@ export default function ShareCardPage({
                         height={156}
                         className="w-[104px] h-auto self-start"
                     />
-                    <p className="text-[10px] leading-snug text-[#22364B]/55">
+                    <p className="text-[10px] leading-snug text-brand-primary/55">
                         保存证书，分享你的肌肤派系
                     </p>
                     {onOpenReport && (
                         <button
                             type="button"
                             onClick={onOpenReport}
-                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#22304E]/10 bg-card px-[14px] text-[13px] font-bold tracking-[0.15em] text-[#22304E] shadow-[3px_4px_0_0_rgba(34,48,78,0.85)] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:shadow-[2px_3px_0_0_rgba(34,48,78,0.85)] cursor-pointer"
+                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-brand-primary/10 bg-card px-[14px] text-[13px] font-bold tracking-[0.15em] text-brand-primary shadow-[3px_4px_0_0_rgba(0,38,62,0.85)] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:shadow-[2px_3px_0_0_rgba(0,38,62,0.85)] cursor-pointer"
                         >
                             查看完整报告
                             <ArrowRight className="h-[13px] w-[13px] flex-none" strokeWidth={1.75} />
@@ -329,7 +329,7 @@ export default function ShareCardPage({
                         onClick={onDownloadPoster}
                         disabled={posterDisabled}
                         aria-busy={posterDisabled}
-                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#22304E]/10 bg-card px-[14px] text-[13px] font-bold tracking-[0.15em] text-[#22304E]/75 shadow-[2px_3px_0_0_rgba(34,48,78,0.28)] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:shadow-[1px_2px_0_0_rgba(34,48,78,0.28)] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-brand-primary/10 bg-card px-[14px] text-[13px] font-bold tracking-[0.15em] text-brand-primary/75 shadow-[2px_3px_0_0_rgba(0,38,62,0.28)] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:shadow-[1px_2px_0_0_rgba(0,38,62,0.28)] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                     >
                         {posterDisabled ? (
                             <Loader2 className="h-[13px] w-[13px] flex-none animate-spin" strokeWidth={2} />
@@ -339,7 +339,7 @@ export default function ShareCardPage({
                         {isPosterLoading ? "生成中..." : isPercentileLoading ? "排名计算中..." : "保存证书"}
                     </button>
                     {!characterReady && (
-                        <p className="text-center text-[10px] leading-relaxed text-[#22364B]/50">
+                        <p className="text-center text-[10px] leading-relaxed text-brand-primary/50">
                             该报告未记录性别，证书将使用默认形象
                         </p>
                     )}
@@ -349,7 +349,7 @@ export default function ShareCardPage({
                             onClick={onGift}
                             onMouseEnter={fireGiftConfetti}
                             onFocus={fireGiftConfetti}
-                            className="relative inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#C9A86C]/55 bg-card px-[14px] text-[13px] font-bold tracking-[0.15em] text-[#8B6914] shadow-[3px_4px_0_0_rgba(201,168,108,0.95)] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:shadow-[2px_3px_0_0_rgba(201,168,108,0.95)] cursor-pointer"
+                            className="relative inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-brand-gold/55 bg-card px-[14px] text-[13px] font-bold tracking-[0.15em] text-brand-bronze-dark shadow-[3px_4px_0_0_rgba(201,168,108,0.95)] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:shadow-[2px_3px_0_0_rgba(201,168,108,0.95)] cursor-pointer"
                         >
                             {/* 悬浮彩带：从按钮中心向上扇形迸发，指针事件穿透不影响点击 */}
                             <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2">
@@ -379,7 +379,7 @@ export default function ShareCardPage({
                 {/* 重新测试入口：人物 IP 右下角问号按钮；无额度时同一位置改显原因文案 */}
                 {onReTest && (
                     reTestBlockedReason ? (
-                        <p className="absolute right-[28px] bottom-[40px] z-[6] max-w-[170px] text-right text-[11px] font-light leading-[1.6] tracking-[0.04em] text-[#22364B]/45">
+                        <p className="absolute right-[28px] bottom-[40px] z-[6] max-w-[170px] text-right text-[11px] font-light leading-[1.6] tracking-[0.04em] text-brand-primary/45">
                             {reTestBlockedReason === "login"
                                 ? "登录后可重新测试"
                                 : reTestBlockedReason === "lifetime"
@@ -391,14 +391,14 @@ export default function ShareCardPage({
                             type="button"
                             onClick={() => setShowReTestConfirm(true)}
                             aria-label="重新测试"
-                            className="absolute right-[28px] bottom-[32px] z-[6] inline-flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#FDFCF9]/92 text-[14px] font-semibold leading-none text-[#22364B]/72 shadow-[0_3px_10px_rgba(35,54,75,0.14)] transition-colors hover:bg-[#FDFCF9] hover:text-[#22364B] cursor-pointer"
+                            className="absolute right-[28px] bottom-[32px] z-[6] inline-flex h-[34px] w-[34px] items-center justify-center rounded-full bg-card/92 text-[14px] font-semibold leading-none text-brand-primary/72 shadow-[0_3px_10px_rgba(35,54,75,0.14)] transition-colors hover:bg-card hover:text-brand-primary cursor-pointer"
                         >
                             ?
                         </button>
                     )
                 )}
                 {/* 移动端证书脚注：AI 声明 + 日期 + 报告编号，避免传播物料披露不足 */}
-                <div className="pointer-events-none absolute bottom-1 left-0 right-0 z-[6] px-6 text-center text-[8px] leading-[1.5] tracking-[0.02em] text-[#22364B]/40">
+                <div className="pointer-events-none absolute bottom-1 left-0 right-0 z-[6] px-6 text-center text-[8px] leading-[1.5] tracking-[0.02em] text-brand-primary/40">
                     AI 图像分析，仅供参考，不构成医疗诊断
                     {formattedDate ? ` · 测肤日期 ${formattedDate}` : ""}
                     {shortReportId ? ` · 报告编号 ${shortReportId}` : ""}
@@ -439,18 +439,18 @@ export default function ShareCardPage({
 
                 {/* 左区：@昵称 / 引语 / 派系名（收于烘焙问号涂鸦左侧） */}
                 <div className="absolute left-[25%] top-[23%] z-[4] flex max-w-[26%] flex-col items-start">
-                    <m.p {...stagger(0.1)} className="text-[1.7cqw] tracking-[0.06em] text-[#22364B]/70">
+                    <m.p {...stagger(0.1)} className="text-[1.7cqw] tracking-[0.06em] text-brand-primary/70">
                         @{nickname || "用户"}
                     </m.p>
                     <m.p
                         {...stagger(0.16)}
-                        className="mt-[0.9cqw] inline-flex items-center bg-[#EFE6D2] px-[0.9cqw] py-[0.35cqw] text-[1.7cqw] tracking-[0.04em] text-[#22364B]/85"
+                        className="mt-[0.9cqw] inline-flex items-center bg-[#EFE6D2] px-[0.9cqw] py-[0.35cqw] text-[1.7cqw] tracking-[0.04em] text-brand-primary/85"
                     >
                         {isReturning ? "欢迎回来，你的肌智派系是" : "你的肌智派系是"}
                     </m.p>
                     <m.h3
                         {...stagger(0.22)}
-                        className="mt-[3cqw] -ml-[0.5em] text-[4.6cqw] font-medium leading-[1.15] tracking-[0.04em] text-[#22364B]"
+                        className="mt-[3cqw] -ml-[0.5em] text-[4.6cqw] font-medium leading-[1.15] tracking-[0.04em] text-brand-primary"
                     >
                         「{skinTypeName}」
                     </m.h3>
@@ -459,7 +459,7 @@ export default function ShareCardPage({
                 {/* 左区：派系引语（蓝灰色块内，斜边上缘最低点 54.5% 以下，两行截断） */}
                 <m.p
                     {...stagger(0.3)}
-                    className="absolute left-[25%] top-[56%] z-[4] max-w-[23%] text-[1.7cqw] leading-[1.9] tracking-[0.03em] text-[#22364B]/85 line-clamp-2"
+                    className="absolute left-[25%] top-[56%] z-[4] max-w-[23%] text-[1.7cqw] leading-[1.9] tracking-[0.03em] text-brand-primary/85 line-clamp-2"
                 >
                     {factionIntro || summary || "详细分析见完整报告。"}
                 </m.p>
@@ -467,7 +467,7 @@ export default function ShareCardPage({
                 {/* 左区：抽奖入口（蓝灰色块上） */}
                 {onGift && (
                     <m.div {...stagger(0.36)} className="absolute left-[25%] top-[74%] z-[5] flex flex-col items-start gap-[0.8cqw]">
-                        <p className="flex items-center gap-[0.4cqw] text-[1.7cqw] tracking-[0.06em] text-[#22364B]/80">
+                        <p className="flex items-center gap-[0.4cqw] text-[1.7cqw] tracking-[0.06em] text-brand-primary/80">
                             <Gift className="h-[1.8cqw] w-[1.8cqw] flex-none" strokeWidth={1.75} />
                             肌智派送好礼：
                         </p>
@@ -476,7 +476,7 @@ export default function ShareCardPage({
                             onClick={onGift}
                             onMouseEnter={fireGiftConfetti}
                             onFocus={fireGiftConfetti}
-                            className="relative inline-flex h-[3.4cqw] min-h-[32px] items-center justify-center border border-[#22364B]/15 bg-card px-[2.2cqw] text-[1.7cqw] font-medium tracking-[0.1em] text-[#22364B] shadow-[0_3px_10px_rgba(35,54,75,0.16)] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                            className="relative inline-flex h-[3.4cqw] min-h-[32px] items-center justify-center border border-brand-primary/15 bg-card px-[2.2cqw] text-[1.7cqw] font-medium tracking-[0.1em] text-brand-primary shadow-[0_3px_10px_rgba(35,54,75,0.16)] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
                         >
                             {/* 悬浮彩带：从按钮中心向上扇形迸发，指针事件穿透不影响点击 */}
                             <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2">
@@ -506,33 +506,33 @@ export default function ShareCardPage({
                 {score !== undefined ? (
                     <m.p
                         {...stagger(0.26)}
-                        className="absolute left-[62%] top-[33%] z-[4] w-[20%] text-center text-[8.5cqw] font-medium leading-none text-[#22364B] tabular-nums"
+                        className="absolute left-[62%] top-[33%] z-[4] w-[20%] text-center text-[8.5cqw] font-medium leading-none text-brand-primary tabular-nums"
                         style={POSTER_SERIF_STYLE}
                     >
                         {Math.round(score)}
                     </m.p>
                 ) : (
-                    <div aria-hidden="true" className="absolute left-[63%] top-[24%] z-[3] h-[25%] w-[18%] bg-[#F7F3EC]" />
+                    <div aria-hidden="true" className="absolute left-[63%] top-[24%] z-[3] h-[25%] w-[18%] bg-brand-surface-warm" />
                 )}
 
                 {/* 右页：百分位（烘焙"击败了全国 / 的用户"之间）；无数据时盖住圆环内烘焙文字 */}
                 {percentile !== null ? (
                     <m.p
                         {...stagger(0.32)}
-                        className="absolute left-[62%] top-[60%] z-[4] w-[20%] text-center text-[3.5cqw] font-medium leading-none text-[#22364B] tabular-nums"
+                        className="absolute left-[62%] top-[60%] z-[4] w-[20%] text-center text-[3.5cqw] font-medium leading-none text-brand-primary tabular-nums"
                         style={POSTER_SERIF_STYLE}
                     >
                         {percentile}%
                     </m.p>
                 ) : (
-                    <div aria-hidden="true" className="absolute left-[67.5%] top-[55%] z-[3] h-[17%] w-[10.5%] bg-[#F7F3EC]" />
+                    <div aria-hidden="true" className="absolute left-[67.5%] top-[55%] z-[3] h-[17%] w-[10.5%] bg-brand-surface-warm" />
                 )}
 
                 {/* 右页：皮肤特点（对齐烘焙标签左缘 83%，不超出纸面右缘 93%，最多 2 条） */}
                 {concernLabels.length > 0 && (
                     <m.ul {...stagger(0.38)} className="absolute left-[83%] top-[47%] z-[4] flex w-[10%] flex-col gap-[0.5cqw]">
                         {concernLabels.map((c) => (
-                            <li key={c} className="text-[1.5cqw] leading-[1.3] tracking-[0.04em] text-[#22364B]/85 line-clamp-1">{c}</li>
+                            <li key={c} className="text-[1.5cqw] leading-[1.3] tracking-[0.04em] text-brand-primary/85 line-clamp-1">{c}</li>
                         ))}
                     </m.ul>
                 )}
@@ -541,21 +541,21 @@ export default function ShareCardPage({
                 {adviceTags.length > 0 && (
                     <m.ul {...stagger(0.44)} className="absolute left-[83%] top-[66%] z-[4] flex w-[10%] flex-col gap-[0.6cqw]">
                         {adviceTags.map((t) => (
-                            <li key={t} title={t} className="text-[1.5cqw] leading-[1.3] tracking-[0.02em] text-[#22364B]/85 line-clamp-3">{t}</li>
+                            <li key={t} title={t} className="text-[1.5cqw] leading-[1.3] tracking-[0.02em] text-brand-primary/85 line-clamp-3">{t}</li>
                         ))}
                     </m.ul>
                 )}
             </m.div>
 
             {/* 卡外操作区：主 CTA 深色实心 + 保存证书描边，并排居中（对齐效果图） */}
-            <p className="mt-6 text-center text-[11px] font-light tracking-[0.06em] text-[#22364B]/50">
+            <p className="mt-6 text-center text-[11px] font-light tracking-[0.06em] text-brand-primary/50">
                 保存证书，分享你的肌肤派系；完整分析与方案在报告页
             </p>
             <m.div {...stagger(0.42)} className="flex items-center justify-center gap-4 mt-3">
                 {onOpenReport && (
                     <button
                         onClick={onOpenReport}
-                        className="group inline-flex min-w-[224px] h-11 px-8 items-center justify-center gap-2 rounded-full bg-[#1D3A5F] text-white text-[14px] font-medium tracking-[0.08em] transition-colors duration-200 hover:bg-[#16304F] active:bg-[#122842] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D3A5F]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2EDE5] cursor-pointer"
+                        className="group inline-flex min-w-[224px] h-11 px-8 items-center justify-center gap-2 rounded-full bg-brand-charcoal text-white text-[14px] font-medium tracking-[0.08em] transition-colors duration-200 hover:bg-brand-charcoal/90 active:bg-brand-charcoal/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
                     >
                         查看完整报告
                         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
@@ -565,7 +565,7 @@ export default function ShareCardPage({
                     onClick={onDownloadPoster}
                     disabled={posterDisabled}
                     aria-busy={posterDisabled}
-                    className="inline-flex min-w-[224px] h-11 px-8 items-center justify-center gap-2 rounded-full border border-[#1D3A5F]/55 text-[#1D3A5F] text-[14px] font-medium tracking-[0.08em] transition-colors duration-200 hover:border-[#1D3A5F] hover:bg-[#1D3A5F]/[0.05] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D3A5F]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2EDE5] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex min-w-[224px] h-11 px-8 items-center justify-center gap-2 rounded-full border border-brand-charcoal/55 text-brand-charcoal text-[14px] font-medium tracking-[0.08em] transition-colors duration-200 hover:border-brand-charcoal hover:bg-brand-charcoal/[0.05] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                     {posterDisabled ? (
                         <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />
@@ -578,7 +578,7 @@ export default function ShareCardPage({
             {onReTest && (
                 <div className="mt-3 text-center">
                     {reTestBlockedReason ? (
-                        <p className="text-[11px] text-[#22364B]/45">
+                        <p className="text-[11px] text-brand-primary/45">
                             {reTestBlockedReason === "login"
                                 ? "登录后可重新测试"
                                 : reTestBlockedReason === "lifetime"
@@ -589,7 +589,7 @@ export default function ShareCardPage({
                         <button
                             type="button"
                             onClick={() => setShowReTestConfirm(true)}
-                            className="text-[12px] text-[#22364B]/50 underline underline-offset-4 transition-colors hover:text-[#22364B]"
+                            className="text-[12px] text-brand-primary/50 underline underline-offset-4 transition-colors hover:text-brand-primary"
                         >
                             重新测试
                         </button>
@@ -597,18 +597,18 @@ export default function ShareCardPage({
                 </div>
             )}
             {!characterReady && (
-                <p className="mt-2 text-center text-[10px] leading-relaxed tracking-[0.02em] text-[#22364B]/45">
+                <p className="mt-2 text-center text-[10px] leading-relaxed tracking-[0.02em] text-brand-primary/45">
                     该报告未记录性别，证书将使用默认形象
                 </p>
             )}
-            <p className="mt-4 text-center text-[10px] leading-relaxed tracking-[0.02em] text-[#22364B]/45">
+            <p className="mt-4 text-center text-[10px] leading-relaxed tracking-[0.02em] text-brand-primary/45">
                 AI 图像分析，仅供参考，不构成医疗诊断
                 {formattedDate ? ` · 测肤日期 ${formattedDate}` : ""}
                 {shortReportId ? ` · 报告编号 ${shortReportId}` : ""}
                 {percentile !== null && percentileSampleSize > 0 ? " · 排名按当前平台样本估算" : ""}
             </p>
             {lowPercentile && (
-                <p className="mx-auto mt-1 max-w-[520px] text-center text-[10px] leading-relaxed tracking-[0.02em] text-[#22364B]/45">
+                <p className="mx-auto mt-1 max-w-[520px] text-center text-[10px] leading-relaxed tracking-[0.02em] text-brand-primary/45">
                     肌肤状态会随作息、换季和激素波动变化，本次评分仅代表拍摄当时；建议把它作为护理起点，4 周后复测对比。
                 </p>
             )}

@@ -18,19 +18,19 @@ export function LegacyReportDetails({ result }: LegacyReportDetailsProps) {
 
     return (
         <section aria-label="旧版报告详情">
-            <h4 className="mb-3 border-b border-[var(--color-brand-espresso)]/20 pb-2 text-base font-medium text-[var(--color-brand-espresso)]">
+            <h4 className="mb-3 border-b border-[var(--color-brand-charcoal)]/20 pb-2 text-base font-medium text-[var(--color-brand-charcoal)]">
                 旧版报告详情 <span className="text-xs lg:text-base">（Legacy Report）</span>
             </h4>
             <div className="grid gap-3 md:grid-cols-2">
                 {details.length > 0 && (
-                    <div className="rounded-xl border border-[var(--color-brand-espresso)]/10 bg-card/65 p-4">
-                        <p className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[var(--color-brand-espresso)]">
+                    <div className="rounded-xl border border-[var(--color-brand-charcoal)]/10 bg-card/65 p-4">
+                        <p className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[var(--color-brand-charcoal)]">
                             <BookOpen className="h-3.5 w-3.5" strokeWidth={1.8} />
                             分析详情
                         </p>
                         <ul className="space-y-1.5">
                             {details.map((item, index) => (
-                                <li key={`legacy-detail-${index}`} className="text-[12px] leading-[1.75] text-[var(--color-brand-cocoa)]">
+                                <li key={`legacy-detail-${index}`} className="text-[12px] leading-[1.75] text-[var(--color-brand-charcoal-light)]">
                                     {item}
                                 </li>
                             ))}
@@ -38,11 +38,11 @@ export function LegacyReportDetails({ result }: LegacyReportDetailsProps) {
                     </div>
                 )}
                 {tips.length > 0 && (
-                    <div className="rounded-xl border border-[var(--color-brand-espresso)]/10 bg-card/65 p-4">
-                        <p className="mb-2 text-[12px] font-medium text-[var(--color-brand-espresso)]">生活建议</p>
+                    <div className="rounded-xl border border-[var(--color-brand-charcoal)]/10 bg-card/65 p-4">
+                        <p className="mb-2 text-[12px] font-medium text-[var(--color-brand-charcoal)]">生活建议</p>
                         <ul className="space-y-1.5">
                             {tips.map((item, index) => (
-                                <li key={`legacy-tip-${index}`} className="text-[12px] leading-[1.75] text-[var(--color-brand-cocoa)]">
+                                <li key={`legacy-tip-${index}`} className="text-[12px] leading-[1.75] text-[var(--color-brand-charcoal-light)]">
                                     {item}
                                 </li>
                             ))}

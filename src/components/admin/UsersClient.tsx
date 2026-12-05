@@ -378,7 +378,7 @@ export function UsersClient({
                 }
             />
 
-            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-800">
+            <div className="flex items-start gap-3 rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-sm text-brand-bronze-dark">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" />
                 <p>
                     此处的「禁用」和「删除」仅作用于测肤子站，不会同步到 NIHPLOD

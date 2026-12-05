@@ -51,22 +51,22 @@ export class ResultErrorBoundary extends Component<Props, State> {
             return (
                 <div className="flex min-h-screen items-center justify-center bg-brand-canvas px-4">
                     <div className="text-center max-w-md">
-                        <AlertCircle className="w-12 h-12 text-brand-taupe mx-auto mb-4" />
-                        <h2 className="text-xl font-bold text-[#5c4937] mb-2">报告页面出现了问题</h2>
-                        <p className="text-sm text-brand-taupe mb-6">
+                        <AlertCircle className="w-12 h-12 text-brand-ink-soft mx-auto mb-4" />
+                        <h2 className="text-xl font-bold text-brand-charcoal-light mb-2">报告页面出现了问题</h2>
+                        <p className="text-sm text-brand-ink-soft mb-6">
                             报告页面暂时无法显示。请重试或返回首页重新开始。
                         </p>
                         <div className="flex items-center justify-center gap-3">
                             <button
                                 type="button"
                                 onClick={this.resetErrorBoundary}
-                                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#5c4937] px-6 py-3 text-sm font-medium text-white shadow-lg hover:bg-[#4a3a2c] transition-colors"
+                                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-charcoal-light px-6 py-3 text-sm font-medium text-white shadow-lg hover:bg-brand-primary-dark transition-colors"
                             >
                                 重试
                             </button>
                             <Link
                                 href="/"
-                                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#5c4937]/30 bg-card px-6 py-3 text-sm font-medium text-[#5c4937] hover:bg-[#5c4937]/5 transition-colors"
+                                className="inline-flex items-center justify-center gap-2 rounded-full border border-brand-charcoal-light/30 bg-card px-6 py-3 text-sm font-medium text-brand-charcoal-light hover:bg-brand-charcoal-light/5 transition-colors"
                             >
                                 返回首页
                             </Link>

@@ -40,9 +40,9 @@ export interface DiaryEntry {
 export const STATE_META: Record<string, { label: string; color: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }> = {
   great: { label: "很好", color: "var(--color-state-great)", icon: Laugh },
   good: { label: "不错", color: "var(--color-state-good)", icon: Smile },
-  normal: { label: "一般", color: "var(--color-brand-gold)", icon: Meh },
-  bad: { label: "较差", color: "var(--color-brand-ember)", icon: Frown },
-  terrible: { label: "很差", color: "var(--color-brand-danger)", icon: Angry },
+  normal: { label: "一般", color: "var(--color-state-normal)", icon: Meh },
+  bad: { label: "较差", color: "var(--color-state-bad)", icon: Frown },
+  terrible: { label: "很差", color: "var(--color-state-terrible)", icon: Angry },
 };
 
 const RECENT_GROUPS = 3;
@@ -185,7 +185,7 @@ export function DiaryTimeline({
             {/* 新用户主行动是去测肤（自动生成记录+评分，两次测肤解锁趋势），打卡降为次按钮 */}
             <Link
               href="/questions"
-              className="inline-flex items-center justify-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-cocoa)] text-white text-[12px] tracking-[0.05em] font-medium transition-colors hover:bg-brand-cocoa-dark active:opacity-80"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] tracking-[0.05em] font-medium transition-colors hover:bg-brand-primary active:opacity-80"
             >
               去测肤
               <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.8} />
@@ -194,7 +194,7 @@ export function DiaryTimeline({
               <button
                 type="button"
                 onClick={() => onCheckIn(null, todayStr)}
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full border border-brand-espresso/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-espresso/50 hover:text-foreground cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full border border-brand-charcoal/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-charcoal/50 hover:text-foreground cursor-pointer"
               >
                 <CalendarCheck className="w-3.5 h-3.5" strokeWidth={1.8} />
                 今日打卡
@@ -250,12 +250,12 @@ export function DiaryTimeline({
               </div>
 
               {/* 右侧事件列：细竖线串联，事件直接平铺（无卡片） */}
-              <div className="relative flex-1 border-l border-brand-espresso/[0.14] pl-5 pb-6 space-y-4">
+              <div className="relative flex-1 border-l border-brand-charcoal/[0.14] pl-5 pb-6 space-y-4">
                 {/* 今日打卡引导：今天没有任何事件时展示完整引导盒；有测肤等事件但无日记时补一条打卡入口 */}
                 {isToday && !visibleEvents.some((e) => e.kind === "diary") && (
                   visibleEvents.length === 0 ? (
                     <div className="relative">
-                      <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-dashed border-brand-espresso/25 bg-[#FAF7F1]" />
+                      <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-dashed border-brand-charcoal/25 bg-card" />
                       {hideTodayCta ? (
                         /* 打卡 CTA 由「打卡记录」区标题承载：此处仅留文字提示，避免同屏重复入口 */
                         <span className="text-[13px] text-muted-foreground font-light">
@@ -270,7 +270,7 @@ export function DiaryTimeline({
                           <button
                             type="button"
                             onClick={() => onCheckIn(null, todayStr)}
-                            className="shrink-0 inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-full bg-[var(--color-brand-cocoa)] text-white text-[12px] font-medium tracking-[0.05em] transition-colors hover:bg-brand-cocoa-dark active:opacity-80 cursor-pointer"
+                            className="shrink-0 inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium tracking-[0.05em] transition-colors hover:bg-brand-primary active:opacity-80 cursor-pointer"
                           >
                             <CalendarCheck className="w-3.5 h-3.5" strokeWidth={1.8} />
                             今日打卡
@@ -289,11 +289,11 @@ export function DiaryTimeline({
                   ) : (
                     onCheckIn && !hideTodayCta && (
                       <div className="relative">
-                        <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-dashed border-brand-espresso/25 bg-[#FAF7F1]" />
+                        <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-dashed border-brand-charcoal/25 bg-card" />
                         <button
                           type="button"
                           onClick={() => onCheckIn(manualDiaryEntry, todayStr)}
-                          className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-full bg-[var(--color-brand-cocoa)] text-white text-[12px] font-medium tracking-[0.05em] transition-colors hover:bg-brand-cocoa-dark active:opacity-80 cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium tracking-[0.05em] transition-colors hover:bg-brand-primary active:opacity-80 cursor-pointer"
                         >
                           {manualDiaryEntry ? (
                             <>
@@ -319,7 +319,7 @@ export function DiaryTimeline({
                   onCheckIn &&
                   canBackfill(group.dateStr) && (
                     <div className="relative">
-                      <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-dashed border-brand-espresso/25 bg-[#FAF7F1]" />
+                      <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-dashed border-brand-charcoal/25 bg-card" />
                       <button
                         type="button"
                         onClick={() => onCheckIn(manualDiaryEntry, group.dateStr)}
@@ -353,7 +353,7 @@ export function DiaryTimeline({
                     return (
                       <div key={`d-${ev.entry.id}-${i}`} className="relative group">
                         <span
-                          className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-[#FAF7F1]"
+                          className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-card"
                           style={{ backgroundColor: meta.color }}
                         />
                         {/* 操作按钮：移动端常显（无 hover 可依赖），桌面端悬浮行尾显现；行内不占位（极简）。
@@ -413,7 +413,7 @@ export function DiaryTimeline({
                               </span>
                             </div>
                             {ev.entry.note && (
-                              <p className="mt-1 text-[13px] text-brand-espresso/75 font-light leading-[1.8] tracking-[0.06em]">
+                              <p className="mt-1 text-[13px] text-brand-charcoal/75 font-light leading-[1.8] tracking-[0.06em]">
                                 {ev.entry.note}
                               </p>
                             )}
@@ -435,7 +435,7 @@ export function DiaryTimeline({
                               ))}
                             </div>
                             {ev.entry.note && (
-                              <p className="mt-1 text-[13px] text-brand-espresso/75 font-light leading-[1.8] tracking-[0.06em]">
+                              <p className="mt-1 text-[13px] text-brand-charcoal/75 font-light leading-[1.8] tracking-[0.06em]">
                                 {ev.entry.note}
                               </p>
                             )}
@@ -457,7 +457,7 @@ export function DiaryTimeline({
                   const skinType = result?.skinProfile?.typeLabel || result?.skinType?.typeLabel;
                   return (
                     <div key={`t-${ev.test.sessionId}-${i}`} className="relative">
-                      <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-[#FAF7F1] bg-[var(--color-brand-cocoa)]" />
+                      <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-card bg-[var(--color-brand-charcoal-light)]" />
                       <Link
                         href={`/reports/${ev.test.sessionId}?skipCover=1`}
                         className="group flex items-center gap-2 pr-4"
@@ -489,7 +489,7 @@ export function DiaryTimeline({
             onLoadMoreEntries?.();
           }}
           disabled={testsLoadingMore || entriesLoadingMore}
-          className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-full border border-brand-espresso/25 text-[12px] text-foreground/75 font-light tracking-[0.08em] hover:border-brand-espresso/50 hover:text-foreground transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+          className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-full border border-brand-charcoal/25 text-[12px] text-foreground/75 font-light tracking-[0.08em] hover:border-brand-charcoal/50 hover:text-foreground transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
         >
           {(testsLoadingMore || entriesLoadingMore) && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
           {hiddenCount > 0 ? `加载更早的记录（还有 ${hiddenCount} 天）` : "加载更早的记录"}

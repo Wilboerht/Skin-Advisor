@@ -21,11 +21,11 @@ export default function ErrorBoundary({
     }, [error, chunkLoadFailed]);
 
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4">
-            <h2 className="text-xl font-semibold text-gray-800 mb-4">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
+            <h2 className="text-xl font-semibold text-foreground mb-4">
                 {chunkLoadFailed ? '页面已更新' : '页面出现了问题'}
             </h2>
-            <p className="text-gray-600 mb-6">
+            <p className="text-muted-foreground mb-6">
                 {chunkLoadFailed ? '正在为您加载最新版本，如未自动刷新请点击下方按钮。' : '遇到了点小问题，点击下方按钮重试。'}
             </p>
             <button
@@ -36,7 +36,7 @@ export default function ErrorBoundary({
                         retry();
                     }
                 }}
-                className="px-6 py-2 bg-[#5c4937] text-white rounded-full hover:bg-[#4a3a2c] transition-colors"
+                className="px-6 py-2 bg-brand-charcoal-light text-white rounded-full hover:bg-brand-primary-dark transition-colors"
             >
                 {chunkLoadFailed ? '刷新页面' : '重试'}
             </button>

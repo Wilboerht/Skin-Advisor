@@ -338,7 +338,7 @@ export default function ProductsClient({ role }: { role: string }) {
                     <SyncStatusBadge product={product} />
                     {product.featured && (
                         <Star
-                            className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-400"
+                            className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-brand-bronze-dark"
                             aria-label="精选置顶"
                         />
                     )}

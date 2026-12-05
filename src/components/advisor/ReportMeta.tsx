@@ -39,21 +39,21 @@ export function ReportMeta({ result, faceAnalysis }: ReportMetaProps) {
         : null;
 
     return (
-        <section className="rounded-2xl border border-[var(--color-brand-espresso)]/10 bg-card/55 px-4 py-3 lg:px-5 lg:py-4" aria-label="报告信息">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] lg:text-[12px] text-[var(--color-brand-cocoa)]">
+        <section className="rounded-2xl border border-[var(--color-brand-charcoal)]/10 bg-card/55 px-4 py-3 lg:px-5 lg:py-4" aria-label="报告信息">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] lg:text-[12px] text-[var(--color-brand-charcoal-light)]">
                 {date && (
                     <span className="inline-flex items-center gap-1.5">
-                        <CalendarDays className="h-3.5 w-3.5 text-[var(--color-brand-taupe)]" strokeWidth={1.8} />
+                        <CalendarDays className="h-3.5 w-3.5 text-[var(--color-brand-ink-soft)]" strokeWidth={1.8} />
                         测肤日期 {date}
                     </span>
                 )}
                 <span className="inline-flex items-center gap-1.5">
-                    <Camera className="h-3.5 w-3.5 text-[var(--color-brand-taupe)]" strokeWidth={1.8} />
+                    <Camera className="h-3.5 w-3.5 text-[var(--color-brand-ink-soft)]" strokeWidth={1.8} />
                     {dataSourceLabel}
                 </span>
                 {skinStateLabel && (
                     <span className="inline-flex items-center gap-1.5">
-                        <Layers className="h-3.5 w-3.5 text-[var(--color-brand-taupe)]" strokeWidth={1.8} />
+                        <Layers className="h-3.5 w-3.5 text-[var(--color-brand-ink-soft)]" strokeWidth={1.8} />
                         拍摄状态：{skinStateLabel}
                     </span>
                 )}
@@ -66,7 +66,7 @@ export function ReportMeta({ result, faceAnalysis }: ReportMetaProps) {
                 )}
             </div>
             {validationMessage && (
-                <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-[#b06a3b]">
+                <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-brand-warning">
                     <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
                     {validationMessage}
                 </p>

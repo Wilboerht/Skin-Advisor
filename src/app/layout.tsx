@@ -20,7 +20,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#FDFBF7',
+  themeColor: '#F4F1E7',
   // 品牌浅色站：显式声明，避免浏览器自动深色反转
   colorScheme: 'light',
   // 移动端键盘弹出时调整布局视口，避免输入框/提交按钮被遮挡

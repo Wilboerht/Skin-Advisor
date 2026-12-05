@@ -154,7 +154,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                         <button
                             type="button"
                             onClick={onClose}
-                            className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-card/90 text-[#3d2f25] shadow-sm transition-all hover:bg-card hover:scale-105 lg:right-5 lg:top-5"
+                            className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-card/90 text-brand-charcoal shadow-sm transition-all hover:bg-card hover:scale-105 lg:right-5 lg:top-5"
                             aria-label="关闭"
                         >
                             <X className="w-4 h-4" />
@@ -162,14 +162,14 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
 
                         {/* Left - Image Gallery */}
                         <div
-                            className="relative aspect-square w-full flex-shrink-0 bg-[#F5F0E8] lg:h-full lg:w-[45%] lg:aspect-auto"
+                            className="relative aspect-square w-full flex-shrink-0 bg-brand-surface-warm lg:h-full lg:w-[45%] lg:aspect-auto"
                             onTouchStart={handleTouchStart}
                             onTouchEnd={handleTouchEnd}
                         >
                             {galleryImages.length > 0 ? (
                                 <>
                                     {imageErrors[galleryImages[activeImageIndex]] ? (
-                                        <div className="flex h-full w-full flex-col items-center justify-center text-brand-taupe/50">
+                                        <div className="flex h-full w-full flex-col items-center justify-center text-brand-ink-soft/50">
                                             <ImageOff className="h-12 w-12" />
                                             <span className="mt-2 text-sm">图片加载未成功</span>
                                         </div>
@@ -193,7 +193,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                             <button
                                                 type="button"
                                                 onClick={goToPrev}
-                                                className="absolute left-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-card/80 text-[#3d2f25] shadow-sm hover:bg-card hover:scale-105 transition-all"
+                                                className="absolute left-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-card/80 text-brand-charcoal shadow-sm hover:bg-card hover:scale-105 transition-all"
                                                 aria-label="上一张"
                                             >
                                                 <ChevronLeft className="w-4 h-4" />
@@ -201,7 +201,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                             <button
                                                 type="button"
                                                 onClick={goToNext}
-                                                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-card/80 text-[#3d2f25] shadow-sm hover:bg-card hover:scale-105 transition-all"
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-card/80 text-brand-charcoal shadow-sm hover:bg-card hover:scale-105 transition-all"
                                                 aria-label="下一张"
                                             >
                                                 <ChevronRight className="w-4 h-4" />
@@ -229,7 +229,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                     )}
                                 </>
                             ) : (
-                                <div className="flex h-full items-center justify-center text-brand-taupe/50">
+                                <div className="flex h-full items-center justify-center text-brand-ink-soft/50">
                                     <span className="text-sm">暂无图片</span>
                                 </div>
                             )}
@@ -239,18 +239,18 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                         <div className="flex-1 overflow-y-auto px-5 py-6 lg:px-8 lg:py-8 scrollbar-hide">
                             {/* Category */}
                             <div className="mb-3">
-                                <span className="inline-block rounded-full bg-[#3d2f25]/8 px-3 py-1 text-[11px] font-medium text-[#5c4937]">
+                                <span className="inline-block rounded-full bg-brand-charcoal/8 px-3 py-1 text-[11px] font-medium text-brand-charcoal-light">
                                     {product.category}
                                 </span>
                             </div>
 
                             {/* Product Name */}
-                            <h2 id="product-detail-title" className="mb-0.5 text-[24px] font-bold leading-snug text-[#3d2f25] lg:text-[28px]">
+                            <h2 id="product-detail-title" className="mb-0.5 text-[24px] font-bold leading-snug text-brand-charcoal lg:text-[28px]">
                                 {product.name}
                             </h2>
 
                             {/* Price */}
-                            <div className="mb-4 text-lg font-bold text-[#3d2f25]">
+                            <div className="mb-4 text-lg font-bold text-brand-charcoal">
                                 {formatPrice(product.price)}
                             </div>
 
@@ -259,14 +259,14 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                 <div className="mb-4 grid grid-cols-2 gap-3 text-[13px]">
                                     {product.origin && (
                                         <div>
-                                            <span className="text-brand-taupe">产地</span>
-                                            <span className="ml-2 text-[#3d2f25]">{product.origin}</span>
+                                            <span className="text-brand-ink-soft">产地</span>
+                                            <span className="ml-2 text-brand-charcoal">{product.origin}</span>
                                         </div>
                                     )}
                                     {product.capacity && (
                                         <div>
-                                            <span className="text-brand-taupe">规格</span>
-                                            <span className="ml-2 text-[#3d2f25]">{product.capacity}</span>
+                                            <span className="text-brand-ink-soft">规格</span>
+                                            <span className="ml-2 text-brand-charcoal">{product.capacity}</span>
                                         </div>
                                     )}
                                 </div>
@@ -274,7 +274,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
 
                             {/* Reason */}
                             <section className="mb-4">
-                                <p className="text-[15px] leading-[1.7] text-[#5c4937]">
+                                <p className="text-[15px] leading-[1.7] text-brand-charcoal-light">
                                     {product.reason}
                                 </p>
                             </section>
@@ -293,7 +293,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                                 href={isMobile ? schemeUrl : webUrl}
                                                 target={isMobile ? undefined : "_blank"}
                                                 rel="noopener noreferrer"
-                                                className="group inline-flex items-center gap-2 text-[14px] text-[#3d2f25] transition-opacity hover:opacity-60"
+                                                className="group inline-flex items-center gap-2 text-[14px] text-brand-charcoal transition-opacity hover:opacity-60"
                                             >
                                                 <span>去小红书了解更多</span>
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 transition-transform group-hover:translate-x-1">
@@ -302,7 +302,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                                 </svg>
                                             </a>
                                             {isMobile && (
-                                                <p className="mt-1.5 text-[11px] text-brand-taupe/60">
+                                                <p className="mt-1.5 text-[11px] text-brand-ink-soft">
                                                     若未唤起小红书App，请手动搜索「{keyword}」
                                                 </p>
                                             )}
@@ -312,18 +312,18 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                             </section>
 
                             {/* Accordions */}
-                            <section className="border-t border-[#3d2f25]/8">
+                            <section className="border-t border-brand-charcoal/8">
                                 {/* Description */}
                                 {product.description && (
-                                    <div className="border-b border-[#3d2f25]/8">
+                                    <div className="border-b border-brand-charcoal/8">
                                         <button
                                             type="button"
                                             onClick={() => toggleAccordion("description")}
-                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-[#3d2f25]"
+                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal"
                                         >
                                             <span>产品描述</span>
                                             <span className={cn(
-                                                "text-[18px] transition-transform duration-200 text-brand-taupe",
+                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft",
                                                 openAccordion === "description" && "rotate-45"
                                             )}>+</span>
                                         </button>
@@ -345,15 +345,15 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
 
                                 {/* Ingredients */}
                                 {(product.ingredients || (product.keyIngredients && product.keyIngredients.length > 0)) && (
-                                    <div className="border-b border-[#3d2f25]/8">
+                                    <div className="border-b border-brand-charcoal/8">
                                         <button
                                             type="button"
                                             onClick={() => toggleAccordion("ingredients")}
-                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-[#3d2f25]"
+                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal"
                                         >
                                             <span>成分说明</span>
                                             <span className={cn(
-                                                "text-[18px] transition-transform duration-200 text-brand-taupe",
+                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft",
                                                 openAccordion === "ingredients" && "rotate-45"
                                             )}>+</span>
                                         </button>
@@ -375,7 +375,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                                                 return (
                                                                     <div key={i} className="flex items-center gap-2.5">
                                                                         <span className="shrink-0 w-1.5 h-1.5 rounded-full bg-brand-bronze/40" />
-                                                                        <span className="text-[15px] text-[#5c4937]">{info ? info.title : ingredient}</span>
+                                                                        <span className="text-[15px] text-brand-charcoal-light">{info ? info.title : ingredient}</span>
                                                                     </div>
                                                                 );
                                                             })}
@@ -389,15 +389,15 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
 
                                 {/* Benefits */}
                                 {product.benefits && product.benefits.length > 0 && (
-                                    <div className="border-b border-[#3d2f25]/8">
+                                    <div className="border-b border-brand-charcoal/8">
                                         <button
                                             type="button"
                                             onClick={() => toggleAccordion("benefits")}
-                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-[#3d2f25]"
+                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal"
                                         >
                                             <span>主要功效</span>
                                             <span className={cn(
-                                                "text-[18px] transition-transform duration-200 text-brand-taupe",
+                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft",
                                                 openAccordion === "benefits" && "rotate-45"
                                             )}>+</span>
                                         </button>
@@ -410,7 +410,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                                     transition={{ duration: 0.2 }}
                                                     className="overflow-hidden"
                                                 >
-                                                    <p className="pb-4 text-[15px] text-[#5c4937]">
+                                                    <p className="pb-4 text-[15px] text-brand-charcoal-light">
                                                         {product.benefits.join("、")}
                                                     </p>
                                                 </m.div>
@@ -421,15 +421,15 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
 
                                 {/* How to Use */}
                                 {product.howToUse && (
-                                    <div className="border-b border-[#3d2f25]/8">
+                                    <div className="border-b border-brand-charcoal/8">
                                         <button
                                             type="button"
                                             onClick={() => toggleAccordion("usage")}
-                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-[#3d2f25]"
+                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal"
                                         >
                                             <span>使用方法</span>
                                             <span className={cn(
-                                                "text-[18px] transition-transform duration-200 text-brand-taupe",
+                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft",
                                                 openAccordion === "usage" && "rotate-45"
                                             )}>+</span>
                                         </button>
@@ -451,7 +451,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
 
                                 {/* Purchase Links */}
                                 <div className="pt-4">
-                                    <div className="mb-4 text-[14px] font-semibold text-[#3d2f25]">官方旗舰店</div>
+                                    <div className="mb-4 text-[14px] font-semibold text-brand-charcoal">官方旗舰店</div>
                                     <div className="flex flex-wrap gap-4">
                                         {allLinks.length > 0 ? (
                                             allLinks.map((link) => (
@@ -469,11 +469,11 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                                     className="flex items-center gap-1.5 transition-opacity hover:opacity-60"
                                                 >
                                                     <PlatformIcon platform={link.platform} />
-                                                    <span className="text-[12px] text-[#5c4937]">{link.platform}</span>
+                                                    <span className="text-[12px] text-brand-charcoal-light">{link.platform}</span>
                                                 </a>
                                             ))
                                         ) : (
-                                            <span className="text-[12px] text-brand-taupe">暂无购买链接</span>
+                                            <span className="text-[12px] text-brand-ink-soft">暂无购买链接</span>
                                         )}
                                     </div>
                                 </div>
@@ -498,7 +498,7 @@ function RichText({ html, className }: { html: string; className?: string }) {
     const looksLikeHtml = /<[a-z][\s\S]*>/i.test(sanitized);
     if (!looksLikeHtml) {
         return (
-            <p className={cn("whitespace-pre-line text-[15px] leading-[1.7] text-[#5c4937]", className)}>
+            <p className={cn("whitespace-pre-line text-[15px] leading-[1.7] text-brand-charcoal-light", className)}>
                 {sanitized}
             </p>
         );
@@ -507,7 +507,7 @@ function RichText({ html, className }: { html: string; className?: string }) {
     return (
         <div
             className={cn(
-                "text-[15px] leading-[1.7] text-[#5c4937] [&_a]:text-[#8B6914] [&_a]:underline [&_li+_li]:mt-1 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-[1.2em] [&_p+p]:mt-3 [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-[1.2em]",
+                "text-[15px] leading-[1.7] text-brand-charcoal-light [&_a]:text-brand-bronze-dark [&_a]:underline [&_li+_li]:mt-1 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-[1.2em] [&_p+p]:mt-3 [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-[1.2em]",
                 className
             )}
             dangerouslySetInnerHTML={{ __html: sanitized }}

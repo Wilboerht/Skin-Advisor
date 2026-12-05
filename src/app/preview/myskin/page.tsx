@@ -15,7 +15,7 @@ import Link from "next/link";
 const GOLD = "#A99A83";
 const CREAM = "#F4F4E8";
 const PSOGREEN = "#3F8978";
-const DARK = "#2A2623";
+const DARK = "#173E55";
 
 const SERIF = "'Georgia','Songti SC','Noto Serif SC',serif";
 
@@ -56,7 +56,7 @@ export default function MyskinPreviewPage() {
             </div>
 
             {/* 桌面菜单 */}
-            <ul className="hidden lg:flex items-center gap-6 text-[14px] text-[#2A2623]/80">
+            <ul className="hidden lg:flex items-center gap-6 text-[14px] text-brand-charcoal/80">
               <li><a href="#home" className="hover:text-[#3F8978] transition-colors">首页</a></li>
               <li><a href="#questions" className="hover:text-[#3F8978] transition-colors">常见问题</a></li>
               <li>
@@ -99,7 +99,7 @@ export default function MyskinPreviewPage() {
               </div>
 
               {/* 右：正文 + CTA */}
-              <div className="md:w-1/2 text-[#2A2623] text-[15px] md:text-[16px] leading-relaxed space-y-4">
+              <div className="md:w-1/2 text-brand-charcoal text-[15px] md:text-[16px] leading-relaxed space-y-4">
                 <p>
                   <b>每次测肤后，系统自动生成肌肤档案</b>：综合评分趋势、肌肤状态里程碑、每日打卡记录——无需手动整理，见证肌肤的真实变化。
                 </p>
@@ -157,7 +157,7 @@ export default function MyskinPreviewPage() {
                     <div key={i} className="border-b border-[#A99A83]/25">
                       <button
                         onClick={() => setOpen(isOpen ? null : i)}
-                        className="w-full flex items-center justify-between py-4 text-left text-[18px] md:text-[20px] text-[#2A2623] hover:text-[#3F8978] transition-colors"
+                        className="w-full flex items-center justify-between py-4 text-left text-[18px] md:text-[20px] text-brand-charcoal hover:text-[#3F8978] transition-colors"
                       >
                         <span>{item.q}</span>
                         <span
@@ -169,7 +169,7 @@ export default function MyskinPreviewPage() {
                       <div
                         className={`overflow-hidden transition-[max-height] duration-300 ${isOpen ? "max-h-64" : "max-h-0"}`}
                       >
-                        <p className="pb-5 pr-8 text-[15px] leading-relaxed text-[#2A2623]/75">{item.a}</p>
+                        <p className="pb-5 pr-8 text-[15px] leading-relaxed text-brand-charcoal/75">{item.a}</p>
                       </div>
                     </div>
                   );

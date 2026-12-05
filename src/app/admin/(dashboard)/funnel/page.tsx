@@ -64,7 +64,7 @@ export default async function AdminFunnelPage() {
                             <div key={step.key}>
                                 <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
                                     <div className="flex items-baseline gap-2">
-                                        <span className="w-5 text-right text-[11px] tabular-nums text-muted-foreground/70">
+                                        <span className="w-5 text-right text-[11px] tabular-nums text-muted-foreground">
                                             {String(index + 1).padStart(2, "0")}
                                         </span>
                                         <span className="text-sm font-medium text-foreground">{step.label}</span>
@@ -73,11 +73,11 @@ export default async function AdminFunnelPage() {
                                         <span className="font-semibold tabular-nums text-foreground">
                                             {step.count.toLocaleString("zh-CN")}
                                         </span>
-                                        <span className="w-14 text-right tabular-nums text-muted-foreground/80">
+                                        <span className="w-14 text-right tabular-nums text-muted-foreground">
                                             {fromStart > 0 ? `${(fromStart * 100).toFixed(1)}%` : "0%"}
                                         </span>
                                         {fromPrev !== null && (
-                                            <span className={`w-16 text-right tabular-nums ${fromPrev >= 0.5 ? "text-emerald-600" : "text-rose-500"}`}>
+                                            <span className={`w-16 text-right tabular-nums ${fromPrev >= 0.5 ? "text-brand-success" : "text-rose-500"}`}>
                                                 {fromPrev >= 0 ? "+" : ""}{(fromPrev * 100).toFixed(1)}%
                                             </span>
                                         )}
@@ -90,7 +90,7 @@ export default async function AdminFunnelPage() {
                                     />
                                 </div>
                                 {index === 3 && (
-                                    <p className="ml-7 mt-1.5 text-[11px] leading-relaxed text-muted-foreground/80">
+                                    <p className="ml-7 mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
                                         “完成扫脸拍摄”来自埋点交互；“面部 AI 完成”来自服务端 face-analyze 持久化。两步分开可定位拍摄失败还是视觉 AI 失败。
                                     </p>
                                 )}
@@ -100,7 +100,7 @@ export default async function AdminFunnelPage() {
                 </div>
             </div>
 
-            <div className="rounded-xl border border-amber-200/60 bg-amber-50/60 px-4 py-3 text-[12px] leading-relaxed text-amber-800">
+            <div className="rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-[12px] leading-relaxed text-brand-bronze-dark">
                 口径说明：进入问卷/完成问卷来自问卷字段；开始扫脸与完成拍摄来自 interactions；面部 AI 完成来自 faceScanCompletedAt；
                 开始生成/报告完成来自 analysisStartedAt/completedAt；查看报告来自 resultViewedAt。
             </div>

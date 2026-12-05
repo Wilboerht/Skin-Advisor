@@ -3,12 +3,11 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { DEFAULT_QUESTIONS, type Question } from "@/config/questions";
 import { QuestionStep } from "@/components/advisor/QuestionStep";
-import Image from "next/image";
-import Link from "next/link";
 import { GenderSelection } from "@/components/advisor/GenderSelection";
+import { FlowChrome } from "@/components/advisor/FlowChrome";
 
 import { m, AnimatePresence, type Variants } from "framer-motion";
-import { ChevronLeft, LogOut, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { useToast } from "@/components/ui/Toast";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
@@ -25,7 +24,6 @@ import { clearFailedAnalysisRetry, readFailedAnalysisRetry } from "@/hooks/async
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useNavPush } from "@/hooks/use-nav-push";
-import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/Button";
 import {
     Dialog,
@@ -67,8 +65,8 @@ const stepVariants: Variants = {
 };
 
 export default function QuestionsPage() {
-    // 预取首页与扫脸页路由，避免顶部栏按钮冷导航"点了没反应"；isNavigating 提供即时反馈
-    const { push: navPush, isPending: isNavigating } = useNavPush(["/", "/face-scan"]);
+    // 预取首页与扫脸页路由，避免顶栏/提交后的入口冷导航"点了没反应"
+    const { push: navPush } = useNavPush(["/", "/face-scan"]);
     const toast = useToast();
     // 登录用户的官网资料性别：作为性别页预选项（仍需用户点击确认，不再静默跳过）
     const { user, isInitialized: isUserInitialized } = useUser();
@@ -535,13 +533,20 @@ export default function QuestionsPage() {
         }
     };
 
-    // 性别页标题分情况：首次选择 / 有历史测肤记录 / 官网账号已有性别信息。
-    // 来源类标题结尾用冒号，答案由卡片的初始选中态承载（用户仍可切换后确认）
-    const genderTitle = genderSource === "previous"
-        ? "根据您之前的测肤记录，您的性别为："
+    const handleGenderExit = () => {
+        safeStorage.remove(STORAGE_KEYS.ADVISOR_ANSWERS);
+        safeStorage.remove(STORAGE_KEYS.ADVISOR_STEP);
+        safeStorage.remove(STORAGE_KEYS.ADVISOR_GENDER);
+        navPush("/");
+    };
+
+    // 性别页标题与预选提示：标题保持设计稿固定文案，来源由卡片下方提示承载
+    const genderTitle = "开始之前，请选择您的性别";
+    const genderHint = genderSource === "previous"
+        ? "上次选择"
         : genderSource === "profile"
-            ? "根据您的个人账号信息，您的性别为："
-            : "开始之前，请选择您的性别";
+            ? "账号资料"
+            : undefined;
 
     // 官网资料性别作为问卷默认值：会话就绪【且入口守卫全部通过】后才预选。
     // 守卫（AI 配置检查 / 测肤次数预检 / 排队提示）全部渲染在 !genderConfirmed 分支里——
@@ -603,10 +608,11 @@ export default function QuestionsPage() {
                 if (currentVal.includes(value)) {
                     newAnswers[currentQuestion.fieldName] = currentVal.filter((v: string) => v !== value);
                 } else {
-                    if (currentVal.length < 3) { // 最多选3个
+                    const maxSelections = currentQuestion.maxSelections;
+                    if (!maxSelections || currentVal.length < maxSelections) {
                         newAnswers[currentQuestion.fieldName] = [...currentVal, value];
                     } else {
-                        toast.info("最多选择 3 项");
+                        toast.info(`最多选择 ${maxSelections} 项`);
                     }
                 }
             }
@@ -752,9 +758,19 @@ export default function QuestionsPage() {
     });
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Enter" && !modalOpenRef.current && !isNextDisabledRef.current()) {
-                handleNextRef.current();
+            if (e.key !== "Enter") return;
+            if (modalOpenRef.current || isNextDisabledRef.current()) return;
+            // 只允许在页面空白处或单选 radio 上按 Enter 继续；
+            // 其他按钮/链接/复选框保留各自的 Enter 行为，避免双触发。
+            const target = e.target instanceof HTMLElement ? e.target : null;
+            const role = target?.getAttribute("role");
+            if (
+                role !== "radio" &&
+                target?.closest("button, a, input, textarea, select, [role=button], [role=checkbox]")
+            ) {
+                return;
             }
+            handleNextRef.current();
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
@@ -799,162 +815,100 @@ export default function QuestionsPage() {
 
     if (!genderConfirmed) {
         return (
-            <AnimatePresence mode="wait">
-                <m.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="fixed top-0 left-0 w-full h-dvh z-0 flex flex-col bg-brand-canvas-warm overflow-hidden pointer-events-auto"
+            <FlowChrome onExit={handleGenderExit}>
+                <div
+                    ref={genderScrollRef}
+                    className="w-full min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
                 >
-                    {/* Top Bar */}
-                    <div className="relative flex items-center justify-center pt-[calc(1.75rem+env(safe-area-inset-top,0px))] pb-7 px-4 md:px-12 lg:px-20 z-20">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => navPush("/")}
-                            disabled={isNavigating}
-                            className="absolute left-2 gap-1.5 sm:left-4 md:left-12 lg:left-20"
-                            aria-label="回首页"
-                        >
-                            <ChevronLeft />
-                            <span className="hidden sm:inline">回首页</span>
-                        </Button>
-                        <Image
-                            src="/NIHPLOD-logo.svg"
-                            alt="NIHPLOD"
-                            width={120}
-                            height={36}
-                            className="h-7 md:h-9 w-auto object-contain"
-                            priority
-                        />
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                                // "退出"明确放弃本次进度；左侧"回首页"则保留进度以便下次继续
-                                safeStorage.remove(STORAGE_KEYS.ADVISOR_ANSWERS);
-                                safeStorage.remove(STORAGE_KEYS.ADVISOR_STEP);
-                                safeStorage.remove(STORAGE_KEYS.ADVISOR_GENDER);
-                                navPush("/");
-                            }}
-                            disabled={isNavigating}
-                            className="absolute right-2 gap-1.5 sm:right-4 md:right-12 lg:right-20"
-                            aria-label="退出并清除进度"
-                        >
-                            <LogOut />
-                            <span className="hidden sm:inline">退出</span>
-                        </Button>
-                    </div>
-
-                    <div
-                        ref={genderScrollRef}
-                        className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain w-full max-w-5xl mx-auto px-4 md:px-8"
-                    >
-                        <div className="h-full min-h-0 py-4 sm:py-0 flex flex-col items-center justify-center">
-                            {aiConfigured === null ? (
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                    正在检查服务状态...
-                                </div>
-                            ) : aiConfigured === false ? (
-                                <div className="w-full max-w-lg rounded-lg border bg-card p-6 text-center text-card-foreground shadow-sm">
-                                    <h3 className="mb-2 text-lg font-semibold tracking-tight">
-                                        {configNetworkError ? "网络异常" : "敬请期待"}
-                                    </h3>
-                                    <p className="mb-6 text-sm text-muted-foreground">{configMessage}</p>
-                                    <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                                        {configNetworkError && (
-                                            <Button onClick={checkAiConfig}>
-                                                重新检查
-                                            </Button>
-                                        )}
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => navPush("/")}
-                                        >
-                                            返回首页
-                                        </Button>
-                                    </div>
-                                </div>
-                            ) : limitExceeded ? (
-                                <div className="w-full max-w-lg rounded-lg border bg-card p-6 text-center text-card-foreground shadow-sm">
-                                    <h3 className="mb-2 text-lg font-semibold tracking-tight">
-                                        {limitAccountDisabled
-                                            ? "测肤功能已被限制"
-                                            : limitRequireLogin
-                                              ? "测肤需登录后使用"
-                                              : limitQuotaPeriod === "lifetime"
-                                                ? "测肤次数已用完"
-                                                : "今日次数已用完"}
-                                    </h3>
-                                    <p className="mb-6 text-sm text-muted-foreground">{limitMessage}</p>
-                                    <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                                        {limitRequireLogin && (
-                                            <Button onClick={() => openAuthModal("login")}>
-                                                登录 / 注册
-                                            </Button>
-                                        )}
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => navPush("/")}
-                                        >
-                                            返回首页
-                                        </Button>
-                                    </div>
-                                </div>
-                            ) : queueBusy && !queueDismissed ? (
-                                <div className="w-full max-w-lg rounded-lg border bg-card p-6 text-center text-card-foreground shadow-sm">
-                                    <h3 className="mb-2 text-base font-semibold tracking-tight">当前访问人数较多</h3>
-                                    <p className="mb-4 text-sm text-muted-foreground">
-                                        预计分析等待{queueWaitSeconds >= 60
-                                            ? `约 ${Math.ceil(queueWaitSeconds / 60)} 分钟`
-                                            : `约 ${queueWaitSeconds} 秒`}，
-                                        您仍可继续，但结果可能需要稍等。
-                                    </p>
-                                    <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                                        <Button onClick={() => setQueueDismissed(true)}>
-                                            继续测试
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => navPush("/")}
-                                        >
-                                            稍后再来
-                                        </Button>
-                                    </div>
-                                </div>
-                            ) : !profileGenderResolved ? (
-                                // 资料性别决策未落定（会话/守卫检查中）：保持加载态，
-                                // 避免对有资料性别的用户闪出 GenderSelection 再跳走
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                    正在检查服务状态...
-                                </div>
-                            ) : (
-                                <GenderSelection onSelect={handleGenderSelect} selectedGender={gender} title={genderTitle} />
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Footer */}
-                    <m.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 1.2, delay: 1 }}
-                        className="hidden sm:flex justify-center pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,16px))] px-4"
-                    >
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-center text-[10px] sm:text-[11px] font-light text-foreground/[0.48] leading-tight">
-                            <p className="tracking-[0.1em] md:tracking-[0.15em]">&copy; {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</p>
-                            <span className="hidden sm:inline text-muted-foreground/50">·</span>
-                            <div className="hidden sm:flex items-center gap-4 tracking-[0.12em]">
-                                <Link href="https://nihplod.cn/privacy" className="transition-colors duration-300 hover:text-foreground/75">隐私政策</Link>
-                                <span className="text-muted-foreground/50">·</span>
-                                <Link href="https://nihplod.cn/terms" className="transition-colors duration-300 hover:text-foreground/75">服务条款</Link>
+                    <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col items-center justify-center px-4 py-8 md:px-8 pc:pt-[68px]">
+                        {aiConfigured === null ? (
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                正在检查服务状态...
                             </div>
-                        </div>
-                    </m.div>
-                </m.div>
-            </AnimatePresence>
+                        ) : aiConfigured === false ? (
+                            <div className="w-full max-w-lg rounded-lg border bg-card p-6 text-center text-card-foreground shadow-sm">
+                                <h3 className="mb-2 text-lg font-semibold tracking-tight">
+                                    {configNetworkError ? "网络异常" : "敬请期待"}
+                                </h3>
+                                <p className="mb-6 text-sm text-muted-foreground">{configMessage}</p>
+                                <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                                    {configNetworkError && (
+                                        <Button onClick={checkAiConfig}>
+                                            重新检查
+                                        </Button>
+                                    )}
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => navPush("/")}
+                                    >
+                                        返回首页
+                                    </Button>
+                                </div>
+                            </div>
+                        ) : limitExceeded ? (
+                            <div className="w-full max-w-lg rounded-lg border bg-card p-6 text-center text-card-foreground shadow-sm">
+                                <h3 className="mb-2 text-lg font-semibold tracking-tight">
+                                    {limitAccountDisabled
+                                        ? "测肤功能已被限制"
+                                        : limitRequireLogin
+                                          ? "测肤需登录后使用"
+                                          : limitQuotaPeriod === "lifetime"
+                                            ? "测肤次数已用完"
+                                            : "今日次数已用完"}
+                                </h3>
+                                <p className="mb-6 text-sm text-muted-foreground">{limitMessage}</p>
+                                <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                                    {limitRequireLogin && (
+                                        <Button onClick={() => openAuthModal("login")}>
+                                            登录 / 注册
+                                        </Button>
+                                    )}
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => navPush("/")}
+                                    >
+                                        返回首页
+                                    </Button>
+                                </div>
+                            </div>
+                        ) : queueBusy && !queueDismissed ? (
+                            <div className="w-full max-w-lg rounded-lg border bg-card p-6 text-center text-card-foreground shadow-sm">
+                                <h3 className="mb-2 text-base font-semibold tracking-tight">当前访问人数较多</h3>
+                                <p className="mb-4 text-sm text-muted-foreground">
+                                    预计分析等待{queueWaitSeconds >= 60
+                                        ? `约 ${Math.ceil(queueWaitSeconds / 60)} 分钟`
+                                        : `约 ${queueWaitSeconds} 秒`}，
+                                    您仍可继续，但结果可能需要稍等。
+                                </p>
+                                <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                                    <Button onClick={() => setQueueDismissed(true)}>
+                                        继续测试
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => navPush("/")}
+                                    >
+                                        稍后再来
+                                    </Button>
+                                </div>
+                            </div>
+                        ) : !profileGenderResolved ? (
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                正在检查服务状态...
+                            </div>
+                        ) : (
+                            <GenderSelection
+                                onSelect={handleGenderSelect}
+                                selectedGender={gender}
+                                title={genderTitle}
+                                selectedHint={genderHint}
+                            />
+                        )}
+                    </div>
+                </div>
+            </FlowChrome>
         );
     }
 
@@ -973,7 +927,41 @@ export default function QuestionsPage() {
     }
 
     return (
-        <div className="fixed top-0 left-0 w-full h-dvh z-0 flex flex-col bg-brand-canvas-warm text-foreground overflow-hidden pointer-events-auto">
+        <>
+            <FlowChrome
+                onExit={() => setShowExitConfirm(true)}
+                back={{ label: "上一题", onClick: handleBack }}
+                progress={{ current: currentStepIndex + 1, total: questions.length }}
+                exitDisabled={isSubmitting}
+            >
+                <div
+                    ref={scrollContainerRef}
+                    className="relative z-10 mx-auto w-full max-w-3xl min-h-0 flex-1 overflow-y-auto overscroll-y-contain scrollbar-hide px-4 py-6 pc:max-w-[1060px] pc:px-6"
+                >
+                    <div className="flex min-h-full flex-col justify-start md:justify-center">
+                        <AnimatePresence mode="wait" custom={direction}>
+                            <m.div
+                                key={currentStepIndex}
+                                custom={direction}
+                                variants={stepVariants}
+                                initial="enter"
+                                animate="center"
+                                exit="exit"
+                                className="w-full"
+                            >
+                                <QuestionStep
+                                    question={currentQuestion}
+                                    selectedValue={(answers[currentQuestion.fieldName] as string | string[] | null) || null}
+                                    onSelect={handleSelect}
+                                    onNext={handleNext}
+                                    currentStep={currentStepIndex + 1}
+                                    totalSteps={questions.length}
+                                />
+                            </m.div>
+                        </AnimatePresence>
+                    </div>
+                </div>
+            </FlowChrome>
 
             {/* 提交中加载遮罩 */}
             <AnimatePresence>
@@ -982,109 +970,15 @@ export default function QuestionsPage() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[60] bg-brand-canvas-warm/90 backdrop-blur-sm flex flex-col items-center justify-center gap-4"
+                        className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-background/90 backdrop-blur-sm"
                     >
-                        <Loader2 className="w-8 h-8 text-foreground animate-spin" />
-                                <p className="text-sm text-muted-foreground font-light tracking-wide">
-                                    正在准备面部扫描...
-                                </p>
-                            </m.div>
+                        <Loader2 className="h-8 w-8 animate-spin text-foreground" />
+                        <p className="text-sm font-light tracking-wide text-muted-foreground">
+                            正在准备面部扫描...
+                        </p>
+                    </m.div>
                 )}
             </AnimatePresence>
-
-            {/* Top Bar: Back & Logo & Exit */}
-            <div className="relative flex items-center justify-center px-4 pt-[calc(1.75rem+env(safe-area-inset-top,0px))] pb-4 md:px-12 lg:px-20 z-20 shrink-0">
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleBack}
-                    className="absolute left-2 gap-1.5 sm:left-4 md:left-12 lg:left-20"
-                    aria-label="上一题"
-                >
-                    <ChevronLeft />
-                    <span className="hidden sm:inline">上一题</span>
-                </Button>
-
-                <Image
-                    src="/NIHPLOD-logo.svg"
-                    alt="NIHPLOD"
-                    width={120}
-                    height={30}
-                    className="h-7 w-auto object-contain md:h-9"
-                    priority
-                />
-
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowExitConfirm(true)}
-                    className="absolute right-2 gap-1.5 sm:right-4 md:right-12 lg:right-20"
-                    aria-label="退出测评"
-                >
-                    <LogOut />
-                    <span className="hidden sm:inline">退出</span>
-                </Button>
-            </div>
-
-            {/* 进度条：动态题数（含条件题），让用户随时知道所处位置 */}
-            <div className="shrink-0 px-4 pb-4 md:px-12 lg:px-20">
-                <div className="mx-auto flex max-w-3xl items-center gap-3">
-                    <Progress
-                        value={((currentStepIndex + 1) / questions.length) * 100}
-                        aria-label={`第 ${currentStepIndex + 1} 题，共 ${questions.length} 题`}
-                        className="h-2 flex-1"
-                    />
-                    <span
-                        className="shrink-0 text-xs text-muted-foreground tabular-nums"
-                        aria-hidden="true"
-                    >
-                        {currentStepIndex + 1} / {questions.length}
-                    </span>
-                </div>
-            </div>
-
-            {/* Main Content Area */}
-            <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain scrollbar-hide relative w-full max-w-3xl mx-auto z-10 px-4 mb-4">
-                <div className="min-h-full flex flex-col justify-start md:justify-center">
-                    <AnimatePresence mode="wait" custom={direction}>
-                        <m.div
-                            key={currentStepIndex}
-                            custom={direction}
-                            variants={stepVariants}
-                            initial="enter"
-                            animate="center"
-                            // 滑出中的旧题不再响应点击，避免 iOS 上 tap 命中位移中的选项；
-                            // 退场方向读取 AnimatePresence 传入的最新 custom，快速回退/前进也不跳错方向
-                            exit="exit"
-                            className="w-full"
-                        >
-                            <QuestionStep
-                                question={currentQuestion}
-                                selectedValue={(answers[currentQuestion.fieldName] as string | string[] | null) || null}
-                                onSelect={handleSelect}
-                                onNext={handleNext}
-                                currentStep={currentStepIndex + 1}
-                                totalSteps={questions.length}
-                            />
-                        </m.div>
-                    </AnimatePresence>
-                </div>
-
-            </div>
-
-            {/* Footer */}
-            <div className="hidden sm:flex sm:justify-center pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,16px))] shrink-0 text-center px-4">
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-[10px] sm:text-[11px] font-light text-foreground/[0.48] leading-tight">
-                    <p className="tracking-[0.1em] md:tracking-[0.15em]">&copy; {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</p>
-                    <span className="hidden sm:inline text-muted-foreground/50">·</span>
-                    <div className="hidden sm:flex items-center gap-4 tracking-[0.12em]">
-                        <Link href="https://nihplod.cn/privacy" className="transition-colors duration-300 hover:text-foreground/75">隐私政策</Link>
-                        <span className="text-muted-foreground/50">·</span>
-                        <Link href="https://nihplod.cn/terms" className="transition-colors duration-300 hover:text-foreground/75">服务条款</Link>
-                    </div>
-                </div>
-            </div>
-
 
             {/* Exit Modal */}
             <Dialog open={showExitConfirm} onOpenChange={setShowExitConfirm}>
@@ -1138,7 +1032,6 @@ export default function QuestionsPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-
-        </div>
+        </>
     );
 }

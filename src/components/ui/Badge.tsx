@@ -18,9 +18,9 @@ export const badgeVariants = cva(
                 danger:
                     "border-destructive/20 bg-destructive/10 text-destructive",
                 success:
-                    "border-state-great/20 bg-state-great/10 text-state-great",
+                    "border-brand-success/20 bg-brand-success/10 text-brand-success",
                 warning:
-                    "border-brand-ember/20 bg-brand-ember/10 text-brand-ember",
+                    "border-brand-warning/20 bg-brand-warning/10 text-brand-bronze-dark",
                 outline: "border-border/80 text-muted-foreground",
             },
             size: {

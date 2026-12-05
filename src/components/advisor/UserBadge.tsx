@@ -104,7 +104,7 @@ export default function UserBadge({ compact = false, accountOpenSeq = 0, account
               onError={() => setAvatarFailed(true)}
             />
           ) : (
-            <span className="w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-[var(--color-brand-cocoa)]/15 border border-border/80 flex items-center justify-center text-[12px] lg:text-[13px] font-medium text-[var(--color-brand-cocoa)]">
+            <span className="w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-[var(--color-brand-charcoal-light)]/15 border border-border/80 flex items-center justify-center text-[12px] lg:text-[13px] font-medium text-[var(--color-brand-charcoal-light)]">
               {initial}
             </span>
           )}
@@ -112,7 +112,7 @@ export default function UserBadge({ compact = false, accountOpenSeq = 0, account
 
         {/* 用户名（compact 小屏隐藏，避免与居中 logo 拥挤） */}
         <span
-          className={`${compact ? "hidden md:inline" : ""} max-w-[110px] lg:max-w-[160px] truncate text-[13px] lg:text-[14px] font-medium text-foreground group-hover:text-[var(--color-brand-cocoa)] transition-colors`}
+          className={`${compact ? "hidden md:inline" : ""} max-w-[110px] lg:max-w-[160px] truncate text-[13px] lg:text-[14px] font-medium text-foreground group-hover:text-[var(--color-brand-charcoal-light)] transition-colors`}
         >
           {nickname}
         </span>

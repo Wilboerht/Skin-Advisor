@@ -17,6 +17,8 @@ export interface Question {
     type: "single" | "multiple";
     options: QuestionOption[];
     subtext?: string;
+    /** 多选题最多可选数量；不设置则不限制 */
+    maxSelections?: number;
     /** 前置条件：只有满足条件时才显示此问题 */
     dependsOn?: {
         field: string;
@@ -47,6 +49,7 @@ export const DEFAULT_QUESTIONS: Question[] = [
         question: "您最关注的肌肤问题是哪些？",
         subtext: "可多选（最多 3 项），完成后点击下一步",
         type: "multiple",
+        maxSelections: 3,
         options: [
             { value: "aging", label: "细纹/松弛", description: "眼周、法令纹、嘴角纹路" },
             { value: "acne", label: "痘痘/粉刺", description: "闭口、黑头、炎症痘、粉刺" },
@@ -57,6 +60,16 @@ export const DEFAULT_QUESTIONS: Question[] = [
         ],
     },
 
+    {
+        id: "pregnancy",
+        fieldName: "pregnancy",
+        question: "您目前处于备孕期、孕期、或哺乳期吗？",
+        type: "single",
+        options: [
+            { value: "yes", label: "是" },
+            { value: "no", label: "否" },
+        ],
+    },
     {
         id: "ageRange",
         fieldName: "ageRange",
@@ -69,16 +82,6 @@ export const DEFAULT_QUESTIONS: Question[] = [
             { value: "31-40", label: "31-40岁" },
             { value: "41-50", label: "41-50岁" },
             { value: "above50", label: "50岁以上" },
-        ],
-    },
-    {
-        id: "pregnancy",
-        fieldName: "pregnancy",
-        question: "您目前处于备孕期、孕期或哺乳期吗？",
-        type: "single",
-        options: [
-            { value: "no", label: "否" },
-            { value: "yes", label: "是" },
         ],
     },
     {

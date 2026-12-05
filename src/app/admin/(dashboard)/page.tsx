@@ -100,7 +100,7 @@ export default function AdminDashboardPage() {
                 <PanelCard>
                     <Empty
                         icon={
-                            <AlertTriangle className="h-8 w-8 text-amber-500" />
+                            <AlertTriangle className="h-8 w-8 text-brand-bronze-dark" />
                         }
                         title="统计数据加载失败"
                         description={error}

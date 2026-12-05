@@ -2,8 +2,8 @@
 
 import { useRef } from "react";
 import { type Question } from "@/config/questions";
-import { Button } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/radio-group";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OptionCard } from "./OptionCard";
 
@@ -23,12 +23,6 @@ const SENSITIVE_FIELDS = [
   "allergies",
 ];
 
-/**
- * 问题步骤：shadcn 原生表单样式
- * - 单选：RadioGroup + RadioGroupItem
- * - 多选：Checkbox
- * - 提交：原生 Button（禁用态使用 shadcn 默认样式）
- */
 export function QuestionStep({
   question,
   selectedValue,
@@ -38,6 +32,7 @@ export function QuestionStep({
   totalSteps,
 }: QuestionStepProps) {
   const isMultiple = question.type === "multiple";
+  const selectedCount = Array.isArray(selectedValue) ? selectedValue.length : 0;
   const isNextDisabled =
     !selectedValue ||
     (Array.isArray(selectedValue) && selectedValue.length === 0);
@@ -67,22 +62,24 @@ export function QuestionStep({
   });
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <div className="mb-10 space-y-3 text-center">
-        <h2 className="text-2xl font-light tracking-tight md:text-3xl">
+    <div className="mx-auto w-full max-w-3xl pc:max-w-[1012px]">
+      <div className="mb-10 space-y-3 text-center pc:mb-14 pc:space-y-4">
+        <h2 className="text-2xl font-light tracking-tight text-foreground md:text-3xl pc:text-[36px] pc:leading-[1.4] pc:font-normal pc:tracking-normal">
           {question.question}
         </h2>
 
         {question.subtext && (
-          <p className="text-sm text-muted-foreground">{question.subtext}</p>
+          <p className="text-sm text-muted-foreground pc:text-xl pc:text-muted-foreground">
+            {question.subtext}
+          </p>
         )}
 
         {currentStep === 1 && (
-          <p className="text-xs text-muted-foreground">预计约 2 分钟完成</p>
+          <p className="text-xs text-muted-foreground pc:hidden">预计约 2 分钟完成</p>
         )}
 
         {SENSITIVE_FIELDS.includes(question.fieldName) && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground pc:hidden">
             该信息仅用于安全筛查与方案避雷，不会在报告中公开展示。
           </p>
         )}
@@ -97,37 +94,45 @@ export function QuestionStep({
           {options}
         </div>
       ) : (
-        <RadioGroup
-          value={typeof selectedValue === "string" ? selectedValue : ""}
-          onValueChange={handleValueChange}
-          onPointerDown={() => {
-            pointerSelectRef.current = true;
-          }}
-          onKeyDown={() => {
-            pointerSelectRef.current = false;
-          }}
-          aria-label={question.question}
-          className="grid grid-cols-1 gap-4 md:grid-cols-2"
-        >
-          {options}
-        </RadioGroup>
+        <>
+          <RadioGroup
+            value={typeof selectedValue === "string" ? selectedValue : ""}
+            onValueChange={handleValueChange}
+            onPointerDown={() => {
+              pointerSelectRef.current = true;
+            }}
+            onKeyDown={(e) => {
+              pointerSelectRef.current = e.key === " ";
+            }}
+            aria-label={question.question}
+            className="grid grid-cols-1 gap-4 md:grid-cols-2"
+          >
+            {options}
+          </RadioGroup>
+          <div aria-hidden="true" className="hidden pc:block pc:h-24" />
+        </>
       )}
 
-      <div className="mt-10 flex justify-center">
-        <Button
-          type="button"
-          variant={isNextDisabled ? "outline" : "default"}
-          onClick={onNext}
-          disabled={isNextDisabled}
-          className={cn(
-            "h-11 min-w-48",
-            isNextDisabled &&
-              "border-border/80 bg-transparent text-muted-foreground/60 shadow-none hover:bg-transparent disabled:opacity-100",
-          )}
-        >
-          {currentStep === totalSteps ? "开始面部检测" : "下一步"}
-        </Button>
-      </div>
+      {isMultiple && (
+        <div className="mt-10 flex justify-center pc:mt-12">
+          <button
+            type="button"
+            onClick={onNext}
+            disabled={isNextDisabled}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1 rounded-sm text-base text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              isNextDisabled && "cursor-default opacity-40 hover:text-brand-ink-soft",
+            )}
+          >
+            {selectedCount > 0
+              ? `已选 ${selectedCount} 项，${currentStep === totalSteps ? "开始面部检测" : "点击继续"}`
+              : "请选择后继续"}
+            {selectedCount > 0 && (
+              <ChevronRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

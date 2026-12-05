@@ -49,7 +49,7 @@ export function SkinTypesMobileList({ types, hideTestCTA = false }: SkinTypesMob
                 type="button"
                 onClick={() => setSelected(type)}
                 aria-label={`${type.typeName}（查看详情）`}
-                className="group flex w-full items-center gap-3.5 rounded-2xl border border-brand-espresso/[0.12] bg-card px-3.5 py-3.5 text-left transition-colors duration-300 hover:border-brand-espresso/[0.22] active:bg-brand-charcoal/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
+                className="group flex w-full items-center gap-3.5 rounded-2xl border border-brand-charcoal/[0.12] bg-card px-3.5 py-3.5 text-left transition-colors duration-300 hover:border-brand-charcoal/[0.22] active:bg-brand-charcoal/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
               >
                 <Image
                   src={`/images/character/${type.ipKey}/${type.ipKey}_female.webp`}
@@ -70,7 +70,7 @@ export function SkinTypesMobileList({ types, hideTestCTA = false }: SkinTypesMob
                 </span>
                 <ArrowRight
                   aria-hidden="true"
-                  className="w-4 h-4 shrink-0 text-muted-foreground/70 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                  className="w-4 h-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
                 />
               </button>
             </li>

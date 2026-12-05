@@ -61,7 +61,7 @@ function getSkinTypeColor(type: string): string {
         sensitive: "#D97706",
         normal: "#3D4430",
     };
-    return colors[type] || "#6B7280";
+    return colors[type] || "#4F6B7A";
 }
 
 const STATS_CACHE_TTL_MS = 30_000;

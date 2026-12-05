@@ -31,11 +31,11 @@ export default function GlobalError({
                 <title>遇到了一些问题 — NIHPLOD</title>
                 <link rel="icon" href="/favicon.ico" sizes="any" />
             </head>
-            <body className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4">
-                <h2 className="text-xl font-semibold text-gray-800 mb-4">
+            <body className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
+                <h2 className="text-xl font-semibold text-foreground mb-4">
                     {chunkLoadFailed ? '页面已更新' : '遇到了一些问题'}
                 </h2>
-                <p className="text-gray-600 mb-6">
+                <p className="text-muted-foreground mb-6">
                     {chunkLoadFailed ? '正在为您加载最新版本，如未自动刷新请点击下方按钮。' : '页面加载遇到了小问题，刷新一下就好了。'}
                 </p>
                 <button
@@ -46,7 +46,7 @@ export default function GlobalError({
                             retry();
                         }
                     }}
-                    className="px-6 py-2 bg-[#5c4937] text-white rounded-full hover:bg-[#4a3a2c] transition-colors"
+                    className="px-6 py-2 bg-brand-charcoal-light text-white rounded-full hover:bg-brand-primary-dark transition-colors"
                 >
                     {chunkLoadFailed ? '刷新页面' : '刷新'}
                 </button>

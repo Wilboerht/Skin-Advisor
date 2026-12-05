@@ -31,8 +31,8 @@
             "purpose": "maskable"
         }
     ],
-    "theme_color": "#F8F7F3",
-    "background_color": "#F8F7F3",
+    "theme_color": "#F4F1E7",
+    "background_color": "#F4F1E7",
     "display": "standalone",
     "display_override": ["window-controls-overlay"],
     "orientation": "portrait"

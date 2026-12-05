@@ -565,7 +565,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
   const goTestLink = (
     <Link
       href={testEntryHref}
-      className="shrink-0 h-8 inline-flex items-center gap-1 px-3.5 rounded-full border border-brand-espresso/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-espresso/50 hover:text-foreground"
+      className="shrink-0 h-8 inline-flex items-center gap-1 px-3.5 rounded-full border border-brand-charcoal/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-charcoal/50 hover:text-foreground"
     >
       去测肤
       <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.8} />
@@ -586,7 +586,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
     <button
       type="button"
       onClick={() => setCheckIn({ open: true, existing: null, dateStr: todayStr })}
-      className="shrink-0 h-8 inline-flex items-center gap-1 px-3.5 rounded-full border border-brand-espresso/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-espresso/50 hover:text-foreground cursor-pointer"
+      className="shrink-0 h-8 inline-flex items-center gap-1 px-3.5 rounded-full border border-brand-charcoal/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-charcoal/50 hover:text-foreground cursor-pointer"
     >
       <Flame className="w-3.5 h-3.5" strokeWidth={1.8} />
       打卡
@@ -616,13 +616,13 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                 {sessionExpired && (
                   <div
                     role="alert"
-                    className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-900"
+                    className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-[12px] text-brand-bronze-dark"
                   >
                     <span>登录状态已过期，请重新登录后查看护肤档案</span>
                     <button
                       type="button"
                       onClick={onRequestLogin}
-                      className="shrink-0 h-7 px-3 rounded-full border border-amber-300 bg-card/70 text-[12px] hover:bg-card transition-colors cursor-pointer"
+                      className="shrink-0 h-7 px-3 rounded-full border border-brand-warning/30 bg-card/70 text-[12px] hover:bg-card transition-colors cursor-pointer"
                     >
                       重新登录
                     </button>
@@ -643,13 +643,13 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                         <button
                           type="button"
                           onClick={() => onHistoryViewChange(false)}
-                          className="shrink-0 h-8 inline-flex items-center gap-1 px-3.5 rounded-full border border-brand-espresso/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-espresso/50 hover:text-foreground cursor-pointer"
+                          className="shrink-0 h-8 inline-flex items-center gap-1 px-3.5 rounded-full border border-brand-charcoal/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-charcoal/50 hover:text-foreground cursor-pointer"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.8} />
                           返回护肤档案
                         </button>
                         {testsTotal > 0 && (
-                          <span className="ml-auto text-[12px] text-muted-foreground/80 font-light tabular-nums">
+                          <span className="ml-auto text-[12px] text-muted-foreground font-light tabular-nums">
                             共 {testsTotal} 条
                           </span>
                         )}
@@ -679,12 +679,12 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                      步骤列表传达递进：一次测肤 → 生成记录，两次 → 解锁趋势，坚持打卡 → 送积分兑产品；
                      有数据后进入双列布局 */
                   <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
-                    <p className="mb-7 text-[16px] font-medium tracking-[0.04em] text-[var(--color-brand-espresso)]">
+                    <p className="mb-7 text-[16px] font-medium tracking-[0.04em] text-[var(--color-brand-charcoal)]">
                       开始你的护肤档案
                     </p>
                     <ol className="mb-9 flex flex-col items-start gap-2.5">
                       <li className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-cocoa/10 text-[11px] font-medium text-brand-cocoa tabular-nums">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[11px] font-medium text-brand-charcoal-light tabular-nums">
                           1
                         </span>
                         <span className="text-[13px] font-light tracking-[0.04em] text-foreground/75">
@@ -692,7 +692,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                         </span>
                       </li>
                       <li className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-cocoa/10 text-[11px] font-medium text-brand-cocoa tabular-nums">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[11px] font-medium text-brand-charcoal-light tabular-nums">
                           2
                         </span>
                         <span className="text-[13px] font-light tracking-[0.04em] text-foreground/75">
@@ -700,7 +700,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                         </span>
                       </li>
                       <li className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-cocoa/10 text-[11px] font-medium text-brand-cocoa tabular-nums">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[11px] font-medium text-brand-charcoal-light tabular-nums">
                           3
                         </span>
                         <span className="text-[13px] font-light tracking-[0.04em] text-foreground/75">
@@ -736,8 +736,8 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                     {/* 左列：肌肤变化（趋势）+ 打卡记录（色带/连续性统计），语义分组 */}
                     <section className="mb-8 lg:mb-0">
                       <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-[15px] font-medium text-[var(--color-brand-espresso)] flex items-center gap-2">
-                          <TrendingUp className="w-4 h-4 text-[var(--color-brand-taupe)]" strokeWidth={1.5} />
+                        <h3 className="text-[15px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
+                          <TrendingUp className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
                           肌肤变化
                         </h3>
                         <div className="flex items-center gap-3">
@@ -751,7 +751,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                                   aria-pressed={trendRange === r}
                                   className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs transition-colors cursor-pointer ${
                                     trendRange === r
-                                      ? "bg-[var(--color-brand-cocoa)] text-white font-medium"
+                                      ? "bg-[var(--color-brand-charcoal-light)] text-white font-medium"
                                       : "text-muted-foreground hover:text-foreground"
                                   }`}
                                 >
@@ -773,7 +773,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                               aria-pressed={selectedTrendMetric?.key === metric.key}
                               className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] transition-colors cursor-pointer ${
                                 selectedTrendMetric?.key === metric.key
-                                  ? "border-[var(--color-brand-cocoa)]/30 bg-[var(--color-brand-cocoa)]/[0.08] text-[var(--color-brand-cocoa)] font-medium"
+                                  ? "border-[var(--color-brand-charcoal-light)]/30 bg-[var(--color-brand-charcoal-light)]/[0.08] text-[var(--color-brand-charcoal-light)] font-medium"
                                   : "border-border/80 bg-card/60 text-muted-foreground hover:text-foreground"
                               }`}
                             >
@@ -806,7 +806,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                           <button
                             type="button"
                             onClick={retryTrends}
-                            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-cocoa)] text-white text-[12px] font-medium hover:bg-brand-cocoa-dark transition-colors cursor-pointer"
+                            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors cursor-pointer"
                           >
                             <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
                             重试
@@ -862,12 +862,12 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                           标题行与「肌肤变化」镜像：标题在左，右侧为 30 天计数（+ 移动端今日打卡 CTA；
                           桌面端 CTA 由面板标题行承载）；时间线的今日引导据此收为纯文字提示 */}
                       {showCheckInSection && summary && (
-                        <div className="mt-6 border-t border-brand-espresso/[0.15] pt-6">
+                        <div className="mt-6 border-t border-brand-charcoal/[0.15] pt-6">
                           <div className="flex items-center justify-between gap-3 mb-3">
-                            <h3 className="text-[15px] font-medium text-[var(--color-brand-espresso)] flex items-center gap-2">
-                              <Flame className="w-4 h-4 text-[var(--color-brand-taupe)]" strokeWidth={1.5} />
+                            <h3 className="text-[15px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
+                              <Flame className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
                               打卡记录
-                              <span className="text-[11px] font-light text-muted-foreground/80">（仅手动打卡）</span>
+                              <span className="text-[11px] font-light text-muted-foreground">（仅手动打卡）</span>
                             </h3>
                             <div className="flex items-center gap-3">
                               {recentCheckInCount > 0 && (
@@ -895,8 +895,8 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                             </div>
                           )}
                           {summary.totalCheckins > 0 && (
-                          <div className={`grid ${summary.longestStreak > 0 ? "grid-cols-3" : "grid-cols-2"} pt-4 border-t border-brand-espresso/[0.06]`}>
-                            <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-espresso/[0.15] last:after:hidden">
+                          <div className={`grid ${summary.longestStreak > 0 ? "grid-cols-3" : "grid-cols-2"} pt-4 border-t border-brand-charcoal/[0.06]`}>
+                            <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
                               <p className="text-xl font-sans font-light text-foreground leading-none">
                                 {summary.currentStreak}
                                 <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">天</span>
@@ -906,7 +906,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                                 连续打卡
                               </p>
                             </div>
-                            <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-espresso/[0.15] last:after:hidden">
+                            <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
                               <p className="text-xl font-sans font-light text-foreground leading-none">
                                 {summary.totalCheckins}
                                 <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">次</span>
@@ -917,7 +917,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                               </p>
                             </div>
                             {summary.longestStreak > 0 && (
-                              <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-espresso/[0.15] last:after:hidden">
+                              <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
                                 <p className="text-xl font-sans font-light text-foreground leading-none">
                                   {summary.longestStreak}
                                   <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">天</span>
@@ -942,8 +942,8 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                     {/* 护肤历程 */}
                     <section>
                       <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-[15px] font-medium text-[var(--color-brand-espresso)] flex items-center gap-2">
-                          <NotebookPen className="w-4 h-4 text-[var(--color-brand-taupe)]" strokeWidth={1.5} />
+                        <h3 className="text-[15px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
+                          <NotebookPen className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
                           护肤历程
                         </h3>
                         {goTestLink}
@@ -957,7 +957,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                             <button
                               type="button"
                               onClick={() => loadTests(true)}
-                              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-cocoa)] text-white text-[12px] font-medium hover:bg-brand-cocoa-dark transition-colors"
+                              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors"
                             >
                               <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
                               重试
@@ -972,7 +972,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                             <button
                               type="button"
                               onClick={retryEntries}
-                              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-cocoa)] text-white text-[12px] font-medium hover:bg-brand-cocoa-dark transition-colors"
+                              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors"
                             >
                               <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
                               重试

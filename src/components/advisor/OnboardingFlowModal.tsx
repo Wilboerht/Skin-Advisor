@@ -246,7 +246,7 @@ export function OnboardingFlowModal({
     };
 
     // Unified background color for all screens
-    const getBgColor = () => "#FDFBF7";
+    const getBgColor = () => "var(--color-brand-canvas)";
 
     // Content entrance animation variants (horizontal to match slide direction)
     const contentVariants = prefersReducedMotion
@@ -283,7 +283,7 @@ export function OnboardingFlowModal({
                     <div id="onboarding-modal-title" className="sr-only">肌肤测试引导</div>
 
                     {/* ---- App Bar / Header ---- */}
-                    <header className="fixed top-0 left-0 right-0 z-[100003] flex items-center justify-between px-6 md:px-12 lg:px-20 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-6 md:pt-[calc(1.75rem+env(safe-area-inset-top,0px))] md:pb-7 bg-brand-canvas/95 backdrop-blur-sm border-b border-[#1A1A1A]/5">
+                    <header className="fixed top-0 left-0 right-0 z-[100003] flex items-center justify-between px-6 md:px-12 lg:px-20 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-6 md:pt-[calc(1.75rem+env(safe-area-inset-top,0px))] md:pb-7 bg-brand-canvas/95 backdrop-blur-sm border-b border-brand-charcoal/10">
                         <button
                             onClick={onClose}
                             className="group flex items-center gap-2 text-foreground/80 hover:text-foreground transition-colors cursor-pointer bg-transparent border-none"
@@ -352,7 +352,7 @@ export function OnboardingFlowModal({
                                         onChange={(e) => setNickname(e.target.value)}
                                         placeholder="输入您的昵称"
                                         maxLength={10}
-                                        className="w-full bg-transparent border-0 border-b border-olive/20 rounded-none py-4 px-0 mb-7 text-center text-foreground focus:outline-none focus:border-olive/40 transition-colors placeholder:text-muted-foreground/70 text-[16px] tracking-wide"
+                                        className="w-full bg-transparent border-0 border-b border-control rounded-none py-4 px-0 mb-7 text-center text-foreground focus:outline-none focus:border-brand-bronze transition-colors placeholder:text-muted-foreground text-[16px] tracking-wide"
                                         onKeyDown={(e) => {
                                             if (e.key === "Enter") handleNicknameNext();
                                         }}
@@ -362,7 +362,7 @@ export function OnboardingFlowModal({
                                     <button
                                         onClick={handleNicknameNext}
                                         disabled={!nickname.trim()}
-                                        className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze text-brand-bronze bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all duration-500 hover:bg-brand-bronze hover:text-white"
+                                        className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all duration-500 hover:bg-brand-bronze hover:text-white"
                                     >
                                         <span>下一步</span>
                                         <ArrowRight className="w-4 h-4 transition-transform duration-500 group-hover:translate-x-2" />
@@ -410,7 +410,7 @@ export function OnboardingFlowModal({
                                             <button
                                                 onClick={handleLocationAcceptWrapper}
                                                 disabled={isLocating}
-                                                className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze text-brand-bronze bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-wait cursor-pointer transition-all duration-500 hover:bg-brand-bronze hover:text-white"
+                                                className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-wait cursor-pointer transition-all duration-500 hover:bg-brand-bronze hover:text-white"
                                             >
                                                 {isLocating ? (
                                                     <>
@@ -585,7 +585,7 @@ export function OnboardingFlowModal({
                                         <button
                                             onClick={handleLegalSubmit}
                                             disabled={!isAgreed || !isSensitiveAgreed || isFinishing}
-                                            className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze text-brand-bronze bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all duration-500 hover:bg-brand-bronze hover:text-white"
+                                            className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all duration-500 hover:bg-brand-bronze hover:text-white"
                                         >
                                             {isFinishing ? (
                                                 <>
@@ -629,10 +629,10 @@ export function OnboardingFlowModal({
                                                 aria-label={`跳转到第 ${index + 1} 步：${label}`}
                                                 className={`flex items-baseline gap-1.5 transition-colors duration-500 focus:outline-none ${
                                                     isActive
-                                                        ? "text-brand-bronze"
+                                                        ? "text-brand-bronze-dark"
                                                         : isCompleted
-                                                            ? "text-olive/55 hover:text-olive/80"
-                                                            : "text-olive/25"
+                                                            ? "text-brand-ink-soft hover:text-brand-bronze-dark"
+                                                            : "text-muted-foreground"
                                                 }`}
                                             >
                                                 <span className="text-[9px] md:text-[10px] opacity-60">
@@ -642,7 +642,7 @@ export function OnboardingFlowModal({
                                             </button>
 
                                             {index < screens.length - 1 && (
-                                                <span className="text-olive/15 select-none">/</span>
+                                                <span className="text-border select-none">/</span>
                                             )}
                                         </div>
                                     );

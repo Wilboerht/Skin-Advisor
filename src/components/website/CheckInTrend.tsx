@@ -122,7 +122,7 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
                   width={bw}
                   height={4}
                   rx={2}
-                  fill="var(--color-brand-cocoa)"
+                  fill="var(--color-brand-charcoal-light)"
                   fillOpacity={0.07}
                 />
               )}
@@ -130,10 +130,10 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
           );
         })}
 
-        <text x={PAD_L} y={H - 8} fill="var(--color-brand-taupe)" className="checkin-chart-date">
+        <text x={PAD_L} y={H - 8} fill="var(--color-brand-ink-soft)" className="checkin-chart-date">
           {firstLabel}
         </text>
-        <text x={W - PAD_R} y={H - 8} textAnchor="end" fill="var(--color-brand-taupe)" className="checkin-chart-date">
+        <text x={W - PAD_R} y={H - 8} textAnchor="end" fill="var(--color-brand-ink-soft)" className="checkin-chart-date">
           {lastLabel}
         </text>
       </svg>
@@ -149,7 +149,7 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
           />
         ))}
         <span className="text-[12px] text-muted-foreground font-light ml-0.5">很差</span>
-        <span className="w-px h-3 bg-brand-espresso/[0.1] mx-1.5" />
+        <span className="w-px h-3 bg-brand-charcoal/[0.1] mx-1.5" />
         <span className="w-2 h-2 rounded-full bg-brand-charcoal/10" />
         <span className="text-[12px] text-muted-foreground font-light">未打卡</span>
       </div>

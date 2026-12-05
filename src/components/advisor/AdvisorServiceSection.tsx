@@ -45,7 +45,7 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
     if (!isInitialized) {
         return (
             <section id="advisor-service" className={cn("relative w-full scroll-mt-32", className)}>
-                <div className="mx-auto w-full max-w-xl rounded-3xl border border-brand-charcoal/[0.08] bg-[#FCFAF4] p-6 md:p-8">
+                <div className="mx-auto w-full max-w-xl rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8">
                     <div className="h-5 w-40 animate-pulse rounded bg-brand-charcoal/[0.06]" />
                     <div className="mt-4 h-12 w-full animate-pulse rounded-xl bg-brand-charcoal/[0.04]" />
                     <div className="mt-3 h-12 w-3/4 animate-pulse rounded-xl bg-brand-charcoal/[0.04]" />
@@ -62,10 +62,10 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
                 viewport={{ once: true }}
                 className="text-center pt-6 lg:pt-10 mb-6"
             >
-                <h2 className="text-lg lg:text-2xl font-bold text-brand-espresso tracking-wide">
+                <h2 className="text-lg lg:text-2xl font-bold text-brand-charcoal tracking-wide">
                     专属护肤顾问服务
                 </h2>
-                <p className="text-xs lg:text-sm text-brand-taupe mt-2">
+                <p className="text-xs lg:text-sm text-brand-ink-soft mt-2">
                     让本次诊断不止于一份报告
                 </p>
             </m.div>
@@ -73,7 +73,7 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
             <div className="mx-auto w-full max-w-xl">
                 {!user ? (
                     /* 未登录：登录引导 */
-                    <div className="rounded-3xl border border-brand-charcoal/[0.08] bg-[#FCFAF4] p-6 md:p-8 flex flex-col items-center text-center">
+                    <div className="rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8 flex flex-col items-center text-center">
                         <div className="w-12 h-12 rounded-full bg-brand-charcoal/[0.04] flex items-center justify-center mb-4">
                             <Sparkles className="w-5 h-5 text-muted-foreground" strokeWidth={1.4} />
                         </div>
@@ -87,7 +87,7 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
                             <button
                                 type="button"
                                 onClick={onLogin}
-                                className="group inline-flex items-center justify-center gap-2 h-11 px-8 rounded-full border border-[#00263E]/25 bg-[#00263E]/[0.08] backdrop-blur-md text-[#00263E] text-[13px] font-normal tracking-[0.08em] transition-colors duration-300 hover:bg-[#00263E]/[0.12] hover:border-[#00263E]/40 cursor-pointer"
+                                className="group inline-flex items-center justify-center gap-2 h-11 px-8 rounded-full border border-brand-primary/25 bg-brand-primary/[0.08] backdrop-blur-md text-brand-primary text-[13px] font-normal tracking-[0.08em] transition-colors duration-300 hover:bg-brand-primary/[0.12] hover:border-brand-primary/40 cursor-pointer"
                             >
                                 <span>立即登录</span>
                                 <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" />
@@ -96,10 +96,10 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
                     </div>
                 ) : hasAccess ? (
                     /* 银卡及以上：左右分栏服务卡（移动端堆叠）——左栏等级徽章 + 服务名 + 描述，右栏二维码 */
-                    <div className="rounded-3xl border border-brand-charcoal/[0.08] bg-[#FCFAF4] p-6 md:p-8">
+                    <div className="rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8">
                         <div className="flex flex-col md:flex-row md:items-center gap-6 md:gap-8">
                             <div className="min-w-0 flex-1 text-center md:text-left">
-                                <span className="inline-flex h-[26px] px-3 items-center rounded-full border border-[var(--color-brand-cocoa)]/[0.3] bg-[var(--color-brand-cocoa)]/[0.06] text-[11px] font-light text-[var(--color-brand-cocoa)] tracking-[0.04em] mb-4">
+                                <span className="inline-flex h-[26px] px-3 items-center rounded-full border border-[var(--color-brand-charcoal-light)]/[0.3] bg-[var(--color-brand-charcoal-light)]/[0.06] text-[11px] font-light text-[var(--color-brand-charcoal-light)] tracking-[0.04em] mb-4">
                                     {LEVEL_LABELS[level] || "会员"} · 已解锁
                                 </span>
                                 <h3 className="text-lg md:text-xl font-sans font-light text-foreground tracking-[0.02em] mb-2">
@@ -113,7 +113,7 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
                             </div>
                             <div className="shrink-0 w-full max-w-[200px] md:w-[160px] mx-auto md:mx-0 rounded-2xl border border-brand-charcoal/[0.08] bg-card p-3">
                                 {qrFailed ? (
-                                    <div className="aspect-square w-full rounded-xl border border-dashed border-border bg-brand-charcoal/[0.02] flex flex-col items-center justify-center text-muted-foreground/80">
+                                    <div className="aspect-square w-full rounded-xl border border-dashed border-border bg-brand-charcoal/[0.02] flex flex-col items-center justify-center text-muted-foreground">
                                         <QrCode className="w-10 h-10 mb-2" strokeWidth={1.25} />
                                         <p className="text-[12px] font-light tracking-[0.04em]">二维码占位</p>
                                     </div>
@@ -136,7 +136,7 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
                     </div>
                 ) : (
                     /* 普通会员：升级引导 */
-                    <div className="rounded-3xl border border-brand-charcoal/[0.08] bg-[#FCFAF4] p-6 md:p-8 flex flex-col items-center text-center">
+                    <div className="rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8 flex flex-col items-center text-center">
                         <div className="w-12 h-12 rounded-full bg-brand-charcoal/[0.04] flex items-center justify-center mb-4">
                             <Sparkles className="w-5 h-5 text-muted-foreground" strokeWidth={1.4} />
                         </div>
@@ -151,8 +151,8 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
                         <span className="inline-flex h-[26px] px-3 items-center rounded-full border border-brand-charcoal/[0.12] text-[11px] font-light text-muted-foreground tracking-[0.04em] mb-5">
                             当前等级 · {LEVEL_LABELS[level] || "普通会员"}
                         </span>
-                        <div className="w-full rounded-2xl border border-[var(--color-brand-cocoa)]/20 bg-[var(--color-brand-cocoa)]/[0.04] px-5 py-4">
-                            <p className="text-[13px] text-[var(--color-brand-cocoa)] font-light tracking-[0.06em] leading-relaxed">
+                        <div className="w-full rounded-2xl border border-[var(--color-brand-charcoal-light)]/20 bg-[var(--color-brand-charcoal-light)]/[0.04] px-5 py-4">
+                            <p className="text-[13px] text-[var(--color-brand-charcoal-light)] font-light tracking-[0.06em] leading-relaxed">
                                 升级银卡及以上会员即可解锁
                             </p>
                         </div>
@@ -160,7 +160,7 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
                             <button
                                 type="button"
                                 onClick={onOpenMembership}
-                                className="mt-5 inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[var(--color-brand-cocoa)]/30 bg-card px-5 text-[13px] font-medium text-[var(--color-brand-cocoa)] transition-colors hover:border-[var(--color-brand-cocoa)]/55 hover:bg-[var(--color-brand-cocoa)]/[0.06]"
+                                className="mt-5 inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[var(--color-brand-charcoal-light)]/30 bg-card px-5 text-[13px] font-medium text-[var(--color-brand-charcoal-light)] transition-colors hover:border-[var(--color-brand-charcoal-light)]/55 hover:bg-[var(--color-brand-charcoal-light)]/[0.06]"
                             >
                                 去会员中心
                                 <ArrowRight className="h-4 w-4" strokeWidth={1.8} />

@@ -280,7 +280,7 @@ export function AnalyzingOverlay({ progress, onCancel, queuePosition, queueWaitS
                 </div>
 
                 {elapsedSeconds >= 8 && (
-                    <p className="mt-4 text-xs tabular-nums text-muted-foreground/70">
+                    <p className="mt-4 text-xs tabular-nums text-muted-foreground">
                         已等待 {elapsedSeconds} 秒
                     </p>
                 )}
@@ -289,7 +289,7 @@ export function AnalyzingOverlay({ progress, onCancel, queuePosition, queueWaitS
                     <m.p
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="mt-4 text-center text-xs text-muted-foreground/80"
+                        className="mt-4 text-center text-xs text-muted-foreground"
                     >
                         当前使用人数较多
                         {queueWaitSeconds
@@ -316,7 +316,7 @@ export function AnalyzingOverlay({ progress, onCancel, queuePosition, queueWaitS
 
             {/* Footer: privacy reassurance */}
             <div className="absolute bottom-10 text-center px-6">
-                <p className="text-xs leading-relaxed text-muted-foreground/70">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                     您的面部图像仅用于本次分析，会加密传输给 AI 服务处理；成功后立即删除，异常最长保留 6 小时。
                 </p>
             </div>

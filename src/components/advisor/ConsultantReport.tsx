@@ -20,19 +20,19 @@ import { ReportFeedbackButton } from "./ReportFeedbackButton";
  */
 
 const SEVERITY_META: Record<ConsultantIssue["severity"], { label: string; badge: string; bar: string }> = {
-    severe: { label: "重点", badge: "bg-red-100 text-red-700", bar: "bg-red-400" },
-    moderate: { label: "待改善", badge: "bg-amber-100 text-amber-700", bar: "bg-amber-400" },
-    mild: { label: "轻微", badge: "bg-report-muted text-brand-taupe", bar: "bg-brand-beige-dark" },
+    severe: { label: "重点", badge: "bg-brand-danger/10 text-brand-danger-strong", bar: "bg-brand-danger" },
+    moderate: { label: "待改善", badge: "bg-brand-warning/10 text-brand-bronze-dark", bar: "bg-brand-warning" },
+    mild: { label: "轻微", badge: "bg-brand-surface-warm text-brand-ink-soft", bar: "bg-brand-tan" },
 };
 
 // 分数语义色/档位：与全站评分标准一致（85+优秀 / 70-84良好 / 55-69一般 / 40-54需关注 / <40较差），
 // 不再透传 AI 自报的 grade（曾出现"60 分 · 需关注"与档位表打架的情况）
 function scoreBand(score: number): { label: string; toneClass: string } {
-    if (score >= 85) return { label: "优秀", toneClass: "text-[var(--color-brand-cocoa)]" };
-    if (score >= 70) return { label: "良好", toneClass: "text-[var(--color-brand-cocoa)]" };
-    if (score >= 55) return { label: "一般", toneClass: "text-amber-600" };
-    if (score >= 40) return { label: "需关注", toneClass: "text-orange-600" };
-    return { label: "较差", toneClass: "text-red-600" };
+    if (score >= 85) return { label: "优秀", toneClass: "text-[var(--color-brand-charcoal-light)]" };
+    if (score >= 70) return { label: "良好", toneClass: "text-[var(--color-brand-charcoal-light)]" };
+    if (score >= 55) return { label: "一般", toneClass: "text-brand-bronze-dark" };
+    if (score >= 40) return { label: "需关注", toneClass: "text-brand-danger-strong" };
+    return { label: "较差", toneClass: "text-brand-danger-strong" };
 }
 
 function getEvidenceChips(issue: ConsultantIssue, dimensions?: ConsultantReportProps["dimensions"]) {
@@ -56,13 +56,13 @@ function EvidenceChips({ issue, dimensions }: { issue: ConsultantIssue; dimensio
 
     return (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] tracking-[0.14em] text-[var(--color-brand-taupe)]/80 mr-0.5">证据</span>
+            <span className="text-[10px] tracking-[0.14em] text-[var(--color-brand-ink-soft)]/80 mr-0.5">证据</span>
             {chips.map((chip) => {
                 const band = scoreBand(chip.score);
                 return (
                     <span
                         key={chip.key}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-espresso)]/10 bg-card px-2.5 py-1 text-[11px] text-[var(--color-brand-espresso)]/70 font-light"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-charcoal)]/10 bg-card px-2.5 py-1 text-[11px] text-[var(--color-brand-charcoal)]/70 font-light"
                     >
                         {chip.label}
                         <span className={cn("font-medium", band.toneClass)}>
@@ -81,8 +81,8 @@ function PlanLines({ text }: { text: string }) {
     return (
         <div className="space-y-1.5">
             {lines.map((line, i) => (
-                <p key={i} className="flex items-start gap-2 text-sm leading-[1.85] text-[var(--color-brand-espresso)]">
-                    <span aria-hidden className="mt-[0.72em] h-1 w-1 shrink-0 rounded-full bg-[var(--color-brand-cocoa)]/45" />
+                <p key={i} className="flex items-start gap-2 text-sm leading-[1.85] text-[var(--color-brand-charcoal)]">
+                    <span aria-hidden className="mt-[0.72em] h-1 w-1 shrink-0 rounded-full bg-[var(--color-brand-charcoal-light)]/45" />
                     <span>{line}</span>
                 </p>
             ))}
@@ -110,8 +110,8 @@ interface ConsultantReportProps {
 
 function SectionTitle({ children, en, action }: { children: ReactNode; en?: string; action?: ReactNode }) {
     return (
-        <div className="flex items-center justify-between gap-3 mb-3 border-b border-[var(--color-brand-espresso)]/20 pb-2">
-            <h4 className="text-base font-medium text-[var(--color-brand-espresso)]">
+        <div className="flex items-center justify-between gap-3 mb-3 border-b border-[var(--color-brand-charcoal)]/20 pb-2">
+            <h4 className="text-base font-medium text-[var(--color-brand-charcoal)]">
                 {children}
                 {en && <span className="text-xs lg:text-base">（{en}）</span>}
             </h4>
@@ -146,9 +146,9 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
             "relative rounded-xl border overflow-hidden motion-safe:transition-all motion-safe:duration-200",
             // 重点问题：白底 + 实色红描边（左侧色条/徽章已足够传达严重度），避免半透明红底显脏
             isSevere
-                ? "border-red-200 bg-card"
-                : "border-[var(--color-brand-espresso)]/[0.10] bg-card",
-            expanded ? "shadow-[0_8px_24px_rgba(61,47,37,0.06)]" : "hover:shadow-[0_4px_16px_rgba(61,47,37,0.04)] hover:border-[var(--color-brand-espresso)]/[0.18]"
+                ? "border-brand-danger/30 bg-card"
+                : "border-[var(--color-brand-charcoal)]/[0.10] bg-card",
+            expanded ? "shadow-[0_8px_24px_rgba(23,62,85,0.06)]" : "hover:shadow-[0_4px_16px_rgba(23,62,85,0.04)] hover:border-[var(--color-brand-charcoal)]/[0.18]"
         )}>
             {/* 严重度色条 */}
             <div className={cn("absolute left-0 top-0 bottom-0 w-1.5", meta.bar)} />
@@ -163,11 +163,11 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
             >
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="shrink-0 text-[11px] font-bold tracking-[0.08em] text-[var(--color-brand-taupe)]">
+                        <span className="shrink-0 text-[11px] font-bold tracking-[0.08em] text-[var(--color-brand-ink-soft)]">
                             {stepNo}
                         </span>
                         {/* 标题允许换行：AI 生成标题较长，truncate 会在展开后仍截断且无处可看全文 */}
-                        <h5 className="text-[15px] font-medium text-[var(--color-brand-espresso)]">
+                        <h5 className="text-[15px] font-medium text-[var(--color-brand-charcoal)]">
                             {issue.title}
                         </h5>
                         <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium", meta.badge)}>
@@ -175,12 +175,12 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
                         </span>
                     </div>
                     {!expanded && issue.observation && (
-                        <p className="mt-1 text-[12px] text-[var(--color-brand-taupe)] font-light leading-relaxed line-clamp-1 lg:line-clamp-2">
+                        <p className="mt-1 text-[12px] text-[var(--color-brand-ink-soft)] font-light leading-relaxed line-clamp-1 lg:line-clamp-2">
                             {stripConsultantStepLabels(issue.observation)}
                         </p>
                     )}
                     {!expanded && lowestChip && (
-                        <span className="mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--color-brand-espresso)]/10 bg-[var(--color-brand-espresso)]/[0.03] px-2.5 py-0.5 text-[11px] text-[var(--color-brand-espresso)]/70 font-light">
+                        <span className="mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--color-brand-charcoal)]/10 bg-[var(--color-brand-charcoal)]/[0.03] px-2.5 py-0.5 text-[11px] text-[var(--color-brand-charcoal)]/70 font-light">
                             {lowestChip.label}
                             <span className={cn("font-medium", scoreBand(lowestChip.score).toneClass)}>
                                 {lowestChip.score} 分 · {scoreBand(lowestChip.score).label}
@@ -188,10 +188,10 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
                         </span>
                     )}
                 </div>
-                <span className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-[var(--color-brand-espresso)]/[0.05] group-hover:bg-[var(--color-brand-espresso)]/[0.10] transition-colors">
+                <span className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-[var(--color-brand-charcoal)]/[0.05] group-hover:bg-[var(--color-brand-charcoal)]/[0.10] transition-colors">
                     <ChevronDown
                         className={cn(
-                            "w-4 h-4 text-[var(--color-brand-cocoa)]/50 group-hover:text-[var(--color-brand-cocoa)]/75 motion-safe:transition-transform motion-safe:duration-200",
+                            "w-4 h-4 text-[var(--color-brand-charcoal-light)]/50 group-hover:text-[var(--color-brand-charcoal-light)]/75 motion-safe:transition-transform motion-safe:duration-200",
                             expanded && "rotate-180"
                         )}
                         strokeWidth={2}
@@ -201,7 +201,7 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
 
             {/* 中度/重度问题的就医边界在折叠态就露出摘要：安全信息不能藏在展开后才可见 */}
             {!expanded && issue.severity !== "mild" && issue.medicalBoundary.trim() && (
-                <div className="mx-4 mb-3 flex items-start gap-1.5 rounded-lg border border-amber-200/60 bg-amber-50 px-3 py-2 text-amber-900 lg:mx-5">
+                <div className="mx-4 mb-3 flex items-start gap-1.5 rounded-lg border border-brand-warning/30 bg-brand-warning/10 px-3 py-2 text-brand-charcoal-light lg:mx-5">
                     <Stethoscope className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
                     <p className="text-[11px] leading-relaxed line-clamp-2">
                         <span className="font-medium">就医边界 · </span>
@@ -224,7 +224,7 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
                     >
                         <div className={cn(
                             "pl-6 pr-5 lg:pl-7 lg:pr-6 pb-5 lg:pb-6 pt-4 lg:pt-5 space-y-5 border-t",
-                            isSevere ? "border-red-200/70" : "border-[var(--color-brand-espresso)]/[0.08]"
+                            isSevere ? "border-brand-danger/30" : "border-[var(--color-brand-charcoal)]/[0.08]"
                         )}>
                             {/* 我看到的 */}
                             <div>
@@ -232,7 +232,7 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
                                     <Eye className="w-3.5 h-3.5" strokeWidth={1.8} />
                                     我看到的
                                 </StepLabel>
-                                <p className="text-sm lg:text-[15px] leading-[1.9] text-[var(--color-brand-espresso)]">
+                                <p className="text-sm lg:text-[15px] leading-[1.9] text-[var(--color-brand-charcoal)]">
                                     {stripConsultantStepLabels(issue.observation)}
                                 </p>
                                 <EvidenceChips issue={issue} dimensions={dimensions} />
@@ -246,21 +246,21 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
                                 </StepLabel>
                                 {isSevere ? (
                                     <div className="space-y-2.5">
-                                        <div className="rounded-lg border border-[var(--color-brand-espresso)]/[0.06] bg-[#FCFAF4] px-4 py-3">
-                                            <p className="text-[11px] text-[var(--color-brand-taupe)] mb-1">直接诱因 · 皮肤层面</p>
-                                            <p className="text-sm leading-[1.85] text-[var(--color-brand-espresso)]/90">{stripConsultantStepLabels(issue.directCauses)}</p>
+                                        <div className="rounded-lg border border-[var(--color-brand-charcoal)]/[0.06] bg-card px-4 py-3">
+                                            <p className="text-[11px] text-[var(--color-brand-ink-soft)] mb-1">直接诱因 · 皮肤层面</p>
+                                            <p className="text-sm leading-[1.85] text-[var(--color-brand-charcoal)]/90">{stripConsultantStepLabels(issue.directCauses)}</p>
                                         </div>
-                                        <div className="rounded-lg border border-[var(--color-brand-espresso)]/[0.06] bg-[#FCFAF4] px-4 py-3">
-                                            <p className="text-[11px] text-[var(--color-brand-taupe)] mb-1">间接诱因 · 生活习惯</p>
-                                            <p className="text-sm leading-[1.85] text-[var(--color-brand-espresso)]/90">{stripConsultantStepLabels(issue.indirectCauses)}</p>
+                                        <div className="rounded-lg border border-[var(--color-brand-charcoal)]/[0.06] bg-card px-4 py-3">
+                                            <p className="text-[11px] text-[var(--color-brand-ink-soft)] mb-1">间接诱因 · 生活习惯</p>
+                                            <p className="text-sm leading-[1.85] text-[var(--color-brand-charcoal)]/90">{stripConsultantStepLabels(issue.indirectCauses)}</p>
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="rounded-lg border border-[var(--color-brand-espresso)]/[0.06] bg-[#FCFAF4] px-4 py-3 space-y-2.5">
-                                        <p className="text-sm leading-[1.85] text-[var(--color-brand-espresso)]/90">{stripConsultantStepLabels(issue.directCauses)}</p>
-                                        <div className="border-t border-dashed border-[var(--color-brand-espresso)]/10 pt-2.5">
-                                            <p className="text-[11px] text-[var(--color-brand-taupe)] mb-1">间接诱因 · 生活习惯</p>
-                                            <p className="text-sm leading-[1.85] text-[var(--color-brand-espresso)]/90">{stripConsultantStepLabels(issue.indirectCauses)}</p>
+                                    <div className="rounded-lg border border-[var(--color-brand-charcoal)]/[0.06] bg-card px-4 py-3 space-y-2.5">
+                                        <p className="text-sm leading-[1.85] text-[var(--color-brand-charcoal)]/90">{stripConsultantStepLabels(issue.directCauses)}</p>
+                                        <div className="border-t border-dashed border-[var(--color-brand-charcoal)]/10 pt-2.5">
+                                            <p className="text-[11px] text-[var(--color-brand-ink-soft)] mb-1">间接诱因 · 生活习惯</p>
+                                            <p className="text-sm leading-[1.85] text-[var(--color-brand-charcoal)]/90">{stripConsultantStepLabels(issue.indirectCauses)}</p>
                                         </div>
                                     </div>
                                 )}
@@ -273,13 +273,13 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
                                     <Sparkles className="w-3.5 h-3.5" strokeWidth={1.8} />
                                     怎么办
                                 </StepLabel>
-                                <div className="rounded-lg border border-[#C9A86C]/35 bg-[#FBF8F3] px-4 py-3 space-y-3">
+                                <div className="rounded-lg border border-brand-gold/35 bg-card px-4 py-3 space-y-3">
                                     <div>
-                                        <p className="text-[11px] font-medium text-[var(--color-brand-cocoa)] mb-1.5">护理方案</p>
+                                        <p className="text-[11px] font-medium text-[var(--color-brand-charcoal-light)] mb-1.5">护理方案</p>
                                         <PlanLines text={stripConsultantStepLabels(issue.skincarePlan)} />
                                     </div>
-                                    <div className="border-t border-dashed border-[#C9A86C]/25 pt-3">
-                                        <p className="text-[11px] font-medium text-[var(--color-brand-cocoa)] mb-1.5">生活调整</p>
+                                    <div className="border-t border-dashed border-brand-gold/25 pt-3">
+                                        <p className="text-[11px] font-medium text-[var(--color-brand-charcoal-light)] mb-1.5">生活调整</p>
                                         <PlanLines text={stripConsultantStepLabels(issue.lifestylePlan)} />
                                     </div>
                                 </div>
@@ -288,7 +288,7 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
                             {/* 就医边界：重度问题升级为醒目提示框（安全信息不能被滑过去），其余保持低调；
                                 轻微问题无风险信号时后端留空，不渲染套话 */}
                             {issue.medicalBoundary.trim() && (isSevere ? (
-                                <div className="flex items-start gap-1.5 rounded-lg bg-amber-50 border border-amber-200/60 px-3 py-2.5 text-amber-900">
+                                <div className="flex items-start gap-1.5 rounded-lg bg-brand-warning/10 border border-brand-warning/30 px-3 py-2.5 text-brand-charcoal-light">
                                     <Stethoscope className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.8} />
                                     <div className="min-w-0">
                                         <p className="text-[11px] font-medium mb-0.5">就医边界</p>
@@ -296,10 +296,10 @@ function IssueCard({ issue, dimensions, expanded, onToggle, bodyId, index, sessi
                                     </div>
                                 </div>
                             ) : (
-                                <p className="flex items-start gap-1.5 text-[12px] leading-relaxed text-[var(--color-brand-taupe)]">
+                                <p className="flex items-start gap-1.5 text-[12px] leading-relaxed text-[var(--color-brand-ink-soft)]">
                                     <Stethoscope className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.8} />
                                     <span>
-                                        <span className="font-medium text-[var(--color-brand-taupe)]">就医边界 · </span>
+                                        <span className="font-medium text-[var(--color-brand-ink-soft)]">就医边界 · </span>
                                         {stripConsultantStepLabels(issue.medicalBoundary)}
                                     </span>
                                 </p>
@@ -326,7 +326,7 @@ function StepLabel({ children, emphasize = false }: { children: ReactNode; empha
     return (
         <p className={cn(
             "flex items-center gap-2 text-[12px] font-medium tracking-wide mb-2",
-            emphasize ? "text-[var(--color-brand-cocoa)]" : "text-[var(--color-brand-taupe)]"
+            emphasize ? "text-[var(--color-brand-charcoal-light)]" : "text-[var(--color-brand-ink-soft)]"
         )}>
             {children}
         </p>
@@ -366,7 +366,7 @@ export function ConsultantReport({ report, dimensions, personaRoute, sessionId }
                         <button
                             type="button"
                             onClick={() => setExpandedIssues(allExpanded ? [] : issues.map((_, i) => i))}
-                            className="shrink-0 text-[12px] text-[var(--color-brand-taupe)] hover:text-[var(--color-brand-cocoa)] transition-colors"
+                            className="shrink-0 text-[12px] text-[var(--color-brand-ink-soft)] hover:text-[var(--color-brand-charcoal-light)] transition-colors"
                         >
                             {allExpanded ? "全部收起" : "全部展开"}
                         </button>
@@ -390,7 +390,7 @@ export function ConsultantReport({ report, dimensions, personaRoute, sessionId }
                         ))}
                     </div>
                 ) : (
-                    <p className="text-sm text-[var(--color-brand-cocoa)] leading-relaxed">
+                    <p className="text-sm text-[var(--color-brand-charcoal-light)] leading-relaxed">
                         本次检测未发现需要重点关注的问题，您的肌肤状态良好，继续保持规律作息与基础防晒保湿即可。
                     </p>
                 )}
@@ -403,15 +403,15 @@ export function ConsultantReport({ report, dimensions, personaRoute, sessionId }
                     {strengths.length > 0 ? (
                         <ul className="space-y-2">
                             {strengths.map((s, i) => (
-                                <li key={i} className="flex items-start gap-2 text-sm lg:text-[15px] leading-[1.85] text-[var(--color-brand-espresso)]">
-                                    <HeartHandshake className="w-4 h-4 shrink-0 mt-1 text-[#C9A86C]" strokeWidth={1.8} />
+                                <li key={i} className="flex items-start gap-2 text-sm lg:text-[15px] leading-[1.85] text-[var(--color-brand-charcoal)]">
+                                    <HeartHandshake className="w-4 h-4 shrink-0 mt-1 text-brand-gold" strokeWidth={1.8} />
                                     {s}
                                 </li>
                             ))}
                         </ul>
                     ) : (
                         <p className="text-sm leading-[1.85] text-foreground/75">
-                            <span className="font-medium text-[var(--color-brand-espresso)]">{safeAdvantage!.title}：</span>
+                            <span className="font-medium text-[var(--color-brand-charcoal)]">{safeAdvantage!.title}：</span>
                             {safeAdvantage!.content}
                         </p>
                     )}

@@ -55,13 +55,13 @@ export interface CategoryOption {
 }
 
 export const SKIN_TYPE_OPTIONS = [
-    { value: "dry", label: "干性肌肤", color: "bg-amber-50 text-amber-700 border-amber-200" },
-    { value: "oily", label: "油性肌肤", color: "bg-blue-50 text-blue-700 border-blue-200" },
-    { value: "combination", label: "混合性肌肤", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-    { value: "combination_dry", label: "混干性肌肤", color: "bg-teal-50 text-teal-700 border-teal-200" },
-    { value: "combination_oily", label: "混油性肌肤", color: "bg-cyan-50 text-cyan-700 border-cyan-200" },
-    { value: "sensitive", label: "敏感肌肤", color: "bg-rose-50 text-rose-700 border-rose-200" },
-    { value: "normal", label: "中性肌肤", color: "bg-slate-50 text-slate-700 border-slate-200" },
+    { value: "dry", label: "干性肌肤", color: "bg-brand-warning/10 text-brand-bronze-dark border-brand-warning/30" },
+    { value: "oily", label: "油性肌肤", color: "bg-brand-azure/10 text-brand-charcoal-light border-brand-azure/30" },
+    { value: "combination", label: "混合性肌肤", color: "bg-brand-success/10 text-brand-success border-brand-success/30" },
+    { value: "combination_dry", label: "混干性肌肤", color: "bg-brand-warning/10 text-brand-bronze-dark border-brand-warning/30" },
+    { value: "combination_oily", label: "混油性肌肤", color: "bg-brand-azure/10 text-brand-charcoal-light border-brand-azure/30" },
+    { value: "sensitive", label: "敏感肌肤", color: "bg-brand-danger/10 text-brand-danger-strong border-brand-danger/30" },
+    { value: "normal", label: "中性肌肤", color: "bg-brand-surface-warm text-brand-ink-soft border-brand-border" },
 ] as const;
 
 export type SkinTypeValue = (typeof SKIN_TYPE_OPTIONS)[number]["value"];

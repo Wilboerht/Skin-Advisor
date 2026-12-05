@@ -19,11 +19,11 @@ export interface ScoreBand {
 }
 
 export const SCORE_BANDS: ScoreBand[] = [
-    { key: "excellent", label: "优秀", min: 85, color: "#3d7a4d", background: "rgba(61,122,77,0.10)" },
-    { key: "good", label: "良好", min: 70, color: "#5c6f3d", background: "rgba(92,111,61,0.10)" },
-    { key: "average", label: "一般", min: 55, color: "#8a6d3b", background: "rgba(138,109,59,0.10)" },
-    { key: "fair", label: "需关注", min: 40, color: "#b06a3b", background: "rgba(176,106,59,0.10)" },
-    { key: "poor", label: "较差", min: 0, color: "#c45a4a", background: "rgba(196,90,74,0.10)" },
+    { key: "excellent", label: "优秀", min: 85, color: "#2F6B40", background: "rgba(47,107,64,0.10)" },
+    { key: "good", label: "良好", min: 70, color: "#3D7A4D", background: "rgba(61,122,77,0.10)" },
+    { key: "average", label: "一般", min: 55, color: "#6F5A41", background: "rgba(111,90,65,0.10)" },
+    { key: "fair", label: "需关注", min: 40, color: "#8A532F", background: "rgba(138,83,47,0.10)" },
+    { key: "poor", label: "较差", min: 0, color: "#A33A36", background: "rgba(163,58,54,0.10)" },
 ];
 
 /** 低于该值在雷达/区域地图/证据链统一标记为“需关注” */

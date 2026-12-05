@@ -131,10 +131,10 @@ export function ScanGuideModal({ isOpen, onConfirm, onExit, gender, initialSkinS
                             </m.div>
 
                             {previousError && (
-                                <div className="mt-6 w-full max-w-md rounded-xl border border-amber-200/70 bg-amber-50/80 px-4 py-3 text-left text-[12px] leading-relaxed text-amber-900">
+                                <div className="mt-6 w-full max-w-md rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-left text-[12px] leading-relaxed text-brand-bronze-dark">
                                     <p className="font-medium">上次分析未通过面部校验</p>
-                                    <p className="mt-1 text-amber-800/80">{previousError}</p>
-                                    <p className="mt-1 text-amber-800/60">请摘掉口罩/眼镜，确保单人、正对镜头、光线均匀后重拍。</p>
+                                    <p className="mt-1 text-brand-ink-soft">{previousError}</p>
+                                    <p className="mt-1 text-brand-ink-soft">请摘掉口罩/眼镜，确保单人、正对镜头、光线均匀后重拍。</p>
                                 </div>
                             )}
 
@@ -146,7 +146,7 @@ export function ScanGuideModal({ isOpen, onConfirm, onExit, gender, initialSkinS
                                     "接下来会引导完成 4 个角度拍摄",
                                 ].map((tip) => (
                                     <p key={tip} className="flex items-start gap-1.5 rounded-lg border border-brand-charcoal/[0.08] bg-card/55 px-2.5 py-2">
-                                        <Check className="mt-0.5 h-3 w-3 shrink-0 text-[var(--color-brand-cocoa)]" strokeWidth={2.5} />
+                                        <Check className="mt-0.5 h-3 w-3 shrink-0 text-[var(--color-brand-charcoal-light)]" strokeWidth={2.5} />
                                         {tip}
                                     </p>
                                 ))}
@@ -185,12 +185,12 @@ export function ScanGuideModal({ isOpen, onConfirm, onExit, gender, initialSkinS
                                                 className={cn(
                                                     "flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-[14px] border bg-card px-1 py-2 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25",
                                                     selected
-                                                        ? "border-[var(--color-brand-cocoa)] bg-[var(--color-brand-cocoa)]/[0.05]"
+                                                        ? "border-[var(--color-brand-charcoal-light)] bg-[var(--color-brand-charcoal-light)]/[0.05]"
                                                         : "border-brand-charcoal/[0.12] hover:border-brand-charcoal/25"
                                                 )}
                                             >
                                                 <Icon
-                                                    className={cn("h-[22px] w-[22px]", selected ? "text-[var(--color-brand-cocoa)]" : "text-muted-foreground/80")}
+                                                    className={cn("h-[22px] w-[22px]", selected ? "text-[var(--color-brand-charcoal-light)]" : "text-muted-foreground")}
                                                     strokeWidth={1.8}
                                                     aria-hidden="true"
                                                 />
@@ -215,7 +215,7 @@ export function ScanGuideModal({ isOpen, onConfirm, onExit, gender, initialSkinS
                                             className="w-full max-w-md overflow-hidden"
                                             aria-live="polite"
                                         >
-                                            <p className="mt-3 flex items-start gap-1.5 rounded-xl border border-amber-200/60 bg-amber-50/80 px-3 py-2 text-left text-[12px] font-light leading-[1.7] text-amber-900">
+                                            <p className="mt-3 flex items-start gap-1.5 rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-3 py-2 text-left text-[12px] font-light leading-[1.7] text-brand-bronze-dark">
                                                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                                                 <span>带妆会掩盖色斑与泛红，相关结论仅供参考</span>
                                             </p>
@@ -263,10 +263,10 @@ export function ScanGuideModal({ isOpen, onConfirm, onExit, gender, initialSkinS
                     <div className="shrink-0 w-full border-t border-border/70 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] px-4">
                         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-[11px] font-light tracking-[0.1em] md:tracking-[0.12em] text-muted-foreground leading-tight">
                             <p>&copy; {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</p>
-                            <span className="hidden sm:inline text-muted-foreground/70">·</span>
+                            <span className="hidden sm:inline text-muted-foreground">·</span>
                             <div className="flex items-center gap-4 tracking-[0.12em]">
                                 <button type="button" onClick={() => openLegalDoc("privacy")} className="hover:text-foreground/80 transition-colors duration-300 cursor-pointer">隐私政策</button>
-                                <span className="text-muted-foreground/70">·</span>
+                                <span className="text-muted-foreground">·</span>
                                 <button type="button" onClick={() => openLegalDoc("terms")} className="hover:text-foreground/80 transition-colors duration-300 cursor-pointer">服务条款</button>
                             </div>
                         </div>

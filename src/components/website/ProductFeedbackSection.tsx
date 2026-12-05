@@ -245,7 +245,7 @@ export function ProductFeedbackSection() {
                                         className={cn(
                                             "size-6",
                                             value <= rating
-                                                ? "fill-report-gold text-report-gold"
+                                                ? "fill-brand-gold text-brand-gold"
                                                 : "text-muted-foreground/30",
                                         )}
                                     />

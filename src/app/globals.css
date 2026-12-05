@@ -127,54 +127,65 @@
   --breakpoint-2k: 120rem;
   --breakpoint-4k: 160rem;
 
-  --color-cream: #F0EDE1;
-  --color-olive: #3D4430;
-  --color-olive-light: rgba(61, 68, 48, 0.15);
-  --color-brand-charcoal: #00263E;
-  --color-brand-charcoal-light: #4A6272;
+  /* ============================================================
+     Unified brand palette（全站唯一色板）
+     - 原始色值只在本文件维护；组件优先使用语义 token
+       （bg-background / text-muted-foreground / bg-selected / ...）
+       或 brand-* 别名。
+     - 主基调：暖米纸 + 藏青墨 + 青铜。
+     - 小字可读性：正文 #173E55（10:1），辅助文字 #4F6B7A（5:1）。
+     - 浅灰蓝 #7D939E 仅用于装饰/图标，不用于小字。
+     ============================================================ */
+  /* Warm paper */
+  --color-brand-canvas: #F4F1E7;
+  --color-brand-canvas-warm: #F4F1E7;
+  --color-brand-canvas-soft: #FBF8F1;
+  --color-brand-header: #FBF8F1;
+  --color-brand-surface: #FBF8F1;
+  --color-brand-surface-warm: #F5F0E7;
+  --color-brand-selected: #EAE0D4;
+  --color-brand-border: #DCD8CE;
+  --color-brand-control: #8F887C;
+  --color-brand-tan: #BDAB97;
+  --color-brand-dialog: #FBF8F1;
+  /* Ink / navy */
   --color-brand-primary: #00263E;
   --color-brand-primary-dark: #001525;
-  /* 页面/表面层级：统一替代散落的 #FDFBF7 / #F5F2E9 / #FAF8F5 / #F8F5EE */
-  --color-brand-canvas: #FDFBF7;        /* 全站页面底色 */
-  --color-brand-canvas-warm: #F5F2E9;   /* 测评流程底色 */
-  --color-brand-canvas-soft: #FAF8F5;   /* 分析/等待层底色 */
-  --color-brand-surface-warm: #F8F5EE;  /* 选项选中/暖表面 */
-  --color-brand-bronze: #8B7355;        /* 测评流程主强调（暖棕） */
-  --color-brand-bronze-light: #A68B6A;  /* 选中态渐变高光 */
-  --color-brand-ink-soft: #6E655B;      /* 暖调次级文字，替代冷灰 */
-  --color-brand-ink-muted: #5E5E5E;     /* 中性正文次级色 */
-  --color-brand-gold-soft: #C8A97E;     /* 产品卡徽标暖金 */
-  --color-brand-line-muted: #D4CFC5;    /* 浅分割线 */
-  --color-brand-dialog: #FAF7F1;        /* 全站模态框米色底 */
-  --color-brand-dialog-foreground: #00263E;
-  --color-brand-surface: #FFFDF9;       /* 暖白卡片，替代纯白 */
+  --color-brand-charcoal: #173E55;
+  --color-brand-charcoal-light: #335569;
+  --color-brand-ink-soft: #4F6B7A;
+  --color-brand-dialog-foreground: #173E55;
+  /* Accents */
+  --color-brand-azure: #5B7CAE;
+  --color-brand-royal: #2E4D9E;
+  --color-brand-bronze: #8B7355;
+  --color-brand-bronze-dark: #6F5A41;
+  --color-brand-bronze-light: #94795A;
+  --color-brand-gold: #C9A86C;
+  --color-brand-progress: #587587;
+  /* States */
+  --color-brand-danger: #D44C47;
+  --color-brand-danger-strong: #A33A36;
+  --color-brand-warning: #B06A3B;
+  --color-brand-success: #3D7A4D;
+  --color-brand-ember: #B06A3B;
+  --color-state-great: #3D7A4D;
+  --color-state-good: #5A7A43;
+  --color-state-normal: #6F5A41;
+  --color-state-bad: #8A532F;
+  --color-state-terrible: #A33A36;
+  --color-text-primary: #173E55;
+  --color-text-secondary: #173E55;
+  --color-white: #ffffff;
+  /* Legacy marketing aliases */
+  --color-cream: #F5F0E7;
+  --color-olive: #8B7355;
+  --color-olive-light: rgba(139, 115, 85, 0.15);
   --shadow-brand-soft: 0 8px 30px -8px rgba(139, 115, 85, 0.18);
   --shadow-brand-check: 0 2px 8px rgba(139, 115, 85, 0.3);
-  --shadow-card: 0 1px 2px rgba(61, 47, 37, 0.03), 0 8px 20px -18px rgba(61, 47, 37, 0.12);
-  --shadow-dialog: 0 18px 44px -24px rgba(61, 47, 37, 0.2), 0 1px 4px rgba(61, 47, 37, 0.04);
+  --shadow-card: 0 1px 2px rgba(23, 62, 85, 0.03), 0 8px 20px -18px rgba(23, 62, 85, 0.12);
+  --shadow-dialog: 0 18px 44px -24px rgba(23, 62, 85, 0.2), 0 1px 4px rgba(23, 62, 85, 0.04);
   --shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 38, 62, 0.14);
-  /* 肌智派结果页暖色系 token（result 组件使用） */
-  --color-brand-espresso: #3d2f25;
-  --color-brand-cocoa: #5c4937;
-  --color-brand-taupe: #8c7a6b;
-  --color-brand-cream: #F5F2ED;
-  /* 报告页专用：纸张/金色/警示/成功（避免组件里散落 hex） */
-  --color-report-paper: #FBF8F3;
-  --color-report-paper-deep: #F5F0E7;
-  --color-report-gold: #C9A86C;
-  --color-report-muted: #F1ECE3;
-  --color-report-warning: #b06a3b;
-  --color-report-danger: #c45a4a;
-  --color-report-success: #3d7a4d;
-  /* 语义色（护肤档案 / 时间线 / 打卡共用） */
-  --color-brand-cocoa-dark: #4a3a2c; /* 可可实心按钮 hover */
-  --color-brand-danger: #D44C47;     /* 负向状态（很差 / 删除） */
-  --color-brand-ember: #D9730D;      /* 打卡连续天数火焰 */
-  --color-state-great: #4C8055;      /* 肌肤状态：很好 */
-  --color-state-good: #7A9A5B;       /* 肌肤状态：不错 */
-  --color-text-primary: #1A1A1A;
-  --color-text-secondary: #00263E;
-  --color-white: #ffffff;
 
   /* 全局品牌字体：Futura LT（Latin）+ 思源黑体 CN（中文）
      public/fonts 内的 woff2 由 NIHPLOD Fonts Pack 子集化生成 */
@@ -220,16 +231,11 @@
     }
   }
 
-  /* Legacy Colors (Keep for other pages) */
-  --color-brand-gold: #C9A86C;
-  --color-brand-beige: #E8E2D9;
-  --color-brand-beige-dark: #D9D0C3;
-
   /* 项目没有独立衬线字体：font-serif 与正文保持同一品牌字体，避免中英文混排跳字体 */
   --font-serif: "NIHPLOD Futura", "NIHPLOD Han Sans", "PingFang SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
 }
 
-/* shadcn/ui 语义 token 映射：所有值引用上面的品牌色板，保持现有配色不变 */
+/* shadcn/ui 语义 token 映射：统一指向全站品牌色板 */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -252,6 +258,12 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-progress: var(--progress);
+  --color-control: var(--control);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -291,46 +303,40 @@
   --dialog-foreground: var(--color-brand-dialog-foreground);
   --primary: var(--color-brand-primary);
   --primary-foreground: #FFFFFF;
-  --secondary: var(--color-cream);
-  --secondary-foreground: var(--color-olive);
-  --muted: #F4EFE6;
+  --secondary: var(--color-brand-surface-warm);
+  --secondary-foreground: var(--color-brand-charcoal);
+  --muted: var(--color-brand-surface-warm);
   --muted-foreground: var(--color-brand-ink-soft);
-  --accent: #F5F0E7;
+  --accent: var(--color-brand-surface-warm);
   --accent-foreground: var(--color-brand-charcoal);
-  --destructive: var(--color-brand-danger);
+  --destructive: var(--color-brand-danger-strong);
   --destructive-foreground: #FFFFFF;
-  --border: var(--color-brand-beige);
-  --input: #DED5C7;
+  --border: var(--color-brand-border);
+  --input: var(--color-brand-control);
   --ring: var(--color-brand-bronze);
+  --selected: var(--color-brand-selected);
+  --selected-foreground: var(--color-brand-charcoal-light);
+  --progress: var(--color-brand-progress);
+  --control: var(--color-brand-control);
+  --warning: var(--color-brand-warning);
+  --success: var(--color-brand-success);
   --chart-1: var(--color-brand-gold);
-  --chart-2: var(--color-olive);
+  --chart-2: var(--color-brand-azure);
   --chart-3: var(--color-brand-bronze);
   --chart-4: var(--color-state-good);
   --chart-5: var(--color-brand-danger);
-  --sidebar: #FFFFFF;
+  --sidebar: var(--color-brand-surface);
   --sidebar-foreground: var(--color-brand-charcoal);
   --sidebar-primary: var(--color-brand-primary);
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: var(--color-brand-cream);
+  --sidebar-accent: var(--color-brand-surface-warm);
   --sidebar-accent-foreground: var(--color-brand-charcoal);
-  --sidebar-border: var(--color-brand-beige);
+  --sidebar-border: var(--color-brand-border);
   --sidebar-ring: var(--color-brand-primary);
 }
 
 @layer base {
   :root {
-    /* Brand Colors - fallback/vars for non-tailwind usage */
-    --color-cream: #F0EDE1;
-    --color-olive: #3D4430;
-    --color-olive-light: rgba(61, 68, 48, 0.15);
-    --color-brand-charcoal: #00263E;
-    --color-brand-charcoal-light: #4A6272;
-    --color-brand-primary: #00263E;
-    --color-brand-primary-dark: #001525;
-    --color-text-primary: #1A1A1A;
-    --color-text-secondary: #00263E;
-    --color-white: #ffffff;
-
     --section-padding: 6rem;
     --transition-smooth: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -344,34 +350,6 @@
     --dock-height: 64px;
     /* 底部 Dock 悬浮上浮量（移动端胶囊距 safe-area 的距离；桌面端胶囊用 mb-8 独立控制） */
     --dock-bottom-offset: 8px;
-
-    /* Notion-like Design System (from result.module.css) */
-    --notion-bg: #FFFFFF;
-    --notion-text: #37352F;
-    --notion-gray: #787774;
-    --notion-border: #E9E9E7;
-    --notion-hover: #F1F1EF;
-    --notion-selection: #CDE6F7;
-
-    /* Notion Pastels */
-    --tag-gray-bg: #F1F1EF;
-    --tag-gray-text: #787774;
-    --tag-brown-bg: #F4EEEE;
-    --tag-brown-text: #9F6B53;
-    --tag-orange-bg: #FAEBDD;
-    --tag-orange-text: #D9730D;
-    --tag-yellow-bg: #FBF3DB;
-    --tag-yellow-text: #CB912F;
-    --tag-green-bg: #EDF3EC;
-    --tag-green-text: #448361;
-    --tag-blue-bg: #E6F3F7;
-    --tag-blue-text: #337EA9;
-    --tag-purple-bg: #F6F3F9;
-    --tag-purple-text: #9065B0;
-    --tag-pink-bg: #F9F2F5;
-    --tag-pink-text: #C14C8A;
-    --tag-red-bg: #FDECEA;
-    --tag-red-text: #D44C47;
   }
 
   * {
@@ -400,11 +378,11 @@
 
   html {
     scroll-behavior: smooth;
-    background-color: #FDFBF7;
+    background-color: var(--color-brand-canvas);
   }
 
   body {
-    background-color: #FDFBF7;
+    background-color: var(--color-brand-canvas);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
     overflow-x: hidden;
@@ -637,7 +615,7 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background-color: #FDFBF7;
+  background-color: var(--color-brand-canvas);
 }
 
 /* 全屏背景容器 - 带边距和圆角 */
@@ -683,7 +661,7 @@
 /* ========== Graphite Kinetic Grid 全局背景 (nihplod.cn 复刻版) ========== */
 
 :root {
-  --kinetic-bg: #F5F2E9;
+  --kinetic-bg: #F4F1E7;
   --kinetic-accent: #333333;
   --kinetic-text-primary: #ffffff;
   --kinetic-text-secondary: #a1a1a1;
@@ -819,7 +797,7 @@
 
 :root {
   /* 底色减浓：原 #ebe5d8 偏饱和发"土"，降一档到更轻的暖米色 */
-  --kinetic-bg: #f3efe6;
+  --kinetic-bg: #F4F1E7;
 }
 
 /* 底层纯色背景 + 渐变遮罩（移动端中央白色提亮） */
@@ -977,24 +955,24 @@ html.hide-page-scrollbar::-webkit-scrollbar {
 }
 
 /* ========== 首页 Hero 一屏适配 ========== */
-/* 首页壳：为固定顶栏预留高度（顶栏 = 64/88 + 安全区） */
+/* 首页壳：为固定顶栏预留高度（顶栏 = 64/100 + 安全区） */
 .home-shell {
   padding-top: calc(64px + env(safe-area-inset-top, 0px));
 }
 
 @media (min-width: 1024px) {
   .home-shell {
-    padding-top: calc(88px + env(safe-area-inset-top, 0px));
+    padding-top: calc(100px + env(safe-area-inset-top, 0px));
   }
 }
 
-/* 主视觉文案组：顶部对齐 hero 区域高度的 1/3（hero = 100dvh - 88px 顶栏 - 48px 页脚），
+/* 主视觉文案组：顶部对齐 hero 区域高度的 1/3（hero = 100dvh - 100px 顶栏 - 48px 页脚），
    再上移 140px（其中 100px ≈ 文案块高度的 1/3）；-24px 抵消 pc 下的容器内边距。
    短屏（如 1024×600）时公式会得到负值，clamp 到 8px 避免文案顶到顶栏。 */
 @media (min-width: 1024px) {
   .home-hero-copy {
     align-self: start;
-    margin-top: clamp(8px, calc((100dvh - 136px) / 3 - 164px), 420px);
+    margin-top: clamp(8px, calc((100dvh - 148px) / 3 - 164px), 420px);
   }
 }
 
@@ -1005,7 +983,7 @@ html.hide-page-scrollbar::-webkit-scrollbar {
   container-type: size;
 }
 /* 牌堆尺寸随可用高度连续缩放：高度公式把 -12° 旋转后的外接高度也算进去
-   （0.76 × (100dvh - 144px)；144px = 88px 顶栏 + 48px 页脚 + 8px 余量），
+   （0.76 × (100dvh - 156px)；156px = 100px 顶栏 + 48px 页脚 + 8px 余量），
    宽度与高度按 1.458 比例联动，避免只缩高度时旋转外接盒仍然过宽。
    三张卡高度统一为 143%（中间卡与左右卡一致），允许底部裁切；左侧顾问卡作为背景牌允许出血。
    右侧水平位移先抵消旋转外接盒溢出并整体右移；1600 以上再追加 (100vw - 1600px) / 2，
@@ -1018,11 +996,11 @@ html.hide-page-scrollbar::-webkit-scrollbar {
   .hero-card-fan {
     /* 1080p 及以下维持 590px 上限；更高的屏幕按 54.6vh 同步放大，
        2K/4K 下卡牌不会相对视口越缩越小 */
-    --fan-h: min(max(590px, 54.63vh), calc((100dvh - 144px) * 0.76), 38vw);
+    --fan-h: min(max(590px, 54.63vh), calc((100dvh - 156px) * 0.76), 38vw);
     /* 窄而高的窗口里牌堆被 38vw 限制、又垂直居中时，最右侧卡片的底边可能落在 hero 内。
        这里按卡片底部实际位置做一次“出血补偿”：不足 12px 出血时把牌堆下移，
        保证三张卡都像常规 PC 设计一样穿过 hero 底边被页脚裁切。 */
-    --fan-bleed-shift: max(0px, calc((100dvh - 136px) / 2 + 12px - var(--fan-h) * 0.97));
+    --fan-bleed-shift: max(0px, calc((100dvh - 148px) / 2 + 12px - var(--fan-h) * 0.97));
     width: min(61vw, calc(var(--fan-h) * 1.458));
     height: var(--fan-h);
     max-width: none;

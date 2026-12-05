@@ -25,7 +25,7 @@ function zoneAverage(zone: ZoneData | undefined): number | null {
 
 function fillFor(zone: ZoneData | undefined): { fill: string; fillOpacity: number; label: string } {
     const average = zoneAverage(zone);
-    if (average === null) return { fill: "var(--color-brand-beige-dark)", fillOpacity: 0.35, label: "无数据" };
+    if (average === null) return { fill: "var(--color-brand-tan)", fillOpacity: 0.35, label: "无数据" };
     const band = getScoreBand(average);
     return {
         fill: band?.color ?? "#8B7355",
@@ -57,9 +57,9 @@ export function ZoneHeatmap({ zoneAnalysis, className }: ZoneHeatmapProps) {
 
     return (
         <div className={className}>
-            <div className="flex flex-col gap-3 rounded-xl border border-[var(--color-brand-espresso)]/10 bg-card/55 p-4 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-3 rounded-xl border border-[var(--color-brand-charcoal)]/10 bg-card/55 p-4 sm:flex-row sm:items-center">
                 <svg viewBox="0 0 200 260" className="mx-auto h-[220px] w-[170px] shrink-0" role="img" aria-label="区域肌肤状态示意图">
-                    <ellipse cx="100" cy="128" rx="78" ry="108" fill="#FBF8F3" stroke="#8B7355" strokeOpacity="0.18" />
+                    <ellipse cx="100" cy="128" rx="78" ry="108" fill="#FBF8F1" stroke="#8B7355" strokeOpacity="0.18" />
                     <path d="M 30 96 Q 100 20 170 96" fill="none" stroke="#8B7355" strokeOpacity="0.12" strokeWidth="1.5" />
                     {zones.map(({ key, shape }) => {
                         const zone = zoneAnalysis[key as keyof ZoneAnalysis];
@@ -78,15 +78,15 @@ export function ZoneHeatmap({ zoneAnalysis, className }: ZoneHeatmapProps) {
                             </g>
                         );
                     })}
-                    <ellipse cx="72" cy="104" rx="7" ry="4" fill="#5c4937" fillOpacity="0.45" />
-                    <ellipse cx="128" cy="104" rx="7" ry="4" fill="#5c4937" fillOpacity="0.45" />
-                    <path d="M 100 112 L 94 140 L 106 140 Z" fill="#5c4937" fillOpacity="0.18" />
-                    <path d="M 84 174 Q 100 184 116 174" fill="none" stroke="#5c4937" strokeOpacity="0.32" strokeWidth="2" strokeLinecap="round" />
+                    <ellipse cx="72" cy="104" rx="7" ry="4" fill="#335569" fillOpacity="0.45" />
+                    <ellipse cx="128" cy="104" rx="7" ry="4" fill="#335569" fillOpacity="0.45" />
+                    <path d="M 100 112 L 94 140 L 106 140 Z" fill="#335569" fillOpacity="0.18" />
+                    <path d="M 84 174 Q 100 184 116 174" fill="none" stroke="#335569" strokeOpacity="0.32" strokeWidth="2" strokeLinecap="round" />
                 </svg>
 
                 <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-medium text-[var(--color-brand-espresso)]">区域状态示意</p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-brand-taupe)]">
+                    <p className="text-[12px] font-medium text-[var(--color-brand-charcoal)]">区域状态示意</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-brand-ink-soft)]">
                         颜色越深代表该区域越需要关注；这是示意图，不是照片。
                     </p>
                     <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
@@ -94,10 +94,10 @@ export function ZoneHeatmap({ zoneAnalysis, className }: ZoneHeatmapProps) {
                             const zone = zoneAnalysis[key as keyof ZoneAnalysis];
                             const style = fillFor(zone);
                             return (
-                                <div key={key} className="flex items-center gap-1.5 text-[11px] text-[var(--color-brand-cocoa)]">
+                                <div key={key} className="flex items-center gap-1.5 text-[11px] text-[var(--color-brand-charcoal-light)]">
                                     <span className="h-2 w-2 rounded-full" style={{ background: style.fill, opacity: 0.75 }} />
                                     <span className="truncate">{ZONE_LABELS[key]}</span>
-                                    <span className="ml-auto tabular-nums text-[var(--color-brand-taupe)]">{style.label}</span>
+                                    <span className="ml-auto tabular-nums text-[var(--color-brand-ink-soft)]">{style.label}</span>
                                 </div>
                             );
                         })}

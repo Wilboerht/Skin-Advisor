@@ -18,7 +18,7 @@ export function SiteFooter() {
             <span className="hidden sm:inline">© {CURRENT_YEAR} NIHPLOD. All Rights Reserved.</span>
             <span className="sm:hidden">© {CURRENT_YEAR} NIHPLOD</span>
           </p>
-          <span aria-hidden="true" className="text-muted-foreground/70">·</span>
+          <span aria-hidden="true" className="text-muted-foreground">·</span>
           <a
             href="https://nihplod.cn/privacy"
             target="_blank"
@@ -27,7 +27,7 @@ export function SiteFooter() {
           >
             隐私政策
           </a>
-          <span aria-hidden="true" className="text-muted-foreground/70">·</span>
+          <span aria-hidden="true" className="text-muted-foreground">·</span>
           <a
             href="https://nihplod.cn/terms"
             target="_blank"
@@ -46,7 +46,7 @@ export function SiteFooter() {
           >
             沪ICP备2026014764号-1
           </a>
-          <span aria-hidden="true" className="hidden sm:inline text-muted-foreground/70">|</span>
+          <span aria-hidden="true" className="hidden sm:inline text-muted-foreground">|</span>
           <a
             href="http://www.beian.gov.cn/portal/registerSystemInfo"
             target="_blank"

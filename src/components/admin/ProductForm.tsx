@@ -58,7 +58,7 @@ function TagInput({
         <div>
             <label className="block text-sm font-medium text-foreground/75 mb-2">
                 {label}
-                {required && <span className="text-red-500 ml-1">*</span>}
+                {required && <span className="text-brand-danger-strong ml-1">*</span>}
             </label>
             <div className="flex flex-wrap gap-2 min-h-[42px] p-2 rounded-lg border border-border/80 bg-card focus-within:border-brand-primary focus-within:ring-1 focus-within:ring-brand-primary/20 transition-all">
                 {values.map((tag, i) => (
@@ -70,7 +70,7 @@ function TagInput({
                         <button
                             type="button"
                             onClick={() => removeTag(i)}
-                            className="min-w-[28px] min-h-[28px] flex items-center justify-center text-muted-foreground hover:text-red-500 transition-colors"
+                            className="min-w-[28px] min-h-[28px] flex items-center justify-center text-muted-foreground hover:text-brand-danger-strong transition-colors"
                             aria-label={`删除 ${tag}`}
                         >
                             <X className="h-3 w-3" />
@@ -107,7 +107,7 @@ function TagInput({
                     )}
                 </div>
             </div>
-            {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+            {error && <p className="text-xs text-brand-danger-strong mt-1">{error}</p>}
         </div>
     );
 }
@@ -368,12 +368,12 @@ export default function ProductForm({
                     名称、分类、价格、产地、规格、图片、描述、使用方法与购买链接由主站维护，子站不可修改；下方推荐属性、上下架与精选仍可编辑。
                 </p>
                 {isMissing && (
-                    <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+                    <p className="mt-2 rounded-lg border border-brand-warning/30 bg-brand-warning/10 px-3 py-2 text-xs leading-relaxed text-brand-bronze-dark">
                         主站已删除该产品，子站已自动停用。确认不再需要后可删除本地记录。
                     </p>
                 )}
                 {!initialData.sourceProductId && (
-                    <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+                    <p className="mt-2 rounded-lg border border-brand-warning/30 bg-brand-warning/10 px-3 py-2 text-xs leading-relaxed text-brand-bronze-dark">
                         本地历史产品：基础信息已冻结，请由主站创建并同步后迁移/停用。
                     </p>
                 )}
@@ -559,7 +559,7 @@ export default function ProductForm({
                             ))}
                         </div>
                     ) : (
-                        <p className="text-sm text-muted-foreground/80">
+                        <p className="text-sm text-muted-foreground">
                             主站暂未配置产品图片
                         </p>
                     )}
@@ -669,7 +669,7 @@ export default function ProductForm({
                             </p>
                         </div>
                         {purchaseLinks.length === 0 ? (
-                            <p className="text-sm text-muted-foreground/80">
+                            <p className="text-sm text-muted-foreground">
                                 主站暂未配置购买链接
                             </p>
                         ) : (
@@ -817,7 +817,7 @@ export default function ProductForm({
                                                             onClick={
                                                                 collapseToString
                                                             }
-                                                            className="text-xs text-muted-foreground/60 hover:text-muted-foreground underline underline-offset-2"
+                                                            className="text-xs text-muted-foreground hover:text-muted-foreground underline underline-offset-2"
                                                         >
                                                             - 收起季节配置
                                                         </button>

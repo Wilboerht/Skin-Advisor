@@ -134,10 +134,10 @@ function ToastContainer() {
     }, []);
 
     const iconColor = {
-        success: "text-emerald-500",
-        error: "text-red-500",
-        warning: "text-amber-500",
-        info: "text-blue-500",
+        success: "text-brand-success",
+        error: "text-brand-danger-strong",
+        warning: "text-brand-bronze-dark",
+        info: "text-brand-azure",
     };
     const IconComponent = {
         success: CheckCircle,

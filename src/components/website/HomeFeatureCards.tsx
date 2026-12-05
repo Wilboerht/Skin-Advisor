@@ -10,7 +10,7 @@ interface HomeFeatureCardsProps {
 }
 
 const cardBaseClass =
-  "hero-card group absolute flex flex-col rounded-[26px] border border-white/70 text-left text-[#172B43] shadow-card cursor-pointer sm:rounded-[32px] sm:px-9 sm:pt-8 sm:pb-7 pc:rounded-[6.78cqh] pc:px-[8.814cqh] pc:pt-[6.78cqh] pc:pb-[5.424cqh]";
+  "hero-card group absolute flex flex-col rounded-[26px] border border-white/70 text-left text-brand-charcoal shadow-card cursor-pointer sm:rounded-[32px] sm:px-9 sm:pt-8 sm:pb-7 pc:rounded-[6.78cqh] pc:px-[8.814cqh] pc:pt-[6.78cqh] pc:pb-[5.424cqh]";
 
 const cardStyle = (rotate: string) => ({ "--card-rotate": rotate } as CSSProperties);
 
@@ -61,8 +61,8 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
           <Headset className={ribbonInnerClass} strokeWidth={1.6} />
         </span>
         <span className="block">
-          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-[#1c1c1c] sm:text-[29px] pc:text-[5.763cqh]">专属顾问</span>
-          <span className="mt-1 block text-[14px] font-light tracking-[0.02em] text-[#172B43]/55 sm:text-[15px] pc:text-[3.22cqh]">Personal Advisor</span>
+          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[5.763cqh]">专属顾问</span>
+          <span className="mt-1 block text-[14px] font-light tracking-[0.02em] text-brand-charcoal-light sm:text-[15px] pc:text-[3.22cqh]">Personal Advisor</span>
         </span>
       </button>
 
@@ -81,10 +81,10 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
           <ScanFace className={ribbonInnerClass} strokeWidth={1.55} />
         </span>
         <span className="block pt-14 sm:pt-16 pc:pt-0">
-          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-[#1c1c1c] sm:text-[29px] pc:text-[5.763cqh]">在线测肤</span>
-          <span className="mt-1 block text-[14px] font-light tracking-[0.02em] text-[#172B43]/55 sm:text-[15px] pc:text-[3.22cqh]">Skin Test</span>
+          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[5.763cqh]">在线测肤</span>
+          <span className="mt-1 block text-[14px] font-light tracking-[0.02em] text-brand-charcoal-light sm:text-[15px] pc:text-[3.22cqh]">Skin Test</span>
         </span>
-        <span className="mt-5 block text-[14px] leading-[1.8] text-[#172B43]/65 sm:mt-7 sm:text-[15px] pc:mt-[4.407cqh] pc:text-[3.051cqh]">
+        <span className="mt-5 block text-[14px] leading-[1.8] text-brand-charcoal-light sm:mt-7 sm:text-[15px] pc:mt-[4.407cqh] pc:text-[3.051cqh]">
           <span className="block">AI 面部分析</span>
           <span className="block">生成专属肌肤报告</span>
         </span>
@@ -116,10 +116,10 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
           <NotebookPen className={ribbonInnerClass} strokeWidth={1.55} />
         </span>
         <span className="block pt-14 sm:pt-16 pc:pt-0">
-          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-[#1c1c1c] sm:text-[29px] pc:text-[5.763cqh]">护肤档案</span>
-          <span className="mt-1 block whitespace-nowrap text-[14px] font-light tracking-[0.02em] text-[#93A1B3] sm:text-[15px] pc:text-[3.22cqh]">Skincare Profile</span>
+          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[5.763cqh]">护肤档案</span>
+          <span className="mt-1 block whitespace-nowrap text-[14px] font-light tracking-[0.02em] text-brand-charcoal-light sm:text-[15px] pc:text-[3.22cqh]">Skincare Profile</span>
         </span>
-        <span className="mt-6 block text-[14px] leading-[1.8] text-[#6C5D53] sm:mt-8 sm:text-[15px] pc:mt-[5.424cqh] pc:text-[2.881cqh]">
+        <span className="mt-6 block text-[14px] leading-[1.8] text-brand-charcoal-light sm:mt-8 sm:text-[15px] pc:mt-[5.424cqh] pc:text-[2.881cqh]">
           <span className="block">完成每日打卡</span>
           <span className="block">查看肌肤变化</span>
         </span>

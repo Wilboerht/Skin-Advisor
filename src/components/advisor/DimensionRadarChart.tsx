@@ -35,7 +35,7 @@ function AlertTick(props: {
     const alert = isAttentionScore(score);
 
     return (
-        <text x={props.x} y={props.y} textAnchor={props.textAnchor} fill="#7a6552" fontSize={11} fontWeight={500}>
+        <text x={props.x} y={props.y} textAnchor={props.textAnchor} fill="#4F6B7A" fontSize={11} fontWeight={500}>
             <tspan>{label}</tspan>
             {alert && (
                 <tspan fill="#b06a3b" fontSize={9} fontWeight={600} dx={2} dy={0.5}>
@@ -92,9 +92,9 @@ export function DimensionRadarChart({ dimensions, sessionId }: DimensionRadarCha
 
     if (chartData.length < 3) {
         return (
-            <div className="rounded-xl border border-dashed border-[var(--color-brand-espresso)]/20 bg-card/50 px-4 py-6 text-center">
-                <p className="text-sm text-[var(--color-brand-cocoa)]">本次可判断的维度不足，暂不展示雷达图。</p>
-                <p className="mt-1 text-xs text-[var(--color-brand-taupe)]">建议在自然光下素颜重拍，或直接查看下方文字明细。</p>
+            <div className="rounded-xl border border-dashed border-[var(--color-brand-charcoal)]/20 bg-card/50 px-4 py-6 text-center">
+                <p className="text-sm text-[var(--color-brand-charcoal-light)]">本次可判断的维度不足，暂不展示雷达图。</p>
+                <p className="mt-1 text-xs text-[var(--color-brand-ink-soft)]">建议在自然光下素颜重拍，或直接查看下方文字明细。</p>
             </div>
         );
     }
@@ -102,12 +102,12 @@ export function DimensionRadarChart({ dimensions, sessionId }: DimensionRadarCha
     return (
         <div className="w-full">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] text-[var(--color-brand-taupe)]">{SCORE_DIRECTION_HINT}；低于 {ATTENTION_SCORE_THRESHOLD} 分标为需关注。</p>
+                <p className="text-[11px] text-[var(--color-brand-ink-soft)]">{SCORE_DIRECTION_HINT}；低于 {ATTENTION_SCORE_THRESHOLD} 分标为需关注。</p>
             </div>
             <div className="w-full" style={{ height: 320 }} role="img" aria-label="十维肌肤评分雷达图">
                 <ResponsiveContainer width="100%" height="100%">
                     <RadarChart data={chartData} outerRadius="72%" margin={{ top: 10, right: 24, bottom: 10, left: 24 }}>
-                        <PolarGrid stroke="#5c4937" strokeOpacity={0.12} />
+                        <PolarGrid stroke="#335569" strokeOpacity={0.12} />
                         <PolarAngleAxis dataKey="label" tick={<AlertTick scoreMap={scoreMap} />} />
                         <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
                         <Radar
@@ -134,13 +134,13 @@ export function DimensionRadarChart({ dimensions, sessionId }: DimensionRadarCha
 
                     const summaryContent = (
                         <>
-                            <span className="text-[12px] text-[var(--color-brand-espresso)]">{row.label}</span>
+                            <span className="text-[12px] text-[var(--color-brand-charcoal)]">{row.label}</span>
                             <span className="flex items-center gap-1.5 text-[11px]">
                                 {row.notVisible ? (
-                                    <span className="text-[var(--color-brand-taupe)]">图片不足以判断</span>
+                                    <span className="text-[var(--color-brand-ink-soft)]">图片不足以判断</span>
                                 ) : (
                                     <>
-                                        <span className="tabular-nums font-medium text-[var(--color-brand-espresso)]">
+                                        <span className="tabular-nums font-medium text-[var(--color-brand-charcoal)]">
                                             {typeof row.score === "number" ? `${row.score} 分` : "—"}
                                         </span>
                                         {band && (
@@ -152,7 +152,7 @@ export function DimensionRadarChart({ dimensions, sessionId }: DimensionRadarCha
                                             </span>
                                         )}
                                         {lowConfidence && (
-                                            <span className="rounded-full bg-[var(--color-brand-taupe)]/10 px-1.5 py-0.5 text-[10px] text-[var(--color-brand-taupe)]">
+                                            <span className="rounded-full bg-[var(--color-brand-ink-soft)]/10 px-1.5 py-0.5 text-[10px] text-[var(--color-brand-ink-soft)]">
                                                 置信度低
                                             </span>
                                         )}
@@ -166,18 +166,18 @@ export function DimensionRadarChart({ dimensions, sessionId }: DimensionRadarCha
                         <li
                             key={row.key}
                             title={row.description}
-                            className="rounded-lg border border-[var(--color-brand-espresso)]/10 bg-card/60"
+                            className="rounded-lg border border-[var(--color-brand-charcoal)]/10 bg-card/60"
                         >
                             {hasExtra ? (
                                 <details className="group">
                                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
                                         {summaryContent}
                                         <ChevronDown
-                                            className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-taupe)] transition-transform group-open:rotate-180"
+                                            className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-ink-soft)] transition-transform group-open:rotate-180"
                                             strokeWidth={1.8}
                                         />
                                     </summary>
-                                    <div className="border-t border-dashed border-[var(--color-brand-espresso)]/10 px-3 py-2 text-[11px] leading-relaxed text-[var(--color-brand-cocoa)]">
+                                    <div className="border-t border-dashed border-[var(--color-brand-charcoal)]/10 px-3 py-2 text-[11px] leading-relaxed text-[var(--color-brand-charcoal-light)]">
                                         {row.details && <p>{row.details}</p>}
                                         {row.key === "acne" && (row.blackheads !== undefined || row.pimples !== undefined) && (
                                             <p className={row.details ? "mt-1.5" : undefined}>

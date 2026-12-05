@@ -17,11 +17,11 @@ interface HomeMobileHeroProps {
 }
 
 const titleClass =
-  "block text-[30px] font-semibold leading-[1.12] tracking-[0.06em] text-[#1c1c1c]";
+  "block text-[30px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary";
 const descClass =
-  "block text-[12px] leading-[1.75] tracking-[0.02em] text-[#172B43]/55";
+  "block text-[12px] leading-[1.75] tracking-[0.02em] text-muted-foreground";
 const profileDescClass =
-  "block text-[12px] leading-[1.75] tracking-[0.02em] text-[#6C5D53]";
+  "block text-[12px] leading-[1.75] tracking-[0.02em] text-brand-charcoal-light";
 
 function MobileTab({
   className,
@@ -86,7 +86,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
   }, []);
 
   return (
-    <div className="relative flex flex-1 overflow-hidden bg-[#F3F1EB] pc:hidden">
+    <div className="relative flex flex-1 overflow-hidden bg-background pc:hidden">
       <MobileHeroDoodles />
       <h1 className="sr-only">觉醒你的肌肤派系</h1>
       <div ref={viewportRef} className="relative z-10 flex h-full w-full flex-1 items-center justify-center">
@@ -173,13 +173,13 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
             </span>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[30px] font-semibold leading-[1.12] tracking-[0.06em] text-[#1c1c1c]">
+            <span className="text-[30px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary">
               在线测肤
             </span>
             <button
               type="button"
               onClick={onStartTest}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#00263E] px-4 py-2.5 text-[13px] font-medium tracking-[0.02em] text-white transition-transform active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E4D9E]/50 focus-visible:ring-offset-2 cursor-pointer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-primary px-4 py-2.5 text-[13px] font-medium tracking-[0.02em] text-white transition-transform active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer"
             >
               立即开始
               <ArrowRight className="h-4 w-4" strokeWidth={1.8} />

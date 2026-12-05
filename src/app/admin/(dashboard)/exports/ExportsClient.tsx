@@ -114,7 +114,7 @@ export function ExportsClient({ role }: { role: string }) {
                 }
             />
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm leading-relaxed text-amber-800">
+            <div className="rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-sm leading-relaxed text-brand-bronze-dark">
                 用户、诊断请求、审计日志包含身份或联系方式等敏感信息，仅超级管理员可导出。
                 所有导出操作都会写入审计日志，并受行数上限约束。
             </div>
