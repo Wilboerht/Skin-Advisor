@@ -67,9 +67,11 @@ export async function POST(request: NextRequest) {
       where: { id: admin.id },
       data: { sessionRevokedAt: new Date(), lastSyncedAt: new Date() },
     });
+    const adminChange =
+      reason !== null && reason !== "main_admin_logout";
     await logAdminAction({
       adminId: null,
-      action: "admin_sso_logout_revoke",
+      action: adminChange ? "admin_sso_admin_revoke" : "admin_sso_logout_revoke",
       resource: "AdminUser",
       resourceId: admin.id,
       details: {
