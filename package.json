@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=6144 next dev --webpack",
     "build": "next build --webpack",
+    "build:fast": "cross-env SKIP_TYPE_CHECK=1 next build --webpack && node scripts/copy-standalone-assets.js",
     "backfill:skin-assessments": "tsx scripts/backfill-skin-assessments.ts",
     "consent:backfill": "tsx scripts/backfill-consent-events.ts",
     "postbuild": "node scripts/copy-standalone-assets.js",

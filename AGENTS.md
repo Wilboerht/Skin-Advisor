@@ -16,5 +16,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Design colors: `npm run colors:check` (palette contrast + removed legacy tokens)
 - Test: `npm test`
 - Build (must use webpack): `npm run build`
+- Build without typecheck (memory-limited servers): `npm run build:fast` (CI still runs `npm run typecheck`)
 - Production prepare: `node scripts/prepare-production.js` (loads `.env.production`, runs `prisma generate` + `migrate deploy`)
 - Deploy entry: `pm2 start ecosystem.config.js` or `docker compose --env-file .env.production up -d --build`

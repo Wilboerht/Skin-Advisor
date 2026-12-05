@@ -11,6 +11,11 @@ const deploymentId =
 
 const nextConfig: NextConfig = {
   deploymentId,
+  typescript: {
+    // 内存受限的生产机构建可用 `SKIP_TYPE_CHECK=1 npm run build`（或 npm run build:fast）
+    // 跳过构建期 tsc；类型检查仍由 CI 的 npm run typecheck 兜底。
+    ignoreBuildErrors: process.env.SKIP_TYPE_CHECK === "1",
+  },
   webpack: (config) => {
     config.module ??= { rules: [] };
     config.module.rules ??= [];
