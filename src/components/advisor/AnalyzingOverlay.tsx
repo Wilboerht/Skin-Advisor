@@ -1,52 +1,58 @@
 "use client";
 
-import { m, AnimatePresence, useReducedMotion } from "framer-motion";
-import { useEffect, useState, useRef, useCallback, useSyncExternalStore } from "react";
-import { LogOut, ArrowRight } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { STORAGE_KEYS } from "@/lib/storage-keys";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { FlowChrome } from "@/components/advisor/FlowChrome";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
+import { STORAGE_KEYS } from "@/lib/storage-keys";
+import { cn } from "@/lib/utils";
 
-// 8 大派系 IP 形象
-const PERSONAS = [
-    { key: "sensitive", name: "敏敏派" },
-    { key: "minimalist", name: "极简派" },
-    { key: "luxury", name: "奢华派" },
-    { key: "ageless", name: "冻龄派" },
+/**
+ * 分析等待页（设计稿 7）：
+ * - 等待时轮播三位派系角色，左右箭头切换
+ * - 进度条 + 四阶段状态 + 已等待时长
+ * - 全站统一顶栏 / 页脚，不再使用独立品牌头
+ */
+const ANALYSIS_PERSONAS = [
     { key: "desert", name: "沙漠派" },
-    { key: "oily", name: "油条派" },
+    { key: "sensitive", name: "敏敏派" },
     { key: "combination", name: "混合派" },
+    { key: "oily", name: "油条派" },
+    { key: "minimalist", name: "极简派" },
     { key: "guardian", name: "守护派" },
-];
+    { key: "ageless", name: "冻龄派" },
+    { key: "luxury", name: "奢华派" },
+] as const;
+
+const STAGES = ["准备", "视觉分析", "报告生成", "保存"];
 
 interface AnalyzingOverlayProps {
     progress: number;
     /** 分析阶段：用于阶段清单与进度文案，避免仅凭模拟进度判断 */
-    status?: 'idle' | 'preparing' | 'analyzing_face' | 'analyzing_skin' | 'completed' | 'error';
+    status?: "idle" | "preparing" | "analyzing_face" | "analyzing_skin" | "completed" | "error";
     onCancel?: () => void;
     queuePosition?: number;
     queueWaitSeconds?: number;
-    /** 等待期"了解派系"入口：打开派系介绍弹层（纯静态内容，不打断分析；
-     *  弹层 state 由外层持有，overlay 在完成卸载时不会带走它） */
+    /** 等待时了解派系入口：打开派系介绍弹层 */
     onShowSkinTypes?: () => void;
 }
 
-export function AnalyzingOverlay({ progress, onCancel, queuePosition, queueWaitSeconds, onShowSkinTypes }: AnalyzingOverlayProps) {
-    const [showCancel, setShowCancel] = useState(false);
+export function AnalyzingOverlay({
+    progress,
+    onCancel,
+    queuePosition,
+    queueWaitSeconds,
+    onShowSkinTypes,
+}: AnalyzingOverlayProps) {
     const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+    const [showExitHint, setShowExitHint] = useState(false);
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
-    const [personaPaused, setPersonaPaused] = useState(false);
-    // 分析遮罩是模态层：锁定键盘焦点并让背景 inert，避免 Tab 进入下层页面
-    const overlayRef = useFocusTrap<HTMLDivElement>(true);
-    const prefersReducedMotion = useReducedMotion();
-    // 避免 SSR 与服务端渲染状态不一致，同时避免 effect 中同步 setState
-    const isMounted = useSyncExternalStore(
-        () => () => {},
-        () => true,
-        () => false
-    );
     const [isExiting, setIsExiting] = useState(false);
+    const [gender, setGender] = useState<"female" | "male">("female");
+    const [centerIndex, setCenterIndex] = useState(1);
+    const overlayRef = useFocusTrap<HTMLDivElement>(true);
 
     useEffect(() => {
         const startedAt = Date.now();
@@ -56,86 +62,61 @@ export function AnalyzingOverlay({ progress, onCancel, queuePosition, queueWaitS
         return () => clearInterval(timer);
     }, []);
 
-    // IP 形象轮播
-    const [personaIdx, setPersonaIdx] = useState(0);
-    const [gender, setGender] = useState("female");
     useEffect(() => {
         try {
-            const g = localStorage.getItem(STORAGE_KEYS.ADVISOR_GENDER);
-            if (g === "male" || g === "female") setGender(g);
-        } catch { /* ignore */ }
-    }, []);
-    useEffect(() => {
-        // 减弱动效偏好或用户悬停/聚焦时暂停轮播
-        if (prefersReducedMotion || personaPaused) return;
-        const interval = setInterval(() => {
-            setPersonaIdx((prev) => (prev + 1) % PERSONAS.length);
-        }, 4000);
-        return () => clearInterval(interval);
-    }, [prefersReducedMotion, personaPaused]);
-
-    // 只预取下一张，避免一次性下载 8 张形象
-    useEffect(() => {
-        const next = PERSONAS[(personaIdx + 1) % PERSONAS.length];
-        const img = new globalThis.Image();
-        img.src = `/images/character/${next.key}/${next.key}_${gender}.webp`;
-    }, [personaIdx, gender]);
-
-    const [stuckTime, setStuckTime] = useState(0);
-    const stuckStartRef = useRef<number | null>(null);
-    const inLlmWaitPhase = progress >= 75 && progress < 90;
-
-    // Track how long we've been stuck at the LLM waiting phase (75%-90%).
-    // 依赖布尔区间而非 progress，避免进度每 400ms 更新时反复重建 interval。
-    useEffect(() => {
-        if (!inLlmWaitPhase) {
-            stuckStartRef.current = null;
-            setStuckTime(0);
-            return;
+            const saved = localStorage.getItem(STORAGE_KEYS.ADVISOR_GENDER);
+            if (saved === "male" || saved === "female") setGender(saved);
+        } catch {
+            /* ignore */
         }
-        stuckStartRef.current = Date.now();
-        const interval = setInterval(() => {
-            setStuckTime(Math.floor((Date.now() - (stuckStartRef.current ?? Date.now())) / 1000));
-        }, 1000);
-        return () => clearInterval(interval);
-    }, [inLlmWaitPhase]);
+    }, []);
 
-    // 导航失败时不要永久停留在“正在离开...”
+    // 预取左右两侧下一组角色，切换时无空窗
+    useEffect(() => {
+        const nextKeys = [
+            ANALYSIS_PERSONAS[(centerIndex + 2) % ANALYSIS_PERSONAS.length].key,
+            ANALYSIS_PERSONAS[(centerIndex - 2 + ANALYSIS_PERSONAS.length) % ANALYSIS_PERSONAS.length].key,
+        ];
+        for (const key of nextKeys) {
+            const image = new globalThis.Image();
+            image.src = `/images/character/${key}/${key}_${gender}.webp`;
+        }
+    }, [centerIndex, gender]);
+
     useEffect(() => {
         if (!isExiting) return;
         const timeout = setTimeout(() => setIsExiting(false), 8000);
         return () => clearTimeout(timeout);
     }, [isExiting]);
 
-    // Show cancel button after 2 seconds
     useEffect(() => {
-        const timeoutId = setTimeout(() => setShowCancel(true), 2000);
-        return () => clearTimeout(timeoutId);
-    }, []);
+        if (!onCancel) return;
+        const timer = setTimeout(() => setShowExitHint(true), 20000);
+        return () => clearTimeout(timer);
+    }, [onCancel]);
 
-    // Status messages: user-value language, not system language
-    const getStatusText = useCallback((p: number, stuckSeconds: number, qPos?: number) => {
-        if (p < 20) return "正在为您准备专属分析空间...";
+    const getStatusText = useCallback((p: number) => {
         if (p < 45) return "正在阅读您的肌肤故事...";
         if (p < 60) return "正在为您匹配最合适的护理方案...";
         if (p < 75) return "正在梳理专属于您的护肤建议...";
-        if (p < 90) {
-            if (qPos && qPos > 0) {
-                if (stuckSeconds < 3) return "正在为您接通 AI 护肤顾问...";
-                if (stuckSeconds < 10) return "当前咨询人数较多，正在为您加速处理...";
-                return "请再稍候片刻，精准分析值得等待...";
-            }
-            if (stuckSeconds < 3) return "AI 顾问正在深入分析您的肌肤数据...";
-            if (stuckSeconds < 10) return "AI 顾问正在为您斟酌最佳方案...";
-            return "即将完成，好的分析值得多等几秒...";
-        }
+        if (p < 90) return "AI 顾问正在深入分析您的肌肤数据...";
         if (p < 100) return "正在生成您的专属护肤报告...";
         return "报告已就绪，即将呈现...";
     }, []);
 
-    const statusText = getStatusText(progress, stuckTime, queuePosition);
-    const isWaitingLLM = progress >= 75 && progress < 90;
-    const hasQueued = (queuePosition !== undefined && queuePosition > 0);
+    const currentStage = progress < 45 ? 1 : progress < 60 ? 2 : progress < 90 ? 3 : 4;
+    const leftPersona = ANALYSIS_PERSONAS[(centerIndex - 1 + ANALYSIS_PERSONAS.length) % ANALYSIS_PERSONAS.length];
+    const centerPersona = ANALYSIS_PERSONAS[centerIndex];
+    const rightPersona = ANALYSIS_PERSONAS[(centerIndex + 1) % ANALYSIS_PERSONAS.length];
+
+    const movePersona = (direction: 1 | -1) => {
+        setCenterIndex((current) => (current + direction + ANALYSIS_PERSONAS.length) % ANALYSIS_PERSONAS.length);
+    };
+
+    const handleExit = () => {
+        if (!onCancel || isExiting) return;
+        setShowLeaveConfirm(true);
+    };
 
     return (
         <div
@@ -143,183 +124,125 @@ export function AnalyzingOverlay({ progress, onCancel, queuePosition, queueWaitS
             role="dialog"
             aria-modal="true"
             aria-label="正在生成专属护肤报告"
+            aria-busy="true"
             tabIndex={-1}
-            onMouseEnter={() => setPersonaPaused(true)}
-            onMouseLeave={() => setPersonaPaused(false)}
-            onFocus={() => setPersonaPaused(true)}
-            onBlur={() => setPersonaPaused(false)}
-            className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-brand-canvas-soft overflow-hidden outline-none"
+            className="fixed inset-0 z-[200] bg-brand-canvas outline-none"
         >
-            {/* Brand anchor — 立即出现，不参与淡入 */}
-            <div className="absolute top-0 left-0 right-0 flex justify-center pt-8 px-4 md:px-12 lg:px-20">
-                <Image
-                    src="/NIHPLOD-logo.svg"
-                    alt="NIHPLOD"
-                    width={120}
-                    height={36}
-                    className="h-7 md:h-9 w-auto object-contain"
-                />
-            </div>
-
-            <m.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.8 } }}
-                className="absolute inset-0 flex flex-col items-center justify-center"
+            <span tabIndex={0} className="sr-only">
+                分析等待页
+            </span>
+            <FlowChrome
+                onExit={onCancel ? handleExit : undefined}
+                exitDisabled={isExiting}
+                showFooter
+                className="bg-brand-canvas"
             >
-            {/* Exit */}
-            <AnimatePresence>
-                {showCancel && onCancel && (
-                    <m.button
-                        initial={{ opacity: 0, y: -20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 1, ease: "easeInOut" }}
-                        onClick={() => {
-                            if (isExiting) return;
-                            setShowLeaveConfirm(true);
-                        }}
-                        disabled={isExiting}
-                        className="absolute top-8 right-4 md:right-12 lg:right-20 z-50 flex min-h-[44px] items-center gap-1.5 px-3 rounded-full border border-brand-charcoal/[0.12] text-muted-foreground transition-colors duration-300 hover:text-foreground hover:border-brand-charcoal/30 hover:bg-brand-charcoal/[0.03] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                        aria-label="离开此页（停止等待本次分析）"
-                    >
-                        <span className="text-[12px] font-light tracking-[0.08em]">
-                            {isExiting ? "正在离开..." : "离开此页"}
-                        </span>
-                        <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    </m.button>
-                )}
-            </AnimatePresence>
-
-            {/* Ambient: single soft radial glow, cold blue */}
-            <div className="absolute inset-0 pointer-events-none">
-                <div className="absolute top-[15%] left-1/2 -translate-x-1/2 w-[50vw] h-[50vw] max-w-[560px] max-h-[560px] bg-brand-charcoal/[0.03] rounded-full blur-[100px]" />
-            </div>
-
-            {/* Main Content */}
-            <div className="relative z-10 flex flex-col items-center w-full max-w-md px-8">
-
-                {/* IP 形象轮播 — 无框裸排 + 极慢浮动（reduced-motion 时静止） */}
-                <m.div
-                    animate={prefersReducedMotion ? undefined : { y: [0, -6, 0] }}
-                    transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-                    className="relative w-40 h-48 md:w-52 md:h-60 mb-4 flex items-center justify-center"
-                >
-                    <AnimatePresence mode="wait">
-                        <m.div
-                            key={personaIdx}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }}
-                            exit={{ opacity: 0, y: -8, transition: { duration: 0.4, ease: "easeIn" } }}
-                            className="absolute inset-0 flex items-center justify-center"
+                <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 pb-5 pt-6 md:px-10 md:pt-8">
+                    <div className="flex w-full flex-1 flex-col items-center justify-start pt-4 md:pt-[25px]">
+                        <button
+                            type="button"
+                            onClick={onShowSkinTypes}
+                            aria-haspopup="dialog"
+                            className="cursor-pointer text-center text-[18px] font-light tracking-[0.02em] text-muted-foreground transition-colors hover:text-foreground hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-[20px]"
                         >
-                            <Image
-                                src={`/images/character/${PERSONAS[personaIdx].key}/${PERSONAS[personaIdx].key}_${gender}.webp`}
-                                alt={PERSONAS[personaIdx].name}
-                                width={208}
-                                height={240}
-                                className="w-full h-full object-contain drop-shadow-[0_12px_24px_rgba(0,38,62,0.08)]"
+                            等待时，了解 8 大肌肤派系
+                        </button>
+
+                        <div className="mt-4 flex w-full max-w-[780px] items-end justify-center gap-3 md:mt-6 md:gap-8" aria-label="肌肤派系角色">
+                            <button
+                                type="button"
+                                onClick={() => movePersona(-1)}
+                                aria-label="上一位派系"
+                                className="mb-[62px] flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-brand-tan transition-colors hover:bg-brand-charcoal/[0.04] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:mb-[92px]"
+                            >
+                                <ChevronLeft className="h-7 w-7" strokeWidth={1.4} />
+                            </button>
+
+                            <PersonaFigure persona={leftPersona} gender={gender} size="side" />
+                            <PersonaFigure persona={centerPersona} gender={gender} size="center" />
+                            <PersonaFigure persona={rightPersona} gender={gender} size="side" />
+
+                            <button
+                                type="button"
+                                onClick={() => movePersona(1)}
+                                aria-label="下一位派系"
+                                className="mb-[62px] flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-brand-tan transition-colors hover:bg-brand-charcoal/[0.04] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:mb-[92px]"
+                            >
+                                <ChevronRight className="h-7 w-7" strokeWidth={1.4} />
+                            </button>
+                        </div>
+
+                        <div className="mt-10 flex min-h-8 items-center justify-center text-center md:mt-16" aria-live="polite">
+                            <p className="text-[21px] font-light tracking-[0.02em] text-brand-primary md:text-[24px]">
+                                {getStatusText(progress)}
+                            </p>
+                        </div>
+
+                        <div
+                            role="progressbar"
+                            aria-valuenow={Math.round(progress)}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label="分析进度"
+                            className="mt-4 h-1 w-full max-w-[440px] overflow-hidden rounded-full bg-brand-border/80"
+                        >
+                            <div
+                                className="h-full rounded-full bg-brand-progress transition-[width] duration-500 ease-out"
+                                style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
                             />
-                        </m.div>
-                    </AnimatePresence>
-                </m.div>
+                        </div>
 
-                {/* 当前派系名 — 暗示"其中一个就是你" */}
-                <AnimatePresence mode="wait">
-                    <m.span
-                        key={personaIdx}
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                        transition={{ duration: 0.5 }}
-                        className="mb-8 text-xs text-muted-foreground"
-                    >
-                        {PERSONAS[personaIdx].name}
-                    </m.span>
-                </AnimatePresence>
+                        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] text-muted-foreground">
+                            {STAGES.map((stage, index) => (
+                                <span key={stage} className="inline-flex items-center gap-1.5">
+                                    {index < currentStage ? (
+                                        <Check className="h-3.5 w-3.5 text-brand-success" strokeWidth={2.4} aria-hidden="true" />
+                                    ) : (
+                                        <span
+                                            className={cn(
+                                                "h-1.5 w-1.5 rounded-full",
+                                                index === currentStage ? "bg-brand-progress" : "bg-brand-border",
+                                            )}
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                    <span className={index < currentStage ? "text-brand-charcoal" : undefined}>{stage}</span>
+                                </span>
+                            ))}
+                        </div>
 
-                {/* Status text */}
-                <div className="mb-6 flex min-h-7 items-center justify-center" aria-live="polite">
-                    <AnimatePresence mode="wait">
-                        <m.span
-                            key={statusText}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -8 }}
-                            transition={{ duration: 0.5 }}
-                            className="text-center text-sm text-muted-foreground"
-                        >
-                            {statusText}
-                        </m.span>
-                    </AnimatePresence>
+                        {elapsedSeconds >= 8 && (
+                            <p className="mt-2 text-[12px] tabular-nums text-muted-foreground">已等待 {elapsedSeconds} 秒</p>
+                        )}
+
+                        {queuePosition !== undefined && queuePosition > 0 && (
+                            <p className="mt-2 text-center text-[12px] text-muted-foreground">
+                                当前使用人数较多
+                                {queueWaitSeconds ? `，预计还需约 ${queueWaitSeconds} 秒` : ""}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="mt-6 w-full max-w-[620px] text-center">
+                        <p className="text-[12px] leading-relaxed text-muted-foreground">
+                            您的面部图像数据仅用于本次分析，不会被用于展示或提供给第三方。
+                            <span className="mt-1 block text-[11px] text-muted-foreground/80">
+                                分析成功后立即删除；异常中断时最长保留 6 小时。
+                            </span>
+                        </p>
+                        {showExitHint && onCancel && (
+                            <button
+                                type="button"
+                                onClick={handleExit}
+                                disabled={isExiting}
+                                className="mt-2 cursor-pointer text-[11px] text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {isExiting ? "正在离开..." : "离开此页"}
+                            </button>
+                        )}
+                    </div>
                 </div>
-
-                {/* Progress — hairline, no percentage */}
-                <div
-                    className="w-full max-w-[240px] relative h-px bg-brand-charcoal/10 overflow-hidden"
-                    role="progressbar"
-                    aria-valuenow={Math.round(progress)}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label="分析进度"
-                >
-                    <m.div
-                        className="absolute top-0 bottom-0 left-0 bg-brand-charcoal/50"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${progress}%`, transition: { duration: 0.4, ease: "easeInOut" } }}
-                    />
-                    {isWaitingLLM && !prefersReducedMotion && (
-                        <m.div
-                            className="absolute top-0 bottom-0 bg-gradient-to-r from-transparent via-brand-charcoal/30 to-transparent"
-                            style={{ width: '30%' }}
-                            initial={{ left: '-30%' }}
-                            animate={{ left: '100%' }}
-                            transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
-                        />
-                    )}
-                </div>
-
-                {elapsedSeconds >= 8 && (
-                    <p className="mt-4 text-xs tabular-nums text-muted-foreground">
-                        已等待 {elapsedSeconds} 秒
-                    </p>
-                )}
-
-                {isMounted && hasQueued && (
-                    <m.p
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="mt-4 text-center text-xs text-muted-foreground"
-                    >
-                        当前使用人数较多
-                        {queueWaitSeconds
-                            ? `，预计还需约 ${queueWaitSeconds} 秒`
-                            : ""}
-                    </m.p>
-                )}
-
-                {/* 等待期入口：派系介绍（弱化为文字链，避免与离开按钮抢注意力） */}
-                {onShowSkinTypes && (
-                    <m.button
-                        type="button"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: prefersReducedMotion ? 0 : 1.2, duration: prefersReducedMotion ? 0 : 0.8 }}
-                        onClick={onShowSkinTypes}
-                        className="mt-6 inline-flex h-10 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
-                    >
-                        <span>等待时，了解 8 大肌肤派系</span>
-                        <ArrowRight className="size-3.5" strokeWidth={1.5} />
-                    </m.button>
-                )}
-            </div>
-
-            {/* Footer: privacy reassurance */}
-            <div className="absolute bottom-10 text-center px-6">
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                    您的面部图像仅用于本次分析，会加密传输给 AI 服务处理；成功后立即删除，异常最长保留 6 小时。
-                </p>
-            </div>
+            </FlowChrome>
 
             <ConfirmModal
                 isOpen={showLeaveConfirm}
@@ -336,8 +259,39 @@ export function AnalyzingOverlay({ progress, onCancel, queuePosition, queueWaitS
                 cancelText="继续等待"
                 variant="warning"
             />
+        </div>
+    );
+}
 
-            </m.div>
+function PersonaFigure({
+    persona,
+    gender,
+    size,
+}: {
+    persona: (typeof ANALYSIS_PERSONAS)[number];
+    gender: "female" | "male";
+    size: "side" | "center";
+}) {
+    const isCenter = size === "center";
+    return (
+        <div className={cn("flex flex-col items-center", isCenter ? "w-[160px] md:w-[210px]" : "hidden w-[95px] md:flex md:w-[135px]")}>
+            <div className={cn("relative w-full", isCenter ? "h-[170px] md:h-[250px]" : "h-[110px] md:h-[168px]")}>
+                <Image
+                    src={`/images/character/${persona.key}/${persona.key}_${gender}.webp`}
+                    alt={persona.name}
+                    fill
+                    sizes={isCenter ? "(min-width: 768px) 210px, 160px" : "(min-width: 768px) 135px, 95px"}
+                    className="object-contain drop-shadow-[0_12px_22px_rgba(0,38,62,0.08)]"
+                />
+            </div>
+            <span
+                className={cn(
+                    "mt-2 whitespace-nowrap text-center tracking-[0.02em]",
+                    isCenter ? "text-[14px] text-brand-charcoal md:text-[15px]" : "text-[12px] text-muted-foreground md:text-[13px]",
+                )}
+            >
+                {persona.name}
+            </span>
         </div>
     );
 }

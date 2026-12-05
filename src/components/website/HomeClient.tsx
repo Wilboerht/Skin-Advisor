@@ -159,6 +159,7 @@ export default function HomeClient() {
   const { push: navPush, isPending: isNavigating } = useNavPush(["/questions"]);
   const { openAuthModal } = useAuthModal();
   const [isLoading, setIsLoading] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
   const { initSession } = useAdvisorAnalytics();
   const { user, isInitialized, refresh: refreshUser } = useAuth();
 
@@ -499,6 +500,7 @@ export default function HomeClient() {
   const handleStart = useCallback(async () => {
     if (startingRef.current) return;
     startingRef.current = true;
+    setIsStarting(true);
     startCancelledRef.current = false;
     loginIntentRef.current = false;
 
@@ -557,6 +559,7 @@ export default function HomeClient() {
       setShowOnboardingModal(true);
     } finally {
       startingRef.current = false;
+      setIsStarting(false);
     }
   }, [checkTestLimit, openAccountModal, refreshUser, showOnboardingModal]);
 
@@ -584,9 +587,11 @@ export default function HomeClient() {
     safeStorage.set(STORAGE_KEYS.ADVISOR_NICKNAME, nickname.trim());
   };
 
-  const openAdvisorModal = () => {
-    if (!isInitialized) return;
-    if (!user) {
+  const openAdvisorModal = async () => {
+    if (!isInitialized) {
+      await refreshUser();
+    }
+    if (!userRef.current) {
       // 未登录统一走「我的」账户弹层的登录拦截视图，不展示顾问标题
       openAccountModal("profile");
       return;
@@ -599,12 +604,12 @@ export default function HomeClient() {
       <button
         type="button"
         onClick={handleStart}
-        disabled={isLoading || isNavigating}
-        className="inline-flex h-12 items-center justify-center gap-3 rounded-full border border-brand-charcoal/10 bg-card px-8 text-[17px] font-semibold tracking-[0.08em] text-brand-charcoal shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-card active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 pc:h-[clamp(52px,4.53vw,58px)] pc:min-w-[clamp(212px,20vw,256px)] pc:px-[clamp(32px,3.75vw,48px)] pc:text-[clamp(18px,1.5625vw,20px)] 2k:h-[clamp(58px,5.37vh,77px)] 2k:min-w-[clamp(256px,23.7vh,341px)] 2k:px-[clamp(48px,4.44vh,64px)] 2k:text-[clamp(20px,1.85vh,27px)] cursor-pointer"
+        disabled={isLoading || isNavigating || isStarting}
+        className="inline-flex h-12 items-center justify-center gap-3 rounded-full border border-brand-charcoal/10 bg-card px-8 text-[17px] font-semibold tracking-[0.08em] text-brand-charcoal shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-card active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 pc:h-[clamp(58px,3.65vw,72px)] pc:min-w-[clamp(240px,16.7vw,320px)] pc:px-[clamp(36px,4vw,64px)] pc:text-[clamp(18px,1.15vw,22px)] 2k:h-[clamp(64px,7vh,80px)] 2k:min-w-[clamp(280px,31.7vh,341px)] 2k:px-[clamp(48px,4.44vh,64px)] 2k:text-[clamp(20px,2.18vh,27px)] cursor-pointer"
       >
-        {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-        <span>{isLoading ? "正在连接" : "开始测肤"}</span>
-        {!isLoading && <ArrowRight className="h-5 w-5" strokeWidth={1.8} />}
+        {(isLoading || isStarting) && <Loader2 className="h-4 w-4 animate-spin" />}
+        <span>{isStarting ? "正在检查" : isLoading ? "正在连接" : "开始测肤"}</span>
+        {!isLoading && !isStarting && <ArrowRight className="h-5 w-5" strokeWidth={1.8} />}
       </button>
 
       {isInitialized && !user && (
@@ -617,7 +622,7 @@ export default function HomeClient() {
         type="button"
         onClick={openGiftModal}
         aria-haspopup="dialog"
-        className="mt-3 inline-flex items-center gap-2 rounded-full py-1.5 pl-0 pr-2 text-[15px] leading-[1.8] tracking-[0.02em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 pc:mt-3 pc:text-[clamp(15px,1.328vw,17px)] 2k:text-[clamp(17px,1.574vh,22px)] cursor-pointer"
+        className="mt-3 inline-flex items-center gap-2 rounded-full py-1.5 pl-0 pr-2 text-[15px] leading-[1.8] tracking-[0.02em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 pc:mt-[clamp(12px,1.25vw,24px)] pc:text-[clamp(15px,1.328vw,17px)] 2k:text-[clamp(17px,1.574vh,22px)] cursor-pointer"
       >
         <Gift className="h-[18px] w-[18px] 2k:h-[clamp(18px,1.67vh,24px)] 2k:w-[clamp(18px,1.67vh,24px)]" strokeWidth={1.6} />
         <span>测肤分享赢好礼</span>
@@ -657,14 +662,15 @@ export default function HomeClient() {
         onOpenAccount={() => openAccountModal()}
         onOpenFaq={handleOpenFaq}
         onOpenSkinTypes={openSkinTypesModal}
+        onOpenGift={openGiftModal}
       />
 
       {/* 顶栏 + 主视觉 + 页脚；窄屏内容超高时允许页面自然滚动 */}
       <m.div
         className="home-shell relative z-20 flex flex-col min-h-dvh"
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.7, ease: [0.65, 0, 0.35, 1] }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.45, ease: [0.65, 0, 0.35, 1] }}
       >
           <div className="relative flex flex-1 overflow-hidden bg-background">
             <HeroDoodles />
@@ -676,27 +682,29 @@ export default function HomeClient() {
             <div className="mx-auto grid w-full max-w-[clamp(1600px,83.33vw,3200px)] flex-1 grid-cols-1 items-center gap-2 px-6 py-8 max-pc:hidden sm:px-10 sm:py-10 pc:max-w-[clamp(1600px,83.33vw,3200px)] pc:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] pc:gap-6 pc:pl-[8%] pc:pr-[1%] pc:py-6 2k:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
               <section className="home-hero-copy relative z-20 flex flex-col items-start text-left opacity-0 animate-fade-in-up">
                 <h1 className="leading-[1.12]">
-                  <span className="block text-[56px] font-bold tracking-[0.08em] text-brand-royal sm:text-[68px] pc:text-[clamp(72px,7.1875vw,92px)] 2k:text-[clamp(92px,8.52vh,122px)]">觉醒</span>
-                  <span className="mt-2 flex items-center text-[33px] font-medium tracking-[0.06em] text-brand-primary sm:text-[39px] pc:text-[clamp(38px,3.75vw,48px)] 2k:text-[clamp(48px,4.44vh,64px)]">
+                  <span className="block text-[56px] font-bold tracking-[0.08em] text-brand-royal-soft sm:text-[68px] pc:text-[clamp(72px,7.1875vw,92px)] 2k:text-[clamp(92px,8.52vh,122px)]">觉醒</span>
+                  <span className="mt-2 flex items-center text-[33px] font-medium tracking-[0.06em] text-brand-primary sm:text-[39px] pc:mt-[clamp(14px,1.04vw,20px)] pc:text-[clamp(38px,3.75vw,48px)] 2k:text-[clamp(48px,4.44vh,64px)]">
                     <span>你的肌肤派系</span>
                     <button
                       type="button"
                       onClick={openSkinTypesModal}
                       aria-haspopup="dialog"
                       aria-label="了解肌智派"
-                      className="ml-2 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-royal text-white transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 pc:ml-[clamp(8px,0.94vw,12px)] pc:h-[clamp(26px,2.5vw,32px)] pc:w-[clamp(26px,2.5vw,32px)] 2k:ml-[clamp(12px,1.11vh,16px)] 2k:h-[clamp(32px,2.96vh,43px)] 2k:w-[clamp(32px,2.96vh,43px)] cursor-pointer"
+                      className="ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 pc:ml-[clamp(8px,0.94vw,12px)] cursor-pointer"
                     >
-                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] pc:h-[clamp(18px,1.72vw,22px)] pc:w-[clamp(18px,1.72vw,22px)] 2k:h-[clamp(22px,2.04vh,29px)] 2k:w-[clamp(22px,2.04vh,29px)]">
-                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                        <path d="M12 17h.01" />
-                      </svg>
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-royal text-white pc:h-[clamp(26px,2.5vw,32px)] pc:w-[clamp(26px,2.5vw,32px)] 2k:h-[clamp(32px,2.96vh,43px)] 2k:w-[clamp(32px,2.96vh,43px)]">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] pc:h-[clamp(18px,1.72vw,22px)] pc:w-[clamp(18px,1.72vw,22px)] 2k:h-[clamp(22px,2.04vh,29px)] 2k:w-[clamp(22px,2.04vh,29px)]">
+                          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                          <path d="M12 17h.01" />
+                        </svg>
+                      </span>
                     </button>
                   </span>
                 </h1>
-                <p className="mt-4 max-w-[470px] text-[15px] leading-[1.8] tracking-[0.02em] text-muted-foreground pc:mt-4 pc:whitespace-nowrap pc:text-[15px] xl:text-[17px] 2k:max-w-none 2k:text-[clamp(17px,1.574vh,22px)]">
+                <p className="mt-4 max-w-[470px] text-[15px] leading-[1.8] tracking-[0.02em] text-muted-foreground pc:mt-[clamp(14px,1.25vw,24px)] pc:whitespace-nowrap pc:text-[15px] xl:text-[17px] 2k:max-w-none 2k:text-[clamp(17px,1.574vh,22px)]">
                   获得专业的面部分析报告，你口袋里的专属护肤管家
                 </p>
-                <div className="mt-7 flex flex-col items-start pc:mt-7">
+                <div className="mt-7 flex flex-col items-start pc:mt-[clamp(36px,2.6vw,50px)]">
                   {heroCta}
                 </div>
               </section>

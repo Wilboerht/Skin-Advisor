@@ -95,10 +95,10 @@ const MAX_FACE_TO_ELLIPSE_RATIO = 1.05;
 
 // 步骤配置
 const CAPTURE_STEPS: { step: CaptureStep; label: string; instruction: string; icon: React.ReactNode }[] = [
-  { step: "front", label: "正脸", instruction: "请正对镜头", icon: <User className="h-6 w-6" /> },
+  { step: "front", label: "正面", instruction: "请正对镜头", icon: <User className="h-6 w-6" /> },
   { step: "left", label: "右转", instruction: "请向右转头", icon: <ChevronLeft className="h-6 w-6" /> },
   { step: "right", label: "左转", instruction: "请向左转头", icon: <ChevronRight className="h-6 w-6" /> },
-  { step: "chin", label: "下颚", instruction: "请微微抬头", icon: <ChevronUp className="h-6 w-6" /> },
+  { step: "chin", label: "下颔", instruction: "请微微抬头", icon: <ChevronUp className="h-6 w-6" /> },
 ];
 
 /**
@@ -1933,7 +1933,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
                     ) : (
                       <div className={cn("h-1.5 w-1.5 rounded-full transition-all", isCurrent ? "bg-card scale-125" : "bg-card")} />
                     )}
-                    <span className="text-[12px] font-medium tracking-widest uppercase text-white shadow-black drop-shadow-sm">
+                    <span className="text-[13px] font-medium tracking-[0.08em] text-white/90 shadow-black drop-shadow-sm md:text-[15px]">
                       {step.label}
                     </span>
                   </div>

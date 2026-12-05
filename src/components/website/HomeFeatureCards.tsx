@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import Image from "next/image";
 import { Headset, NotebookPen, ScanFace } from "lucide-react";
 
 interface HomeFeatureCardsProps {
@@ -61,8 +62,8 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
           <Headset className={ribbonInnerClass} strokeWidth={1.6} />
         </span>
         <span className="block">
-          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[5.763cqh]">专属顾问</span>
-          <span className="mt-1 block text-[14px] font-light tracking-[0.02em] text-brand-charcoal-light sm:text-[15px] pc:text-[3.22cqh]">Personal Advisor</span>
+          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[clamp(24px,6.5cqh,44px)]">专属顾问</span>
+          <span className="mt-1 block text-[14px] font-light tracking-[0.02em] text-brand-charcoal-light sm:text-[15px] pc:text-[clamp(12px,3.1cqh,20px)]">Personal Advisor</span>
         </span>
       </button>
 
@@ -81,21 +82,25 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
           <ScanFace className={ribbonInnerClass} strokeWidth={1.55} />
         </span>
         <span className="block pt-14 sm:pt-16 pc:pt-0">
-          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[5.763cqh]">在线测肤</span>
-          <span className="mt-1 block text-[14px] font-light tracking-[0.02em] text-brand-charcoal-light sm:text-[15px] pc:text-[3.22cqh]">Skin Test</span>
+          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[clamp(24px,6.5cqh,44px)]">在线测肤</span>
+          <span className="mt-1 block text-[14px] font-light tracking-[0.02em] text-brand-charcoal-light sm:text-[15px] pc:text-[clamp(12px,3.1cqh,20px)]">Skin Test</span>
         </span>
-        <span className="mt-5 block text-[14px] leading-[1.8] text-brand-charcoal-light sm:mt-7 sm:text-[15px] pc:mt-[4.407cqh] pc:text-[3.051cqh]">
+        <span className="mt-5 block text-[14px] leading-[1.8] text-brand-charcoal-light sm:mt-7 sm:text-[15px] pc:mt-[4cqh] pc:text-[clamp(13px,3.2cqh,20px)]">
           <span className="block">AI 面部分析</span>
           <span className="block">生成专属肌肤报告</span>
         </span>
-        <span className="mt-auto block pc:mb-[17.627cqh]">
-          <span className="mb-3 flex items-center gap-2 pc:mb-[2.712cqh]">
-            <span className="rounded-md bg-[#CCAB9E] px-2.5 py-1.5 text-[11px] tracking-[0.04em] text-[#5A423C] sm:text-[12px] pc:rounded-[1.356cqh] pc:px-[2.034cqh] pc:py-[1.356cqh] pc:text-[2.542cqh]"># 派系鉴定</span>
-            <span aria-hidden="true" className="h-6 w-6 rounded-md bg-[#E5C8B5] pc:h-[5.424cqh] pc:w-[5.424cqh] pc:rounded-[1.356cqh]" />
-          </span>
-          <span aria-hidden="true" className="hidden space-y-2.5 sm:space-y-3 pc:block pc:space-y-[1.695cqh]">
-            <span className="block h-7 w-full rounded-md bg-[#EADCC6] pc:h-[5.424cqh] pc:rounded-[1.356cqh]" />
-            <span className="block h-7 w-[62%] rounded-md bg-[#EADCC6] pc:h-[5.424cqh] pc:rounded-[1.356cqh]" />
+        <Image
+          src="/images/jzp-eyebrow.png"
+          alt="肌智派"
+          width={256}
+          height={156}
+          sizes="(min-width: 1024px) 120px, 72px"
+          className="mt-5 h-14 w-auto self-start object-contain pc:mt-[4cqh] pc:h-[clamp(48px,14cqh,88px)]"
+        />
+        <span className="mt-5 block pc:mt-[5cqh]">
+          <span className="flex flex-col items-start gap-2">
+            <span className="rounded-md bg-[#CCAB9E] px-2.5 py-1.5 text-[11px] tracking-[0.04em] text-[#4A332D] sm:text-[12px] pc:rounded-[1.356cqh] pc:px-[2.034cqh] pc:py-[1.356cqh] pc:text-[clamp(12px,2.2cqh,15px)]"># 派系鉴定</span>
+            <span className="rounded-md bg-[#E5C8B5] px-2.5 py-1.5 text-[11px] tracking-[0.04em] text-[#4A332D] sm:text-[12px] pc:rounded-[1.356cqh] pc:px-[2.034cqh] pc:py-[1.356cqh] pc:text-[clamp(12px,2.2cqh,15px)]"># 专属测肤报告</span>
           </span>
         </span>
       </button>
@@ -106,7 +111,7 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
         aria-label="查看护肤档案"
         aria-haspopup="dialog"
         style={cardStyle("5deg")}
-        className={`${cardBaseClass} left-[54%] top-[12%] z-30 h-[80%] w-[46%] bg-[#D4C5B3] px-7 pt-6 pb-5 pc:left-[53%] pc:top-[8%]`}
+        className={`${cardBaseClass} left-[54%] top-[12%] z-30 h-[80%] w-[46%] bg-[#D4C5B3] px-7 pt-6 pb-5 pc:left-[53%] pc:top-[12%]`}
       >
         <span
           aria-hidden="true"
@@ -115,13 +120,16 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
           <BookmarkShape fill="#A49082" />
           <NotebookPen className={ribbonInnerClass} strokeWidth={1.55} />
         </span>
-        <span className="block pt-14 sm:pt-16 pc:pt-0">
-          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[5.763cqh]">护肤档案</span>
-          <span className="mt-1 block whitespace-nowrap text-[14px] font-light tracking-[0.02em] text-brand-charcoal-light sm:text-[15px] pc:text-[3.22cqh]">Skincare Profile</span>
+        <span className="block pt-14 sm:pt-16 pc:pt-[19cqh]">
+          <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[clamp(24px,6.5cqh,44px)]">护肤档案</span>
+          <span className="mt-1 block whitespace-nowrap text-[14px] font-light tracking-[0.02em] text-brand-charcoal-light sm:text-[15px] pc:text-[clamp(12px,3.1cqh,20px)]">Skincare Profile</span>
         </span>
-        <span className="mt-6 block text-[14px] leading-[1.8] text-brand-charcoal-light sm:mt-8 sm:text-[15px] pc:mt-[5.424cqh] pc:text-[2.881cqh]">
+        <span className="mt-6 block text-[14px] leading-[1.8] text-brand-charcoal-light sm:mt-8 sm:text-[15px] pc:mt-[4cqh] pc:text-[clamp(13px,3.2cqh,20px)]">
           <span className="block">完成每日打卡</span>
           <span className="block">查看肌肤变化</span>
+        </span>
+        <span className="mt-6 block pc:mt-[10cqh]">
+          <span className="rounded-md bg-[#B5A99D] px-2.5 py-1.5 text-[11px] tracking-[0.04em] text-[#2F2925] sm:text-[12px] pc:rounded-[1.356cqh] pc:px-[2.034cqh] pc:py-[1.356cqh] pc:text-[clamp(12px,2.2cqh,15px)]"># 每日打卡</span>
         </span>
       </button>
     </div>

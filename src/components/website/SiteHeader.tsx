@@ -7,16 +7,21 @@ import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import {
     CircleHelp,
     CircleUserRound,
+    FileText,
+    Gift,
     House,
     LogOut,
+    ShieldCheck,
     Sparkles,
     X,
 } from "lucide-react";
+import { useLegalDocModal } from "@/components/website/LegalDocModalContext";
 
 interface SiteHeaderProps {
     onOpenAccount: () => void;
     onOpenFaq: () => void;
     onOpenSkinTypes: () => void;
+    onOpenGift?: () => void;
     onExit?: () => void;
     exitDisabled?: boolean;
 }
@@ -25,22 +30,31 @@ export function SiteHeader({
     onOpenAccount,
     onOpenFaq,
     onOpenSkinTypes,
+    onOpenGift,
     onExit,
     exitDisabled = false,
 }: SiteHeaderProps) {
     const [showMenu, setShowMenu] = useState(false);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
+    const menuRef = useRef<HTMLDivElement>(null);
     const prefersReducedMotion = useReducedMotion();
+    const { openLegalDoc } = useLegalDocModal();
 
     useEffect(() => {
         if (!showMenu) return;
+        const focusFrame = window.requestAnimationFrame(() => {
+            menuRef.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
+        });
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key !== "Escape") return;
             setShowMenu(false);
             menuButtonRef.current?.focus({ preventScroll: true });
         };
         document.addEventListener("keydown", handleKeyDown);
-        return () => document.removeEventListener("keydown", handleKeyDown);
+        return () => {
+            window.cancelAnimationFrame(focusFrame);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
     }, [showMenu]);
 
     const closeMenuWithFocus = () => {
@@ -54,7 +68,15 @@ export function SiteHeader({
     };
 
     return (
-        <header className="fixed inset-x-0 top-0 z-40 bg-brand-header pt-[env(safe-area-inset-top,0px)]">
+        <header
+            className="fixed inset-x-0 top-0 z-40 bg-brand-header pt-[env(safe-area-inset-top,0px)]"
+            onBlur={(event) => {
+                if (!showMenu) return;
+                const next = event.relatedTarget;
+                if (next instanceof Node && event.currentTarget.contains(next)) return;
+                setShowMenu(false);
+            }}
+        >
             <div className="relative flex items-center">
                 <div className="flex items-center">
                     <button
@@ -148,7 +170,7 @@ export function SiteHeader({
                             key="menu-backdrop"
                             aria-hidden="true"
                             className="fixed inset-0 z-40 cursor-default"
-                            onClick={() => setShowMenu(false)}
+                            onClick={closeMenuWithFocus}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
@@ -158,7 +180,9 @@ export function SiteHeader({
                     {showMenu && (
                         <m.div
                             key="menu-panel"
+                            ref={menuRef}
                             id="site-menu"
+                            aria-label="站点菜单"
                             className="absolute inset-x-0 top-full z-50 origin-top rounded-b-[24px] border-b border-border bg-card p-2 shadow-card pc:inset-x-auto pc:left-0 pc:w-60 pc:origin-top-left pc:rounded-bl-none pc:rounded-br-2xl pc:border-r"
                             initial={{ opacity: 0, y: -6, scale: 0.97 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -187,6 +211,17 @@ export function SiteHeader({
                                 <Sparkles className="h-4 w-4 text-foreground/75" strokeWidth={1.75} />
                                 了解肌智派
                             </button>
+                            {onOpenGift && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleMenuAction(onOpenGift)}
+                                    aria-haspopup="dialog"
+                                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-3 text-left text-[14px] text-foreground transition-colors hover:bg-brand-charcoal/[0.05] focus-visible:bg-brand-charcoal/[0.08] focus-visible:outline-none"
+                                >
+                                    <Gift className="h-4 w-4 text-foreground/75" strokeWidth={1.75} />
+                                    测肤分享赢好礼
+                                </button>
+                            )}
                             {onExit && (
                                 <button
                                     type="button"
@@ -198,6 +233,25 @@ export function SiteHeader({
                                     退出测评
                                 </button>
                             )}
+                            <div aria-hidden="true" className="mx-3 my-1.5 border-t border-black/[0.06]" />
+                            <button
+                                type="button"
+                                onClick={() => handleMenuAction(() => openLegalDoc("privacy"))}
+                                aria-haspopup="dialog"
+                                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-3 text-left text-[14px] text-foreground transition-colors hover:bg-brand-charcoal/[0.05] focus-visible:bg-brand-charcoal/[0.08] focus-visible:outline-none"
+                            >
+                                <ShieldCheck className="h-4 w-4 text-foreground/75" strokeWidth={1.75} />
+                                隐私政策
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleMenuAction(() => openLegalDoc("terms"))}
+                                aria-haspopup="dialog"
+                                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-3 text-left text-[14px] text-foreground transition-colors hover:bg-brand-charcoal/[0.05] focus-visible:bg-brand-charcoal/[0.08] focus-visible:outline-none"
+                            >
+                                <FileText className="h-4 w-4 text-foreground/75" strokeWidth={1.75} />
+                                服务条款
+                            </button>
                             <div aria-hidden="true" className="mx-3 my-1.5 border-t border-black/[0.06]" />
                             <a
                                 href="https://nihplod.cn"

@@ -131,6 +131,7 @@ export function LegalDocModal() {
                             key={`${doc}-${attempt}`}
                             src={`${SSO_BASE_URL}${meta.embedPath}`}
                             title={meta.title}
+                            tabIndex={-1}
                             onLoad={() => setLoaded(true)}
                             sandbox="allow-scripts allow-same-origin"
                             className={`h-full w-full transition-opacity duration-300 ${

@@ -8,7 +8,7 @@ import { Loader2 } from "lucide-react";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { useToast } from "@/components/ui/Toast";
-import { ScanGuideModal } from "@/components/advisor/ScanGuideModal";
+import { FaceScanIntro } from "@/components/advisor/FaceScanIntro";
 import { hasPrivacyConsent } from "@/lib/consent-storage";
 import { fetchConsentState } from "@/lib/consent-client";
 import { useAuth } from "@/hooks/useAuth";
@@ -43,15 +43,12 @@ export default function FaceScanPage() {
     const hasTrackedStart = useRef(false);
     const [hasStarted, setHasStarted] = useState(false);
     const [entryReady, setEntryReady] = useState(false);
-    const [isModalOpen, setIsModalOpen] = useState(true);
     const [isPreparing, setIsPreparing] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showExitConfirm, setShowExitConfirm] = useState(false);
     const [storageError, setStorageError] = useState(false);
-    // 退出确认框的目标：返回首页 or 返回问卷；避免顶部“返回”静默丢弃已拍照片
+    // 退出确认框的目标：返回首页 or 返回问卷；避免顶部“返回”静默丢弃已拍照
     const [exitTarget, setExitTarget] = useState<"/" | "/questions?edit=true">("/");
-    // 问卷中选择的性别（ADVISOR_GENDER）：决定 ScanGuideModal 的引导头像
-    const [gender, setGender] = useState<"female" | "male" | null>(null);
     // 上次选择的肌肤状态：返回修改问卷后再次进入时保留，避免静默重置为素颜
     const [initialSkinState, setInitialSkinState] = useState<SkinStateValue | undefined>(undefined);
     // 上次分析失败的面部原因（由结果页写入），在引导页提示用户如何调整
@@ -60,7 +57,7 @@ export default function FaceScanPage() {
     const { status: faceModelStatus, load: loadFaceModels } = useFaceModels();
 
     // 模态框打开时锁定 body 滚动，防止 iOS 上顶部栏跟随滑动
-    useBodyScrollLock({ enabled: isModalOpen || showExitConfirm || storageError });
+    useBodyScrollLock({ enabled: showExitConfirm || storageError });
 
     // 已开始拍摄后刷新/关闭页面会丢失照片，浏览器级确认。
     // 提交期间也要保留：动态导入/IndexedDB 写入完成前关闭页面同样会丢图。
@@ -127,8 +124,6 @@ export default function FaceScanPage() {
             }
 
             try {
-                const savedGender = localStorage.getItem(STORAGE_KEYS.ADVISOR_GENDER);
-                if (savedGender === "female" || savedGender === "male") setGender(savedGender);
                 const savedSkinState = localStorage.getItem(STORAGE_KEYS.ADVISOR_SKIN_STATE);
                 if (isSkinStateValue(savedSkinState)) setInitialSkinState(savedSkinState);
                 const savedFaceError = sessionStorage.getItem(STORAGE_KEYS.ADVISOR_FACE_ERROR);
@@ -236,7 +231,7 @@ export default function FaceScanPage() {
         <>
             <FlowChrome
                 back={{
-                    label: "返回",
+                    label: "上一题",
                     onClick: () => {
                         if (isSubmitting) return;
                         if (hasStarted) {
@@ -253,11 +248,31 @@ export default function FaceScanPage() {
                     setShowExitConfirm(true);
                 }}
                 exitDisabled={isSubmitting}
-                showFooter={!isModalOpen}
+                showFooter={true}
             >
-                <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center px-6 md:px-0">
-                    <AnimatePresence>
-                        {hasStarted && (
+                {!hasStarted ? (
+                    <FaceScanIntro
+                        initialSkinState={initialSkinState}
+                        previousError={previousFaceError}
+                        onConfirm={(skinState) => {
+                            try {
+                                localStorage.setItem(STORAGE_KEYS.ADVISOR_SKIN_STATE, skinState);
+                            } catch {
+                                /* ignore */
+                            }
+                            setHasStarted(true);
+                            if (faceModelStatus !== "ready") {
+                                setIsPreparing(true);
+                                void loadFaceModels().catch((err) => {
+                                    console.warn("[FaceScan] face model load failed", err);
+                                    setIsPreparing(false);
+                                });
+                            }
+                        }}
+                    />
+                ) : (
+                    <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center px-6 pb-6 md:px-0 pc:justify-start pc:pt-[clamp(24px,9.9vh,92px)]">
+                        <AnimatePresence>
                             <m.div
                                 initial={{ opacity: 0, scale: 0.9, y: 20 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -266,9 +281,9 @@ export default function FaceScanPage() {
                             >
                                 <FaceCapture onCapture={handleCaptureComplete} />
                             </m.div>
-                        )}
-                    </AnimatePresence>
-                </div>
+                        </AnimatePresence>
+                    </div>
+                )}
             </FlowChrome>
 
             {/* 全屏加载遮罩：模型加载中 */}
@@ -366,30 +381,6 @@ export default function FaceScanPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-
-            {/* Prep Guide Modal */}
-            <ScanGuideModal
-                isOpen={isModalOpen}
-                gender={gender}
-                initialSkinState={initialSkinState}
-                previousError={previousFaceError}
-                onConfirm={(skinState) => {
-                    // 记录拍摄时肌肤状态（供分析条件化与结果页提示）
-                    try { localStorage.setItem(STORAGE_KEYS.ADVISOR_SKIN_STATE, skinState); } catch { /* ignore */ }
-                    setHasStarted(true);
-                    // 用户明确开始扫描时强制按需加载模型（saveData/慢网也不跳过），
-                    // 加载期间给 12s 兜底遮罩与手动拍照入口。
-                    if (faceModelStatus !== "ready") {
-                        setIsPreparing(true);
-                        void loadFaceModels().catch((err) => {
-                            console.warn("[FaceScan] face model load failed", err);
-                            setIsPreparing(false);
-                        });
-                    }
-                    setIsModalOpen(false);
-                }}
-                onExit={() => navPush("/questions?edit=true")}
-            />
         </>
     );
 }

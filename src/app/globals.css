@@ -158,6 +158,7 @@
   /* Accents */
   --color-brand-azure: #5B7CAE;
   --color-brand-royal: #2E4D9E;
+  --color-brand-royal-soft: #36588E;
   --color-brand-bronze: #8B7355;
   --color-brand-bronze-dark: #6F5A41;
   --color-brand-bronze-light: #94795A;
@@ -973,6 +974,9 @@ html.hide-page-scrollbar::-webkit-scrollbar {
   .home-hero-copy {
     align-self: start;
     margin-top: clamp(8px, calc((100dvh - 148px) / 3 - 164px), 420px);
+    /* 1封面：主文案左缘约 9.5vw。抵消容器 max-w 居中后多余的左边距，
+       同时不改变右侧卡牌的位置。 */
+    margin-left: calc(1.5vw - max(0px, (100vw - clamp(1600px, 83.33vw, 3200px)) / 2));
   }
 }
 
@@ -1044,12 +1048,14 @@ html.hide-page-scrollbar::-webkit-scrollbar {
 
 @media (hover: hover) and (pointer: fine) {
   .hero-card:hover {
+    z-index: 40;
     transform: translate(var(--card-hover-x), var(--card-hover-y)) rotate(var(--card-rotate, 0deg)) scale(1.03);
     box-shadow: 0 42px 80px -28px rgba(0, 38, 62, 0.5);
   }
 }
 
 .hero-card:focus-visible {
+  z-index: 40;
   outline: 2px solid rgba(46, 77, 158, 0.65);
   outline-offset: 4px;
   transform: translate(var(--card-hover-x), var(--card-hover-y)) rotate(var(--card-rotate, 0deg)) scale(1.03);
@@ -1057,6 +1063,7 @@ html.hide-page-scrollbar::-webkit-scrollbar {
 }
 
 .hero-card:active {
+  z-index: 40;
   transform: translate(var(--card-hover-x), var(--card-hover-y)) rotate(var(--card-rotate, 0deg)) scale(1.015);
 }
 
