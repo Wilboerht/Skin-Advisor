@@ -1048,14 +1048,12 @@ html.hide-page-scrollbar::-webkit-scrollbar {
 
 @media (hover: hover) and (pointer: fine) {
   .hero-card:hover {
-    z-index: 40;
     transform: translate(var(--card-hover-x), var(--card-hover-y)) rotate(var(--card-rotate, 0deg)) scale(1.03);
     box-shadow: 0 42px 80px -28px rgba(0, 38, 62, 0.5);
   }
 }
 
 .hero-card:focus-visible {
-  z-index: 40;
   outline: 2px solid rgba(46, 77, 158, 0.65);
   outline-offset: 4px;
   transform: translate(var(--card-hover-x), var(--card-hover-y)) rotate(var(--card-rotate, 0deg)) scale(1.03);
@@ -1063,7 +1061,6 @@ html.hide-page-scrollbar::-webkit-scrollbar {
 }
 
 .hero-card:active {
-  z-index: 40;
   transform: translate(var(--card-hover-x), var(--card-hover-y)) rotate(var(--card-rotate, 0deg)) scale(1.015);
 }
 
