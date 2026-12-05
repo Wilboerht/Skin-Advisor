@@ -158,6 +158,7 @@ export async function GET(request: NextRequest) {
       const map: Record<string, string> = {
         MAIN_SESSION_EXPIRED: "sso_expired",
         TOKEN_ENDPOINT_UNREACHABLE: "sso_unreachable",
+        TOTP_REQUIRED: "sso_totp_required",
         EMAIL_CONFLICT: "sso_conflict",
         INVALID_ASSERTION: "sso_failed",
         ASSERTION_REPLAYED: "sso_failed",

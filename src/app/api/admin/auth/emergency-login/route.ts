@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { logAdminAction } from "@/lib/admin-auth";
 import { ADMIN_SESSION_COOKIE_NAME, createSignedSession } from "@/lib/session-verify";
 import { verifyTotp } from "@/lib/totp";
+import { consumeOnce } from "@/lib/distributed-state";
 import { getPublicOrigin } from "@/lib/sso-config";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
@@ -120,6 +121,12 @@ export async function POST(request: NextRequest) {
   if (!totpSecret || !verifyTotp(totpSecret, totpCode)) {
     await auditFailure("invalid_totp");
     return NextResponse.json({ error: "动态验证码错误" }, { status: 401 });
+  }
+
+  const totpReplayKey = `${username}:${totpCode}`;
+  if (!(await consumeOnce("break-glass-totp", totpReplayKey, 120_000))) {
+    await auditFailure("totp_replayed");
+    return NextResponse.json({ error: "动态验证码已使用" }, { status: 401 });
   }
 
   try {

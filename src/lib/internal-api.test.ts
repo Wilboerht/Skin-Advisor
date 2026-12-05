@@ -14,6 +14,7 @@ vi.mock("@/lib/logger", () => ({
 }));
 
 import {
+    authorizeInternalRequest,
     verifyInternalRequest,
     createSignedInternalApiHeaders,
     canonicalizeQuery,
@@ -246,5 +247,19 @@ describe("createSignedInternalApiHeaders 出站新格式签名", () => {
         expect(
             masterInboundVerify(signature, "GET", "/api/v1/internal/points/balance", "?phone=13911112222", timestamp, nonce, "")
         ).toBeNull();
+    });
+});
+
+describe("authorizeInternalRequest requireSigned", () => {
+    it("拒绝旧版静态密钥", async () => {
+        const request = new Request("http://localhost/api/internal/admin/dashboard", {
+            headers: { "x-internal-key": "legacy-key" },
+        });
+        const result = await authorizeInternalRequest(request, {
+            legacy: "x-internal-key",
+            requireSigned: true,
+        });
+        expect(result.ok).toBe(false);
+        expect(result.reason).toBe("signature_required");
     });
 });

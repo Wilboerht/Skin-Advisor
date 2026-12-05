@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (process.env.ADMIN_SSO_ENABLED === "false") {
+  if (process.env.ADMIN_SSO_ENABLED !== "true") {
     return NextResponse.json({ success: true, skipped: true, reason: "sso_disabled" });
   }
 

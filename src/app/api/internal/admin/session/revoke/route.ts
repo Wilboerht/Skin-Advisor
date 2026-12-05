@@ -16,6 +16,7 @@ export async function POST(request: NextRequest) {
   const auth = await authorizeInternalRequest(request, {
     legacy: "bearer-advisor-secret",
     rawBody,
+    requireSigned: true,
   });
   if (!auth.ok) {
     return NextResponse.json({ error: "Unauthorized" }, { status: auth.status ?? 401 });

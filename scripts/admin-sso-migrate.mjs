@@ -193,7 +193,7 @@ async function main() {
     }
 
     if (APPLY) {
-      console.log("\n开始回填匹配账号（保留原 password）...");
+      console.log("\n开始回填匹配账号（清空本地密码并撤销旧会话）...");
       for (const item of matched) {
         await subClient.query(
           `UPDATE "AdminUser"
@@ -204,6 +204,8 @@ async function main() {
                "authSource" = 'sso',
                "role" = $5,
                "active" = $6,
+               "password" = NULL,
+               "sessionRevokedAt" = NOW(),
                "lastSyncedAt" = NULL,
                "updatedAt" = NOW()
            WHERE id = $7`,
@@ -248,6 +250,7 @@ async function main() {
                "role" = $4,
                "active" = $5,
                "authSource" = 'sso',
+               "password" = NULL,
                "lastSyncedAt" = NOW(),
                "updatedAt" = NOW(),
                "sessionRevokedAt" = CASE WHEN $6::boolean THEN NOW() ELSE "sessionRevokedAt" END

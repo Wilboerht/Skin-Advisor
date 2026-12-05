@@ -20,6 +20,7 @@ const MAX_PRODUCTS = 2000;
 export async function GET(request: NextRequest) {
     const auth = await authorizeInternalRequest(request, {
         legacy: "bearer-advisor-secret",
+        requireSigned: true,
     });
     if (!auth.ok) {
         const message =

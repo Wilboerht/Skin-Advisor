@@ -73,7 +73,7 @@ function rs256Config(publicKey: string | null): AdminSsoConfig {
 }
 
 async function signRs256Assertion(
-  options: { tokenUse?: string | null; keyId?: string } = {}
+  options: { tokenUse?: string | null; keyId?: string; totp?: boolean } = {}
 ): Promise<string> {
   const payload: Record<string, unknown> = {
     email: "admin@example.com",
@@ -82,7 +82,7 @@ async function signRs256Assertion(
     permissions: ["advisor:access"],
     advisorRole: "admin",
     ver: 2,
-    totp: true,
+    totp: options.totp ?? true,
     mainSessionExp: Math.floor(Date.now() / 1000) + 600,
   };
   if (options.tokenUse !== null) {
@@ -188,6 +188,13 @@ describe("admin-sso (sub-site)", () => {
     await expect(
       verifyAdminSsoAssertion(assertion, rs256Config(publicKeyPem))
     ).rejects.toMatchObject({ code: "INVALID_ASSERTION" });
+  });
+
+  it("rejects an RS256 assertion without main-site TOTP", async () => {
+    const assertion = await signRs256Assertion({ totp: false });
+    await expect(
+      verifyAdminSsoAssertion(assertion, rs256Config(publicKeyPem))
+    ).rejects.toMatchObject({ code: "TOTP_REQUIRED" });
   });
 
   it("rejects HS256 unless legacy fallback is explicitly enabled", async () => {

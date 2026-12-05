@@ -363,9 +363,20 @@ function safeCompareString(a: string, b: string): boolean {
  */
 export async function authorizeInternalRequest(
   request: Request,
-  opts: { rawBody?: string; legacy: LegacyInternalAuth } = { legacy: "x-internal-key" }
+  opts: {
+    rawBody?: string;
+    legacy: LegacyInternalAuth;
+    requireSigned?: boolean;
+  } = { legacy: "x-internal-key" }
 ): Promise<AuthorizeInternalResult> {
   const hasSignedHeaders = !!request.headers.get("x-internal-api-signature");
+
+  if (opts.requireSigned && !hasSignedHeaders) {
+    logger.warn("[InternalApi] 该接口要求签名请求，拒绝旧版静态密钥", {
+      path: new URL(request.url).pathname,
+    });
+    return { ok: false, mode: "legacy", reason: "signature_required", status: 401 };
+  }
 
   if (hasSignedHeaders) {
     const result = await verifyInternalRequest(request, opts.rawBody ?? "");

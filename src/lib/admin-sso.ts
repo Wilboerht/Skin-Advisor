@@ -19,6 +19,8 @@ import { consumeOnce } from "@/lib/distributed-state";
 export const ADMIN_SSO_AUDIENCE = "advisor-admin";
 export const ADMIN_SSO_ISSUER = "https://nihplod.cn";
 
+let warnedSessionTtlCap = false;
+
 export const ADMIN_SSO_STATE_COOKIE =
   process.env.NODE_ENV === "production"
     ? "__Host-admin_sso_state"
@@ -83,6 +85,12 @@ function assertHttpsOrLoopback(name: string, value: string): void {
 export function getAdminSsoConfig(): AdminSsoConfig {
   // 默认 120 分钟（2 小时）：缩短会话 TTL，降低主站撤销/改权限后的窗口期风险
   const ttlRaw = Number(process.env.ADMIN_SSO_SESSION_TTL_MINUTES || "120");
+  if (ttlRaw > 120 && !warnedSessionTtlCap) {
+    warnedSessionTtlCap = true;
+    console.warn(
+      `[AdminSSO] ADMIN_SSO_SESSION_TTL_MINUTES=${ttlRaw} 超过安全上限，实际会话将被限制为 120 分钟`
+    );
+  }
   const authorizeUrl = required("ADMIN_SSO_AUTHORIZE_URL");
   let issuer = ADMIN_SSO_ISSUER;
   try {
@@ -118,7 +126,7 @@ export function getAdminSsoConfig(): AdminSsoConfig {
   }
 
   return {
-    enabled: process.env.ADMIN_SSO_ENABLED !== "false",
+    enabled: process.env.ADMIN_SSO_ENABLED === "true",
     authorizeUrl,
     issuer,
     tokenUrl,
@@ -331,6 +339,10 @@ export async function verifyAdminSsoAssertion(
     throw new AdminSsoError("MAIN_SESSION_EXPIRED", "主站登录已过期，请重新登录", 401);
   }
 
+  if (!payload.totp) {
+    throw new AdminSsoError("TOTP_REQUIRED", "请先在主站开启二次验证", 403);
+  }
+
   if (!(await consumeAssertionJti(payload.jti, payload.exp))) {
     throw new AdminSsoError("ASSERTION_REPLAYED", "管理员断言已被使用", 401);
   }
@@ -408,7 +420,7 @@ async function uniqueUsername(
 
 /**
  * 按 externalAdminId 优先、email 兜底 upsert 影子账号。
- * 不修改已有 password（保留回滚能力；清理阶段再统一置空）。
+ * 转为 SSO 时清空本地密码；主站会话版本变化时撤销旧子站会话。
  */
 export async function upsertShadowAdmin(
   claims: AdminSsoClaims,
@@ -427,6 +439,7 @@ export async function upsertShadowAdmin(
           name: claims.name,
           role: localRole,
           active: true,
+          password: null,
           externalAdminId: claims.sub,
           externalRole: claims.role,
           externalTokenVersion: claims.ver,
@@ -434,6 +447,10 @@ export async function upsertShadowAdmin(
           authSource: "sso",
           lastLoginAt: new Date(),
           lastSyncedAt: new Date(),
+          ...(existingByExternal.externalTokenVersion !== claims.ver ||
+          existingByExternal.authSource !== "sso"
+            ? { sessionRevokedAt: new Date() }
+            : {}),
         },
         select: {
           id: true,
@@ -477,6 +494,7 @@ export async function upsertShadowAdmin(
           name: claims.name,
           role: localRole,
           active: true,
+          password: null,
           externalAdminId: claims.sub,
           externalRole: claims.role,
           externalTokenVersion: claims.ver,
@@ -484,6 +502,10 @@ export async function upsertShadowAdmin(
           authSource: "sso",
           lastLoginAt: new Date(),
           lastSyncedAt: new Date(),
+          ...(existingByEmail.externalTokenVersion !== claims.ver ||
+          existingByEmail.authSource !== "sso"
+            ? { sessionRevokedAt: new Date() }
+            : {}),
         },
         select: {
           id: true,

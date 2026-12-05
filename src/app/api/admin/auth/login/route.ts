@@ -8,7 +8,11 @@ import bcrypt from "bcryptjs";
 import { logAdminAction, getClientInfo } from "@/lib/admin-auth";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { ADMIN_SESSION_COOKIE_NAME } from "@/lib/session-verify";
+import { isSameOriginRequest } from "@/lib/same-origin";
 import { logger } from "@/lib/logger";
+
+const LOGIN_FAILURE_DUMMY_HASH =
+    "$2b$12$Ki07Mawh4ZW893rYj2GKAuXGcfXmz/4405eHG0sajjkP.I5OlaXwm";
 
 export async function POST(request: NextRequest) {
     const clientInfo = getClientInfo(request);
@@ -17,6 +21,10 @@ export async function POST(request: NextRequest) {
     // 管理员账号统一由主站 SSO 管理；本地密码登录仅用于过渡期回滚
     if (process.env.ADMIN_LOCAL_LOGIN_ENABLED !== "true") {
         return apiError(ErrorCode.FORBIDDEN, "请使用 NIHPLOD 主站管理员账号登录", 403);
+    }
+
+    if (!isSameOriginRequest(request)) {
+        return apiError(ErrorCode.FORBIDDEN, "Forbidden", 403);
     }
 
     // Rate limit: max 5 login attempts per 15 minutes per IP
@@ -64,6 +72,7 @@ export async function POST(request: NextRequest) {
         });
 
         if (!admin) {
+            await bcrypt.compare(password, LOGIN_FAILURE_DUMMY_HASH);
             // Log failed login attempt
             await logAdminAction({
                 action: "login_failed",

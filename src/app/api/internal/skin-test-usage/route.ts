@@ -26,7 +26,10 @@ const MEMBERSHIP_LEVELS = new Set(["REGULAR", "SILVER", "GOLD", "DIAMOND"]);
  * 用户不存在（从未用过子站）：200 + level: null + totalUsed/todayUsed: 0 + 按 REGULAR 档配额。
  */
 export async function GET(request: NextRequest) {
-    const auth = await authorizeInternalRequest(request, { legacy: "bearer-advisor-secret" });
+    const auth = await authorizeInternalRequest(request, {
+    legacy: "bearer-advisor-secret",
+    requireSigned: true,
+  });
     if (!auth.ok) {
         const message = auth.reason === "advisor_secret_not_configured"
             ? "ADVISOR_INTERNAL_SECRET not configured"

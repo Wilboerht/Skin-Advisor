@@ -28,7 +28,10 @@ const CST_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DAY_MS = 86_400_000;
 
 export async function GET(request: NextRequest) {
-    const auth = await authorizeInternalRequest(request, { legacy: "bearer-advisor-secret" });
+    const auth = await authorizeInternalRequest(request, {
+    legacy: "bearer-advisor-secret",
+    requireSigned: true,
+  });
     if (!auth.ok) {
         return NextResponse.json({ error: "Unauthorized" }, { status: auth.status ?? 401 });
     }

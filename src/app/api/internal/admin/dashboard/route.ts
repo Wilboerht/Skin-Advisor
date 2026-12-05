@@ -20,6 +20,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
     const auth = await authorizeInternalRequest(request, {
         legacy: "bearer-advisor-secret",
+        requireSigned: true,
     });
     if (!auth.ok) {
         const message =

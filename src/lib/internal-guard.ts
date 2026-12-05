@@ -18,13 +18,19 @@ export type InternalUserGuardResult =
 
 export async function guardInternalUserRequest(
     request: NextRequest,
-    options: { scope: string; maxRequests?: number; rawBody?: string }
+    options: {
+        scope: string;
+        maxRequests?: number;
+        rawBody?: string;
+        requireSigned?: boolean;
+    }
 ): Promise<InternalUserGuardResult> {
     // 签名覆盖请求体哈希：POST 等带 body 的调用方必须先读原始文本并传入 rawBody，
     // 否则验签必然失败（官方出站签名包含 bodySha256）
     const auth = await authorizeInternalRequest(request, {
         legacy: "bearer-advisor-secret",
         rawBody: options.rawBody ?? "",
+        requireSigned: options.requireSigned ?? true,
     });
     if (!auth.ok) {
         const message = auth.reason === "advisor_secret_not_configured"
