@@ -57,7 +57,7 @@ interface ShareCardPageProps {
 /** 抽奖按钮悬浮彩带：品牌色系的碎纸片 */
 const GIFT_CONFETTI_COLORS = ["#C9A86C", "#D4B77A", "#B8975B", "#B06A3B", "#7A9FD4", "#7A9A5B"];
 
-/** 移动端海报评分数字的衬线字体栈（对齐 demo/cert-mobile.html 的 --serif） */
+/** 移动端海报评分数字的衬线字体栈 */
 const POSTER_SERIF_STYLE = { fontFamily: '"Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif' } as const;
 
 interface GiftConfettiPiece {
@@ -192,7 +192,7 @@ export default function ShareCardPage({
 
     return (
         <div className="w-full flex flex-col gap-0 lg:contents" aria-label={`${nickname || "用户"}的肌智派证书`}>
-            {/* ===== 移动端：证书海报（对齐 demo/cert-mobile.html，全出血无卡片框；≥1024px 由桌面卡片接管） ===== */}
+            {/* ===== 移动端：证书海报（全出血无卡片框；≥1024px 由桌面卡片接管） ===== */}
             <m.div
                 initial={{ opacity: 0, y: reduceMotion ? 0 : 20 }}
                 animate={{ opacity: 1, y: 0 }}
