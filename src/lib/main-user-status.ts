@@ -47,8 +47,11 @@ function readCache(userId: string): { hit: boolean; entry?: CacheEntry } {
 }
 
 function writeCache(userId: string, status: MainUserStatus | null, ttlMs: number, failed: boolean): void {
+    // 失败缓存必须保留最近一次成功查询到的状态，否则 isMainUserActive 在
+    // 主站故障窗口内会丢失“上次已知 BANNED/DELETED”并间歇性 fail-open。
+    const previous = cache.get(userId)?.status;
     cache.set(userId, {
-        status: status ?? undefined,
+        status: status ?? previous,
         expiresAt: Date.now() + ttlMs,
         failed,
     });

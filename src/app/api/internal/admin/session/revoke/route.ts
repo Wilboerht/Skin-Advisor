@@ -17,6 +17,7 @@ export async function POST(request: NextRequest) {
     legacy: "bearer-advisor-secret",
     rawBody,
     requireSigned: true,
+    allowedProjects: ["advisor"],
   });
   if (!auth.ok) {
     return NextResponse.json({ error: "Unauthorized" }, { status: auth.status ?? 401 });
@@ -38,10 +39,12 @@ export async function POST(request: NextRequest) {
 
   let reason: string | null = null;
   let operatorExternalAdminId: string | null = null;
+  let eventAt = new Date();
   try {
     const parsed = JSON.parse(rawBody || "{}") as {
       reason?: unknown;
       operatorExternalAdminId?: unknown;
+      eventAt?: unknown;
     };
     reason =
       typeof parsed.reason === "string" && parsed.reason.trim()
@@ -51,6 +54,12 @@ export async function POST(request: NextRequest) {
       typeof parsed.operatorExternalAdminId === "string"
         ? parsed.operatorExternalAdminId.slice(0, 128)
         : null;
+    if (typeof parsed.eventAt === "string") {
+      const parsedEventAt = new Date(parsed.eventAt);
+      if (!Number.isNaN(parsedEventAt.getTime())) {
+        eventAt = parsedEventAt;
+      }
+    }
   } catch {
     reason = null;
     operatorExternalAdminId = null;
@@ -59,14 +68,19 @@ export async function POST(request: NextRequest) {
   try {
     const admin = await prisma.adminUser.findUnique({
       where: { externalAdminId },
-      select: { id: true },
+      select: { id: true, sessionRevokedAt: true },
     });
     if (!admin) {
       return NextResponse.json({ success: true, data: { revoked: false } });
     }
+    // 延迟重试不能把新的登录会话踢掉：只向前推进撤销水位。
+    const revokeAt =
+      admin.sessionRevokedAt && admin.sessionRevokedAt > eventAt
+        ? admin.sessionRevokedAt
+        : eventAt;
     await prisma.adminUser.update({
       where: { id: admin.id },
-      data: { sessionRevokedAt: new Date(), lastSyncedAt: new Date() },
+      data: { sessionRevokedAt: revokeAt, lastSyncedAt: new Date() },
     });
     const adminChange =
       reason !== null && reason !== "main_admin_logout";
@@ -79,6 +93,7 @@ export async function POST(request: NextRequest) {
         externalAdminId,
         reason: reason ?? "main_admin_logout",
         operatorExternalAdminId,
+        eventAt: eventAt.toISOString(),
       },
       ip: "internal",
       userAgent: reason ?? "main-site-logout",

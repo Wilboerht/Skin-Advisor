@@ -37,8 +37,17 @@ async function mergeUserData(fromUserId: string, toUserId: string): Promise<void
             throw new Error("legacy account is disabled; refuse to merge");
         }
 
+        // 目标账号不能处于禁用状态：否则合并后的数据会落到无法登录的账号。
+        if (isDisabledUser(to.role)) {
+            throw new Error("merge target account is disabled; refuse to merge");
+        }
+
         // ===== 直接迁移的关联（无用户维度唯一约束） =====
+        // AdvisorSession 先迁移；SkinAssessment / ReportQualityLog 通过 sessionId
+        // 关联，必须在同一事务内跟随迁移，否则删除源 User 时会被 cascade 删除。
         await tx.advisorSession.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
+        await tx.skinAssessment.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
+        await tx.reportQualityLog.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
         await tx.testRecord.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
         await tx.pushSubscription.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
         await tx.statusWebhookEvent.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
@@ -185,6 +194,8 @@ async function mergeUserData(fromUserId: string, toUserId: string): Promise<void
                 membershipLevel: to.membershipLevel ?? from.membershipLevel,
                 totalSpent: Math.max(to.totalSpent ?? 0, from.totalSpent ?? 0),
                 dailyTestLimit: Math.max(to.dailyTestLimit, from.dailyTestLimit),
+                dailyTestLimitCustomized:
+                    to.dailyTestLimitCustomized || from.dailyTestLimitCustomized,
                 privacyConsentAt: to.privacyConsentAt ?? from.privacyConsentAt,
                 privacyConsentVersion: to.privacyConsentVersion ?? from.privacyConsentVersion,
                 lastStatusEventAt:
@@ -228,6 +239,116 @@ export async function mergeUserByPhone(targetUserId: string, phone: string): Pro
 
     await mergeUserData(existing.id, targetUserId);
     return true;
+}
+
+/**
+ * 合并前检查跨账号唯一键冲突。
+ *
+ * 这些表使用 sessionId / endpoint 全局唯一；若两边已有同一行，事务内 updateMany
+ * 会触发唯一约束并导致整个合并回滚。提前返回冲突，让主站预检直接拒绝，
+ * 避免“主站已合并、Skin 合并失败”的不可逆状态。
+ */
+export async function findUserMergeConflicts(
+    fromUserId: string,
+    toUserId: string
+): Promise<Array<{ code: string; message: string; references?: string[] }>> {
+    if (fromUserId === toUserId) return [];
+    const [sessions, tests, pushes, assessments, qualities] = await Promise.all([
+        prisma.advisorSession.findMany({
+            where: { userId: fromUserId },
+            select: { sessionId: true },
+        }),
+        prisma.testRecord.findMany({ where: { userId: fromUserId }, select: { sessionId: true } }),
+        prisma.pushSubscription.findMany({
+            where: { userId: fromUserId },
+            select: { endpoint: true },
+        }),
+        prisma.skinAssessment.findMany({
+            where: { userId: fromUserId },
+            select: { sessionId: true },
+        }),
+        prisma.reportQualityLog.findMany({
+            where: { userId: fromUserId },
+            select: { sessionId: true },
+        }),
+    ]);
+    const sessionIds = [...new Set(sessions.map((item) => item.sessionId))];
+    const testSessionIds = [
+        ...new Set(
+            tests
+                .map((item) => item.sessionId)
+                .filter((value): value is string => typeof value === "string" && value.length > 0)
+        ),
+    ];
+    const endpoints = [...new Set(pushes.map((item) => item.endpoint))];
+    const assessmentSessionIds = [...new Set(assessments.map((item) => item.sessionId))];
+    const qualitySessionIds = [...new Set(qualities.map((item) => item.sessionId))];
+
+    const [existingSessions, existingTests, existingPushes, existingAssessments, existingQualities] =
+        await Promise.all([
+            sessionIds.length
+                ? prisma.advisorSession.findMany({
+                      where: { userId: toUserId, sessionId: { in: sessionIds } },
+                      select: { sessionId: true },
+                  })
+                : Promise.resolve([]),
+            testSessionIds.length
+                ? prisma.testRecord.findMany({
+                      where: { userId: toUserId, sessionId: { in: testSessionIds } },
+                      select: { sessionId: true },
+                  })
+                : Promise.resolve([]),
+            endpoints.length
+                ? prisma.pushSubscription.findMany({
+                      where: { userId: toUserId, endpoint: { in: endpoints } },
+                      select: { endpoint: true },
+                  })
+                : Promise.resolve([]),
+            assessmentSessionIds.length
+                ? prisma.skinAssessment.findMany({
+                      where: { userId: toUserId, sessionId: { in: assessmentSessionIds } },
+                      select: { sessionId: true },
+                  })
+                : Promise.resolve([]),
+            qualitySessionIds.length
+                ? prisma.reportQualityLog.findMany({
+                      where: { userId: toUserId, sessionId: { in: qualitySessionIds } },
+                      select: { sessionId: true },
+                  })
+                : Promise.resolve([]),
+        ]);
+
+    const conflicts: Array<{ code: string; message: string; references?: string[] }> = [];
+    if (existingSessions.length) {
+        conflicts.push({
+            code: "ADVISOR_SESSION_CONFLICT",
+            message: "两个账号存在相同的测肤会话，需人工核查后再合并",
+            references: existingSessions.map((item) => item.sessionId),
+        });
+    }
+    if (existingTests.length) {
+        conflicts.push({
+            code: "TEST_RECORD_CONFLICT",
+            message: "两个账号存在相同的测肤记录编号",
+            references: existingTests
+                .map((item) => item.sessionId)
+                .filter((value): value is string => typeof value === "string"),
+        });
+    }
+    if (existingPushes.length) {
+        conflicts.push({
+            code: "PUSH_SUBSCRIPTION_CONFLICT",
+            message: "两个账号存在相同的推送设备",
+        });
+    }
+    if (existingAssessments.length || existingQualities.length) {
+        conflicts.push({
+            code: "SKIN_ASSESSMENT_CONFLICT",
+            message: "两个账号存在相同的测肤评估记录",
+            references: [...existingAssessments, ...existingQualities].map((item) => item.sessionId),
+        });
+    }
+    return conflicts;
 }
 
 export const __internal = { mergeUserData };

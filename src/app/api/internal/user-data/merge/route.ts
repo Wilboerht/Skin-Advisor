@@ -4,7 +4,7 @@ import prisma from "@/lib/prisma";
 import { authorizeInternalRequest } from "@/lib/internal-api";
 import { logAdminAction } from "@/lib/admin-auth";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
-import { __internal as userMergeInternals } from "@/lib/user-merge";
+import { __internal as userMergeInternals, findUserMergeConflicts } from "@/lib/user-merge";
 import { isDisabledUser } from "@/lib/permissions";
 import { logger } from "@/lib/logger";
 
@@ -29,6 +29,7 @@ export async function POST(request: NextRequest) {
   const auth = await authorizeInternalRequest(request, {
     legacy: "bearer-advisor-secret",
     rawBody,
+    allowedProjects: ["advisor"],
   });
   if (!auth.ok) {
     return jsonError("UNAUTHORIZED", "内部鉴权失败", auth.status ?? 401);
@@ -51,6 +52,8 @@ export async function POST(request: NextRequest) {
   const modeRaw = params.get("mode") || "";
   const mode: MergeMode | null =
     modeRaw === "preflight" || modeRaw === "execute" ? modeRaw : null;
+  const sourcePhone = (params.get("sourcePhone") || "").trim();
+  const targetPhone = (params.get("targetPhone") || "").trim();
 
   if (
     !sourceUserId ||
@@ -59,6 +62,8 @@ export async function POST(request: NextRequest) {
     sourceUserId.length > 128 ||
     targetUserId.length > 128 ||
     operationId.length > 128 ||
+    sourcePhone.length > 32 ||
+    targetPhone.length > 32 ||
     !mode
   ) {
     return jsonError("INVALID_PARAMS", "合并参数无效", 400);
@@ -68,23 +73,50 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const [source, target] = await Promise.all([
+    // 兼容 SSO 前的本地历史账号：主站 userId 与历史 Skin User.id 不一致时，
+    // 允许用主站受信任的手机号定位源账号（手机号随内部签名请求传入）。
+    const [sourceById, target, targetByPhone] = await Promise.all([
       prisma.user.findUnique({
         where: { id: sourceUserId },
         select: { id: true, role: true },
       }),
       prisma.user.findUnique({
         where: { id: targetUserId },
-        select: { id: true },
+        select: { id: true, role: true },
       }),
+      targetPhone
+        ? prisma.user.findUnique({
+            where: { phoneNumber: targetPhone },
+            select: { id: true, role: true },
+          })
+        : Promise.resolve(null),
     ]);
+    const sourceByPhone =
+      !sourceById && sourcePhone
+        ? await prisma.user.findUnique({
+            where: { phoneNumber: sourcePhone },
+            select: { id: true, role: true },
+          })
+        : null;
+    const source = sourceById ?? sourceByPhone;
+
+    if (targetByPhone && targetByPhone.id !== targetUserId) {
+      return jsonError(
+        "TARGET_ID_MISMATCH",
+        "测肤侧目标手机号已绑定其他本地账号，需先完成身份映射",
+        409
+      );
+    }
 
     if (mode === "preflight") {
+      // 源账户不存在（从未使用过测肤，或上一次合并已删除源账户）不是冲突：
+      // 执行阶段会 no-op 或返回幂等结果。主站不能因此阻断整个账户合并。
       if (!source) {
         return NextResponse.json({
           success: true,
-          canMerge: false,
-          message: "测肤侧源账户不存在",
+          canMerge: true,
+          alreadyMerged: target !== null,
+          message: "测肤侧源账户不存在，无需迁移",
         });
       }
       if (isDisabledUser(source.role)) {
@@ -92,6 +124,22 @@ export async function POST(request: NextRequest) {
           success: true,
           canMerge: false,
           message: "测肤侧源账户已被禁用，拒绝合并",
+        });
+      }
+      if (target && isDisabledUser(target.role)) {
+        return NextResponse.json({
+          success: true,
+          canMerge: false,
+          message: "测肤侧目标账户已被禁用，拒绝合并",
+        });
+      }
+      const conflicts = await findUserMergeConflicts(source.id, targetUserId);
+      if (conflicts.length > 0) {
+        return NextResponse.json({
+          success: true,
+          canMerge: false,
+          message: conflicts[0]?.message || "测肤侧存在合并冲突",
+          conflicts,
         });
       }
       return NextResponse.json({
@@ -184,6 +232,13 @@ export async function POST(request: NextRequest) {
       }).catch(() => {});
       return jsonError("SOURCE_DISABLED", "测肤侧源账户已被禁用，拒绝合并", 409);
     }
+    if (target && isDisabledUser(target.role)) {
+      await prisma.mergeOperation.update({
+        where: { operationId },
+        data: { status: "FAILED", result: { reason: "target_disabled" } },
+      }).catch(() => {});
+      return jsonError("TARGET_DISABLED", "测肤侧目标账户已被禁用，拒绝合并", 409);
+    }
 
     try {
       if (!target) {
@@ -191,7 +246,7 @@ export async function POST(request: NextRequest) {
           data: { id: targetUserId, phoneNumber: null },
         });
       }
-      await userMergeInternals.mergeUserData(sourceUserId, targetUserId);
+      await userMergeInternals.mergeUserData(source.id, targetUserId);
       await prisma.mergeOperation.update({
         where: { operationId },
         data: {
@@ -204,7 +259,13 @@ export async function POST(request: NextRequest) {
         action: "account_merge",
         resource: "User",
         resourceId: targetUserId,
-        details: { operationId, sourceUserId, targetUserId, source: "main" },
+        details: {
+          operationId,
+          sourceUserId,
+          targetUserId,
+          skinSourceUserId: source.id,
+          source: "main",
+        },
         ip: "internal",
         userAgent: "main-site-account-merge",
       });

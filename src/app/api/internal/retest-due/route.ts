@@ -29,9 +29,10 @@ const DAY_MS = 86_400_000;
 
 export async function GET(request: NextRequest) {
     const auth = await authorizeInternalRequest(request, {
-    legacy: "bearer-advisor-secret",
-    requireSigned: true,
-  });
+        legacy: "bearer-advisor-secret",
+        requireSigned: true,
+        allowedProjects: ["advisor"],
+    });
     if (!auth.ok) {
         return NextResponse.json({ error: "Unauthorized" }, { status: auth.status ?? 401 });
     }

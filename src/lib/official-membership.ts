@@ -20,12 +20,19 @@ export interface OfficialMembership {
     totalSpent: number | null;
 }
 
-export async function fetchOfficialMembership(phone: string | null | undefined): Promise<OfficialMembership> {
-    if (!phone || !/^1[3-9]\d{9}$/.test(phone)) {
+export async function fetchOfficialMembership(
+    phone: string | null | undefined,
+    userId?: string | null
+): Promise<OfficialMembership> {
+    const validUserId = typeof userId === "string" && userId.length > 0 && userId.length <= 128;
+    if (!validUserId && (!phone || !/^1[3-9]\d{9}$/.test(phone))) {
         return { level: null, totalSpent: null };
     }
     try {
-        const query = `phone=${encodeURIComponent(phone)}`;
+        // userId 优先：手机号换绑/占位号/复用后仍能定位正确主站账户。
+        const query = validUserId
+            ? `userId=${encodeURIComponent(userId)}`
+            : `phone=${encodeURIComponent(phone!)}`;
         const signed = await createSignedInternalApiHeaders("advisor", "GET", BALANCE_PATH, "", { query });
         if (!signed) {
             logger.warn("[official-membership] 未配置内部 API 密钥，会员数据回源跳过");

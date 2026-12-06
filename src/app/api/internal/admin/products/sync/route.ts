@@ -177,6 +177,7 @@ export async function POST(request: NextRequest) {
   const auth = await authorizeInternalRequest(request, {
     rawBody,
     legacy: "bearer-advisor-secret",
+    allowedProjects: ["advisor"],
   });
   if (!auth.ok) {
     const message =

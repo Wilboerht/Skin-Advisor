@@ -131,11 +131,24 @@ export function normalizeMembershipLevel(level?: string | null): MemberLevel {
  *   注意：schema 默认 10，显式设 10 与未设置无法区分（均视为未自定义）
  */
 export function getMemberQuota(
-    user: { membershipLevel?: string | null; dailyTestLimit?: number | null; totalSpent?: number | null; totalSpentKnown?: boolean } | null | undefined
+    user: {
+        membershipLevel?: string | null;
+        dailyTestLimit?: number | null;
+        dailyTestLimitCustomized?: boolean | null;
+        totalSpent?: number | null;
+        totalSpentKnown?: boolean;
+    } | null | undefined
 ): MemberQuota {
     const level = normalizeMembershipLevel(user?.membershipLevel);
+    // 新字段可精确表达“管理员显式设置 10”；旧数据没有该字段时仍按
+    // value !== 10 兼容历史自定义值。
+    const customized =
+        user?.dailyTestLimitCustomized === true ||
+        (user?.dailyTestLimitCustomized !== false &&
+            typeof user?.dailyTestLimit === 'number' &&
+            user.dailyTestLimit !== LEGACY_DEFAULT_DAILY_LIMIT);
     const adminOverride =
-        user && typeof user.dailyTestLimit === 'number' && user.dailyTestLimit !== LEGACY_DEFAULT_DAILY_LIMIT
+        user && customized && typeof user.dailyTestLimit === 'number'
             ? Math.max(0, user.dailyTestLimit)
             : null;
 
@@ -351,7 +364,7 @@ export async function reserveUsage(
                 // 从数据库读取最新额度与消费金额，避免 JWT 缓存滞后
                 // 与 checkUsageLimit 同口径：仅按 TestRecord 计数（预占即落库），不叠加在途 session
                 const [dbUser, count, lifetimeCount] = await Promise.all([
-                    tx.user.findUnique({ where: { id: userId }, select: { dailyTestLimit: true, membershipLevel: true, totalSpent: true, profileSyncedAt: true } }),
+                    tx.user.findUnique({ where: { id: userId }, select: { dailyTestLimit: true, dailyTestLimitCustomized: true, membershipLevel: true, totalSpent: true, profileSyncedAt: true } }),
                     tx.testRecord.count({ where: { userId, testDate: { gte: today } } }),
                     tx.testRecord.count({ where: { userId } })
                 ]);
@@ -553,8 +566,12 @@ export interface SkinTestUsageSummary {
         dailyLimit: number | null;
         unlimited: boolean;
     };
-    /** 终身剩余次数；unlimited 时为 null */
+    /** 当前可继续测肤次数：终身剩余与今日剩余取较小值；两者都不限时为 null */
     remaining: number | null;
+    /** 终身剩余次数；unlimited 时为 null */
+    lifetimeRemaining: number | null;
+    /** 今日剩余次数；dailyLimit 为 null 时为 null */
+    dailyRemaining: number | null;
     /** 今日是否已完成手动打卡（自动测肤日记不计入） */
     todayCheckedIn: boolean;
 }
@@ -568,7 +585,13 @@ export async function getSkinTestUsageSummary(
     const [user, totalUsed, todayUsed, todayDiary] = await Promise.all([
         prisma.user.findUnique({
             where: { id: userId },
-            select: { membershipLevel: true, totalSpent: true, dailyTestLimit: true, profileSyncedAt: true },
+            select: {
+                membershipLevel: true,
+                totalSpent: true,
+                dailyTestLimit: true,
+                dailyTestLimitCustomized: true,
+                profileSyncedAt: true,
+            },
         }),
         prisma.testRecord.count({ where: { userId } }),
         prisma.testRecord.count({ where: { userId, testDate: { gte: today } } }),
@@ -605,6 +628,13 @@ export async function getSkinTestUsageSummary(
           : null;
 
     const quota = getMemberQuota(effectiveUser);
+    const lifetimeRemaining =
+        quota.lifetimeLimit == null ? null : Math.max(0, quota.lifetimeLimit - totalUsed);
+    const dailyRemaining =
+        quota.dailyLimit == null ? null : Math.max(0, quota.dailyLimit - todayUsed);
+    const bounded = [lifetimeRemaining, dailyRemaining].filter(
+        (value): value is number => value !== null
+    );
     return {
         level: effectiveUser ? quota.level : null,
         totalUsed,
@@ -614,7 +644,9 @@ export async function getSkinTestUsageSummary(
             dailyLimit: quota.dailyLimit,
             unlimited: quota.unlimited,
         },
-        remaining: quota.lifetimeLimit == null ? null : Math.max(0, quota.lifetimeLimit - totalUsed),
+        remaining: bounded.length ? Math.min(...bounded) : null,
+        lifetimeRemaining,
+        dailyRemaining,
         todayCheckedIn,
     };
 }

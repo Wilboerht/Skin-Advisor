@@ -103,8 +103,10 @@ export async function GET(req: NextRequest) {
                     const tokenSub = (token?: string): string | null => {
                         if (!token) return null;
                         try {
-                            const sub = decodeJwt(token).sub;
-                            return typeof sub === "string" ? sub : null;
+                            const payload = decodeJwt(token) as { sub?: unknown; id?: unknown };
+                            if (typeof payload.sub === "string") return payload.sub;
+                            if (typeof payload.id === "string") return payload.id;
+                            return null;
                         } catch {
                             return null;
                         }

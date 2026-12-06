@@ -904,6 +904,10 @@ export async function getSessionUser(req?: NextRequest): Promise<SessionUser | n
         // 写接口会在 CSRF 层 401，由 fetchWithCsrf → session-init 完成正式轮换。
         const localUser = (await getLocalSessionDbUser()) ?? (await getLocalSessionDbUserFromRefreshToken());
         if (!localUser) return null;
+        if (isDisabledUser(localUser.role)) return null;
+        // 微信本地会话也必须回源主站状态：状态 webhook 可能丢失/延迟，
+        // 不能仅依赖本地 role 让被封禁/注销用户继续使用 30 天 refresh token。
+        if (!(await isMainUserActive(localUser.id))) return null;
         return {
             id: localUser.id,
             email: localUser.email,

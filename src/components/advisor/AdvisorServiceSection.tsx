@@ -18,6 +18,8 @@ interface AdvisorServiceSectionProps {
     /** 普通会员：打开会员中心升级 */
     onOpenMembership?: () => void;
     className?: string;
+    /** 报告 Tab 内嵌：去掉外部居中标题，由 Tab 面板承载标题 */
+    embedded?: boolean;
 }
 
 /** 各会员等级的顾问服务描述（银卡及以上可扫码添加顾问，服务深度随等级递进） */
@@ -33,7 +35,7 @@ const LEVEL_SERVICE: Record<string, { title: string; desc: string }> = {
  * 会员等级分治与 Dock「专属顾问」弹层一致：
  * 未登录 → 登录引导；普通会员 → 升级引导；银卡及以上 → 对应等级服务 + 顾问二维码。
  */
-export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: AdvisorServiceSectionProps) {
+export function AdvisorServiceSection({ onLogin, onOpenMembership, className, embedded = false }: AdvisorServiceSectionProps) {
     const { user, isInitialized } = useAuth();
     // 二维码素材缺失时降级为占位框（与 AdvisorContactModal 同一素材、同一兜底策略）
     const [qrFailed, setQrFailed] = useState(false);
@@ -56,21 +58,23 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
 
     return (
         <section id="advisor-service" className={cn("relative w-full scroll-mt-32", className)}>
-            <m.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                className="text-center pt-6 lg:pt-10 mb-6"
-            >
-                <h2 className="text-lg lg:text-2xl font-bold text-brand-charcoal tracking-wide">
-                    专属护肤顾问服务
-                </h2>
-                <p className="text-xs lg:text-sm text-brand-ink-soft mt-2">
-                    让本次诊断不止于一份报告
-                </p>
-            </m.div>
+            {!embedded && (
+                <m.div
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    className="mb-6 pt-6 text-center lg:pt-10"
+                >
+                    <h2 className="text-lg font-bold tracking-wide text-brand-charcoal lg:text-2xl">
+                        专属护肤顾问服务
+                    </h2>
+                    <p className="mt-2 text-xs text-brand-ink-soft lg:text-sm">
+                        让本次诊断不止于一份报告
+                    </p>
+                </m.div>
+            )}
 
-            <div className="mx-auto w-full max-w-xl">
+            <div className={embedded ? "w-full" : "mx-auto w-full max-w-xl"}>
                 {!user ? (
                     /* 未登录：登录引导 */
                     <div className="rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8 flex flex-col items-center text-center">
@@ -96,25 +100,39 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
                     </div>
                 ) : hasAccess ? (
                     /* 银卡及以上：左右分栏服务卡（移动端堆叠）——左栏等级徽章 + 服务名 + 描述，右栏二维码 */
-                    <div className="rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8">
-                        <div className="flex flex-col md:flex-row md:items-center gap-6 md:gap-8">
-                            <div className="min-w-0 flex-1 text-center md:text-left">
-                                <span className="inline-flex h-[26px] px-3 items-center rounded-full border border-[var(--color-brand-charcoal-light)]/[0.3] bg-[var(--color-brand-charcoal-light)]/[0.06] text-[11px] font-light text-[var(--color-brand-charcoal-light)] tracking-[0.04em] mb-4">
-                                    {LEVEL_LABELS[level] || "会员"} · 已解锁
-                                </span>
-                                <h3 className="text-lg md:text-xl font-sans font-light text-foreground tracking-[0.02em] mb-2">
-                                    {service.title}
-                                </h3>
-                                <p className="text-[13px] text-muted-foreground font-light leading-[1.8] tracking-[0.06em]">
-                                    {service.desc}
-                                    <br />
-                                    扫码添加顾问，带上本次报告直接聊
-                                </p>
-                            </div>
-                            <div className="shrink-0 w-full max-w-[200px] md:w-[160px] mx-auto md:mx-0 rounded-2xl border border-brand-charcoal/[0.08] bg-card p-3">
+                    <div className={embedded
+                        ? "mx-auto flex min-h-[340px] w-full max-w-[960px] flex-col items-center gap-8 px-2 py-8 md:flex-row md:gap-16 md:px-10 md:py-12"
+                        : "rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"}
+                    >
+                        <div className="min-w-0 flex-1 text-center md:text-left">
+                            <span className="mb-4 inline-flex h-[30px] items-center rounded-full border border-[var(--color-brand-charcoal-light)]/[0.3] bg-[var(--color-brand-charcoal-light)]/[0.04] px-4 text-[12px] font-light tracking-[0.04em] text-[var(--color-brand-charcoal-light)]">
+                                {LEVEL_LABELS[level] || "会员"} · 已解锁
+                            </span>
+                            <h3 className={cn(
+                                "mb-3 font-sans font-light tracking-[0.02em] text-foreground",
+                                embedded ? "text-[23px] md:text-[26px]" : "text-lg md:text-xl",
+                            )}>
+                                {service.title}
+                            </h3>
+                            <p className={cn(
+                                "font-light leading-[1.9] tracking-[0.04em] text-muted-foreground",
+                                embedded ? "text-[14px] md:text-[15px]" : "text-[13px]",
+                            )}>
+                                {service.desc}
+                                <br />
+                                扫码添加顾问，带上本次报告直接聊
+                            </p>
+                        </div>
+                        <div className={cn(
+                            "shrink-0 rounded-[28px]",
+                            embedded
+                                ? "w-full max-w-[270px] bg-[#E6EDF5] p-4 md:w-[270px] md:p-5"
+                                : "w-full max-w-[200px] border border-brand-charcoal/[0.08] bg-card p-3 md:w-[160px]",
+                        )}>
+                            <div className={embedded ? "rounded-[20px] bg-card p-3" : ""}>
                                 {qrFailed ? (
-                                    <div className="aspect-square w-full rounded-xl border border-dashed border-border bg-brand-charcoal/[0.02] flex flex-col items-center justify-center text-muted-foreground">
-                                        <QrCode className="w-10 h-10 mb-2" strokeWidth={1.25} />
+                                    <div className="flex aspect-square w-full flex-col items-center justify-center rounded-xl border border-dashed border-border bg-brand-charcoal/[0.02] text-muted-foreground">
+                                        <QrCode className="mb-2 h-10 w-10" strokeWidth={1.25} />
                                         <p className="text-[12px] font-light tracking-[0.04em]">二维码占位</p>
                                     </div>
                                 ) : (
@@ -124,14 +142,14 @@ export function AdvisorServiceSection({ onLogin, onOpenMembership, className }: 
                                         width={200}
                                         height={200}
                                         unoptimized
-                                        className="w-full h-auto rounded-xl"
+                                        className="h-auto w-full rounded-xl"
                                         onError={() => setQrFailed(true)}
                                     />
                                 )}
-                                <p className="mt-3 mb-1 text-center text-[12px] text-muted-foreground font-light tracking-[0.05em]">
-                                    微信扫码添加
-                                </p>
                             </div>
+                            <p className="mb-1 mt-3 text-center text-[12px] font-light tracking-[0.05em] text-muted-foreground">
+                                微信扫码添加
+                            </p>
                         </div>
                     </div>
                 ) : (

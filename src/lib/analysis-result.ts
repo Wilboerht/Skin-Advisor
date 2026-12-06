@@ -14,7 +14,7 @@ import type { ReportV3 } from "@/lib/report/types";
  * 游客由前端 localStorage 快照提供。
  */
 export interface PreviousTestSummary {
-    /** 上一次测肤的派系 key（8 派 IP），无则 null */
+    /** 上一次测肤的派系 key（8 个 IP），无则 null */
     persona?: string | null;
     /** 上一次综合评分（面部影像） */
     score?: number | null;
@@ -22,8 +22,14 @@ export interface PreviousTestSummary {
     skinAge?: number | null;
     /** 上一次完成时间（ISO） */
     at?: string | null;
-    /** 快照来源会话 ID：游客本地快照用于识别"快照是否就是当前报告自己"（同 session 视为首次） */
+    /** 快照来源会话 ID：游客本地快照用于识别“快照是否就是当前报告自己”（同 session 视为首次） */
     sessionId?: string | null;
+    /** 上一次关键维度分数：用于报告趋势对比（旧快照可能缺失） */
+    dimensions?: {
+        waterOil?: number | null;
+        sensitivity?: number | null;
+        skinTone?: number | null;
+    } | null;
 }
 
 export interface ComprehensiveResult {

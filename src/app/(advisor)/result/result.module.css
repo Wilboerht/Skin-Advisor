@@ -26,6 +26,17 @@
     line-height: 1.5;
 }
 
+/* 报告页：专用顶栏 64 / 100px（设计稿 9–15） */
+.reportMode {
+    --result-topbar-h: 64px;
+}
+
+@media (min-width: 1024px) {
+    .reportMode {
+        --result-topbar-h: 100px;
+    }
+}
+
 /* 页面层：占满容器、内部独立滚动（报告页可能远超一屏）。
    隐藏滚动条但保留滚动能力（桌面/移动统一沉浸观感） */
 .pageLayer {

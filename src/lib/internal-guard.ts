@@ -31,6 +31,7 @@ export async function guardInternalUserRequest(
         legacy: "bearer-advisor-secret",
         rawBody: options.rawBody ?? "",
         requireSigned: options.requireSigned ?? true,
+        allowedProjects: ["advisor"],
     });
     if (!auth.ok) {
         const message = auth.reason === "advisor_secret_not_configured"

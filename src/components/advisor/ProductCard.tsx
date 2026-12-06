@@ -51,7 +51,7 @@ interface ProductCardProps {
     index?: number;
     onProductClick?: (productId: string) => void;
     onViewDetail?: (product: ProductCardData) => void;
-    variant?: "default" | "compact" | "horizontal";
+    variant?: "default" | "compact" | "horizontal" | "report";
     showMatchScore?: boolean;
 }
 
@@ -67,6 +67,17 @@ export function ProductCard({
             <HorizontalProductCard
                 product={product}
                 onProductClick={onProductClick}
+            />
+        );
+    }
+
+    if (variant === "report") {
+        return (
+            <ReportProductCard
+                product={product}
+                index={index}
+                onProductClick={onProductClick}
+                onViewDetail={onViewDetail}
             />
         );
     }
@@ -211,6 +222,79 @@ function CompactProductCard({
                         </button>
                     </div>
                 </div>
+            </div>
+        </m.div>
+    );
+}
+
+function ReportProductCard({
+    product,
+    index = 0,
+    onProductClick,
+    onViewDetail,
+}: {
+    product: ProductCardData;
+    index?: number;
+    onProductClick?: (productId: string) => void;
+    onViewDetail?: (product: ProductCardData) => void;
+}) {
+    const [imageError, setImageError] = useState(false);
+
+    useEffect(() => {
+        setImageError(false);
+    }, [product.image]);
+
+    const openDetail = () => {
+        onProductClick?.(product.id);
+        onViewDetail?.(product);
+    };
+
+    return (
+        <m.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.05, duration: 0.3 }}
+            className="flex h-full min-w-0 flex-col"
+        >
+            <button
+                type="button"
+                onClick={openDetail}
+                className="group relative aspect-square w-full cursor-pointer overflow-hidden rounded-[18px] bg-[#F1EEE9]"
+                aria-label={`查看${product.name}详情`}
+            >
+                <ProductImage
+                    product={product}
+                    imageError={imageError}
+                    onImageError={() => setImageError(true)}
+                    compact
+                    priority={index < 3}
+                />
+            </button>
+
+            <h4 className="mt-4 line-clamp-2 text-[20px] font-semibold leading-[1.45] text-brand-primary">
+                {product.name}
+            </h4>
+
+            {product.dimensionLink && (
+                <span className="mt-2 w-fit rounded-full bg-[#EAE3D9] px-3 py-1 text-[10px] text-brand-bronze-dark">
+                    针对 {product.dimensionLink.dimension} {product.dimensionLink.score} 分
+                </span>
+            )}
+
+            <p className="mt-3 line-clamp-4 text-[13px] leading-[1.8] text-brand-charcoal-light">
+                {product.reason}
+            </p>
+
+            <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                <span className="text-[24px] font-bold text-brand-primary">{formatPrice(product.price)}</span>
+                <button
+                    type="button"
+                    onClick={openDetail}
+                    className="inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-full border border-brand-charcoal/25 px-4 text-[12px] font-medium text-brand-charcoal transition-colors hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04]"
+                >
+                    查看详情
+                    <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                </button>
             </div>
         </m.div>
     );

@@ -1,0 +1,57 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import type { SafetyNotes } from "@/lib/report-safety";
+import { SafetyPanel } from "@/components/advisor/SafetyPanel";
+import { cn } from "@/lib/utils";
+
+interface ConclusionSafetyProps {
+    notes?: SafetyNotes;
+}
+
+export function ConclusionSafety({ notes }: ConclusionSafetyProps) {
+    const [open, setOpen] = useState(false);
+    const activeCount = notes?.actives.length ?? 0;
+    const conflictCount = notes?.conflicts.length ?? 0;
+
+    if (!notes || (activeCount === 0 && conflictCount === 0)) return null;
+
+    return (
+        <section aria-label="安全摘要" className="mx-auto mt-14 w-full max-w-[1280px] px-4 md:mt-20 md:px-10">
+            <div className="rounded-[24px] bg-card shadow-[0_18px_50px_-42px_rgba(0,38,62,0.45)] md:rounded-[28px]">
+                <button
+                    type="button"
+                    onClick={() => setOpen((value) => !value)}
+                    aria-expanded={open}
+                    className="flex w-full cursor-pointer items-center justify-between gap-5 rounded-[24px] px-7 py-6 text-left transition-colors hover:bg-brand-surface-warm/50 md:rounded-[28px] md:px-16 md:py-7"
+                >
+                    <span className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+                        <span className="text-[20px] font-semibold tracking-[0.02em] text-brand-primary md:text-[22px]">
+                            安全摘要
+                        </span>
+                        <span className="text-[12px] font-light text-brand-ink-soft md:text-[13px]">
+                            {activeCount > 0 ? `${activeCount} 项活性成分` : ""}
+                            {activeCount > 0 && conflictCount > 0 ? " · " : ""}
+                            {conflictCount > 0 ? `${conflictCount} 条叠加禁忌` : ""}
+                        </span>
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-2 text-[13px] font-light text-brand-charcoal md:text-[14px]">
+                        {open ? "收起安全摘要" : "查看安全摘要"}
+                        <ChevronDown
+                            className={cn("h-4 w-4 transition-transform duration-300", open && "rotate-180")}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                        />
+                    </span>
+                </button>
+
+                {open && (
+                    <div className="px-7 pb-8 md:px-16 md:pb-10">
+                        <SafetyPanel notes={notes} />
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+}

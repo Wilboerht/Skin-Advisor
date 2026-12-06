@@ -222,6 +222,8 @@ model User {
   tokenVersion    Int              @default(0) // 用于 JWT 撤销：递增后旧 token 失效
   lastStatusEventAt DateTime?      // 主站账号状态事件时间，拒绝旧事件乱序覆盖
   dailyTestLimit  Int              @default(10) // 每日测试次数限制，管理员可调整（系统默认 10 次）
+  // 管理员是否显式设置过 dailyTestLimit。解决“默认 10”与“显式设置 10”无法区分的问题。
+  dailyTestLimitCustomized Boolean @default(false)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   

@@ -50,6 +50,54 @@ function isTokenExpiringSoon(token: string, skewMs = 60_000): boolean {
 // 并发请求会让后到者拿到 concurrent_rotation / 失效结果。
 const officialUserRefreshInflight = new Map<string, Promise<string | null>>();
 
+/** 微信 OAuth 用户：用 OAuth refresh token 换新 access/refresh token。 */
+async function refreshOfficialOAuthToken(refreshToken: string): Promise<string | null> {
+    const clientId = process.env.NEXT_PUBLIC_SSO_CLIENT_ID;
+    const clientSecret = process.env.SSO_CLIENT_SECRET;
+    if (!clientId || !clientSecret) return null;
+
+    try {
+        const body = new URLSearchParams({
+            grant_type: "refresh_token",
+            refresh_token: refreshToken,
+            client_id: clientId,
+            client_secret: clientSecret,
+        });
+        const res = await fetch(`${SSO_SERVER_BASE_URL}/api/oauth/token`, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: body.toString(),
+            cache: "no-store",
+            signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) return null;
+        const data = (await res.json().catch(() => null)) as {
+            access_token?: unknown;
+            refresh_token?: unknown;
+        } | null;
+        if (!data || typeof data.access_token !== "string") return null;
+
+        const {
+            USER_COOKIE_NAME,
+            USER_REFRESH_COOKIE_NAME,
+            USER_ACCESS_COOKIE_OPTIONS,
+            USER_REFRESH_COOKIE_OPTIONS,
+        } = await import("@/lib/wechat-constants");
+        const cookieStore = await cookies();
+        cookieStore.set(USER_COOKIE_NAME, data.access_token, USER_ACCESS_COOKIE_OPTIONS);
+        if (typeof data.refresh_token === "string") {
+            cookieStore.set(
+                USER_REFRESH_COOKIE_NAME,
+                data.refresh_token,
+                USER_REFRESH_COOKIE_OPTIONS
+            );
+        }
+        return data.access_token;
+    } catch {
+        return null;
+    }
+}
+
 /**
  * 用官网 refresh Cookie 换新的 user_token。
  * 微信登录用户没有 SSO Cookie，账户 BFF 必须走这条链路，否则 access token 过期后全部 401。
@@ -63,6 +111,17 @@ async function refreshOfficialUserToken(
 
     const task = (async () => {
         try {
+            // 微信 OAuth token（advisor client）必须走 /api/oauth/token 刷新；
+            // 主站 /api/auth/refresh 只接受内部 user token。
+            try {
+                const payload = decodeJwt(refreshToken) as { client_id?: unknown };
+                if (typeof payload.client_id === "string" && payload.client_id) {
+                    return await refreshOfficialOAuthToken(refreshToken);
+                }
+            } catch {
+                // 非 JWT / 解析失败时继续走内部 user token 刷新
+            }
+
             // 动态导入：wechat-constants 依赖 @nihplod/sso-sdk/next，
             // 避免账户路由单测在 Node 环境加载 Edge SDK 导致模块解析失败。
             const {
@@ -115,8 +174,14 @@ async function refreshOfficialUserToken(
  */
 function userTokenMatchesUser(token: string, expectedUserId: string): boolean {
     try {
-        const payload = decodeJwt(token);
-        return typeof payload.sub !== "string" || payload.sub === expectedUserId;
+        const payload = decodeJwt(token) as { sub?: unknown; id?: unknown };
+        // 主站内部 user token 使用 id，OAuth access token 使用 id（无 sub），
+        // 标准 OIDC token 使用 sub。任一存在的用户标识都必须匹配，避免共享设备串号。
+        const identifiers = [payload.sub, payload.id].filter(
+            (value): value is string => typeof value === "string" && value.length > 0
+        );
+        if (identifiers.length === 0) return true;
+        return identifiers.every((value) => value === expectedUserId);
     } catch {
         return true;
     }

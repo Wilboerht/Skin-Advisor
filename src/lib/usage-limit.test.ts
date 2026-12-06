@@ -43,10 +43,21 @@ describe("getMemberQuota", () => {
         expect(q).toMatchObject({ level: "SILVER", dailyLimit: 3, lifetimeLimit: null });
     });
 
-    it("管理员显式设 10 视为未自定义（schema 默认值的哨兵语义）", () => {
+    it("默认值 10（未自定义）仍按普通会员终身 10 次", () => {
         const q = getMemberQuota({ membershipLevel: "REGULAR", dailyTestLimit: 10, totalSpent: 0 });
         expect(q.lifetimeLimit).toBe(10);
         expect(q.dailyLimit).toBeNull();
+    });
+
+    it("管理员显式设置 10 时按覆盖处理（解除终身限制）", () => {
+        const q = getMemberQuota({
+            membershipLevel: "REGULAR",
+            dailyTestLimit: 10,
+            dailyTestLimitCustomized: true,
+            totalSpent: 0,
+        });
+        expect(q.dailyLimit).toBe(10);
+        expect(q.lifetimeLimit).toBeNull();
     });
 
     it("金卡无管理员覆盖：每日 10 次、总量不限", () => {
@@ -72,7 +83,9 @@ describe("getSkinTestUsageSummary 会员覆盖", () => {
             totalUsed: 0,
             todayUsed: 0,
             quota: { lifetimeLimit: null, dailyLimit: 10, unlimited: true },
-            remaining: null,
+            remaining: 10,
+            lifetimeRemaining: null,
+            dailyRemaining: 10,
             todayCheckedIn: false,
         });
     });
@@ -97,7 +110,9 @@ describe("getSkinTestUsageSummary 会员覆盖", () => {
             totalUsed: 12,
             todayUsed: 2,
             quota: { lifetimeLimit: 50, dailyLimit: 10, unlimited: false },
-            remaining: 38,
+            remaining: 8,
+            lifetimeRemaining: 38,
+            dailyRemaining: 8,
         });
     });
 

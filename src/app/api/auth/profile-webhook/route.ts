@@ -108,6 +108,10 @@ export async function POST(request: NextRequest) {
     if (!userId) {
         return unauthorized("缺少 sub");
     }
+    const events = payload.events as Record<string, unknown> | undefined;
+    if (!events || !events["https://nihplod.cn/event/profile_update"]) {
+        return unauthorized("缺少 profile_update event");
+    }
 
     // jti 防重放：已成功处理过的 event_token 重复投递直接拒绝。
     // 处理失败（下方返回 500）的 token 不登记，主站可用同一 token 合法重投
@@ -127,10 +131,14 @@ export async function POST(request: NextRequest) {
         const profile = (payload.profile ?? {}) as Record<string, unknown>;
         const membership = payload.membership as Record<string, unknown> | undefined;
 
-        const data: Record<string, unknown> = { profileSyncedAt: new Date() };
+        const data: Record<string, unknown> = {};
 
-        if (typeof profile.nickname === "string" && profile.nickname) {
-            data.name = profile.nickname;
+        // nickname 三态：键存在时允许显式 null 清除；空字符串也视为清除。
+        if ("nickname" in profile) {
+            data.name =
+                typeof profile.nickname === "string" && profile.nickname
+                    ? profile.nickname
+                    : null;
         }
         // gender 三态（与 sso-auth.ts 口径一致）：键存在才处理——
         // male/female 设定；null 或其他值视为主站明确未设置，清除本地值；
@@ -138,15 +146,18 @@ export async function POST(request: NextRequest) {
         if ("gender" in profile) {
             data.gender = profile.gender === "male" || profile.gender === "female" ? profile.gender : null;
         }
-        const avatarUrl = normalizeSsoAvatarUrl(
-            typeof profile.avatar === "string" ? profile.avatar : undefined
-        );
-        if (avatarUrl) {
-            data.avatarUrl = avatarUrl;
+        if ("avatar" in profile) {
+            const avatarUrl = normalizeSsoAvatarUrl(
+                typeof profile.avatar === "string" ? profile.avatar : undefined
+            );
+            data.avatarUrl = avatarUrl ?? null;
         }
 
-        // membership 为可选字段：纯资料变更事件不携带，此时不动会员字段
+        // membership 为可选字段：纯资料变更事件不携带，此时不动会员字段。
+        // profileSyncedAt 只表示会员数据回源时间，纯资料事件不能推进它，
+        // 否则会错误抑制后续 6 小时用户信息回源。
         if (membership && typeof membership === "object") {
+            data.profileSyncedAt = new Date();
             if (typeof membership.level === "string" && membership.level) {
                 data.membershipLevel = membership.level;
             }

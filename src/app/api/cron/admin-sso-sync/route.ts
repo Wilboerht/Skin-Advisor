@@ -20,6 +20,31 @@ function authorized(request: NextRequest): boolean {
   return authHeader === `Bearer ${cronSecret}`;
 }
 
+/**
+ * 主站允许邮箱复用：旧影子被删除后必须释放 email，否则新管理员登录会
+ * 撞 `EMAIL_CONFLICT`。只释放 inactive 行；active 行仍然拒绝覆盖。
+ */
+async function releaseInactiveEmail(
+  email: string,
+  keepId: string
+): Promise<boolean> {
+  if (!email) return true;
+  const conflict = await prisma.adminUser.findFirst({
+    where: {
+      id: { not: keepId },
+      email: { equals: email, mode: "insensitive" },
+    },
+    select: { id: true, active: true },
+  });
+  if (!conflict) return true;
+  if (conflict.active) return false;
+  await prisma.adminUser.update({
+    where: { id: conflict.id },
+    data: { email: null },
+  });
+  return true;
+}
+
 function localRoleFromStatus(status: MainAdminStatus): "super_admin" | "admin" | null {
   const permissions = Array.isArray(status.permissions) ? status.permissions : [];
   if (status.advisorRole === "super_admin" && (status.role === "owner" || permissions.includes("advisor:admin"))) {
@@ -62,6 +87,8 @@ export async function GET(request: NextRequest) {
       externalRole: true,
       role: true,
       active: true,
+      email: true,
+      name: true,
       mainTotpEnabled: true,
     },
     orderBy: { id: "asc" },
@@ -100,6 +127,7 @@ export async function GET(request: NextRequest) {
               where: { id: shadow.id },
               data: {
                 active: false,
+                email: null,
                 sessionRevokedAt: now,
                 lastSyncedAt: now,
               },
@@ -120,7 +148,10 @@ export async function GET(request: NextRequest) {
           } else {
             await prisma.adminUser.update({
               where: { id: shadow.id },
-              data: { lastSyncedAt: now },
+              data: {
+                lastSyncedAt: now,
+                ...(shadow.email ? { email: null } : {}),
+              },
             });
           }
           continue;
@@ -133,6 +164,7 @@ export async function GET(request: NextRequest) {
               where: { id: shadow.id },
               data: {
                 active: false,
+                email: null,
                 sessionRevokedAt: now,
                 lastSyncedAt: now,
               },
@@ -146,12 +178,24 @@ export async function GET(request: NextRequest) {
         const versionChanged =
           shadow.externalTokenVersion !== null &&
           shadow.externalTokenVersion !== status.ver;
+        // 主站邮箱可能被复用：先释放指向同一邮箱的 inactive 旧影子。
+        // active 冲突不覆盖，保留旧值并记录日志，避免唯一约束导致整轮同步失败。
+        const emailAllowed = await releaseInactiveEmail(status.email, shadow.id);
+        if (!emailAllowed) {
+          logger.warn("[AdminSSOSync] 邮箱被其他 active 影子占用，跳过邮箱更新", {
+            adminId: shadow.id,
+            email: status.email,
+          });
+        }
+        const nextEmail = emailAllowed ? status.email : shadow.email;
         // active=false 但主站已重新启用时也要恢复；versionMissing 时先补写版本，
         // 避免影子账号永远停留在 null 导致后续版本变化检测失效。
         const roleChanged =
           shadow.role !== localRole ||
           shadow.externalRole !== status.role ||
           shadow.mainTotpEnabled !== status.totpEnabled ||
+          shadow.email !== nextEmail ||
+          shadow.name !== status.name ||
           versionMissing ||
           !shadow.active;
 
@@ -160,6 +204,8 @@ export async function GET(request: NextRequest) {
             where: { id: shadow.id },
             data: {
               role: localRole,
+              email: nextEmail,
+              name: status.name,
               externalRole: status.role,
               externalTokenVersion: status.ver,
               mainTotpEnabled: status.totpEnabled,
@@ -188,6 +234,8 @@ export async function GET(request: NextRequest) {
             where: { id: shadow.id },
             data: {
               role: localRole,
+              email: nextEmail,
+              name: status.name,
               externalRole: status.role,
               externalTokenVersion: status.ver,
               mainTotpEnabled: status.totpEnabled,

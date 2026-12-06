@@ -367,6 +367,8 @@ export async function authorizeInternalRequest(
     rawBody?: string;
     legacy: LegacyInternalAuth;
     requireSigned?: boolean;
+    /** 签名请求的 project 白名单；未配置时兼容所有已配置 key。 */
+    allowedProjects?: readonly string[];
   } = { legacy: "x-internal-key" }
 ): Promise<AuthorizeInternalResult> {
   const hasSignedHeaders = !!request.headers.get("x-internal-api-signature");
@@ -380,9 +382,24 @@ export async function authorizeInternalRequest(
 
   if (hasSignedHeaders) {
     const result = await verifyInternalRequest(request, opts.rawBody ?? "");
-    if (result.ok) return { ok: true, mode: "signed" };
-    logger.warn("[InternalApi] 签名校验失败", { reason: result.reason, path: new URL(request.url).pathname });
-    return { ok: false, mode: "signed", reason: result.reason, status: 401 };
+    if (!result.ok) {
+      logger.warn("[InternalApi] 签名校验失败", {
+        reason: result.reason,
+        path: new URL(request.url).pathname,
+      });
+      return { ok: false, mode: "signed", reason: result.reason, status: 401 };
+    }
+    if (
+      opts.allowedProjects?.length &&
+      (!result.config || !opts.allowedProjects.includes(result.config.project))
+    ) {
+      logger.warn("[InternalApi] 项目 key 无权访问该端点", {
+        project: result.config?.project,
+        path: new URL(request.url).pathname,
+      });
+      return { ok: false, mode: "signed", reason: "forbidden_project", status: 403 };
+    }
+    return { ok: true, mode: "signed" };
   }
 
   const legacyExplicitlyAllowed = process.env.INTERNAL_API_ALLOW_LEGACY === "true";

@@ -9,6 +9,8 @@ import { FeedbackReasonDialog } from "./FeedbackReasonDialog";
 
 interface ReportFeedbackProps {
     sessionId?: string;
+    /** 报告 Tab 页脚弱化入口：不打断主视觉 */
+    compact?: boolean;
 }
 
 type Verdict = "accurate" | "inaccurate" | "unsure";
@@ -26,7 +28,7 @@ function readStoredVerdict(sessionId: string): Verdict | null {
  * 报告纠错（报告级）：记录用户对整份报告准确度的判断。
  * 支持改判；选择「不准确」后会追问具体原因。
  */
-export function ReportFeedback({ sessionId }: ReportFeedbackProps) {
+export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackProps) {
     const toast = useToast();
     const { trackEvent } = useAdvisorAnalytics();
     const [pending, setPending] = useState<Verdict | null>(null);
@@ -79,6 +81,52 @@ export function ReportFeedback({ sessionId }: ReportFeedbackProps) {
 
     const baseButton = "inline-flex h-8 items-center gap-1 rounded-full border px-3 text-[12px] transition-colors disabled:opacity-50";
     const idleButton = "border-[var(--color-brand-charcoal)]/15 bg-card text-[var(--color-brand-charcoal-light)]";
+
+    if (compact) {
+        return (
+            <>
+                <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-brand-ink-soft">
+                    <span>这份报告准确吗？</span>
+                    {submitted && <span role="status" className="text-brand-success">已收到反馈，感谢</span>}
+                    <button
+                        type="button"
+                        disabled={pending !== null}
+                        onClick={() => submit("accurate")}
+                        aria-pressed={submitted === "accurate"}
+                        className="inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-[11px] text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal disabled:opacity-50"
+                    >
+                        准确
+                    </button>
+                    <button
+                        type="button"
+                        disabled={pending !== null}
+                        onClick={() => submit("inaccurate")}
+                        aria-pressed={submitted === "inaccurate"}
+                        className="inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-[11px] text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal disabled:opacity-50"
+                    >
+                        不准确
+                    </button>
+                    <button
+                        type="button"
+                        disabled={pending !== null}
+                        onClick={() => submit("unsure")}
+                        aria-pressed={submitted === "unsure"}
+                        className="inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-[11px] text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal disabled:opacity-50"
+                    >
+                        不确定
+                    </button>
+                </div>
+                <FeedbackReasonDialog
+                    open={reasonOpen}
+                    sessionId={sessionId}
+                    targetType="report"
+                    targetKey="report"
+                    targetLabel="整份报告"
+                    onClose={() => setReasonOpen(false)}
+                />
+            </>
+        );
+    }
 
     return (
         <>

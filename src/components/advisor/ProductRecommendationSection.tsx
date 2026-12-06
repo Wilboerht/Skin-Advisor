@@ -16,6 +16,8 @@ interface ProductRecommendationSectionProps {
     onProductClick?: (productId: string) => void;
     className?: string;
     centered?: boolean;
+    /** scroll: 横向滑动（旧版）；grid: 报告 Tab 的三列网格 */
+    layout?: "scroll" | "grid";
     /** 报告会话 ID：用于 product_detail_open / purchase_click 漏斗埋点 */
     sessionId?: string;
 }
@@ -27,6 +29,7 @@ export function ProductRecommendationSection({
     onProductClick,
     className,
     centered = false,
+    layout = "scroll",
     sessionId,
 }: ProductRecommendationSectionProps) {
     const [processedProducts, setProcessedProducts] = useState<ProductCardData[]>([]);
@@ -119,6 +122,63 @@ export function ProductRecommendationSection({
             hasCentered.current = true;
         }
     }, [processedProducts]);
+
+    if (layout === "grid") {
+        return (
+            <section id="product-recommendation" className={cn("relative w-full", className)}>
+                <div className="mx-auto w-full max-w-[1040px]">
+                <div className="mb-6">
+                    <h3 className="text-[20px] font-semibold text-brand-primary">为您甄选的护理组合</h3>
+                    <p className="mt-2 text-[12px] text-brand-ink-soft">方案中每一步护理，这里是为你对应好的具体选择</p>
+                </div>
+
+                {isLoading ? (
+                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {[0, 1, 2].map((i) => (
+                            <div key={i} className="space-y-3">
+                                <div className="aspect-square w-full animate-pulse rounded-[18px] bg-brand-charcoal/[0.06]" />
+                                <div className="h-5 w-2/3 animate-pulse rounded bg-brand-charcoal/[0.06]" />
+                                <div className="h-3 w-full animate-pulse rounded bg-brand-charcoal/[0.04]" />
+                            </div>
+                        ))}
+                    </div>
+                ) : processedProducts.length === 0 ? (
+                    <div className="rounded-[20px] bg-[#F1EEE9] px-6 py-8 text-center text-[13px] text-brand-ink-soft">
+                        本次暂未匹配到合适的产品，可先咨询专属顾问。
+                    </div>
+                ) : (
+                    <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                        {processedProducts.map((product, index) => (
+                            <ProductCard
+                                key={product.id}
+                                product={product}
+                                index={index}
+                                onProductClick={onProductClick}
+                                onViewDetail={(selected) => {
+                                    trackEvent("product_detail_open", { productId: selected.id, productName: selected.name });
+                                    setSelectedProduct(selected);
+                                    setIsModalOpen(true);
+                                }}
+                                variant="report"
+                            />
+                        ))}
+                    </div>
+                )}
+
+                <ProductDetailModal
+                    isOpen={isModalOpen}
+                    onClose={() => setIsModalOpen(false)}
+                    product={selectedProduct}
+                    onPurchaseClick={(link) => trackEvent("purchase_click", {
+                        productId: selectedProduct?.id,
+                        productName: selectedProduct?.name,
+                        ...link,
+                    })}
+                />
+                </div>
+            </section>
+        );
+    }
 
     if (!isLoading && products.length === 0) {
         return (

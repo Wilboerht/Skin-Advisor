@@ -9,22 +9,19 @@ interface ReportSummaryProps {
 }
 
 const SEVERITY_LABELS: Record<ConsultantIssue["severity"], string> = {
-    mild: "轻度",
+    mild: "轻微",
     moderate: "中度",
-    severe: "重度",
+    severe: "重点",
 };
 
 function firstSentence(text?: string): string {
     if (!text) return "";
     const trimmed = text.trim();
-    const match = trimmed.match(/^[^。！？!?]{4,80}[。！？!?]?/);
-    return (match?.[0] ?? trimmed).slice(0, 90);
+    const match = trimmed.match(/^[^。！？!?]{4,120}[。！？!?]?/);
+    return (match?.[0] ?? trimmed).slice(0, 150);
 }
 
-/**
- * 报告顶部结论卡：整体底子 / 最需关注 / 先做这一步。
- * 让用户在第一屏就知道“我怎么样、先管什么、今天做什么”，而不是先读雷达图。
- */
+/** 报告结论三卡：整体底子 / 最需关注 / 接下来先做（设计稿 9） */
 export function ReportSummary({ result }: ReportSummaryProps) {
     const report = result.consultantReport;
     const severityRank: Record<ConsultantIssue["severity"], number> = {
@@ -40,48 +37,48 @@ export function ReportSummary({ result }: ReportSummaryProps) {
         || "先按下方每日方案完成基础清洁、保湿与防晒，4 周后复测对比。";
 
     return (
-        <section className="rounded-2xl border border-[var(--color-brand-charcoal)]/12 bg-gradient-to-br from-[var(--color-brand-surface)] to-[var(--color-brand-surface-warm)] p-5 lg:p-6" aria-label="报告结论摘要">
-            <div className="grid gap-4 lg:grid-cols-3">
-                <div className="flex flex-col gap-1.5">
-                    <p className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.08em] text-[var(--color-brand-ink-soft)]">
-                        <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} />
+        <section aria-label="报告结论摘要">
+            <div className="grid gap-3 md:grid-cols-[1.08fr_1fr_0.92fr]">
+                <div className="flex min-h-[240px] flex-col rounded-[24px] bg-[#E9E5E1] p-7 md:min-h-[260px] md:p-8">
+                    <p className="inline-flex items-center gap-1.5 text-[20px] font-medium text-brand-primary md:text-[22px]">
+                        <Sparkles className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                         整体底子
                     </p>
-                    <p className="text-[13px] lg:text-sm leading-[1.8] text-[var(--color-brand-charcoal)]">
+                    <p className="mt-5 text-[14px] leading-[1.9] text-brand-charcoal line-clamp-7">
                         {overview}
                     </p>
                 </div>
 
-                <div className="flex flex-col gap-1.5 lg:border-l lg:border-dashed lg:border-[var(--color-brand-charcoal)]/15 lg:pl-4">
-                    <p className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.08em] text-[var(--color-brand-ink-soft)]">
-                        <Target className="h-3.5 w-3.5" strokeWidth={1.8} />
+                <div className="flex min-h-[240px] flex-col rounded-[24px] bg-[#F1ECE3] p-7 md:min-h-[260px] md:p-8">
+                    <p className="inline-flex items-center gap-1.5 text-[20px] font-medium text-brand-primary md:text-[22px]">
+                        <Target className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                         最需关注
                     </p>
                     {topIssue ? (
                         <>
-                            <p className="text-[13px] lg:text-sm font-medium leading-[1.7] text-[var(--color-brand-charcoal)]">
+                            <p className="mt-5 flex flex-wrap items-center gap-2 text-[14px] font-medium leading-[1.7] text-brand-charcoal">
                                 {topIssue.title}
-                                <span className="ml-1.5 rounded-full bg-brand-warning/10 px-1.5 py-0.5 text-[10px] font-normal text-brand-warning">
+                                <span className="rounded-full bg-[#E7DCCF] px-2.5 py-0.5 text-[10px] font-normal text-brand-bronze-dark">
                                     {SEVERITY_LABELS[topIssue.severity]}
                                 </span>
                             </p>
-                            <p className="text-[12px] leading-[1.7] text-[var(--color-brand-charcoal-light)] line-clamp-2">
+                            <p className="mt-3 text-[13px] leading-[1.8] text-brand-ink-soft line-clamp-5">
                                 {firstSentence(topIssue.observation)}
                             </p>
                         </>
                     ) : (
-                        <p className="text-[13px] leading-[1.7] text-[var(--color-brand-charcoal-light)]">
+                        <p className="mt-5 text-[14px] leading-[1.8] text-brand-ink-soft">
                             本次未发现需要重点关注的问题，保持基础护理即可。
                         </p>
                     )}
                 </div>
 
-                <div className="flex flex-col gap-1.5 lg:border-l lg:border-dashed lg:border-[var(--color-brand-charcoal)]/15 lg:pl-4">
-                    <p className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.08em] text-[var(--color-brand-ink-soft)]">
-                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+                <div className="flex min-h-[240px] flex-col rounded-[24px] bg-[#D8D0C4] p-7 md:min-h-[260px] md:p-8">
+                    <p className="inline-flex items-center gap-1.5 text-[20px] font-medium text-brand-primary md:text-[22px]">
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                         接下来先做
                     </p>
-                    <p className="text-[13px] lg:text-sm leading-[1.8] text-[var(--color-brand-charcoal)] line-clamp-4">
+                    <p className="mt-5 text-[14px] leading-[1.9] text-brand-charcoal line-clamp-7">
                         {nextStep}
                     </p>
                 </div>

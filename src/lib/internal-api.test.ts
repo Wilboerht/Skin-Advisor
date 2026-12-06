@@ -262,4 +262,26 @@ describe("authorizeInternalRequest requireSigned", () => {
         expect(result.ok).toBe(false);
         expect(result.reason).toBe("signature_required");
     });
+
+    it("签名有效但 project 不在端点白名单时返回 403", async () => {
+        vi.stubEnv(
+            "INTERNAL_API_KEYS",
+            JSON.stringify([{ project: "mall", key: KEY, secret: SECRET }])
+        );
+        vi.stubEnv("INTERNAL_API_REQUIRE_SIGNED_QUERY", "true");
+        const { request } = signedRequest(
+            "GET",
+            "/api/internal/admin/dashboard",
+            "",
+            "",
+            ""
+        );
+        const result = await authorizeInternalRequest(request, {
+            legacy: "bearer-advisor-secret",
+            allowedProjects: ["advisor"],
+        });
+        expect(result.ok).toBe(false);
+        expect(result.reason).toBe("forbidden_project");
+        expect(result.status).toBe(403);
+    });
 });

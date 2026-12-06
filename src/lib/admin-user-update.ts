@@ -49,6 +49,7 @@ interface UserRow {
     role: string;
     previousRole: string | null;
     dailyTestLimit: number;
+    dailyTestLimitCustomized: boolean;
 }
 
 function toSnapshot(user: Pick<UserRow, "role" | "dailyTestLimit">): AdminUserSnapshot {
@@ -73,6 +74,7 @@ export async function updateAdminUser(input: AdminUserUpdateInput): Promise<Admi
                 role: true,
                 previousRole: true,
                 dailyTestLimit: true,
+                dailyTestLimitCustomized: true,
             },
         });
         if (!user) return null;
@@ -83,9 +85,11 @@ export async function updateAdminUser(input: AdminUserUpdateInput): Promise<Admi
 
         if (
             patch.dailyTestLimit !== undefined &&
-            patch.dailyTestLimit !== user.dailyTestLimit
+            (patch.dailyTestLimit !== user.dailyTestLimit ||
+                !user.dailyTestLimitCustomized)
         ) {
             data.dailyTestLimit = patch.dailyTestLimit;
+            data.dailyTestLimitCustomized = true;
             changed = true;
         }
 

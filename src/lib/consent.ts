@@ -30,13 +30,24 @@ const CONSENT_EVENT_DOCUMENT: Record<ConsentScope, ConsentEventDocument> = {
 
 const LEGAL_CONTENT_HASH_PATH = "/api/internal/legal/content-hash";
 const LEGAL_CONTENT_HASH_CACHE_MS = 5 * 60 * 1000;
-const contentHashCache = new Map<string, { value: string; expiresAt: number }>();
+interface LegalContentHash {
+    hash: string;
+    version: string;
+}
+const contentHashCache = new Map<
+    string,
+    { value: LegalContentHash; expiresAt: number }
+>();
+
+function consentVersionFor(legal: LegalContentHash | null): string {
+    return legal?.version ? String(legal.version) : CONSENT_VERSION;
+}
 
 /**
  * 从主站读取“已发布完整政策正文”的 contentHash，而不是测肤摘要的哈希。
  * 主站不可用时返回 null，不阻断用户同意；版本号仍会记录。
  */
-async function resolveContentHash(scope: ConsentScope): Promise<string | null> {
+async function resolveContentHash(scope: ConsentScope): Promise<LegalContentHash | null> {
     if (scope !== "privacy" && scope !== "terms") return null;
 
     const requested = scope === "privacy" ? "PRIVACY" : "TERMS";
@@ -66,21 +77,33 @@ async function resolveContentHash(scope: ConsentScope): Promise<string | null> {
         }
         const json = (await response.json().catch(() => null)) as {
             success?: boolean;
-            data?: { contentHash?: unknown };
+            data?: { contentHash?: unknown; version?: unknown };
         } | null;
-        const value = json?.success && typeof json.data?.contentHash === "string"
-            ? json.data.contentHash
-            : null;
-        if (value) {
-            contentHashCache.set(requested, {
-                value,
-                expiresAt: Date.now() + LEGAL_CONTENT_HASH_CACHE_MS,
-            });
+        if (
+            !json?.success ||
+            typeof json.data?.contentHash !== "string" ||
+            !json.data.contentHash
+        ) {
+            if (cached) return cached.value;
+            return null;
         }
+        const value: LegalContentHash = {
+            hash: json.data.contentHash,
+            version:
+                typeof json.data.version === "number" || typeof json.data.version === "string"
+                    ? String(json.data.version)
+                    : CONSENT_VERSION,
+        };
+        contentHashCache.set(requested, {
+            value,
+            expiresAt: Date.now() + LEGAL_CONTENT_HASH_CACHE_MS,
+        });
         return value;
     } catch (error) {
         logger.warn("[Consent] 主站政策哈希查询异常", { error: String(error) });
-        return null;
+        // 主站短时不可用：继续使用上次成功解析的版本/哈希，避免把已同意
+        // 记录判为失效或在重新同意时写入 null 覆盖证据。
+        return cached?.value ?? null;
     }
 }
 
@@ -88,6 +111,7 @@ export interface ConsentState {
     version: string;
     granted: ConsentScope[];
     missing: ConsentScope[];
+    versions: Record<ConsentScope, string>;
     contentHashes: {
         privacy: string | null;
         terms: string | null;
@@ -95,27 +119,31 @@ export interface ConsentState {
 }
 
 export async function getConsentState(userId: string): Promise<ConsentState> {
-    const [records, privacyHash, termsHash] = await Promise.all([
+    const [records, privacyLegal, termsLegal] = await Promise.all([
         prisma.consentRecord.findMany({
-            where: {
-                userId,
-                version: CONSENT_VERSION,
-                revokedAt: null,
-            },
-            select: { scope: true, contentHash: true },
+            where: { userId, revokedAt: null },
+            select: { scope: true, version: true, contentHash: true },
         }),
         resolveContentHash("privacy"),
         resolveContentHash("terms"),
     ]);
     const currentHashByScope: Partial<Record<ConsentScope, string | null>> = {
-        privacy: privacyHash,
-        terms: termsHash,
+        privacy: privacyLegal?.hash ?? null,
+        terms: termsLegal?.hash ?? null,
     };
+    const versions = {
+        privacy: consentVersionFor(privacyLegal),
+        terms: consentVersionFor(termsLegal),
+        face: CONSENT_VERSION,
+        health: CONSENT_VERSION,
+        ai: CONSENT_VERSION,
+    } satisfies Record<ConsentScope, string>;
 
     const granted = new Set(
         records
             .filter((record) => {
                 if (!isConsentScope(record.scope)) return false;
+                if (record.version !== versions[record.scope]) return false;
                 const currentHash = currentHashByScope[record.scope];
                 return !currentHash || record.contentHash === currentHash;
             })
@@ -123,12 +151,13 @@ export async function getConsentState(userId: string): Promise<ConsentState> {
     );
 
     return {
-        version: CONSENT_VERSION,
+        version: versions.privacy,
         granted: ALL_CONSENT_SCOPES.filter((scope) => granted.has(scope)),
         missing: ALL_CONSENT_SCOPES.filter((scope) => !granted.has(scope)),
+        versions,
         contentHashes: {
-            privacy: privacyHash,
-            terms: termsHash,
+            privacy: privacyLegal?.hash ?? null,
+            terms: termsLegal?.hash ?? null,
         },
     };
 }
@@ -148,10 +177,13 @@ export async function recordConsent(
 ): Promise<ConsentState> {
     const uniqueScopes = [...new Set(scopes)];
     const now = new Date();
-    const contentHashes = new Map<ConsentScope, string | null>();
+    const legalByScope = new Map<ConsentScope, LegalContentHash | null>();
+    const versionByScope = new Map<ConsentScope, string>();
     await Promise.all(
         uniqueScopes.map(async (scope) => {
-            contentHashes.set(scope, await resolveContentHash(scope));
+            const legal = await resolveContentHash(scope);
+            legalByScope.set(scope, legal);
+            versionByScope.set(scope, consentVersionFor(legal));
         })
     );
 
@@ -160,55 +192,60 @@ export async function recordConsent(
               where: { id: userId },
               data: {
                   privacyConsentAt: now,
-                  privacyConsentVersion: CONSENT_VERSION,
+                  privacyConsentVersion: versionByScope.get("privacy") ?? CONSENT_VERSION,
               },
           })
         : null;
 
     await prisma.$transaction([
         ...(privacyUserUpdate ? [privacyUserUpdate] : []),
-        ...uniqueScopes.map((scope) =>
-            prisma.consentRecord.upsert({
+        ...uniqueScopes.map((scope) => {
+            const legal = legalByScope.get(scope) ?? null;
+            const version = versionByScope.get(scope) ?? CONSENT_VERSION;
+            return prisma.consentRecord.upsert({
                 where: {
                     userId_scope_version: {
                         userId,
                         scope,
-                        version: CONSENT_VERSION,
+                        version,
                     },
                 },
                 update: {
                     grantedAt: now,
                     revokedAt: null,
-                    contentHash: contentHashes.get(scope) ?? null,
+                    // 主站短时不可用时保留已有 contentHash，不用 null 覆盖证据。
+                    ...(legal?.hash ? { contentHash: legal.hash } : {}),
                     ipHash: ipHash ?? null,
                 },
                 create: {
                     userId,
                     scope,
-                    version: CONSENT_VERSION,
-                    contentHash: contentHashes.get(scope) ?? null,
+                    version,
+                    contentHash: legal?.hash ?? null,
                     grantedAt: now,
                     ipHash: ipHash ?? null,
                 },
-            })
-        ),
-        ...uniqueScopes.map((scope) =>
-            prisma.consentEvent.create({
+            });
+        }),
+        ...uniqueScopes.map((scope) => {
+            const legal = legalByScope.get(scope) ?? null;
+            const version = versionByScope.get(scope) ?? CONSENT_VERSION;
+            return prisma.consentEvent.create({
                 data: {
                     userId,
                     subjectType: "USER",
                     subjectHash: hashConsentSubject(userId),
                     project: "SKIN",
                     document: CONSENT_EVENT_DOCUMENT[scope],
-                    version: CONSENT_VERSION,
-                    contentHash: contentHashes.get(scope) ?? null,
+                    version,
+                    contentHash: legal?.hash ?? null,
                     action: "GRANTED",
                     channel: "skin",
                     occurredAt: now,
                     ipHash: ipHash ?? null,
                 },
-            })
-        ),
+            });
+        }),
     ]);
 
     return getConsentState(userId);
@@ -223,17 +260,15 @@ export async function revokeConsent(userId: string, scopes: ConsentScope[]): Pro
             where: {
                 userId,
                 scope: { in: uniqueScopes },
-                version: CONSENT_VERSION,
                 revokedAt: null,
             },
-            select: { scope: true },
+            select: { scope: true, version: true, contentHash: true },
         });
 
         await tx.consentRecord.updateMany({
             where: {
                 userId,
                 scope: { in: uniqueScopes },
-                version: CONSENT_VERSION,
                 revokedAt: null,
             },
             data: { revokedAt: now },
@@ -241,14 +276,14 @@ export async function revokeConsent(userId: string, scopes: ConsentScope[]): Pro
 
         if (existing.length > 0) {
             await tx.consentEvent.createMany({
-                data: existing.map(({ scope }) => ({
+                data: existing.map(({ scope, version, contentHash }) => ({
                     userId,
                     subjectType: "USER",
                     subjectHash: hashConsentSubject(userId),
                     project: "SKIN",
                     document: CONSENT_EVENT_DOCUMENT[scope as ConsentScope],
-                    version: CONSENT_VERSION,
-                    contentHash: null,
+                    version,
+                    contentHash,
                     action: "REVOKED",
                     channel: "skin",
                     occurredAt: now,

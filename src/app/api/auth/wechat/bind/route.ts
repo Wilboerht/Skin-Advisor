@@ -63,12 +63,14 @@ export async function POST(req: NextRequest) {
 
         const officialApiUrl = process.env.OFFICIAL_API_URL || "https://nihplod.cn";
         const path = "/api/v1/internal/wechat/exchange";
+        const oauthClientId = process.env.NEXT_PUBLIC_SSO_CLIENT_ID;
         const payload = {
             wechatExchangeToken,
             phone: body.phone,
             code: body.code,
             password: body.password,
             allowAutoPassword: body.allowAutoPassword ?? true,
+            ...(oauthClientId ? { oauthClientId } : {}),
         };
         const bodyText = JSON.stringify(payload);
 
@@ -117,7 +119,7 @@ export async function POST(req: NextRequest) {
         const userPayload = result.user;
 
         // 会员数据回源（微信用户无 SSO userinfo 通道）：尽力而为，失败不阻断绑定
-        const membership = await fetchOfficialMembership(userPayload.phone);
+        const membership = await fetchOfficialMembership(userPayload.phone, userPayload.id);
         const membershipLevel = membership.level;
 
         // 手机号已属于其他本地账号时，在事务内合并旧账号数据，避免历史报告/日记丢失

@@ -52,32 +52,34 @@ export async function GET(request: NextRequest) {
             }),
         ]);
 
-        return NextResponse.json({
-            success: true,
-            data: {
-                currentVersion: CONSENT_VERSION,
-                user: user
-                    ? {
-                          privacyConsentAt: user.privacyConsentAt?.toISOString() ?? null,
-                          privacyConsentVersion: user.privacyConsentVersion,
-                      }
-                    : null,
-                records: records.map((record) => ({
-                    scope: record.scope,
-                    version: record.version,
-                    grantedAt: record.grantedAt.toISOString(),
-                    revokedAt: record.revokedAt?.toISOString() ?? null,
-                })),
-                events: events.map((event) => ({
-                    action: event.action,
-                    document: event.document,
-                    version: event.version,
-                    channel: event.channel,
-                    occurredAt: event.occurredAt.toISOString(),
-                })),
+        return NextResponse.json(
+            {
+                success: true,
+                data: {
+                    currentVersion: CONSENT_VERSION,
+                    user: user
+                        ? {
+                              privacyConsentAt: user.privacyConsentAt?.toISOString() ?? null,
+                              privacyConsentVersion: user.privacyConsentVersion,
+                          }
+                        : null,
+                    records: records.map((record) => ({
+                        scope: record.scope,
+                        version: record.version,
+                        grantedAt: record.grantedAt.toISOString(),
+                        revokedAt: record.revokedAt?.toISOString() ?? null,
+                    })),
+                    events: events.map((event) => ({
+                        action: event.action,
+                        document: event.document,
+                        version: event.version,
+                        channel: event.channel,
+                        occurredAt: event.occurredAt.toISOString(),
+                    })),
+                },
             },
-            headers: { "Cache-Control": "no-store" },
-        });
+            { headers: { "Cache-Control": "no-store" } }
+        );
     } catch (error) {
         logger.error("[internal/admin/user-consent] failed", {
             userId,

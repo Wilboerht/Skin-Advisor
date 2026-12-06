@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
     const auth = await authorizeInternalRequest(request, {
         legacy: "bearer-advisor-secret",
         requireSigned: true,
+        allowedProjects: ["advisor"],
     });
     if (!auth.ok) {
         const message =

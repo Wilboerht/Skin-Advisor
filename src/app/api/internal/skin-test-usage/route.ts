@@ -27,9 +27,10 @@ const MEMBERSHIP_LEVELS = new Set(["REGULAR", "SILVER", "GOLD", "DIAMOND"]);
  */
 export async function GET(request: NextRequest) {
     const auth = await authorizeInternalRequest(request, {
-    legacy: "bearer-advisor-secret",
-    requireSigned: true,
-  });
+        legacy: "bearer-advisor-secret",
+        requireSigned: true,
+        allowedProjects: ["advisor"],
+    });
     if (!auth.ok) {
         const message = auth.reason === "advisor_secret_not_configured"
             ? "ADVISOR_INTERNAL_SECRET not configured"

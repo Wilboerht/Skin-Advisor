@@ -45,11 +45,19 @@ const getPreviousSummary = cache(
         const face = raw.faceAnalysis as Record<string, unknown> | undefined;
         // 新格式 skinProfile 优先，旧格式/归档兼容路径 skinAnalysis 兜底（与 normalizeAnalysisResult 一致）
         const skin = (raw.skinProfile ?? raw.skinAnalysis) as Record<string, unknown> | undefined;
+        const dims = face?.dimensions as Record<string, { score?: unknown }> | undefined;
+        const dimScore = (key: "waterOil" | "sensitivity" | "skinTone") =>
+            typeof dims?.[key]?.score === "number" ? (dims[key]!.score as number) : null;
         const summary: PreviousTestSummary = {
             persona: typeof raw.persona === "string" ? raw.persona : null,
             score: typeof face?.overallScore === "number" ? face.overallScore : null,
             skinAge: typeof skin?.skinAge === "number" ? skin.skinAge : null,
             at: prev.completedAt?.toISOString() ?? null,
+            dimensions: {
+                waterOil: dimScore("waterOil"),
+                sensitivity: dimScore("sensitivity"),
+                skinTone: dimScore("skinTone"),
+            },
         };
         // 全空即无有效对比基准（降级旧记录）：与游客端快照守卫（ResultClient 恢复 localStorage 处的判断）一致，
         // 避免渲染三格全 "—" 的无意义对比卡、结论误写"整体肌肤状态保持稳定"

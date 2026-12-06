@@ -28,14 +28,12 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: "rate_limited", message: "请求过于频繁，请稍后再试" }, { status: 429 });
     }
 
-    const phone = user.phone;
-    if (!phone) {
-        return degraded();
-    }
+    // userId 是稳定主键；手机号可能已换绑/为空（微信占位号），不能作为唯一查询口径。
+    const queryUserId = user.id;
 
     try {
         // 签名绑定 canonical query（新格式）：传入线上实际发送的原始查询串
-        const query = `phone=${encodeURIComponent(phone)}`;
+        const query = `userId=${encodeURIComponent(queryUserId)}`;
         const signed = await createSignedInternalApiHeaders("advisor", "GET", BALANCE_PATH, "", { query });
         if (!signed) {
             logger.warn("[account/points] 未配置内部 API 密钥，积分查询降级");

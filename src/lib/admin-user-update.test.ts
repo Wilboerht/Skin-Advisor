@@ -188,7 +188,7 @@ describe("updateAdminUser", () => {
     it("字段未变化时不执行 update", async () => {
         const result = await updateAdminUser({
             userId: "user-1",
-            patch: { dailyTestLimit: 10, role: "user" },
+            patch: { role: "user" },
             operator: { id: "admin-1" },
             request,
         });

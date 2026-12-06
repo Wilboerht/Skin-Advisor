@@ -422,6 +422,32 @@ async function uniqueUsername(
  * 按 externalAdminId 优先、email 兜底 upsert 影子账号。
  * 转为 SSO 时清空本地密码；主站会话版本变化时撤销旧子站会话。
  */
+async function releaseInactiveShadowEmail(
+  tx: Prisma.TransactionClient,
+  email: string,
+  keepId?: string
+): Promise<void> {
+  const conflict = await tx.adminUser.findFirst({
+    where: {
+      ...(keepId ? { id: { not: keepId } } : {}),
+      email: { equals: email, mode: "insensitive" },
+    },
+    select: { id: true, active: true },
+  });
+  if (!conflict) return;
+  if (conflict.active) {
+    throw new AdminSsoError(
+      "EMAIL_CONFLICT",
+      "该邮箱已绑定其他启用的主站管理员，请联系主站管理员",
+      409
+    );
+  }
+  await tx.adminUser.update({
+    where: { id: conflict.id },
+    data: { email: null },
+  });
+}
+
 export async function upsertShadowAdmin(
   claims: AdminSsoClaims,
   localRole: "super_admin" | "admin"
@@ -432,6 +458,7 @@ export async function upsertShadowAdmin(
     });
 
     if (existingByExternal) {
+      await releaseInactiveShadowEmail(tx, claims.email, existingByExternal.id);
       return tx.adminUser.update({
         where: { id: existingByExternal.id },
         data: {
@@ -463,9 +490,28 @@ export async function upsertShadowAdmin(
       });
     }
 
-    const existingByEmail = await tx.adminUser.findFirst({
+    let existingByEmail = await tx.adminUser.findFirst({
       where: { email: { equals: claims.email, mode: "insensitive" } },
     });
+
+    // 主站邮箱可复用：旧 shadow 已被删除/停用时释放邮箱，允许新管理员绑定。
+    if (
+      existingByEmail?.externalAdminId &&
+      existingByEmail.externalAdminId !== claims.sub
+    ) {
+      if (existingByEmail.active) {
+        throw new AdminSsoError(
+          "EMAIL_CONFLICT",
+          "该邮箱已绑定其他主站管理员，请联系主站管理员",
+          409
+        );
+      }
+      await tx.adminUser.update({
+        where: { id: existingByEmail.id },
+        data: { email: null },
+      });
+      existingByEmail = null;
+    }
 
     if (existingByEmail) {
       // 默认禁止按 email 兜底绑定既有本地管理员（防止主站邮箱抢注接管本地账号）；

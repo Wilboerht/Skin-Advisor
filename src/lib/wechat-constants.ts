@@ -20,9 +20,10 @@ const cookieName = (name: string): string =>
 const secure = !SSO_INSECURE_LOCAL_DEV;
 
 export const USER_COOKIE_NAME = cookieName("__Host-user_token");
-// 与主站 src/types/auth.ts 保持一致：refresh Cookie 已改名并收窄 Path=/api
-//（__Host- 规范强制 Path=/，故放弃前缀；主站部署后旧名 Cookie 成为孤儿，用户最多重新登录一次）
-export const USER_REFRESH_COOKIE_NAME = cookieName("nihplod_user_refresh");
+// 与主站 src/types/auth.ts 完全一致：`__Host-` 前缀强制 Secure + Path=/ 且禁止 Domain。
+// 历史上这里曾使用无前缀 `nihplod_user_refresh` + Path=/api，导致主站 /api/auth/refresh
+// 读不到 Cookie，微信用户 access token 过期后无法续期。
+export const USER_REFRESH_COOKIE_NAME = cookieName("__Host-nihplod_user_refresh");
 /** 微信绑定流程的临时 exchange token Cookie（callback 写入，bind/wechat-bind 页读取） */
 export const WECHAT_BIND_COOKIE_NAME = cookieName("__Host-wechat_bind_token");
 /**
@@ -48,8 +49,8 @@ export const USER_REFRESH_COOKIE_OPTIONS = {
     httpOnly: true,
     secure,
     sameSite: "lax" as const,
-    // 与主站一致：收窄到 /api（读写点全部位于 /api 路由下）
-    path: "/api",
+    // __Host- 规范要求 Path=/；同时保证 /api 路由可读。
+    path: "/",
     maxAge: 30 * 24 * 60 * 60, // 30 天
 };
 

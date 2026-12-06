@@ -23,12 +23,12 @@ import ShareCardPage from "@/components/advisor/ShareCardPage";
 import UserBadge from "@/components/advisor/UserBadge";
 import type { AccountTab } from "@/components/website/AccountModal";
 import { GenderMismatchModal, PosterSaveModal } from "@/components/advisor/result-modals";
-import type { ProductCardData } from "@/components/advisor/ProductCard";
 import { AnalyzingOverlay } from "@/components/advisor/AnalyzingOverlay";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { ResultErrorBoundary } from "@/components/advisor/ResultErrorBoundary";
 import { isMakeupState } from "@/lib/skin-state";
 import { ResultFooter, ResultHeader } from "@/components/advisor/result-chrome";
+import { ReportTopBar } from "@/components/advisor/report/ReportTopBar";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
 import { useCertPoster } from "@/hooks/use-cert-poster";
 
@@ -63,34 +63,10 @@ function ExpiredReportBanner() {
     );
 }
 
-function ProductSectionSkeleton() {
-    return (
-        <div className="w-full pt-6 lg:pt-10" aria-busy="true" aria-label="产品推荐加载中">
-            <div className="mx-auto mb-6 h-6 w-44 rounded-lg bg-brand-charcoal/[0.05] animate-pulse" />
-            <div className="flex flex-col lg:flex-row lg:justify-center gap-3">
-                {[0, 1, 2].map((i) => (
-                    <div
-                        key={i}
-                        className="w-full lg:flex-1 lg:min-w-[220px] lg:max-w-[290px] h-[380px] rounded-xl border border-border/80 bg-brand-charcoal/[0.06] animate-pulse"
-                    />
-                ))}
-            </div>
-        </div>
-    );
-}
-
 const ReportPage = dynamic(() => import("@/components/advisor/ReportPage"), {
     ssr: false,
     loading: () => <ReportPanelSkeleton />,
 });
-const ProductRecommendationSection = dynamic(
-    () => import("@/components/advisor/ProductRecommendationSection").then((mod) => mod.ProductRecommendationSection),
-    { ssr: false, loading: () => <ProductSectionSkeleton /> }
-);
-const AdvisorServiceSection = dynamic(
-    () => import("@/components/advisor/AdvisorServiceSection").then((mod) => mod.AdvisorServiceSection),
-    { ssr: false, loading: () => null }
-);
 const GiftModal = dynamic(() => import("@/components/website/GiftModal").then((mod) => mod.GiftModal), { ssr: false });
 // 证书版式选择：点「保存测肤证书」才需要（懒加载）
 const CertVariantPicker = dynamic(
@@ -464,8 +440,15 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
             if (rawSnap) {
                 const parsed = JSON.parse(rawSnap) as PreviousTestSummary;
                 setGuestPrevSnapshot(
-                    parsed && (parsed.persona != null || parsed.score != null || parsed.skinAge != null)
-                        ? { persona: parsed.persona ?? null, score: parsed.score ?? null, skinAge: parsed.skinAge ?? null, at: parsed.at ?? null, sessionId: parsed.sessionId ?? null }
+                    parsed && (parsed.persona != null || parsed.score != null || parsed.skinAge != null || parsed.dimensions != null)
+                        ? {
+                            persona: parsed.persona ?? null,
+                            score: parsed.score ?? null,
+                            skinAge: parsed.skinAge ?? null,
+                            at: parsed.at ?? null,
+                            sessionId: parsed.sessionId ?? null,
+                            dimensions: parsed.dimensions ?? null,
+                        }
                         : null
                 );
             } else {
@@ -488,6 +471,11 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
             skinAge: result?.skinProfile?.skinAge ?? null,
             at: certDate || null,
             sessionId: sessionId ?? null,
+            dimensions: {
+                waterOil: faceAnalysis?.dimensions?.waterOil?.score ?? null,
+                sensitivity: faceAnalysis?.dimensions?.sensitivity?.score ?? null,
+                skinTone: faceAnalysis?.dimensions?.skinTone?.score ?? null,
+            },
         };
         try { localStorage.setItem(STORAGE_KEYS.ADVISOR_LAST_SUMMARY, JSON.stringify(snap)); } catch { /* ignore */ }
     }, [isMock, serverPreviousSummary, guestPrevSnapshot, result, faceAnalysis, certDate, sessionId]);
@@ -1485,35 +1473,37 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
 
 
             {result && (
-                <div className={styles.container}>
-                    {/* 顶部栏：全局固定，三段式（回首页 / logo / 用户身份区），跨两页共享（不随页面层滚动）。
-                        底色随页面切换：证书面与封面层米色一致（topBarCover），报告面用默认毛玻璃底 */}
-                    <header className={`${styles.topBar} ${pageIndex === 0 ? styles.topBarCover : ""}`}>
-                        <div className={styles.topBarInner}>
-                            <button
-                                onClick={() => navPush('/')}
-                                disabled={isNavigating}
-                                className="justify-self-start inline-flex items-center gap-1.5 min-w-[44px] min-h-[44px] p-2 sm:px-3 sm:py-2 text-muted-foreground hover:text-foreground transition-colors rounded-md hover:bg-olive/5 touch-manipulation active:scale-95 disabled:opacity-40"
-                                aria-label="回到首页"
-                            >
-                                <House className="w-6 h-6 sm:w-5 sm:h-5" strokeWidth={1.5} />
-                                <span className="hidden sm:inline text-[14px] font-medium tracking-[0.1em]">回到首页</span>
-                            </button>
+                <div className={`${styles.container} ${pageIndex === 1 ? styles.reportMode : ""}`}>
+                    {pageIndex === 1 ? (
+                        <ReportTopBar />
+                    ) : (
+                        <header className={`${styles.topBar} ${styles.topBarCover}`}>
+                            <div className={styles.topBarInner}>
+                                <button
+                                    onClick={() => navPush('/')}
+                                    disabled={isNavigating}
+                                    className="justify-self-start inline-flex items-center gap-1.5 min-w-[44px] min-h-[44px] p-2 sm:px-3 sm:py-2 text-muted-foreground hover:text-foreground transition-colors rounded-md hover:bg-olive/5 touch-manipulation active:scale-95 disabled:opacity-40"
+                                    aria-label="回到首页"
+                                >
+                                    <House className="w-6 h-6 sm:w-5 sm:h-5" strokeWidth={1.5} />
+                                    <span className="hidden sm:inline text-[14px] font-medium tracking-[0.1em]">回到首页</span>
+                                </button>
 
-                            <Image
-                                src="/NIHPLOD-logo.svg"
-                                alt="NIHPLOD"
-                                width={120}
-                                height={30}
-                                className="h-7 md:h-9 w-auto object-contain justify-self-center"
-                                priority
-                            />
+                                <Image
+                                    src="/NIHPLOD-logo.svg"
+                                    alt="NIHPLOD"
+                                    width={120}
+                                    height={30}
+                                    className="h-7 md:h-9 w-auto object-contain justify-self-center"
+                                    priority
+                                />
 
-                            <div className="justify-self-end flex items-center gap-3 md:gap-4">
-                                <UserBadge accountOpenSeq={accountOpenSeq} accountOpenTab={accountOpenTab} />
+                                <div className="justify-self-end flex items-center gap-3 md:gap-4">
+                                    <UserBadge accountOpenSeq={accountOpenSeq} accountOpenTab={accountOpenTab} />
+                                </div>
                             </div>
-                        </div>
-                    </header>
+                        </header>
+                    )}
 
                     {/* ===== 两页切换：封面（第一面）/ 报告（第二面），交叉淡入淡出 ===== */}
                     <AnimatePresence initial={false}>
@@ -1575,8 +1565,8 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 key="report-layer"
                                 ref={setReportLayerRef}
                                 id="result-panel-1"
-                                role="tabpanel"
-                                aria-labelledby="result-tab-1"
+                                role="region"
+                                aria-label="完整报告"
                                 className={styles.pageLayer}
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
@@ -1585,7 +1575,6 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 onScroll={(e) => { reportScrollTopRef.current = e.currentTarget.scrollTop; }}
                             >
                                 {/* 游客测肤已下线：原「注册保存报告」横幅已移除（游客无法产生新报告，登录态未就绪时的闪现也是误伤） */}
-                                <ResultHeader nickname={userNickname} skinStateValue={skinStateValue} pageIndex={pageIndex} onSwitchPage={(idx) => { if (idx === 0) handleOpenCover(); else handleFlipToReport(); }} />
                                 {expired && <ExpiredReportBanner />}
 
                                 {/* 带妆拍摄提示条：固定兜底，不依赖 AI 是否在正文写入"仅供参考" */}
@@ -1625,9 +1614,8 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     </div>
                                 )}
 
-                                {/* Main Content（layout 已提供唯一 <main> 地标，这里用 div 避免嵌套）。
-                                    所有板块统一在 styles.main 容器内，由 gap（24/32px）规范间距、滚动同宽对齐 */}
-                                <div className={`${styles.main} lg:gap-8`}>
+                                {/* Main Content（layout 已提供唯一 <main> 地标，这里用 div 避免嵌套）。 */}
+                                <div className="w-full pb-[calc(72px+env(safe-area-inset-bottom,0px))]">
                                     <section aria-label="测肤报告（第二面）">
                                         <ReportPage
                                             result={result}
@@ -1636,69 +1624,27 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             previousSummary={prevSum || null}
                                             sessionId={sessionId}
                                             reTestBlockedReason={reTestBlockedReason}
+                                            onBackToCertificate={handleOpenCover}
                                             onOpenDiary={() => {
                                                 setAccountOpenTab("diary");
+                                                setAccountOpenSeq((n) => n + 1);
+                                            }}
+                                            onProductClick={(productId) => {
+                                                const product = result.products?.find((item) => item.id === productId);
+                                                if (product && !isMock) {
+                                                    trackProductClick(productId, product.name);
+                                                }
+                                            }}
+                                            onLogin={() => openAuthModal("login")}
+                                            onOpenMembership={() => {
+                                                setAccountOpenTab("vip");
                                                 setAccountOpenSeq((n) => n + 1);
                                             }}
                                         />
                                     </section>
 
-                                    {/* 行动区：把报告建议落到执行层（产品 + 顾问） */}
-                                    <section id="action-plan" aria-labelledby="action-plan-title" className="scroll-mt-32 pt-2 lg:pt-4">
-                                        <div className="text-center">
-                                            <h2 id="action-plan-title" className="text-lg lg:text-2xl font-bold text-brand-charcoal tracking-wide">
-                                                下一步行动
-                                            </h2>
-                                            <p className="mt-2 text-xs lg:text-sm text-brand-ink-soft">
-                                                把报告里的建议落到每天：选对产品，或让顾问帮你执行
-                                            </p>
-                                        </div>
-
-                                    {/* 产品推荐 - 与报告卡同一容器宽度（不再各自控制 padding） */}
-                                    <ProductRecommendationSection
-                                        products={(result.products || []).map(p => ({
-                                            id: p.id,
-                                            name: p.name,
-                                            category: p.category,
-                                            image: p.image,
-                                            images: p.images || null,
-                                            price: p.price ?? '',
-                                            reason: p.reason,
-                                            description: p.description || null,
-                                            ingredients: p.ingredients || null,
-                                            keyIngredients: p.keyIngredients || [],
-                                            benefits: p.benefits || [],
-                        affiliateLinks: p.affiliateLinks || null,
-                        purchaseLinks: p.purchaseLinks || [],
-                        origin: p.origin || null,
-                        capacity: p.capacity || null,
-                        howToUse: p.howToUse || null,
-                                            source: p.source,
-                                        } satisfies ProductCardData))}
-                                        isLoading={loading}
-                                        faceAnalysis={faceAnalysis}
-                                        onProductClick={(productId) => {
-                                            const product = result.products?.find(p => p.id === productId);
-                                            if (product && !isMock) {
-                                                trackProductClick(productId, product.name);
-                                            }
-                                        }}
-                                        centered
-                                        sessionId={sessionId}
-                                    />
-
-                                    {/* 专属护肤顾问服务：按会员等级展示对应内容（未登录/普通会员/银卡及以上） */}
-                                    <AdvisorServiceSection
-                                        onLogin={() => openAuthModal("login")}
-                                        onOpenMembership={() => {
-                                            setAccountOpenTab("vip");
-                                            setAccountOpenSeq((n) => n + 1);
-                                        }}
-                                    />
-                                    </section>
-
                                     {/* Global Footer（与证书面共用） */}
-                                    <footer className="w-full bg-transparent mt-0">
+                                    <footer className="mx-auto mt-4 w-full max-w-[1200px] bg-transparent px-6 pb-2 md:px-10">
                                         <ResultFooter />
                                     </footer>
                                 </div>
@@ -1706,27 +1652,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                         )}
                     </AnimatePresence>
 
-                    {/* 两页切换 tab 已上移至标题下方（ResultHeader 内），底部悬浮 tab 移除 */}
-
-                    {/* 右下角浮动：行动区直达 + 回到顶部 */}
-                    <AnimatePresence>
-                        {pageIndex === 1 && showBackTop && (
-                            <m.button
-                                key="go-action-plan"
-                                initial={{ opacity: 0, scale: 0.8, y: 8 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.8, y: 8 }}
-                                transition={{ duration: 0.18, ease: "easeOut" }}
-                                onClick={() => {
-                                    const el = document.getElementById("action-plan");
-                                    el?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-                                }}
-                                className="fixed right-4 bottom-[calc(max(1.5rem,env(safe-area-inset-bottom))+3.5rem)] z-40 inline-flex h-10 items-center justify-center rounded-full border border-brand-charcoal/10 bg-card/85 px-4 text-[12px] font-medium text-[var(--color-brand-charcoal-light)] backdrop-blur-md shadow-[0_6px_20px_rgba(23,62,85,0.14)] transition-all duration-200 hover:bg-[var(--color-brand-charcoal-light)] hover:text-white"
-                            >
-                                下一步行动
-                            </m.button>
-                        )}
-                    </AnimatePresence>
+                    {/* 右下角浮动：回到顶部 */}
                     <AnimatePresence>
                         {pageIndex === 1 && showBackTop && (
                             <m.button

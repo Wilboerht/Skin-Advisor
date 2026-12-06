@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
 import { guardInternalUserRequest } from "@/lib/internal-guard";
 import { logger } from "@/lib/logger";
-import { purgeUserData } from "@/lib/purge-user";
+import { purgeUserData, type PurgeUserResult } from "@/lib/purge-user";
 
 export const maxDuration = 30;
 
@@ -32,6 +33,21 @@ export const maxDuration = 30;
  * 用户不存在同样返回 ok:true + 全 0 + localUser:false（避免主站重试风暴）。
  * 响应/日志仅含 opaque userId 与计数，不落 PII。
  */
+function addPurgeResults(a: PurgeUserResult, b: PurgeUserResult): PurgeUserResult {
+    return {
+        testRecords: a.testRecords + b.testRecords,
+        diaryEntries: a.diaryEntries + b.diaryEntries,
+        advisorSessions: a.advisorSessions + b.advisorSessions,
+        productFeedbacks: a.productFeedbacks + b.productFeedbacks,
+        reportFeedbacks: a.reportFeedbacks + b.reportFeedbacks,
+        reportQualityLogs: a.reportQualityLogs + b.reportQualityLogs,
+        aiUsageLogs: a.aiUsageLogs + b.aiUsageLogs,
+        localUser: a.localUser || b.localUser,
+        deletedAvatarFiles: a.deletedAvatarFiles + b.deletedAvatarFiles,
+        deletedFaceUploads: a.deletedFaceUploads + b.deletedFaceUploads,
+    };
+}
+
 export async function POST(request: NextRequest) {
     // 先读原始文本再验签：HMAC 签名包含请求体哈希（与 diary 写入同口径）
     const rawBody = await request.text();
@@ -42,10 +58,43 @@ export async function POST(request: NextRequest) {
     });
     if (guard.error) return guard.error;
     const userId = guard.userId;
+    // 兼容 SSO 前的本地历史账号：主站 userId 与 Skin User.id 不一致时，
+    // 允许同时按受信任手机号定位并清理历史行。
+    const phone = (request.nextUrl.searchParams.get("phone") || "").trim();
+    if (phone.length > 32) {
+        return NextResponse.json({ ok: false, error: "Invalid phone" }, { status: 400 });
+    }
 
     try {
-        const purged = await purgeUserData(userId);
-        logger.info("[internal/user-data] purge completed", { userId, ...purged });
+        const userIds = new Set<string>([userId]);
+        if (phone) {
+            const legacy = await prisma.user.findUnique({
+                where: { phoneNumber: phone },
+                select: { id: true },
+            });
+            if (legacy) userIds.add(legacy.id);
+        }
+
+        let purged: PurgeUserResult = {
+            testRecords: 0,
+            diaryEntries: 0,
+            advisorSessions: 0,
+            productFeedbacks: 0,
+            reportFeedbacks: 0,
+            reportQualityLogs: 0,
+            aiUsageLogs: 0,
+            localUser: false,
+            deletedAvatarFiles: 0,
+            deletedFaceUploads: 0,
+        };
+        for (const targetUserId of userIds) {
+            purged = addPurgeResults(purged, await purgeUserData(targetUserId));
+        }
+        logger.info("[internal/user-data] purge completed", {
+            userId,
+            phoneMatchedLegacyUser: userIds.size > 1,
+            ...purged,
+        });
         return NextResponse.json({ ok: true, userId, purged });
     } catch (error) {
         logger.error("[internal/user-data] purge failed", { userId, error: String(error) });

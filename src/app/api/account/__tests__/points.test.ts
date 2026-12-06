@@ -53,15 +53,23 @@ describe("GET /api/account/points", () => {
         expect(mocks.fetch).not.toHaveBeenCalled();
     });
 
-    it("无手机号时降级 { available: null }，不回源官网", async () => {
+    it("无手机号仍按 userId 查询（手机号换绑/占位号场景）", async () => {
         mocks.getSessionUser.mockResolvedValue({ id: "u1", role: "user", tokenVersion: 0, phone: undefined });
+        mocks.fetch.mockResolvedValue(jsonResponse(200, {
+            success: true,
+            data: { available: 20, redeemRate: 100, membershipLevel: "SILVER" },
+        }));
         const res = await GET(fakeReq());
         expect(res.status).toBe(200);
-        await expect(res.json()).resolves.toEqual({ available: null });
-        expect(mocks.fetch).not.toHaveBeenCalled();
+        await expect(res.json()).resolves.toEqual({
+            available: 20,
+            redeemRate: 100,
+            membershipLevel: "SILVER",
+        });
+        expect(String(mocks.fetch.mock.calls[0][0])).toContain("userId=u1");
     });
 
-    it("签名头使用 advisor/GET/balance 路径，query 携带手机号", async () => {
+    it("签名头使用 advisor/GET/balance 路径，query 携带 userId", async () => {
         mocks.fetch.mockResolvedValue(jsonResponse(200, {
             success: true,
             data: { available: 120, redeemRate: 100, membershipLevel: "GOLD" },
@@ -72,10 +80,10 @@ describe("GET /api/account/points", () => {
         // 第 5 参为线上实际发送的原始查询串（封装内部 canonicalize 后参与新格式签名）
         expect(mocks.createSignedInternalApiHeaders).toHaveBeenCalledWith(
             "advisor", "GET", "/api/v1/internal/points/balance", "",
-            { query: "phone=13812341234" }
+            { query: "userId=u1" }
         );
         const [url, init] = mocks.fetch.mock.calls[0];
-        expect(String(url)).toContain("/api/v1/internal/points/balance?phone=13812341234");
+        expect(String(url)).toContain("/api/v1/internal/points/balance?userId=u1");
         expect(init.headers["X-Internal-API-Key"]).toBe("k");
     });
 
