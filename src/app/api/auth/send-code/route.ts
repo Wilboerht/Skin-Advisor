@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { apiError } from "@/lib/api-response";
 import { ErrorCode } from "@/lib/error-codes";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
-import { callOfficialApi, type OfficialApiResponse } from "@/lib/official-api";
+import { callOfficialApi, pickOfficialForwardCookies, type OfficialApiResponse } from "@/lib/official-api";
 import { cookies } from "next/headers";
 import { logger } from "@/lib/logger";
 import { PHONE_REGEX } from "@/lib/validation";
@@ -36,9 +36,8 @@ export async function POST(req: NextRequest) {
         }
 
         const cookieStore = await cookies();
-        const authCookies = cookieStore.getAll()
-            .filter(c => c.name.startsWith("__Host-"))
-            .map(c => `${c.name}=${c.value}`).join('; ');
+        // 只转发官网会话所需 Cookie；本地 auth_token/csrf_token/admin_session 不得外传
+        const authCookies = pickOfficialForwardCookies(cookieStore.getAll());
 
         const result = await callOfficialApi<OfficialApiResponse<{ expiresIn: number }>>({
             method: "POST",

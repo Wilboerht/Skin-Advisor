@@ -27,9 +27,6 @@ export const STORAGE_KEYS = {
     ADVISOR_FACE_ERROR: 'advisor_face_error',
     // 用户点击「开始测肤」但未登录时暂存；SSO 回跳后自动续跑
     ADVISOR_PENDING_START: 'advisor_pending_start',
-    // 证书下载版式偏好（qr 标准版 / noqr 分享版，记忆上次选择）
-    ADVISOR_CERT_VARIANT: 'advisor_cert_variant',
-
     // 免费重试
     ADVISOR_FREE_RETRY: 'advisor_free_retry',
     ADVISOR_FREE_RETRY_SESSION_ID: 'advisor_free_retry_session_id',

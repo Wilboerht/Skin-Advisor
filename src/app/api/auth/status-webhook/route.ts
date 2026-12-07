@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 const SIGNATURE_HEADER = "x-webhook-signature";
 const TIMESTAMP_TOLERANCE_SEC = 300;
-const DISABLED_STATUSES = new Set(["SUSPENDED", "BANNED", "deleted"]);
+const DISABLED_STATUSES = new Set(["SUSPENDED", "BANNED", "DELETED"]);
 
 function safeEqualHex(a: string, b: string): boolean {
     const bufA = Buffer.from(a, "hex");
@@ -90,8 +90,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Missing sub, new_status or valid timestamp" }, { status: 400 });
     }
 
-    const isDisable = DISABLED_STATUSES.has(newStatus);
-    const isRestore = newStatus === "ACTIVE";
+    // 主站状态大小写曾出现不一致（DELETED / deleted），统一大小写后再判断
+    const normalizedStatus = newStatus.toUpperCase();
+    const isDisable = DISABLED_STATUSES.has(normalizedStatus);
+    const isRestore = normalizedStatus === "ACTIVE";
     if (!isDisable && !isRestore) {
         logger.warn("[status-webhook] 未知状态值，忽略", { userId, newStatus });
         return NextResponse.json({ ok: true });

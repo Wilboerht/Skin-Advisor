@@ -45,6 +45,8 @@ curl -s http://localhost:3002/api/health
 
 构建期间不要 `pm2 restart`，避免 `.next/standalone` 重建窗口出现 `Cannot find module` 重启循环。
 
+Docker 部署使用 `docker compose --env-file .env.production up -d --build`：compose 会先运行一次性 `migrate` 服务执行 `prisma migrate deploy`，再启动 app；容器内数据库默认连接内置 `postgres` 服务。使用内置 postgres 时必须额外提供 `POSTGRES_PASSWORD`（compose 强制校验）；使用外部数据库时请设置 `COMPOSE_DATABASE_URL` / `COMPOSE_DIRECT_URL`。
+
 本次 SSO 会话撤销升级包含迁移 `20261201000000_sso_session_revocation`，会新增本地会话的 `oauthSessionId` 和加密撤销重试表。必须先通过 `node scripts/prepare-production.js` 完成 `migrate deploy` 再启动新版本。撤销失败会立即触发一次限时补偿，并由独立端点 `/api/cron/sso-revocation` 持续重试；建议每 5 分钟执行一次 `node scripts/run-cron.js /api/cron/sso-revocation`，不要只配置 `/api/cron/data-cleanup`。共享轮换结果和数据库撤销任务均使用 AES-256-GCM 加密。cron 会返回剩余积压、最老任务时间、最大连续失败次数和永久 4xx 数量；存在实际撤销失败时返回 503，必须配置非零退出告警，仅存在待后续处理任务时不算失败。
 
 ## 3. 数据库 baseline（P0，需要先备份）
@@ -139,6 +141,8 @@ curl -s http://localhost:3002/api/health
 4. 管理员仪表盘周趋势不再全 0。
 5. `/api/account/addresses` 若仍 401，看 `pm2 logs skin-advisor | grep account-bff` 的 `No official access token` 诊断。
 
+> 反向代理注意：Nginx 需要 `client_max_body_size 15m`（人脸/凭证上传接口允许 10MB），并设置 `proxy_read_timeout 120s` / `proxy_send_timeout 120s`（AI 分析最长约 100s）。否则会出现正常上传 413、分析 504。完整示例见 `.agent/workflows/deploy-cloud.md`。
+
 ## 6. 管理端运行配置（Admin SSO / Cron / TOTP）
 
 ### 6.1 管理端 SSO 必配项
@@ -181,10 +185,14 @@ curl -sS -o /dev/null -D - https://smart.nihplod.cn/api/admin/auth/sso/start | g
 
 ```bash
 sudo crontab -e
-# Node 24 路径为 /usr/local/bin/node
-*/30 * * * * cd /var/www/Skin-Advisor && /usr/local/bin/node scripts/run-cron.js /api/cron/data-cleanup >> /var/log/myskin-cron.log 2>&1
-*/5  * * * * cd /var/www/Skin-Advisor && /usr/local/bin/node scripts/run-cron.js /api/cron/admin-sso-sync >> /var/log/skin-advisor-sso-sync.log 2>&1
+# Node 路径按实际安装调整（Node 22/24 常见为 /usr/local/bin/node）
+*/30 * * * * cd /var/www/Skin-Advisor && /usr/local/bin/node scripts/run-cron.js /api/cron/data-cleanup >> /var/log/skin-advisor/cron-cleanup.log 2>&1
+*/5  * * * * cd /var/www/Skin-Advisor && /usr/local/bin/node scripts/run-cron.js /api/cron/sso-revocation >> /var/log/skin-advisor/cron-sso-revocation.log 2>&1
+*/5  * * * * cd /var/www/Skin-Advisor && /usr/local/bin/node scripts/run-cron.js /api/cron/admin-sso-sync >> /var/log/skin-advisor/cron-admin-sso-sync.log 2>&1
+*/10 * * * * cd /var/www/Skin-Advisor && /usr/local/bin/node scripts/run-cron.js /api/cron/ai-alerts >> /var/log/skin-advisor/cron-ai-alerts.log 2>&1
 ```
+
+> `/api/cron/*` 只接受 `Authorization: Bearer <CRON_SECRET>`；proxy 会拒绝旧的 `?secret=` 查询参数。`run-cron.js` 已从 `.env.production` 读取 `CRON_SECRET`。
 
 验证：
 
@@ -226,6 +234,6 @@ ORDER BY "createdAt";
 ## 7. 已知风险/回滚
 
 - baseline 是生产库写操作：执行前必须有 `pg_dump`；异常时恢复备份并回滚代码。
-- PM2 配置已改为直接运行 Node（`script: .next/standalone/server.js`、heap 2G、max memory 3G）；回滚旧配置需同时恢复 `ecosystem.config.js` 并 `pm2 delete/start`。
+- PM2 配置使用 `scripts/pm2-server.js` 包装 `.next/standalone/server.js`（等待端口可连接后 `send('ready')`；heap 2G、max memory 3G）；回滚旧配置需同时恢复 `ecosystem.config.js` 并 `pm2 delete/start`。
 - 缓存头修复后，公开页仍可 CDN 缓存；个人页强制 `private, no-store`。
 - 泄露的登录态已通过退出登录撤销；access JWT 最长 30 分钟自然过期。

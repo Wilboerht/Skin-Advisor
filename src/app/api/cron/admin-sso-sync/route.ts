@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "crypto";
 import prisma from "@/lib/prisma";
 import {
   AdminSsoError,
@@ -16,8 +17,15 @@ const BATCH_SIZE = 100;
 function authorized(request: NextRequest): boolean {
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret) return false;
-  const authHeader = request.headers.get("authorization");
-  return authHeader === `Bearer ${cronSecret}`;
+  const authHeader = request.headers.get("authorization") || "";
+  const expected = `Bearer ${cronSecret}`;
+  const providedBuf = Buffer.from(authHeader);
+  const expectedBuf = Buffer.from(expected);
+  return (
+    providedBuf.length === expectedBuf.length &&
+    providedBuf.length > 0 &&
+    timingSafeEqual(providedBuf, expectedBuf)
+  );
 }
 
 /**

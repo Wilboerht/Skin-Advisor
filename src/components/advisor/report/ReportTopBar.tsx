@@ -8,6 +8,7 @@ import {
     CircleHelp,
     CircleUserRound,
     House,
+    RotateCcw,
     ShieldCheck,
     Sparkles,
     X,
@@ -18,7 +19,7 @@ import { useLegalDocModal } from "@/components/website/LegalDocModalContext";
  * 报告专用顶栏（设计稿 9–15）：
  * 蓝色汉堡块 + 居中 NIHPLOD，无右侧用户图标；账户入口收进菜单。
  */
-export function ReportTopBar() {
+export function ReportTopBar({ onReTest }: { onReTest?: () => void } = {}) {
     const [showMenu, setShowMenu] = useState(false);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -132,6 +133,19 @@ export function ReportTopBar() {
                                 <CircleHelp className="h-4 w-4 text-foreground/75" strokeWidth={1.75} />
                                 常见问题
                             </Link>
+                            {onReTest && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        closeMenu();
+                                        onReTest();
+                                    }}
+                                    className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-3 text-left text-[14px] text-foreground transition-colors hover:bg-brand-charcoal/[0.05] focus-visible:bg-brand-charcoal/[0.08] focus-visible:outline-none"
+                                >
+                                    <RotateCcw className="h-4 w-4 text-foreground/75" strokeWidth={1.75} />
+                                    重新测试
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => {

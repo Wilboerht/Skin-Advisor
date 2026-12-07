@@ -2,13 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isMobileDevice, isWeChatBrowser } from "@/lib/share-device";
-import { renderCertImage, type CertVariant } from "@/lib/cert-image";
+import { renderTicketImage } from "@/lib/ticket-image";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { sanitizeFilename } from "@/lib/poster-utils";
-import { STORAGE_KEYS } from "@/lib/storage-keys";
-import { skinTypes } from "@/lib/result-content";
 import { useToast } from "@/components/ui/Toast";
-import { useLazyOpen } from "@/hooks/use-lazy-open";
 
 async function blobToDataUrl(blob: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -23,43 +20,24 @@ async function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 interface UseCertPosterParams {
-    sessionId?: string;
     isMock: boolean;
     nickname: string;
-    persona: string;
-    gender: string;
-    overallScore?: number;
-    percentile: number | null;
-    percentileSampleSize: number;
-    analyzedAt?: string;
+    /** 服务端海报兜底所需的报告 ID（DOM 截图失败时使用） */
+    sessionId?: string;
     /** 真正触发下载/分享后调用（分享埋点） */
     onShared: () => void;
 }
 
 /**
- * 证书海报：端侧 canvas 合成 + 服务端 sharp 兜底 + 保存/分享状态。
- * 从 ResultClient 拆出，避免页面组件继续膨胀；行为与拆分前保持一致。
+ * 证书海报：直接截取页面上的横向票券（含动态二维码），
+ * 再走系统分享 / 下载 / 微信内长按保存兜底。
  */
-export function useCertPoster({
-    sessionId,
-    isMock,
-    nickname,
-    persona,
-    gender,
-    overallScore,
-    percentile,
-    percentileSampleSize,
-    analyzedAt,
-    onShared,
-}: UseCertPosterParams) {
+export function useCertPoster({ isMock, nickname, sessionId, onShared }: UseCertPosterParams) {
     const toast = useToast();
     const [isGeneratingPoster, setIsGeneratingPoster] = useState(false);
     const [posterError, setPosterError] = useState<string | null>(null);
     const [savedPosterForSave, setSavedPosterForSave] = useState<string | null>(null);
     const [posterSaveIsDesktop, setPosterSaveIsDesktop] = useState(false);
-    const [certVariant, setCertVariant] = useState<CertVariant>("qr");
-    const [showCertVariantPicker, setShowCertVariantPicker] = useState(false);
-    const shouldRenderCertVariantPicker = useLazyOpen(showCertVariantPicker);
 
     const savedPosterForSaveRef = useRef<string | null>(null);
     const posterBusyRef = useRef(false);
@@ -72,21 +50,11 @@ export function useCertPoster({
         setSavedPosterForSave(url);
     }, []);
 
-    // 记忆上次版式
-    useEffect(() => {
-        try {
-            const saved = localStorage.getItem(STORAGE_KEYS.ADVISOR_CERT_VARIANT);
-            if (saved === "qr" || saved === "noqr") setCertVariant(saved);
-        } catch { /* ignore */ }
-    }, []);
-
-    // 弹窗打开时直接离开页面的兜底：卸载时释放 objectURL（dataURL 无需释放）
     useEffect(() => () => {
         const url = savedPosterForSaveRef.current;
         if (url && url.startsWith("blob:")) URL.revokeObjectURL(url);
     }, []);
 
-    // 海报错误提示自动消失（6s）
     useEffect(() => {
         if (!posterError) return;
         const timer = setTimeout(() => setPosterError(null), 6000);
@@ -132,33 +100,25 @@ export function useCertPoster({
         return true;
     }, [toast]);
 
-    const handleSavePoster = useCallback(async (variant: CertVariant) => {
+    const handleSavePoster = useCallback(async () => {
         if (posterBusyRef.current) return;
         posterBusyRef.current = true;
         try {
             setIsGeneratingPoster(true);
             setPosterError(null);
 
-            const advice = skinTypes.find((item) => item.ipKey === persona)?.m7.suggestions?.slice(0, 2).map((item) => item.title);
-
-            const blob = await renderCertImage({
-                persona,
-                gender,
-                variant,
-                score: overallScore,
-                percentile,
-                sampleSize: percentileSampleSize,
-                advice,
-                nickname,
-                testDate: analyzedAt,
-                reportId: sessionId,
-            }).catch(async (clientError) => {
+            const blob = await renderTicketImage().catch(async (clientError) => {
+                // DOM 截图在 Safari/微信/CORS/字体未就绪等场景可能失败；
+                // 有报告 ID 时回退到服务端 sharp 海报（旧版视觉，但保证可下载）。
                 if (!sessionId) throw clientError;
-                const res = await fetchWithCsrf(`/api/advisor/reports/${encodeURIComponent(sessionId)}/poster`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ variant, gender: gender === "male" ? "male" : "female" }),
-                });
+                const res = await fetchWithCsrf(
+                    `/api/advisor/reports/${encodeURIComponent(sessionId)}/poster`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ variant: "qr" }),
+                    }
+                );
                 if (!res.ok) throw clientError;
                 return res.blob();
             });
@@ -175,48 +135,31 @@ export function useCertPoster({
             }
 
             const safeName = sanitizeFilename(nickname || "用户");
-            const saved = await triggerDownload(blob, `${safeName}的肌智派证书${variant === "noqr" ? "-小红书" : ""}.png`);
+            const saved = await triggerDownload(blob, `${safeName}的肌智派证书.png`);
             if (saved && !isMock) onShared();
         } catch (error) {
             console.error("证书生成失败:", error);
-            setPosterError("证书生成遇到问题，请稍后重试。");
+            setPosterError("证书生成遇到问题，请稍后重试");
         } finally {
             posterBusyRef.current = false;
             setIsGeneratingPoster(false);
         }
     }, [
-        analyzedAt,
-        gender,
         isMock,
         nickname,
         onShared,
-        overallScore,
-        percentile,
-        percentileSampleSize,
-        persona,
         sessionId,
         setSavedPosterUrl,
         triggerDownload,
     ]);
 
     const handleRequestSavePoster = useCallback(() => {
-        setShowCertVariantPicker(true);
-    }, []);
-
-    const handlePickCertVariant = useCallback((variant: CertVariant) => {
-        setShowCertVariantPicker(false);
-        setCertVariant(variant);
-        try { localStorage.setItem(STORAGE_KEYS.ADVISOR_CERT_VARIANT, variant); } catch { /* ignore */ }
-        void handleSavePoster(variant);
+        void handleSavePoster();
     }, [handleSavePoster]);
 
     const closePosterSaveModal = useCallback(() => {
         setSavedPosterUrl(null);
     }, [setSavedPosterUrl]);
-
-    const closeCertVariantPicker = useCallback(() => {
-        setShowCertVariantPicker(false);
-    }, []);
 
     const markPosterSaved = useCallback(() => {
         if (isMock || savedPosterTrackedRef.current) return;
@@ -230,13 +173,8 @@ export function useCertPoster({
         clearPosterError: () => setPosterError(null),
         savedPosterForSave,
         posterSaveIsDesktop,
-        certVariant,
-        showCertVariantPicker,
-        shouldRenderCertVariantPicker,
         handleRequestSavePoster,
-        handlePickCertVariant,
         closePosterSaveModal,
-        closeCertVariantPicker,
         markPosterSaved,
     };
 }

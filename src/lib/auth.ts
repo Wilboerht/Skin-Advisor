@@ -97,7 +97,7 @@ async function saveRefreshTokenToDb(
     userId: string,
     token: string,
     db: RefreshTokenDb = prisma,
-    options?: { oauthSessionId?: string }
+    options?: { oauthSessionId?: string; familyId?: string }
 ): Promise<void> {
     const tokenHash = hashToken(token);
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
@@ -107,6 +107,7 @@ async function saveRefreshTokenToDb(
             token: tokenHash,
             expiresAt,
             oauthSessionId: options?.oauthSessionId ?? null,
+            familyId: options?.familyId ?? null,
         },
     });
 }
@@ -125,10 +126,12 @@ export async function issueLocalSession(user: {
     role: string;
     tokenVersion: number;
     dailyTestLimit?: number | null;
-}, db: RefreshTokenDb = prisma, options?: { oauthSessionId?: string }): Promise<IssuedLocalSession | null> {
+}, db: RefreshTokenDb = prisma, options?: { oauthSessionId?: string; familyId?: string }): Promise<IssuedLocalSession | null> {
     try {
         const csrfToken = generateCsrfToken();
         const oauthSessionId = options?.oauthSessionId;
+        // 新登录生成 familyId；轮转时传入旧 token 的 familyId，保证同一家族可被整体吊销。
+        const familyId = options?.familyId ?? crypto.randomUUID();
         const accessToken = await signToken({
             sub: user.id,
             email: user.email ?? null,
@@ -147,7 +150,10 @@ export async function issueLocalSession(user: {
             ...(oauthSessionId ? { oauthSessionId } : {}),
         });
 
-        await saveRefreshTokenToDb(user.id, refreshToken, db, options);
+        await saveRefreshTokenToDb(user.id, refreshToken, db, {
+            ...options,
+            familyId,
+        });
         return { accessToken, refreshToken, csrfToken };
     } catch (err) {
         logger.error("[auth] Failed to issue local session", { userId: user.id, error: err });
@@ -209,11 +215,53 @@ type LocalRotatedSession = LocalRotationValue | null;
 
 const localRefreshInflight = new Map<string, Promise<LocalRotatedSession>>();
 const poisonedLocalRefreshTokens = new Set<string>();
+/**
+ * 旧 refresh token -> 刚签发的轮换结果（内存模式）。
+ * 并发标签页/重试可能在 cookie 落地前再次提交旧 token；在宽限期内返回同一结果，
+ * 而不是误判为重放并吊销整个 token family。
+ */
+const recentLocalRotationResults = new Map<
+    string,
+    { result: LocalRotationValue; expiresAt: number }
+>();
 const LOCAL_REFRESH_RESULT_TTL_MS = 30_000;
+const LOCAL_REFRESH_REPLAY_GRACE_MS = 30_000;
+const LOCAL_REFRESH_REPLAY_CACHE_MAX = 200;
 const LOCAL_REFRESH_STATE = "local-refresh-state-v2";
 
 function withLocalCacheVersion(result: LocalRotatedSession, version: number): LocalRotatedSession {
     return result ? { ...result, cacheVersion: version } : null;
+}
+
+function rememberLocalRotation(refreshToken: string, result: LocalRotationValue): void {
+    const now = Date.now();
+    for (const [key, entry] of recentLocalRotationResults) {
+        if (entry.expiresAt <= now) recentLocalRotationResults.delete(key);
+    }
+    if (recentLocalRotationResults.size >= LOCAL_REFRESH_REPLAY_CACHE_MAX) {
+        const oldest = recentLocalRotationResults.keys().next().value;
+        if (oldest) recentLocalRotationResults.delete(oldest);
+    }
+    recentLocalRotationResults.set(refreshToken, {
+        result,
+        expiresAt: now + LOCAL_REFRESH_REPLAY_GRACE_MS,
+    });
+}
+
+function readRecentLocalRotation(refreshToken: string): LocalRotationValue | null {
+    const entry = recentLocalRotationResults.get(refreshToken);
+    if (!entry) return null;
+    if (entry.expiresAt <= Date.now()) {
+        recentLocalRotationResults.delete(refreshToken);
+        return null;
+    }
+    return entry.result;
+}
+
+function clearRecentLocalRotationsForUser(userId: string): void {
+    for (const [key, entry] of recentLocalRotationResults) {
+        if (entry.result?.user.id === userId) recentLocalRotationResults.delete(key);
+    }
 }
 
 function decodeLocalRotationValue(value: string | null): LocalRotatedSession {
@@ -237,11 +285,29 @@ async function readLocalRotation(refreshToken: string) {
 }
 
 async function rotateLocalSessionCoordinated(refreshToken: string): Promise<LocalRotatedSession> {
-    if (getDistributedStateMode() === "memory") return rotateLocalSessionInternal(refreshToken);
+    if (poisonedLocalRefreshTokens.has(refreshToken)) return null;
+
+    // 宽限期重放：并发标签页/网络重试提交旧 token 时返回同一次轮换结果，
+    // 避免把正常并发误判为 token 重放并吊销整个 family。
+    const recent = readRecentLocalRotation(refreshToken);
+    if (recent) return recent;
+
+    if (getDistributedStateMode() === "memory") {
+        const rotated = await rotateLocalSessionInternal(refreshToken);
+        if (rotated && poisonedLocalRefreshTokens.has(refreshToken)) {
+            await revokeLocalRefreshToken(rotated.issued.refreshToken);
+            return null;
+        }
+        if (rotated) rememberLocalRotation(refreshToken, rotated);
+        return rotated;
+    }
 
     const cached = await readLocalRotation(refreshToken);
     if (!cached.available || cached.poisoned) return null;
-    if (cached.found) return withLocalCacheVersion(cached.result, cached.version);
+    if (cached.found) {
+        if (cached.result) rememberLocalRotation(refreshToken, cached.result);
+        return withLocalCacheVersion(cached.result, cached.version);
+    }
 
     const key = hashToken(refreshToken);
     const locked = await consumeOnce("local-refresh-lock", key, 15_000);
@@ -262,7 +328,11 @@ async function rotateLocalSessionCoordinated(refreshToken: string): Promise<Loca
             if (rotated) await revokeLocalRefreshToken(rotated.issued.refreshToken);
             return null;
         }
-        if (latest.found) return withLocalCacheVersion(latest.result, latest.version);
+        if (latest.found) {
+            if (latest.result) rememberLocalRotation(refreshToken, latest.result);
+            return withLocalCacheVersion(latest.result, latest.version);
+        }
+        if (rotated) rememberLocalRotation(refreshToken, rotated);
         const encoded = rotated === null ? null : encodeSharedSecret(rotated, "local-refresh-result");
         const written = await writeVersionedValue(
             LOCAL_REFRESH_STATE,
@@ -288,6 +358,16 @@ export async function assertLocalRotationCurrent(
 
 export async function poisonLocalRefreshCache(refreshToken: string): Promise<boolean> {
     poisonedLocalRefreshTokens.add(refreshToken);
+    recentLocalRotationResults.delete(refreshToken);
+    // 同一用户的其他旧 token 轮换缓存也一并失效：退出登录可能拿到的是刚轮换后的
+    // 新 refresh token，而宽限期缓存仍挂在旧 token 上，必须按 sub 清理。
+    try {
+        const payload = await verifyRefreshToken(refreshToken);
+        const sub = typeof payload?.sub === "string" ? payload.sub : null;
+        if (sub) clearRecentLocalRotationsForUser(sub);
+    } catch {
+        // 令牌不可解析时仅清理当前 key
+    }
     setTimeout(() => poisonedLocalRefreshTokens.delete(refreshToken), LOCAL_REFRESH_RESULT_TTL_MS);
     if (getDistributedStateMode() === "memory") return true;
     const poisoned = await poisonVersionedValue<string | null>(
@@ -321,18 +401,51 @@ async function rotateLocalSessionInternal(
         if (!sub) return null;
 
         const rotated = await prisma.$transaction(async (tx) => {
+            const tokenHash = hashToken(refreshToken);
+            // 先读到家族信息：旧数据可能没有 familyId（升级前签发），
+            // 本次轮转补写一个新 familyId，保证后继 token 可归族。
+            const existing = await tx.refreshToken.findFirst({
+                where: { token: tokenHash, userId: sub },
+                select: { familyId: true, oauthSessionId: true, revokedAt: true },
+            });
+            const familyId = existing?.familyId ?? crypto.randomUUID();
+
             // 按 token 哈希一次性撤销所有匹配行：历史上同一秒签发的重复 token
-            // 不能只撤销其中一行，否则旧 token 仍可重放
+            // 不能只撤销其中一行，否则旧 token 仍可重放。
             const consumed = await tx.refreshToken.updateMany({
                 where: {
-                    token: hashToken(refreshToken),
+                    token: tokenHash,
                     userId: sub,
                     revokedAt: null,
                     expiresAt: { gt: new Date() },
                 },
-                data: { revokedAt: new Date() },
+                data: { revokedAt: new Date(), familyId },
             });
-            if (consumed.count === 0) return null;
+            if (consumed.count === 0) {
+                // Refresh token 重放：该 token 已被轮换/撤销过，仍被再次提交。
+                // 只吊销同一 family（或同一 SSO session 的旧数据），不能吊销该用户
+                // 之后重新登录产生的新 family，否则旧 token 泄漏可被用来反复踢下线。
+                if (existing?.revokedAt) {
+                    const familyWhere = existing.familyId
+                        ? { userId: sub, familyId: existing.familyId, revokedAt: null }
+                        : existing.oauthSessionId
+                            ? { userId: sub, oauthSessionId: existing.oauthSessionId, revokedAt: null }
+                            : null;
+                    if (familyWhere) {
+                        await tx.refreshToken.updateMany({
+                            where: familyWhere,
+                            data: { revokedAt: new Date() },
+                        });
+                    }
+                    logger.warn("[auth] Refresh token replay detected; revoked token family", {
+                        userId: sub,
+                        familyId: existing.familyId ?? null,
+                        oauthSessionId: existing.oauthSessionId ?? null,
+                        familyResolved: Boolean(familyWhere),
+                    });
+                }
+                return null;
+            }
 
             const dbUser = await tx.user.findUnique({
                 where: { id: sub },
@@ -371,6 +484,7 @@ async function rotateLocalSessionInternal(
 
             const issued = await issueLocalSession(user, tx, {
                 oauthSessionId: typeof payload?.oauthSessionId === "string" ? payload.oauthSessionId : undefined,
+                familyId,
             });
             if (!issued) throw new Error("Failed to issue rotated local session");
             return { user, issued };
@@ -429,6 +543,7 @@ export async function revokeLocalRefreshToken(token: string): Promise<boolean> {
 }
 
 export async function revokeAllLocalRefreshTokens(userId: string): Promise<number> {
+    clearRecentLocalRotationsForUser(userId);
     const result = await prisma.refreshToken.updateMany({
         where: { userId, revokedAt: null },
         data: { revokedAt: new Date() },
@@ -437,6 +552,7 @@ export async function revokeAllLocalRefreshTokens(userId: string): Promise<numbe
 }
 
 export async function revokeLocalSessionBySid(userId: string, oauthSessionId: string): Promise<number> {
+    clearRecentLocalRotationsForUser(userId);
     const result = await prisma.refreshToken.updateMany({
         where: { userId, oauthSessionId, revokedAt: null },
         data: { revokedAt: new Date() },
@@ -445,6 +561,7 @@ export async function revokeLocalSessionBySid(userId: string, oauthSessionId: st
 }
 
 export async function revokeAllLocalSessionsAndInvalidateAccess(userId: string): Promise<number> {
+    clearRecentLocalRotationsForUser(userId);
     return prisma.$transaction(async (tx) => {
         const result = await tx.refreshToken.updateMany({
             where: { userId, revokedAt: null },

@@ -281,8 +281,9 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
         // Convert to CSV
         const escapeCSV = (val: unknown) => {
             let str = String(val ?? "");
-            // Defend against CSV injection: prefix dangerous characters with apostrophe
-            const DANGEROUS_PREFIXES = /^[=+\-\@\t\r\|%0]/;
+            // Defend against CSV injection: prefix dangerous characters with apostrophe。
+            // 允许前导空白（Excel 会忽略空白后执行公式），但不要把普通的 0/百分号误伤。
+            const DANGEROUS_PREFIXES = /^\s*[=+\-@\t\r|]/;
             if (DANGEROUS_PREFIXES.test(str)) {
                 str = "'" + str;
             }

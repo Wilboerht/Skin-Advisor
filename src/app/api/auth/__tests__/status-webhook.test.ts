@@ -136,6 +136,17 @@ describe("POST /api/auth/status-webhook", () => {
         );
     });
 
+    it("删除（DELETED 大写）也按禁用处理", async () => {
+        mocks.findUnique.mockResolvedValue({ id: "user_1", role: "user", previousRole: null, lastStatusEventAt: null });
+        mocks.updateMany.mockResolvedValue({ count: 1 });
+
+        const res = await POST(makeRequest(statusPayload({ new_status: "DELETED" })));
+        expect(res.status).toBe(200);
+        expect(mocks.updateMany).toHaveBeenCalledWith(
+            expect.objectContaining({ data: expect.objectContaining({ role: "disabled" }) })
+        );
+    });
+
     it("未知用户幂等返回 200，不写库", async () => {
         mocks.findUnique.mockResolvedValue(null);
         const res = await POST(makeRequest(statusPayload()));

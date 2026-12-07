@@ -327,6 +327,12 @@ export interface DistributedRateLimitResult {
     remaining: number;
     reset: number;
     limit: number;
+    /**
+     * Redis 已配置但暂不可用（连接失败/命令失败）。
+     * 调用方可据此回退到进程内限流，避免整个站点被当成“全部超限”拒绝。
+     * 安全敏感的一次性 nonce（consumeOnce）仍保持 fail-closed，不使用该标记。
+     */
+    degraded?: boolean;
 }
 
 export async function consumeDistributedRateLimit(
@@ -337,7 +343,15 @@ export async function consumeDistributedRateLimit(
     if (!hasRedisConfiguration()) return null;
     const now = Date.now();
     const client = await ensureRedisConnected();
-    if (!client) return { success: false, remaining: 0, reset: now + windowMs, limit: maxRequests };
+    if (!client) {
+        return {
+            success: false,
+            remaining: 0,
+            reset: now + windowMs,
+            limit: maxRequests,
+            degraded: true,
+        };
+    }
     try {
         const result = await client.eval(
             `redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[2])
@@ -363,7 +377,13 @@ export async function consumeDistributedRateLimit(
             limit: maxRequests,
         };
     } catch {
-        return { success: false, remaining: 0, reset: now + windowMs, limit: maxRequests };
+        return {
+            success: false,
+            remaining: 0,
+            reset: now + windowMs,
+            limit: maxRequests,
+            degraded: true,
+        };
     }
 }
 

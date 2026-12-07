@@ -16,6 +16,10 @@ export async function register() {
         // 否则 edge/browser 编译也会解析 node-init 中的 pg/os 等 Node 内置模块而报错。
         const { installConsoleRedaction } = await import("@/lib/logger");
         installConsoleRedaction();
+        // 生产环境必须 fail-fast：Docker/next start 等路径不会执行
+        // scripts/prepare-production.js，缺少密钥时不能以“能启动但功能异常”的状态上线。
+        const { assertProductionEnv } = await import("@/lib/env-validation");
+        assertProductionEnv();
         const { initNode } = await import("@/lib/node-init");
         await initNode();
     }

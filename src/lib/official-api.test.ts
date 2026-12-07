@@ -5,6 +5,7 @@ import {
     parseOfficialResponse,
     getOfficialSignatureHeaderName,
     callOfficialApi,
+    pickOfficialForwardCookies,
 } from "./official-api";
 
 describe("official-api signature", () => {
@@ -185,5 +186,37 @@ describe("callOfficialApi 子站代理头与 CSRF Cookie 去重", () => {
         expect(cookie).not.toContain("local-csrf");
         // __Host-csrf_token 只能出现一次（官网新签发的值）
         expect(cookie.match(/__Host-csrf_token=/g)).toHaveLength(1);
+    });
+});
+
+describe("pickOfficialForwardCookies", () => {
+    it("只转发官网会话 Cookie，不泄露本地 JWT/CSRF/Admin 会话", () => {
+        const header = pickOfficialForwardCookies([
+            { name: "__Host-nihplod_sso_at", value: "sso-at" },
+            { name: "__Host-nihplod_sso_rt", value: "sso-rt" },
+            { name: "__Host-nihplod_sso_id", value: "sso-id" },
+            { name: "__Host-user_token", value: "user" },
+            { name: "__Host-nihplod_user_refresh", value: "user-rt" },
+            { name: "__Host-auth_token", value: "local-jwt" },
+            { name: "__Host-csrf_token", value: "local-csrf" },
+            { name: "__Host-admin_session", value: "admin" },
+            { name: "__Host-wechat_bind_token", value: "bind" },
+        ]);
+
+        expect(header).toContain("__Host-nihplod_sso_at=sso-at");
+        expect(header).toContain("__Host-user_token=user");
+        expect(header).not.toContain("local-jwt");
+        expect(header).not.toContain("local-csrf");
+        expect(header).not.toContain("admin");
+        expect(header).not.toContain("bind");
+    });
+
+    it("兼容本地开发的非 __Host- Cookie 名", () => {
+        const header = pickOfficialForwardCookies([
+            { name: "nihplod_sso_at", value: "a" },
+            { name: "user_token", value: "b" },
+            { name: "auth_token", value: "c" },
+        ]);
+        expect(header).toBe("nihplod_sso_at=a; user_token=b");
     });
 });

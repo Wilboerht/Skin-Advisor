@@ -4,7 +4,7 @@ import { ErrorCode } from "@/lib/error-codes";
 import prisma from "@/lib/prisma";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { incrementTokenVersion, clearLocalSession } from "@/lib/auth";
-import { callOfficialApi, type OfficialApiResponse } from "@/lib/official-api";
+import { callOfficialApi, pickOfficialForwardCookies, type OfficialApiResponse } from "@/lib/official-api";
 import { validatePasswordStrength } from "@/lib/password";
 import { isSameOriginRequest } from "@/lib/same-origin";
 import { cookies } from "next/headers";
@@ -45,7 +45,8 @@ export async function POST(req: NextRequest) {
         }
 
         const cookieStore = await cookies();
-        const allCookies = cookieStore.getAll().map(c => `${c.name}=${c.value}`).join('; ');
+        // 只转发官网会话所需 Cookie；本地 auth_token/csrf_token/admin_session 不得外传
+        const allCookies = pickOfficialForwardCookies(cookieStore.getAll());
 
         const result = await callOfficialApi<OfficialApiResponse<{ message: string }>>({
             method: "POST",

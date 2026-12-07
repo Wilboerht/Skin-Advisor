@@ -22,10 +22,13 @@
     "node": ">=22.12 <25"
   },
   "dependencies": {
+    "@emnapi/core": "1.11.3",
+    "@emnapi/runtime": "1.11.3",
     "@nihplod/sso-sdk": "^1.8.1",
     "@nihplod/sso-verify": "^3.0.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@types/qrcode": "^1.5.6",
     "@vladmandic/face-api": "^1.7.15",
     "ali-oss": "^6.23.0",
     "bcryptjs": "^3.0.3",
@@ -34,6 +37,7 @@
     "dotenv": "^17.3.1",
     "framer-motion": "^12.28.1",
     "geoip-lite": "^1.4.10",
+    "html-to-image": "^1.11.13",
     "ioredis": "^6.0.0",
     "isomorphic-dompurify": "^3.19.0",
     "jose": "^6.1.3",
@@ -42,6 +46,7 @@
     "next-view-transitions": "^0.3.5",
     "openai": "^6.16.0",
     "pg": "^8.17.2",
+    "qrcode": "^1.5.4",
     "radix-ui": "^1.8.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -71,7 +76,7 @@
     "vitest": "^5.1.0"
   },
   "overrides": {
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
     "effect": "3.22.5",
     "minimatch": "11.0.10",
     "geoip-lite": {
@@ -81,9 +86,9 @@
       "ip-address": "^10.7.6"
     },
     "pac-resolver": "^7.0.1",
-    "@tootallnate/once": "^2.0.0"
+    "@tootallnate/once": "^2.0.0",
+    "rimraf": "6.1.4",
+    "glob": "14.0.6"
   },
-  "optionalDependencies": {
-    "@emnapi/runtime": "1.11.3"
-  }
+  "optionalDependencies": {}
 }

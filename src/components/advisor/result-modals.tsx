@@ -98,8 +98,6 @@ export function GenderMismatchModal({
     );
 }
 
-/* ------------------------- 重新测试确认弹窗 ------------------------- */
-
 interface ReTestConfirmModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -117,7 +115,7 @@ export function ReTestConfirmModal({
             onOpenChange={(open) => {
                 if (!open) onClose();
             }}
-            title="重新测试？"
+            title="重新测试"
             description="重新测试将清空当前测肤记录，并消耗 1 次测试额度。确认开始吗？"
             size="md"
             footer={
@@ -146,7 +144,6 @@ interface PosterSaveModalProps {
     onClose: () => void;
     onSaved?: () => void;
 }
-
 export function PosterSaveModal({
     imageUrl,
     variant = "mobile",
@@ -181,12 +178,12 @@ export function PosterSaveModal({
             }
         >
             {imageUrl && (
-                <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-lg border bg-muted">
+                <div className="mx-auto w-full max-w-[560px] overflow-hidden rounded-lg border bg-muted">
                     <Image
                         src={imageUrl}
                         alt="肌智派证书海报"
-                        width={480}
-                        height={640}
+                        width={960}
+                        height={364}
                         unoptimized
                         className="h-auto w-full"
                     />

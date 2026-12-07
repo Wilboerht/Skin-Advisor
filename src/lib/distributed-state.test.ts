@@ -73,6 +73,7 @@ describe("distributed-state failure policy", () => {
         await expect(state.consumeDistributedRateLimit("ip", 1, 1000)).resolves.toMatchObject({
             success: false,
             remaining: 0,
+            degraded: true,
         });
     });
 });

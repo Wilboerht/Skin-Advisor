@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { ArrowUp, House, AlertCircle, X, ScanFace, Info } from "lucide-react";
+import { ArrowUp, AlertCircle, X, ScanFace, Info } from "lucide-react";
 import { useAsyncAnalysis } from "@/hooks/useAsyncAnalysis";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
@@ -15,19 +15,16 @@ import { useToast } from "@/components/ui/Toast";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import { normalizeAnalysisResult, type ComprehensiveResult, type PreviousTestSummary } from "@/lib/analysis-result";
 import { matchCharacterIP } from "@/lib/result-utils";
-import { certImageUrl } from "@/lib/cert-image";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import type { SessionUser } from "@/lib/auth";
-import ShareCardPage from "@/components/advisor/ShareCardPage";
-import UserBadge from "@/components/advisor/UserBadge";
-import type { AccountTab } from "@/components/website/AccountModal";
-import { GenderMismatchModal, PosterSaveModal } from "@/components/advisor/result-modals";
+import ShareCardPage, { CertificateFooter } from "@/components/advisor/ShareCardPage";
+import { GenderMismatchModal, PosterSaveModal, ReTestConfirmModal } from "@/components/advisor/result-modals";
 import { AnalyzingOverlay } from "@/components/advisor/AnalyzingOverlay";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { ResultErrorBoundary } from "@/components/advisor/ResultErrorBoundary";
 import { isMakeupState } from "@/lib/skin-state";
-import { ResultFooter, ResultHeader } from "@/components/advisor/result-chrome";
+import { ResultFooter } from "@/components/advisor/result-chrome";
 import { ReportTopBar } from "@/components/advisor/report/ReportTopBar";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
 import { useCertPoster } from "@/hooks/use-cert-poster";
@@ -68,11 +65,6 @@ const ReportPage = dynamic(() => import("@/components/advisor/ReportPage"), {
     loading: () => <ReportPanelSkeleton />,
 });
 const GiftModal = dynamic(() => import("@/components/website/GiftModal").then((mod) => mod.GiftModal), { ssr: false });
-// 证书版式选择：点「保存测肤证书」才需要（懒加载）
-const CertVariantPicker = dynamic(
-    () => import("@/components/advisor/CertVariantPicker").then((mod) => mod.CertVariantPicker),
-    { ssr: false }
-);
 // 派系介绍弹层：分析等待期的消遣内容（纯静态 JSON），点击才加载分包
 const SkinTypesModal = dynamic(() => import("@/components/website/SkinTypesModal").then((mod) => mod.SkinTypesModal), { ssr: false });
 
@@ -115,7 +107,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     const router = useRouter();
     const toast = useToast();
     // 预取首页/问卷路由，避免点击导航按钮时冷导航"点了没反应"；isNavigating 提供即时反馈
-    const { push: navPush, isPending: isNavigating } = useNavPush(["/", "/questions?edit=true"]);
+    const { push: navPush } = useNavPush(["/", "/questions?edit=true"]);
     // 登录态需在入口守卫之前声明：缓存报告归属校验依赖 user?.id
     const { user, isInitialized: authInitialized } = useAuth();
     // serverUser 是 SSR 已确认的登录态；useAuth() 在客户端异步初始化。
@@ -328,9 +320,9 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     const shouldRenderSkinTypesModal = useLazyOpen(showSkinTypesModal);
     // 重新测试入口额度预检：无额度/需登录时改展示原因，避免点进去到问卷页才发现走不通
     const [reTestBlockedReason, setReTestBlockedReason] = useState<"login" | "daily" | "lifetime" | null>(null);
+    const [showReTestConfirm, setShowReTestConfirm] = useState(false);
+    const reTestLockRef = useRef(false);
     // 「护肤档案」入口（趋势对比卡）：递增请求序号，触发 UserBadge 内的账户弹层打开到档案 tab
-    const [accountOpenSeq, setAccountOpenSeq] = useState(0);
-    const [accountOpenTab, setAccountOpenTab] = useState<AccountTab>("diary");
     const userId = user?.id;
     useEffect(() => {
         if (isMock) return;
@@ -416,15 +408,9 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     }).key;
 
     const certPoster = useCertPoster({
-        sessionId,
         isMock,
         nickname: userNickname,
-        persona: certPersonaKey,
-        gender: socialGender,
-        overallScore: faceAnalysis?.overallScore,
-        percentile: scorePercentile,
-        percentileSampleSize,
-        analyzedAt: certDate,
+        sessionId,
         onShared: () => trackResultShare("image"),
     });
 
@@ -636,25 +622,6 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         } catch { /* ignore */ }
     }, [sessionId, result?.freeRetryUsed]);
 
-    // 进页后空闲时预载当前派系×性别的两版证书底图（各 ~120KB），点保存时无需等网络
-    useEffect(() => {
-        if (!result || !socialGender) return;
-        const run = () => {
-            for (const variant of ["qr", "noqr"] as const) {
-                const img = new globalThis.Image();
-                img.src = certImageUrl(certPersonaKey, socialGender, variant);
-            }
-        };
-        if (typeof window.requestIdleCallback === "function") {
-            const idleId = window.requestIdleCallback(run, { timeout: 3000 });
-            return () => {
-                if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
-            };
-        }
-        const timer = window.setTimeout(run, 1500);
-        return () => window.clearTimeout(timer);
-    }, [result, socialGender, certPersonaKey]);
-
     const handleMismatchRetry = () => {
         // Clear previous answers to force a fresh start
         localStorage.removeItem(STORAGE_KEYS.ADVISOR_ANSWERS);
@@ -691,11 +658,6 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         localStorage.removeItem(STORAGE_KEYS.ADVISOR_FREE_RETRY_SESSION_ID);
     };
 
-    // 封面页"重新测试"：正常消耗次数的全新测试（区别于性别不一致弹窗的免费重试）。
-    // 清理本次会话链路（问答/照片/结果/分析中状态），保留昵称与性别等用户偏好；
-    // 免费重试标记一并清除，避免新流程误复用旧 sessionId 命中缓存结果。
-    // ref 防重：清理+导航是破坏性操作，双击/连点只执行一次（state 更新有异步窗口）
-    const reTestLockRef = useRef(false);
     const handleReTest = () => {
         if (reTestLockRef.current) return;
         reTestLockRef.current = true;
@@ -714,6 +676,22 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
             sessionStorage.removeItem(STORAGE_KEYS.ADVISOR_ANALYZING_STARTED_AT);
         } catch { /* ignore */ }
         navPush("/questions");
+    };
+
+    const handleRequestReTest = () => {
+        if (reTestBlockedReason === "login") {
+            toast.info("登录后可重新测试");
+            return;
+        }
+        if (reTestBlockedReason === "daily") {
+            toast.info("今日测试次数已用完");
+            return;
+        }
+        if (reTestBlockedReason === "lifetime") {
+            toast.info("测肤次数已用完");
+            return;
+        }
+        setShowReTestConfirm(true);
     };
 
     // 历史报告页（/reports/:id）：initialData.answers 为 DB 传入的该次测肤问卷答案。
@@ -1473,37 +1451,8 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
 
 
             {result && (
-                <div className={`${styles.container} ${pageIndex === 1 ? styles.reportMode : ""}`}>
-                    {pageIndex === 1 ? (
-                        <ReportTopBar />
-                    ) : (
-                        <header className={`${styles.topBar} ${styles.topBarCover}`}>
-                            <div className={styles.topBarInner}>
-                                <button
-                                    onClick={() => navPush('/')}
-                                    disabled={isNavigating}
-                                    className="justify-self-start inline-flex items-center gap-1.5 min-w-[44px] min-h-[44px] p-2 sm:px-3 sm:py-2 text-muted-foreground hover:text-foreground transition-colors rounded-md hover:bg-olive/5 touch-manipulation active:scale-95 disabled:opacity-40"
-                                    aria-label="回到首页"
-                                >
-                                    <House className="w-6 h-6 sm:w-5 sm:h-5" strokeWidth={1.5} />
-                                    <span className="hidden sm:inline text-[14px] font-medium tracking-[0.1em]">回到首页</span>
-                                </button>
-
-                                <Image
-                                    src="/NIHPLOD-logo.svg"
-                                    alt="NIHPLOD"
-                                    width={120}
-                                    height={30}
-                                    className="h-7 md:h-9 w-auto object-contain justify-self-center"
-                                    priority
-                                />
-
-                                <div className="justify-self-end flex items-center gap-3 md:gap-4">
-                                    <UserBadge accountOpenSeq={accountOpenSeq} accountOpenTab={accountOpenTab} />
-                                </div>
-                            </div>
-                        </header>
-                    )}
+                <div className={`${styles.container} ${styles.reportMode}`}>
+                    <ReportTopBar onReTest={handleRequestReTest} />
 
                     {/* ===== 两页切换：封面（第一面）/ 报告（第二面），交叉淡入淡出 ===== */}
                     <AnimatePresence initial={false}>
@@ -1511,8 +1460,8 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                             <m.div
                                 key="cover-layer"
                                 id="result-panel-0"
-                                role="tabpanel"
-                                aria-labelledby="result-tab-0"
+                                role="region"
+                                aria-label="肌智派证书"
                                 className={`${styles.pageLayer} ${styles.coverLayer} flex flex-col`}
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
@@ -1522,41 +1471,38 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 {/* 标题固定顶部；证书卡紧跟页头，tab 到标题/卡片的间距一致。
                                     证书面整面铺丝绸纹理（silk-texture.png，米色兜底）；页脚仅桌面端展示
                                     （mt-auto 沉底，simple 变体：版权 + AI 声明单行），移动端保持沉浸式不展示 */}
-                                <ResultHeader nickname={userNickname} skinStateValue={skinStateValue} pageIndex={pageIndex} onSwitchPage={(idx) => { if (idx === 0) handleOpenCover(); else handleFlipToReport(); }} />
                                 {expired && <ExpiredReportBanner />}
-                                <div className="w-full">
-                                    <div className="max-w-[900px] mx-auto px-6 md:px-8">
+                                <div className="flex min-h-full flex-col">
+                                    <div className="flex-1 px-4 pb-8 pt-8 sm:px-6 lg:px-10 lg:pb-12 lg:pt-[100px]">
                                         <section aria-label="肌智派证书（第一面）">
-                                        <ShareCardPage
-                                            nickname={userNickname}
-                                            score={faceAnalysis?.overallScore ?? undefined}
-                                            percentile={scorePercentile}
-                                            percentileSampleSize={percentileSampleSize}
-                                            testDate={certDate}
-                                            reportId={sessionId}
-                                            skinType={result?.skinProfile?.type || 'combination'}
-                                            budget={ipBudget}
-                                            skincareFrequency={ipSkincareFrequency}
-                                            persona={certPersonaKey}
-                                            gender={socialGender}
-                                            summary={result?.analysis?.summary}
-                                            concerns={result?.skinProfile?.concerns}
-                                            onDownloadPoster={certPoster.handleRequestSavePoster}
-                                            isPosterLoading={certPoster.isGeneratingPoster}
-                                            isPercentileLoading={percentileLoading}
-                                            onOpenReport={handleFlipToReport}
-                                            onReTest={handleReTest}
-                                            reTestBlockedReason={reTestBlockedReason}
-                                            onGift={() => setShowGiftModal(true)}
-                                            isReturning={!!prevSum}
-                                        />
-                                    </section>
+                                            <ShareCardPage
+                                                nickname={userNickname}
+                                                score={faceAnalysis?.overallScore ?? undefined}
+                                                percentile={scorePercentile}
+                                                skinType={result?.skinProfile?.type || 'combination'}
+                                                budget={ipBudget}
+                                                skincareFrequency={ipSkincareFrequency}
+                                                persona={certPersonaKey}
+                                                gender={socialGender}
+                                                summary={result?.analysis?.summary}
+                                                sessionId={sessionId}
+                                                testDate={certDate}
+                                                reportId={sessionId}
+                                                percentileSampleSize={percentileSampleSize}
+                                                onDownloadPoster={certPoster.handleRequestSavePoster}
+                                                isPosterLoading={certPoster.isGeneratingPoster}
+                                                isPercentileLoading={percentileLoading}
+                                                onOpenReport={handleFlipToReport}
+                                                onGift={() => setShowGiftModal(true)}
+                                            />
+                                        </section>
+                                    </div>
+                                    <CertificateFooter
+                                        testDate={certDate}
+                                        reportId={sessionId}
+                                        percentileSampleSize={percentileSampleSize}
+                                    />
                                 </div>
-                                </div>
-                                {/* 桌面端页脚：版权 + AI 声明单行（simple 变体，不含备案链接） */}
-                                <footer className="hidden lg:block w-full mt-auto pb-6 pt-8">
-                                    <ResultFooter simple />
-                                </footer>
                             </m.div>
                         )}
 
@@ -1625,10 +1571,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             sessionId={sessionId}
                                             reTestBlockedReason={reTestBlockedReason}
                                             onBackToCertificate={handleOpenCover}
-                                            onOpenDiary={() => {
-                                                setAccountOpenTab("diary");
-                                                setAccountOpenSeq((n) => n + 1);
-                                            }}
+                                            onOpenDiary={() => navPush("/account?tab=diary")}
                                             onProductClick={(productId) => {
                                                 const product = result.products?.find((item) => item.id === productId);
                                                 if (product && !isMock) {
@@ -1636,10 +1579,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                                 }
                                             }}
                                             onLogin={() => openAuthModal("login")}
-                                            onOpenMembership={() => {
-                                                setAccountOpenTab("vip");
-                                                setAccountOpenSeq((n) => n + 1);
-                                            }}
+                                            onOpenMembership={() => navPush("/account?tab=vip")}
                                         />
                                     </section>
 
@@ -1686,17 +1626,14 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                             </button>
                         </div>
                     )}
-                    {/* 证书版式选择：标准版（含二维码）/ 分享版（无二维码），点选即生成 */}
-                    {certPoster.shouldRenderCertVariantPicker && (
-                        <CertVariantPicker
-                            isOpen={certPoster.showCertVariantPicker}
-                            persona={certPersonaKey}
-                            gender={socialGender}
-                            selectedId={certPoster.certVariant}
-                            onSelect={certPoster.handlePickCertVariant}
-                            onClose={certPoster.closeCertVariantPicker}
-                        />
-                    )}
+                    <ReTestConfirmModal
+                        isOpen={showReTestConfirm}
+                        onClose={() => setShowReTestConfirm(false)}
+                        onConfirm={() => {
+                            setShowReTestConfirm(false);
+                            handleReTest();
+                        }}
+                    />
 
                     {/* 微信内嵌浏览器海报保存兜底：移动端长按 / 桌面端右键另存；点「已保存，关闭」才计分享埋点 */}
                     <PosterSaveModal

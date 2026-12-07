@@ -305,18 +305,22 @@ model ConsentEvent {
 
 // Refresh Token 存储 — 支持双 Token 轮转与设备管理
 model RefreshToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  token     String   @unique // SHA-256 哈希后的 refresh token JWT（唯一，防重复行）
+  token     String    @unique // SHA-256 哈希后的 refresh token JWT（唯一，防重复行）
   expiresAt DateTime
   revokedAt DateTime?
   oauthSessionId String?
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // refresh token 轮转家族：同一登录会话的每个后继 token 共享 familyId。
+  // 检测到旧 token 重放时只吊销该家族，避免误伤用户之后的新登录会话。
+  familyId  String?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 
   @@index([userId, revokedAt, expiresAt])
   @@index([userId, oauthSessionId, revokedAt])
+  @@index([familyId, revokedAt])
   @@index([expiresAt])
   @@index([revokedAt])
 }

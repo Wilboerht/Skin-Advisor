@@ -62,7 +62,13 @@ export async function POST(request: NextRequest) {
             where: { sessionId },
             select: { userId: true, ip: true }
         });
-        if (existing && !existing.userId && (!existing.ip || existing.ip !== hashIP(ip))) {
+        if (!existing) {
+            return NextResponse.json(
+                { error: "Session not found" },
+                { status: 404, headers: rateLimitHeaders }
+            );
+        }
+        if (!existing.userId && (!existing.ip || existing.ip !== hashIP(ip))) {
             logger.warn(`Claim rejected for session ${sessionId}: IP hash mismatch, requester ${user.id}`);
             return NextResponse.json(
                 { error: "Session ownership verification failed" },
@@ -85,7 +91,13 @@ export async function POST(request: NextRequest) {
                     where: { sessionId },
                     select: { userId: true }
                 });
-                if (session?.userId && session.userId !== user.id) {
+                if (!session) {
+                    return NextResponse.json(
+                        { error: "Session not found" },
+                        { status: 404, headers: rateLimitHeaders }
+                    );
+                }
+                if (session.userId && session.userId !== user.id) {
                     logger.warn(`Attempted takeover of session ${sessionId}: current owner ${session.userId}, requester ${user.id}`);
                     return NextResponse.json({ error: "Session already claimed" }, { status: 403, headers: rateLimitHeaders });
                 }

@@ -16,17 +16,19 @@ description: 云服务器部署指南 (PostgreSQL + PM2 + Nginx)
 
 ## 环境要求
 
-- Node.js 20+
+- Node.js 22.12+（`package.json` engines 为 `>=22.12 <25`）
 - PostgreSQL 14+
 - PM2 (`npm install -g pm2`)
 - Nginx（生产环境推荐）
 
 ## 本地开发
 
-本地开发默认使用 SQLite，**无需 PostgreSQL**。
+本地开发同样使用 PostgreSQL（项目已移除 SQLite 支持）：可用 `docker compose up -d postgres` 启动数据库，再执行 `node scripts/prepare-production.js` 之外的开发初始化（`npx prisma migrate deploy` + `npx prisma generate`）。
 
 ```bash
 npm install
+npx prisma migrate deploy
+npx prisma generate
 npm run dev
 ```
 
@@ -39,17 +41,23 @@ npm run dev
 | 变量名 | 必填 | 说明 |
 |--------|------|------|
 | `DATABASE_URL` | ✅ | PostgreSQL 连接字符串 |
-| `JWT_SECRET` | ✅ | JWT 密钥（与官网保持一致） |
-| `ADMIN_SESSION_SECRET` | ✅ | 管理员会话密钥 |
-| `CRON_SECRET` | ✅ | Cron 任务安全密钥 |
-| `QWEN_API_KEY` | ✅ | 通义千问 API Key |
+| `DIRECT_URL` | ❌ | 迁移用直连地址（缺省用 `DATABASE_URL`） |
+| `JWT_SECRET` | ✅ | 本地会话/CSRF 签名密钥（≥32 字符） |
+| `ADMIN_SESSION_SECRET` | ✅ | 管理员会话密钥（≥32 字符） |
+| `IP_HASH_SALT` | ✅ | IP 哈希盐（≥32 字符） |
+| `CRON_SECRET` | ✅ | Cron/百度推送安全密钥 |
+| `TRUSTED_PROXY_HOPS` | ✅ | 可信代理跳数（Nginx 单层=1，Cloudflare+Nginx=2） |
+| `NEXT_PUBLIC_SITE_URL` | ✅ | 公网地址（如 `https://smart.nihplod.cn`） |
+| `QWEN_API_KEY` / `DEEPSEEK_API_KEY` | ✅（至少一个） | AI 服务 Key |
 | `OFFICIAL_API_URL` | ✅ | 官网 API 地址（如 `https://nihplod.cn`） |
-| `ALI_OSS_REGION` | ❌ | 阿里云 OSS 区域 |
-| `ALI_OSS_ACCESS_KEY_ID` | ❌ | 阿里云 Access Key |
-| `ALI_OSS_ACCESS_KEY_SECRET` | ❌ | 阿里云 Secret Key |
-| `ALI_OSS_BUCKET` | ❌ | OSS Bucket 名称 |
-| `WECHAT_APP_ID` | ❌ | 微信公众号 AppID |
-| `WECHAT_APP_SECRET` | ❌ | 微信公众号 AppSecret |
+| `SSO_CLIENT_SECRET` | ✅ | 主站 SSO Confidential Client 密钥 |
+| `SSO_WEBHOOK_SECRET` | ✅ | 主站账号状态 webhook 签名密钥 |
+| `INTERNAL_API_KEYS` | ✅ | 主站内部 API 多密钥 JSON（`project=advisor`） |
+| `ADMIN_SSO_*` | ✅（启用 Admin SSO 时） | 主站管理员 SSO 配置 |
+| `ALI_OSS_REGION` / `ALI_OSS_BUCKET` | ❌ | 阿里云 OSS 配置 |
+| `ALI_OSS_ACCESS_KEY_ID` / `ALI_OSS_ACCESS_KEY_SECRET` | ❌ | 阿里云 OSS 凭证 |
+| `WECHAT_TOKEN` | ❌ | 微信公众号服务器验证 Token |
+| `REDIS_URL` | ❌ | 多实例共享限流/防重放/撤销状态；未配置仅支持单实例 |
 
 ### 2. 构建与启动
 
@@ -71,6 +79,12 @@ pm2 save
 pm2 startup
 ```
 
+> Docker 部署：`docker compose --env-file .env.production up -d --build`。
+> compose 会先运行一次性 `migrate` 服务执行 `prisma migrate deploy`，再启动 app。
+> 容器内数据库默认连接内置 `postgres` 服务（必须提供 `POSTGRES_PASSWORD`）；如使用外部数据库，
+> 请设置 `COMPOSE_DATABASE_URL` / `COMPOSE_DIRECT_URL`，不要只改 `.env.production` 里的
+> `DATABASE_URL`（Compose 插值会优先读取它，localhost 地址在容器内不可达）。
+
 ### 3. Nginx 反向代理配置
 
 ```nginx
@@ -86,6 +100,12 @@ server {
 
     ssl_certificate /path/to/cert.pem;
     ssl_certificate_key /path/to/key.pem;
+
+    # 人脸/凭证上传接口允许 10MB；AI 分析最长约 100s，必须放宽 Nginx 默认超时。
+    # 注意：这两个值小于接口上限会导致正常上传 413 或分析 504。
+    client_max_body_size 15m;
+    proxy_read_timeout 120s;
+    proxy_send_timeout 120s;
 
     location / {
         proxy_pass http://127.0.0.1:3002;
@@ -129,8 +149,19 @@ crontab -e
 
 ```cron
 # 数据清理（每 30 分钟）
-*/30 * * * * curl -s "https://your-domain.com/api/cron/data-cleanup?secret=YOUR_CRON_SECRET" >> /var/log/skin-advisor/cron-cleanup.log 2>&1
+*/30 * * * * cd /path/to/your/project && /usr/bin/node scripts/run-cron.js /api/cron/data-cleanup >> /var/log/skin-advisor/cron-cleanup.log 2>&1
+
+# SSO 撤销重试（每 5 分钟；失败会返回 503，必须配置告警）
+*/5 * * * * cd /path/to/your/project && /usr/bin/node scripts/run-cron.js /api/cron/sso-revocation >> /var/log/skin-advisor/cron-sso-revocation.log 2>&1
+
+# 主站管理员状态同步（每 5 分钟）
+*/5 * * * * cd /path/to/your/project && /usr/bin/node scripts/run-cron.js /api/cron/admin-sso-sync >> /var/log/skin-advisor/cron-admin-sso-sync.log 2>&1
+
+# AI 预算/熔断/孤儿预占告警（每 10 分钟）
+*/10 * * * * cd /path/to/your/project && /usr/bin/node scripts/run-cron.js /api/cron/ai-alerts >> /var/log/skin-advisor/cron-ai-alerts.log 2>&1
 ```
+
+> Cron 端点只接受 `Authorization: Bearer <CRON_SECRET>`（proxy 层强制），不要再使用旧的 `?secret=` 查询参数；`scripts/run-cron.js` 会自动从 `.env.production` 读取 `CRON_SECRET`。
 
 创建日志目录：
 

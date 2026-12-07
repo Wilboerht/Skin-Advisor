@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { timingSafeEqual } from "crypto";
 import { createSsoMiddleware } from "@nihplod/sso-sdk/next";
 import { verifySessionSignature, ADMIN_SESSION_COOKIE_NAME } from "@/lib/session-verify";
 import { verifyCsrfToken } from "@/lib/csrf";
@@ -31,6 +32,38 @@ const ssoMiddleware = createSsoMiddleware({
     // 服务器间调用（introspect）的内网地址；未配置时走公网（SDK 默认行为）
     serverBaseUrl: process.env.SSO_SERVER_BASE_URL || undefined,
 });
+
+function normalizePathname(pathname: string): string {
+    return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+}
+
+/**
+ * 是否为真正的静态资源请求。
+ *
+ * 旧实现对所有 `.json/.js/...` 结尾路径直接 NextResponse.next()，
+ * 连 `/api/*` 也会被提前放行，导致 proxy 层的 Admin 鉴权/CSRF/安全头被绕过。
+ * 这里只对明确的静态前缀与“非 API/Admin”的扩展名生效，避免未来新增
+ * 动态 API 路由时出现安全缺口。
+ */
+function isStaticAssetRequest(pathname: string): boolean {
+    if (
+        pathname === "/api" ||
+        pathname.startsWith("/api/") ||
+        pathname === "/admin" ||
+        pathname.startsWith("/admin/")
+    ) {
+        return false;
+    }
+    if (
+        pathname.startsWith("/_next/") ||
+        pathname.startsWith("/images/") ||
+        pathname.startsWith("/fonts/") ||
+        pathname.startsWith("/models/")
+    ) {
+        return true;
+    }
+    return /\.(ico|png|jpg|jpeg|webp|avif|gif|svg|css|js|json|woff2?)$/.test(pathname);
+}
 
 /**
  * 检查 pathname 是否匹配公开路径（支持 :path* 通配符）。
@@ -89,6 +122,17 @@ const ALLOWED_ORIGINS = [
  * 必须完整相等（Referer 取其 origin 部分），禁止前缀匹配，
  * 防止 https://smart.nihplod.cn.evil.com 之类的域名前缀绕过。
  */
+function safeEqualSecret(provided: string | null, expected: string): boolean {
+    if (!provided) return false;
+    const providedBuf = Buffer.from(provided);
+    const expectedBuf = Buffer.from(expected);
+    return (
+        providedBuf.length === expectedBuf.length &&
+        providedBuf.length > 0 &&
+        timingSafeEqual(providedBuf, expectedBuf)
+    );
+}
+
 function isAllowedOrigin(value: string | null): boolean {
     if (!value) return false;
     return ALLOWED_ORIGINS.some((allowed) => {
@@ -105,19 +149,19 @@ function isAllowedOrigin(value: string | null): boolean {
 // 是否启用同源保护（任一允许源已配置即生效）
 const ORIGIN_PROTECTION_ENABLED = ALLOWED_ORIGINS.length > 0;
 
-// 演示模式：DISABLE_CSRF=true 时跳过所有 CSRF 检查（Origin + Token）
-const DISABLE_CSRF = process.env.DISABLE_CSRF === "true";
+// 演示模式：DISABLE_CSRF=true 时跳过所有 CSRF 检查（Origin + Token）。
+// 生产环境强制忽略该开关，避免误配导致全站 CSRF 防护失效（启动校验也会报错）。
+const DISABLE_CSRF =
+    process.env.DISABLE_CSRF === "true" && process.env.NODE_ENV !== "production";
 
 export async function proxy(request: NextRequest) {
-    const { pathname } = request.nextUrl;
+    const { pathname: rawPathname } = request.nextUrl;
+    // 统一尾斜杠，避免 `/api/advisor/analyze/` 绕过精确匹配的 AI 端点防护。
+    const pathname = normalizePathname(rawPathname);
 
-    // Skip Next.js internal routes and static assets before SSO check
-    if (
-        pathname.startsWith("/_next/") ||
-        pathname === "/favicon.ico" ||
-        pathname.match(/\.(ico|png|jpg|jpeg|webp|avif|gif|svg|css|js|json|woff2?)$/) ||
-        pathname.startsWith("/models/")
-    ) {
+    // Skip Next.js internal routes and static assets before SSO check.
+    // 注意：/api/* 与 /admin/* 永远不在此跳过，保证鉴权/CSRF/安全头不被扩展名绕过。
+    if (isStaticAssetRequest(pathname)) {
         return NextResponse.next();
     }
 
@@ -137,9 +181,13 @@ export async function proxy(request: NextRequest) {
     // 内的 getSessionUser 完成，返回标准 401 JSON；下方 CSRF/Admin 检查照常执行。
     const isApiPath = pathname.startsWith("/api/");
 
-    // 管理端/内部接口统一请求体上限：这些接口只传结构化 JSON，
+    // 管理端/内部接口统一请求体上限：这些接口通常只传结构化 JSON，
     // 2MB 足够覆盖商品同步等批量数据，防止超大 body 拖垮进程。
-    if (pathname.startsWith("/api/admin") || pathname.startsWith("/api/internal")) {
+    // 例外：/api/admin/upload 是 10MB 商品图 multipart 上传，不能按 2MB 拦截。
+    if (
+        (pathname.startsWith("/api/admin") || pathname.startsWith("/api/internal")) &&
+        pathname !== "/api/admin/upload"
+    ) {
         const contentLength = Number(request.headers.get("content-length") || 0);
         if (Number.isFinite(contentLength) && contentLength > 2 * 1024 * 1024) {
             return NextResponse.json({ error: "Payload too large" }, { status: 413 });
@@ -196,7 +244,7 @@ export async function proxy(request: NextRequest) {
             // 重定向基准取站点公网 origin：standalone 部署下 request.url 是进程
             // 监听地址（如 http://0.0.0.0:3002），会把浏览器重定向到不可达地址
             const recoveryUrl = new URL("/api/auth/session-init", getPublicOrigin() || request.url);
-            recoveryUrl.searchParams.set("return_to", pathname + request.nextUrl.search);
+            recoveryUrl.searchParams.set("return_to", rawPathname + request.nextUrl.search);
             return NextResponse.redirect(recoveryUrl);
         }
     }
@@ -375,7 +423,7 @@ export async function proxy(request: NextRequest) {
             if (!cronSecret) {
                 return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
             }
-            if (authHeader !== `Bearer ${cronSecret}`) {
+            if (!safeEqualSecret(authHeader, `Bearer ${cronSecret}`)) {
                 return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
             }
         }

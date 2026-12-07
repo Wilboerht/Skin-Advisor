@@ -16,7 +16,28 @@ jobs:
           node-version: 22.12.0
           cache: npm
       - run: npm ci
+      # 显式生成 Prisma Client：schema 变更（如 RefreshToken.familyId）不能依赖
+      # @prisma/client postinstall 的隐式行为。
+      - run: npx prisma generate
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run colors:check
       - run: npm test
+      # 防止只通过类型检查、但 Next 生产构建失败（新页面/客户端组件边界问题）。
+      # CI 没有生产 env 文件；这里只提供构建期占位值，不连接数据库/AI/SSO。
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://smart.example.com
+          NEXT_PUBLIC_BASE_URL: https://smart.example.com
+          NEXT_PUBLIC_SSO_CLIENT_ID: ci-build-client
+          NEXT_PUBLIC_SSO_BASE_URL: https://sso.example.com
+          NEXT_PUBLIC_SSO_REDIRECT_URI: https://smart.example.com/api/auth/callback
+          NEXT_PUBLIC_SSO_SCOPES: openid profile phone membership
+          JWT_SECRET: ci-build-jwt-secret-32-characters-long
+          ADMIN_SESSION_SECRET: ci-build-admin-secret-32-characters-long
+          IP_HASH_SALT: ci-build-ip-hash-salt-32-characters
+          SSO_CLIENT_SECRET: ci-build-sso-client-secret-32-chars
+          SSO_WEBHOOK_SECRET: ci-build-sso-webhook-secret-32-chars
+          TRUSTED_PROXY_HOPS: "1"
+      # 已知 moderate 仅来自 geoip-lite 的构建期 rimraf/glob 链；高危必须为零
+      - run: npm audit --omit=dev --audit-level=high

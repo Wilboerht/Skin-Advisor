@@ -39,6 +39,7 @@ import { aiLogger, logger } from "@/lib/logger";
 import { createSignedInternalApiHeaders } from "@/lib/internal-api";
 import DOMPurify from 'isomorphic-dompurify';
 import { parseUserAgent } from "@/lib/user-agent-parser";
+import { readJsonWithLimit } from "@/lib/http-body";
 import { Prisma } from "@prisma/client";
 
 const WECHAT_TEMPLATE_CIRCUIT_KEY = "official-wechat-template";
@@ -377,19 +378,15 @@ export async function POST(request: NextRequest) {
     let needsPriorLeaseRenewal = false;
 
     try {
-        // 0. 拒绝超大请求体（问卷字段有长度上限，正常请求远小于 1MB）
-        const contentLength = Number(request.headers.get("content-length") || 0);
-        if (contentLength > 1_000_000) {
-            return apiError(ErrorCode.VALIDATION_ERROR, "请求体过大，请精简后重试", 413);
-        }
-
-        // 1. 解析请求体（带 guard，malformed JSON 返回 400 而非 500）
-        let body: unknown;
-        try {
-            body = await request.json();
-        } catch {
+        // 0/1. 流式读取请求体并硬限制 1MB：Content-Length 可被 chunked 编码绕过
+        const bodyRead = await readJsonWithLimit(request, 1_000_000);
+        if (!bodyRead.ok) {
+            if (bodyRead.reason === "too_large") {
+                return apiError(ErrorCode.VALIDATION_ERROR, "请求体过大，请精简后重试", 413);
+            }
             return apiError(ErrorCode.VALIDATION_ERROR, "无效的请求体，请检查 JSON 格式", 400);
         }
+        const body = bodyRead.data;
 
         // 2. 使用 Zod 验证（先验证再扣额度，避免无效请求浪费配额）
         const result = AnalyzeRequestSchema.safeParse(body);

@@ -9,7 +9,11 @@ import { getSessionUser } from "@/lib/sso-auth";
 import { notFound, redirect } from "next/navigation";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 
-// getSession 已在 auth.ts 中通过 React cache() 包装，请求内自动去重
+// 页面与 generateMetadata 会在同一请求内各调用一次 getSessionUser；
+// sso-auth 的 getSessionUser 未做请求级缓存，会重复 introspection/upsert。
+// 这里用 React cache() 做请求内去重。
+const getCurrentSessionUser = cache(() => getSessionUser());
+
 const getReportCached = cache((id: string, userId: string) =>
     prisma.advisorSession.findUnique({
         where: { sessionId: id, userId },
@@ -79,7 +83,7 @@ export default async function ReportDetailPage(props: {
     let isExpired = false;
     let isArchived = false;
 
-    const user = await getSessionUser();
+    const user = await getCurrentSessionUser();
 
     if (!user) {
         redirect(`/?auth=login&redirect=${encodeURIComponent(`/reports/${id}`)}`);
@@ -207,7 +211,7 @@ export async function generateMetadata(props: {
     let description = "基于 AI 的深度肤质分析，为您定制专属护肤方案。";
     const ogImage = "/images/og-default.png";
 
-    const user = await getSessionUser();
+    const user = await getCurrentSessionUser();
     if (id && user) {
         try {
             const session = await getReportCached(id, user.id);

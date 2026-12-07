@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
     findToken: vi.fn(),
     updateMany: vi.fn(),
     create: vi.fn(),
+    updateUser: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -26,16 +27,17 @@ beforeEach(() => {
     vi.clearAllMocks();
     process.env.JWT_SECRET = "test-jwt-secret-must-be-at-least-32-characters-long";
     mocks.transaction.mockImplementation(async (callback: (tx: unknown) => unknown) => callback({
-        user: { findUnique: mocks.findUser },
+        user: { findUnique: mocks.findUser, update: mocks.updateUser },
         refreshToken: {
             findFirst: mocks.findToken,
             updateMany: mocks.updateMany,
             create: mocks.create,
         },
     }));
-    mocks.findToken.mockResolvedValue({ id: "stored-token" });
+    mocks.findToken.mockResolvedValue(null);
     mocks.updateMany.mockResolvedValue({ count: 1 });
     mocks.create.mockResolvedValue({});
+    mocks.updateUser.mockResolvedValue({});
     mocks.findUser.mockResolvedValue({
         id: "user-1",
         email: null,
@@ -63,7 +65,10 @@ describe("rotateLocalSession", () => {
                 token: expect.any(String),
                 expiresAt: { gt: expect.any(Date) },
             }),
-            data: { revokedAt: expect.any(Date) },
+            data: {
+                revokedAt: expect.any(Date),
+                familyId: expect.any(String),
+            },
         });
         expect(mocks.create).toHaveBeenCalledWith({
             data: expect.objectContaining({ userId: "user-1", token: expect.any(String) }),
@@ -85,5 +90,36 @@ describe("rotateLocalSession", () => {
         await expect(rotateLocalSession(token)).resolves.toBeNull();
         expect(mocks.create).not.toHaveBeenCalled();
         expect(mocks.findUser).not.toHaveBeenCalled();
+    });
+
+    it("并发/重试在宽限期内重复提交旧令牌时返回同一次轮换结果", async () => {
+        const token = await signRefreshToken({ sub: "user-1", tokenVersion: 0 });
+        const first = await rotateLocalSession(token);
+        const second = await rotateLocalSession(token);
+
+        expect(first).not.toBeNull();
+        expect(second).not.toBeNull();
+        expect(second?.issued.refreshToken).toBe(first?.issued.refreshToken);
+        expect(mocks.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("超过宽限期后重放已撤销令牌只吊销同一 token family", async () => {
+        mocks.updateMany.mockResolvedValueOnce({ count: 0 });
+        mocks.findToken.mockResolvedValue({
+            revokedAt: new Date(),
+            familyId: "family-1",
+            oauthSessionId: "sid-1",
+        });
+        const token = await signRefreshToken({ sub: "user-1", tokenVersion: 0 });
+
+        await expect(rotateLocalSession(token)).resolves.toBeNull();
+
+        expect(mocks.updateMany).toHaveBeenLastCalledWith({
+            where: { userId: "user-1", familyId: "family-1", revokedAt: null },
+            data: { revokedAt: expect.any(Date) },
+        });
+        // 不能递增 tokenVersion：那会误伤同一用户之后重新登录的新 family
+        expect(mocks.updateUser).not.toHaveBeenCalled();
+        expect(mocks.create).not.toHaveBeenCalled();
     });
 });

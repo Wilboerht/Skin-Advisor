@@ -41,13 +41,20 @@ const requiredVars = [
   'IP_HASH_SALT',
   'SSO_CLIENT_SECRET',
   'SSO_WEBHOOK_SECRET',
+  'CRON_SECRET',
+  // NEXT_PUBLIC_* 在构建时内联，但运行时重定向/鉴权也依赖它们；缺失会直接坏登录
+  'NEXT_PUBLIC_SITE_URL',
+  'NEXT_PUBLIC_SSO_CLIENT_ID',
+  'NEXT_PUBLIC_SSO_BASE_URL',
+  'NEXT_PUBLIC_SSO_REDIRECT_URI',
+  'TRUSTED_PROXY_HOPS',
 ];
 const optionalVars = [
-  'CRON_SECRET',
   'OFFICIAL_API_URL',
   'QWEN_API_KEY',
+  'DEEPSEEK_API_KEY',
   'ALI_OSS_REGION',
-  'WECHAT_APP_ID',
+  'WECHAT_TOKEN',
 ];
 
 let hasError = false;
@@ -132,6 +139,7 @@ const secretVars = [
   'ADVISOR_INTERNAL_SECRET',
   'SSO_CLIENT_SECRET',
   'SSO_WEBHOOK_SECRET',
+  'SSO_REVOCATION_ENCRYPTION_KEY',
   'ADMIN_SSO_CLIENT_SECRET',
   'ADMIN_SSO_SECRET',
   'BREAK_GLASS_TOTP_SECRET',
@@ -153,11 +161,35 @@ for (const key of ['JWT_SECRET', 'ADMIN_SESSION_SECRET', 'IP_HASH_SALT', 'CRON_S
   }
 }
 
+if (process.env.DISABLE_CSRF === 'true') {
+  console.error('   ❌ 错误: 生产环境禁止设置 DISABLE_CSRF=true');
+  hasError = true;
+}
+
+const revocationKey = process.env.SSO_REVOCATION_ENCRYPTION_KEY;
+if (revocationKey && revocationKey.length < 32) {
+  console.error('   ❌ 错误: SSO_REVOCATION_ENCRYPTION_KEY 长度至少 32 位');
+  hasError = true;
+}
+
+for (const key of ['NEXT_PUBLIC_SITE_URL', 'NEXT_PUBLIC_SSO_BASE_URL', 'NEXT_PUBLIC_SSO_REDIRECT_URI']) {
+  const value = process.env[key];
+  if (!value) continue;
+  try {
+    const parsed = new URL(value);
+    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('protocol');
+  } catch {
+    console.error(`   ❌ 错误: ${key} 不是合法的 http(s) URL`);
+    hasError = true;
+  }
+}
+
 // 反向代理信任跳数必须显式配置：Nginx 直连 3002 时若客户端可绕过代理直连，
 // X-Real-IP 可被伪造，IP 限流/游客归属都会失效。
 const trustedProxyHops = process.env.TRUSTED_PROXY_HOPS;
 if (trustedProxyHops === undefined || trustedProxyHops === '') {
-  console.warn('   ⚠️  警告: TRUSTED_PROXY_HOPS 未设置，默认不信任代理头；若前置 Nginx 需显式设为 1');
+  console.error('   ❌ 错误: TRUSTED_PROXY_HOPS 未设置（直连可设为 0，前置 Nginx 设为 1）');
+  hasError = true;
 } else if (!/^[0-9]+$/.test(trustedProxyHops) || Number(trustedProxyHops) > 3) {
   console.error('   ❌ 错误: TRUSTED_PROXY_HOPS 必须是 0-3 的整数');
   hasError = true;

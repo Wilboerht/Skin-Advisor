@@ -1,9 +1,11 @@
 node_modules
 .next
+.next-backup*
 .git
 .gitignore
 logs
 public/uploads
+prisma/dev.db
 *.log
 *.tsbuildinfo
 .env

@@ -14,16 +14,31 @@ function hashToken(token: string): string {
     return createHash("sha256").update(token).digest("hex");
 }
 
-function encryptionKey(): Buffer {
+function deriveKey(material: string | Uint8Array, purpose: string): Buffer {
     return createHash("sha256")
-        .update("sso-revocation-task-v1:")
-        .update(getJwtSecret())
+        .update(`${purpose}:`)
+        .update(material)
         .digest();
+}
+
+/**
+ * 加密候选密钥（按优先级排序）。
+ *
+ * - 配置 SSO_REVOCATION_ENCRYPTION_KEY 时优先使用稳定独立密钥：轮换 JWT_SECRET
+ *   不会让队列中的撤销任务变成无法解密的孤儿；
+ * - 始终保留旧 JWT_SECRET 派生密钥作为回退，保证升级前已入队的任务仍能重试。
+ */
+function encryptionKeys(): Buffer[] {
+    const keys: Buffer[] = [];
+    const stable = process.env.SSO_REVOCATION_ENCRYPTION_KEY?.trim();
+    if (stable) keys.push(deriveKey(stable, "sso-revocation-task-v2"));
+    keys.push(deriveKey(getJwtSecret(), "sso-revocation-task-v1"));
+    return keys;
 }
 
 function encryptToken(token: string): string {
     const iv = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
+    const cipher = createCipheriv("aes-256-gcm", encryptionKeys()[0], iv);
     const encrypted = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
     return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString("base64url")).join(".");
 }
@@ -31,12 +46,20 @@ function encryptToken(token: string): string {
 function decryptToken(payload: string): string {
     const [iv, tag, encrypted] = payload.split(".");
     if (!iv || !tag || !encrypted) throw new Error("Invalid revocation task ciphertext");
-    const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(iv, "base64url"));
-    decipher.setAuthTag(Buffer.from(tag, "base64url"));
-    return Buffer.concat([
-        decipher.update(Buffer.from(encrypted, "base64url")),
-        decipher.final(),
-    ]).toString("utf8");
+    let lastError: unknown;
+    for (const key of encryptionKeys()) {
+        try {
+            const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
+            decipher.setAuthTag(Buffer.from(tag, "base64url"));
+            return Buffer.concat([
+                decipher.update(Buffer.from(encrypted, "base64url")),
+                decipher.final(),
+            ]).toString("utf8");
+        } catch (error) {
+            lastError = error;
+        }
+    }
+    throw lastError instanceof Error ? lastError : new Error("Unable to decrypt revocation task");
 }
 
 function tokenExpiresAt(token: string, tokenType: SsoRevocationTokenType): Date {

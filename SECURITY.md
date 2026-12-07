@@ -39,6 +39,11 @@
   - 人脸图片不写入数据库；如使用上传 URL，分析完成后立即删除本地/OSS 文件。
   - `ReportView` 只包含评分、区域、问题与建议，不包含过敏史、孕期、用药等问卷敏感字段。
 
+### 1.7 依赖审计清零与 geoip-lite 例外说明
+- **文件**：`package.json`、`package-lock.json`
+- **修复**：`dompurify` 升级到 3.5.1；`geoip-lite@1.4.10` 的 `rimraf`/`glob` 传递依赖通过 overrides 固定到 `rimraf@6.1.4` / `glob@14.0.6`，`npm audit` 高危/中危均清零。
+- **约束**：`geoip-lite` 运行时只加载 `lib/geoip.js`（不使用 rimraf/glob）；其 `scripts/updatedb.js` 维护脚本不再兼容 rimraf 6，更新 GeoIP 数据时应在隔离环境手动处理，不要在生产进程执行。
+
 ## 2. 生产部署前必须手动完成
 
 ### 2.1 替换 `.env.production` 中的占位值

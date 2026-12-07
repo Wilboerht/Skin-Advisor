@@ -27,6 +27,7 @@ import { withDbRetry } from "@/lib/utils";
 import { Prisma } from "@prisma/client";
 import { aiLogger } from "@/lib/logger";
 import { getSharedJson, setSharedJson } from "@/lib/shared-cache";
+import { readJsonWithLimit } from "@/lib/http-body";
 
 import { visionQueue } from "@/lib/ai-queue";
 
@@ -139,17 +140,6 @@ export async function POST(request: NextRequest) {
     };
     request.signal.addEventListener('abort', onClientAbort);
 
-    // 0.1 拒绝超大请求体（> 10MB），防止恶意大文件耗尽带宽
-    const contentLength = Number(request.headers.get("content-length") || 0);
-    if (contentLength > 10 * 1024 * 1024) {
-        clearTimeout(serverTimeout);
-        request.signal.removeEventListener('abort', onClientAbort);
-        return NextResponse.json(
-            { error: "图片过大，请压缩后上传" },
-            { status: 413 }
-        );
-    }
-
     // 在 try 外部声明，供 catch/finally 回滚额度时使用
     let body: Record<string, unknown> | undefined;
     let faceSessionId: string | undefined;
@@ -193,14 +183,18 @@ export async function POST(request: NextRequest) {
             return response;
         }
 
-        // 2. 解析与验证（带 guard，malformed JSON 返回 400 而非 500）
-        let rawBody: unknown;
-        try {
-            rawBody = await request.json();
-        } catch {
+        // 2. 流式读取并验证：硬限制 10MB，Content-Length 可被 chunked 编码绕过
+        const bodyRead = await readJsonWithLimit<Record<string, unknown>>(request, 10 * 1024 * 1024);
+        if (!bodyRead.ok) {
+            if (bodyRead.reason === "too_large") {
+                return NextResponse.json(
+                    { error: "图片过大，请压缩后上传" },
+                    { status: 413 }
+                );
+            }
             return apiError(ErrorCode.VALIDATION_ERROR, "无效的请求体，请检查 JSON 格式", 400);
         }
-        body = rawBody as Record<string, unknown>;
+        body = bodyRead.data;
         const result = FaceAnalyzeRequestSchema.safeParse(body);
 
         if (!result.success) {

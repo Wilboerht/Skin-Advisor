@@ -14,7 +14,6 @@ const IMG_SRC = [
     "blob:",
     "data:",
     "https://nihplod.cn",
-    "https://images.unsplash.com",
     "https://wp-cdn.4ce.cn",
     "https://*.alicdn.com",
     "https://*.aliyuncs.com",
@@ -25,8 +24,6 @@ const IMG_SRC = [
     "https://*.taobao.com",
     "https://*.xiaohongshu.com",
     "https://*.douyincdn.com",
-    "https://*.bilibili.com",
-    "https://*.cdninstagram.com",
 ];
 
 const CONNECT_SRC = [
@@ -35,7 +32,6 @@ const CONNECT_SRC = [
     "https://nihplod.cn",
     "https://*.aliyuncs.com",
     "https://wp-cdn.4ce.cn",
-    "https://images.unsplash.com",
     "https://static.cloudflareinsights.com",
     "https://www.googletagmanager.com",
     "https://hm.baidu.com",

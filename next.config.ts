@@ -11,6 +11,14 @@ const deploymentId =
 
 const nextConfig: NextConfig = {
   deploymentId,
+  experimental: {
+    // Next 16 proxy 会克隆并缓冲请求体以支持多处读取，默认上限 10MB。
+    // 上传接口允许 10MB 文件（multipart 有少量 boundary/header 开销），
+    // 设 11MB 只保留必要余量；face-analyze 的 JSON 约束为 10MB、analyze 为 1MB。
+    // 注意：这是代理层每请求的内存上界，公开 API 仍应先由 Nginx/路由限流挡住
+    // 大 body 洪泛；细粒度类型/大小校验在各 route handler 内执行。
+    proxyClientMaxBodySize: '11mb',
+  },
   typescript: {
     // 内存受限的生产机构建可用 `SKIP_TYPE_CHECK=1 npm run build`（或 npm run build:fast）
     // 跳过构建期 tsc；类型检查仍由 CI 的 npm run typecheck 兜底。
@@ -32,10 +40,6 @@ const nextConfig: NextConfig = {
     // 组件中使用了 quality={90}；Next 16 默认只允许 [75]，不显式配置会被静默降级
     qualities: [75, 90],
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
       {
         // 官网商品/礼品图片（本地存储模式为 nihplod.cn/uploads/...；
         // 子站经 /api/account/* BFF 取回后由 officialImageSrc 补全为绝对地址）
@@ -81,14 +85,6 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https',
         hostname: '*.douyincdn.com',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.bilibili.com',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.cdninstagram.com',
       },
     ],
   },

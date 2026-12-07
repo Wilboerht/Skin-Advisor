@@ -6,6 +6,7 @@
 
 import { FACE_ANALYZE_RATE_LIMIT, COMPREHENSIVE_ANALYZE_RATE_LIMIT } from "@/config/ai";
 import { consumeDistributedRateLimit } from "@/lib/distributed-state";
+import { logger } from "@/lib/logger";
 
 /** 速率限制配置 */
 export interface RateLimitOptions {
@@ -99,6 +100,9 @@ export const RATE_LIMIT_PRESETS = {
 let multiInstanceChecked = false;
 let multiInstanceCheckAt = 0;
 const MULTI_INSTANCE_RECHECK_MS = 5 * 60_000;
+// Redis 降级告警降噪：避免 Redis 故障时每个请求都写一条日志
+let lastRedisFallbackWarningAt = 0;
+const REDIS_FALLBACK_WARN_INTERVAL_MS = 60_000;
 
 export async function rateLimit(
     identifier: string,
@@ -128,7 +132,16 @@ export async function rateLimit(
 
     const cacheKey = `${type}:${identifier}`;
     const distributed = await consumeDistributedRateLimit(cacheKey, opts.maxRequests, opts.windowMs);
-    if (distributed) return distributed;
+    if (distributed && !distributed.degraded) return distributed;
+    if (distributed?.degraded && now - lastRedisFallbackWarningAt > REDIS_FALLBACK_WARN_INTERVAL_MS) {
+        lastRedisFallbackWarningAt = now;
+        // 限流不是安全 nonce：Redis 故障时回退进程内计数，避免整站请求被误判为超限。
+        // 多实例下该回退会放大各实例的允许量，但比“全站 429”更可控，且已记录告警。
+        logger.warn(
+            "[ratelimit] Redis unavailable; falling back to in-memory rate limit. " +
+            "Multi-instance deployments may temporarily allow more requests per window."
+        );
+    }
 
     // 获取或创建请求记录
     let record = rateLimitCache.get(cacheKey);

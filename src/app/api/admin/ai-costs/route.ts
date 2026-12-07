@@ -24,7 +24,10 @@ export const GET = withAdminAuth(async (request: NextRequest) => {
     }
 
     const { searchParams } = new URL(request.url);
-    const period = searchParams.get("period") || "today";
+    const requestedPeriod = searchParams.get("period") || "today";
+    const period = ["today", "week", "month", "quarter", "all"].includes(requestedPeriod)
+        ? requestedPeriod
+        : "today";
     const provider = searchParams.get("provider") || undefined;
 
     try {

@@ -21,6 +21,13 @@ export async function GET(request: NextRequest) {
         // 如果传入了 ids 参数，只返回指定的产品
         if (ids) {
             const idList = ids.split(',').filter(Boolean);
+            // 防止构造超长 IN 列表造成数据库压力/放大响应
+            if (idList.length > 100) {
+                return NextResponse.json(
+                    { error: "Too many product ids (max 100)" },
+                    { status: 400 },
+                );
+            }
             if (idList.length > 0) {
                 whereClause.id = { in: idList };
             }

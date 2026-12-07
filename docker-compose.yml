@@ -18,6 +18,29 @@ services:
       timeout: 5s
       retries: 5
 
+  # 一次性迁移服务：使用完整依赖镜像运行 prisma migrate deploy。
+  # 注意：数据库连接默认指向内置 postgres；如需外部数据库，请设置
+  # COMPOSE_DATABASE_URL / COMPOSE_DIRECT_URL（不要依赖 .env.production 里的
+  # DATABASE_URL —— Compose 的环境变量插值会优先读到它，若它指向 localhost
+  # 会导致容器连不上数据库）。
+  migrate:
+    build:
+      context: .
+      target: migrator
+    image: skin-advisor-migrator:latest
+    container_name: skin-advisor-migrate
+    restart: "no"
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      TZ: Asia/Shanghai
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-skin_advisor}}
+      DIRECT_URL: ${COMPOSE_DIRECT_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-skin_advisor}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   app:
     build:
       context: .
@@ -40,8 +63,8 @@ services:
       TZ: Asia/Shanghai
       HOSTNAME: 0.0.0.0
       PORT: 3000
-      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-skin_advisor}}
-      DIRECT_URL: ${DIRECT_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-skin_advisor}}
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-skin_advisor}}
+      DIRECT_URL: ${COMPOSE_DIRECT_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-skin_advisor}}
     ports:
       # 与 DEPLOYMENT/PM2 一致对外使用 3002，容器内仍监听 3000
       - "3002:3000"
@@ -51,6 +74,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/api/health || exit 1"]
       interval: 10s

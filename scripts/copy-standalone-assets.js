@@ -84,6 +84,8 @@ function createUploadsSymlink(linkPath, targetPath) {
 // 原因：standalone 运行时 process.cwd() 是 .next/standalone，上传文件会写入该目录；
 // Nginx /uploads/ 也可能映射到这里。通过符号链接让上传文件始终落到源码目录的持久化位置，
 // 避免每次重新部署后展品图等上传文件全部 404。
+// 注意：Dockerfile 会把 standalone 展平到 /app，该相对链接在容器内会解析错误；
+// Docker runner 阶段必须删除此链接并创建真实目录（见 Dockerfile）。
 const uploadsSrc = path.join(publicSrc, 'uploads');
 const uploadsDest = path.join(publicDest, 'uploads');
 try {

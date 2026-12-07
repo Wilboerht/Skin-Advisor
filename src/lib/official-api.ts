@@ -229,6 +229,33 @@ export async function getOfficialCsrfToken(): Promise<OfficialCsrfToken | null> 
     }
 }
 
+/**
+ * 允许转发给官网的浏览器 Cookie 白名单。
+ *
+ * 只转发官网 OAuth/微信会话所需的凭证；绝不把子站本地 JWT、CSRF Cookie 或
+ * 管理员会话 Cookie 转发给上游（跨系统最小权限）。
+ */
+const OFFICIAL_FORWARD_COOKIE_NAMES = new Set([
+    "nihplod_sso_at",
+    "nihplod_sso_rt",
+    "nihplod_sso_id",
+    "user_token",
+    "nihplod_user_refresh",
+]);
+
+function normalizeCookieName(name: string): string {
+    return name.replace(/^__(?:Host|Secure)-/, "");
+}
+
+export function pickOfficialForwardCookies(
+    cookies: Array<{ name: string; value: string }>
+): string {
+    return cookies
+        .filter((cookie) => OFFICIAL_FORWARD_COOKIE_NAMES.has(normalizeCookieName(cookie.name)))
+        .map((cookie) => `${cookie.name}=${cookie.value}`)
+        .join("; ");
+}
+
 export interface CallOfficialApiOptions {
     method: string;
     path: string;
