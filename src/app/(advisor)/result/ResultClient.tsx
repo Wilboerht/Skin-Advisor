@@ -1469,8 +1469,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeInOut" }}
                             >
                                 {/* 标题固定顶部；证书卡紧跟页头，tab 到标题/卡片的间距一致。
-                                    证书面整面铺丝绸纹理（silk-texture.png，米色兜底）；页脚仅桌面端展示
-                                    （mt-auto 沉底，simple 变体：版权 + AI 声明单行），移动端保持沉浸式不展示 */}
+                                    证书面使用纯色背景；页脚含 AI 声明与报告元信息。 */}
                                 {expired && <ExpiredReportBanner />}
                                 <div className="flex min-h-full flex-col">
                                     <div className="flex-1 px-4 pb-8 pt-8 sm:px-6 lg:px-10 lg:pb-12 lg:pt-[100px]">
