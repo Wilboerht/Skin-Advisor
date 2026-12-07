@@ -89,6 +89,5 @@
     "@tootallnate/once": "^2.0.0",
     "rimraf": "6.1.4",
     "glob": "14.0.6"
-  },
-  "optionalDependencies": {}
+  }
 }
