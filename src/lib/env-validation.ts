@@ -81,11 +81,11 @@ function validateAdminSso(errors: string[]): void {
         "ADMIN_SSO_AUTHORIZE_URL",
         "ADMIN_SSO_TOKEN_URL",
         "ADMIN_SSO_STATUS_URL",
-        "ADMIN_SSO_CLIENT_ID",
         "ADMIN_SSO_REDIRECT_URI",
     ]) {
         requireUrl(errors, key);
     }
+    requireValue(errors, "ADMIN_SSO_CLIENT_ID");
     requireSecret(errors, "ADMIN_SSO_CLIENT_SECRET");
     if (process.env.ADMIN_SSO_SECRET) {
         requireSecret(errors, "ADMIN_SSO_SECRET");

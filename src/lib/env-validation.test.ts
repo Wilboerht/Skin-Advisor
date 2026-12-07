@@ -60,4 +60,22 @@ describe("validateProductionEnv", () => {
         const { errors } = validateProductionEnv();
         expect(errors).toEqual([]);
     });
+
+    it("管理员 SSO 的 client id 按普通值校验，不要求 URL", () => {
+        for (const [key, value] of Object.entries(PROD_ENV)) {
+            vi.stubEnv(key, value);
+        }
+        vi.stubEnv("ADMIN_SSO_ENABLED", "true");
+        vi.stubEnv("ADMIN_SSO_AUTHORIZE_URL", "https://sso.example.com/authorize");
+        vi.stubEnv("ADMIN_SSO_TOKEN_URL", "https://sso.example.com/token");
+        vi.stubEnv("ADMIN_SSO_STATUS_URL", "https://sso.example.com/status");
+        vi.stubEnv("ADMIN_SSO_CLIENT_ID", "skin-advisor-admin");
+        vi.stubEnv("ADMIN_SSO_CLIENT_SECRET", "a".repeat(40));
+        vi.stubEnv(
+            "ADMIN_SSO_REDIRECT_URI",
+            "https://smart.example.com/api/admin/auth/sso/callback"
+        );
+        const { errors } = validateProductionEnv();
+        expect(errors).toEqual([]);
+    });
 });
