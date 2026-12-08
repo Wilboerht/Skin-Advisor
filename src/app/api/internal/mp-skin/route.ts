@@ -36,7 +36,10 @@ const asFaceAnalysis = (result: unknown): TrendFaceAnalysis | undefined =>
     (result as { faceAnalysis?: TrendFaceAnalysis } | null | undefined)?.faceAnalysis;
 
 export async function GET(request: NextRequest) {
-    const auth = await authorizeInternalRequest(request, { legacy: "x-internal-key" });
+    const auth = await authorizeInternalRequest(request, {
+        legacy: "x-internal-key",
+        allowedProjects: ["advisor", "mall"],
+    });
     if (!auth.ok) {
         return NextResponse.json({ error: "Unauthorized" }, { status: auth.status ?? 401 });
     }

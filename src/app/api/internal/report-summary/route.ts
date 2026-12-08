@@ -17,7 +17,10 @@ const SESSION_ID_RE = /^[0-9A-Za-z-]{8,128}$/;
  * 返回字段最小化，不包含人脸图片等敏感数据。
  */
 export async function GET(request: NextRequest) {
-    const auth = await authorizeInternalRequest(request, { legacy: "x-internal-key" });
+    const auth = await authorizeInternalRequest(request, {
+        legacy: "x-internal-key",
+        allowedProjects: ["advisor"],
+    });
     if (!auth.ok) {
         return NextResponse.json({ error: "Unauthorized" }, { status: auth.status ?? 401 });
     }

@@ -16,7 +16,10 @@ const PHONE_RE = /^1[3-9]\d{9}$/;
 const SESSION_ID_RE = /^[0-9A-Za-z-]{8,128}$/;
 
 export async function GET(request: NextRequest) {
-    const auth = await authorizeInternalRequest(request, { legacy: "x-internal-key" });
+    const auth = await authorizeInternalRequest(request, {
+        legacy: "x-internal-key",
+        allowedProjects: ["advisor", "mall"],
+    });
     if (!auth.ok) {
         return NextResponse.json({ error: "Unauthorized" }, { status: auth.status ?? 401 });
     }
