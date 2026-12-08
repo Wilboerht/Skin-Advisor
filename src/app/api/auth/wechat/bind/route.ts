@@ -70,6 +70,8 @@ export async function POST(req: NextRequest) {
             code: body.code,
             password: body.password,
             allowAutoPassword: body.allowAutoPassword ?? true,
+            privacyConsent: body.privacyConsent === true,
+            termsConsent: body.termsConsent === true,
             ...(oauthClientId ? { oauthClientId } : {}),
         };
         const bodyText = JSON.stringify(payload);

@@ -5,6 +5,8 @@ import { normalizeSsoAvatarUrl, SSO_BASE_URL } from "@/lib/sso-auth";
 import { SSO_SERVER_BASE_URL } from "@/lib/sso-config";
 import { logger } from "@/lib/logger";
 import { consumeOnce, exists } from "@/lib/distributed-state";
+import { rateLimit, getClientIP } from "@/lib/ratelimit";
+import { readJsonWithLimit } from "@/lib/http-body";
 
 /**
  * 主站资料/会员变更 Webhook（服务端到服务端，无浏览器 Cookie）
@@ -59,16 +61,27 @@ function unauthorized(reason: string, context?: Record<string, unknown>) {
 
 export async function POST(request: NextRequest) {
     // ---------- 解析请求体 ----------
-    let eventToken: string;
-    try {
-        const body = (await request.json()) as Record<string, unknown>;
-        if (typeof body?.event_token !== "string" || !body.event_token) {
-            return NextResponse.json({ error: "Missing event_token" }, { status: 400 });
-        }
-        eventToken = body.event_token;
-    } catch {
-        return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    const ip = getClientIP(request);
+    const limit = await rateLimit(`profile-webhook-ip-${ip}`, "default", {
+        maxRequests: 60,
+        windowMs: 60 * 1000,
+    });
+    if (!limit.success) {
+        return NextResponse.json({ error: "rate_limited" }, { status: 429 });
     }
+
+    const parsedBody = await readJsonWithLimit<Record<string, unknown>>(request, 16 * 1024);
+    if (!parsedBody.ok) {
+        return NextResponse.json(
+            { error: parsedBody.reason === "too_large" ? "Payload Too Large" : "Invalid JSON body" },
+            { status: parsedBody.reason === "too_large" ? 413 : 400 }
+        );
+    }
+    const body = parsedBody.data;
+    if (typeof body?.event_token !== "string" || !body.event_token) {
+        return NextResponse.json({ error: "Missing event_token" }, { status: 400 });
+    }
+    const eventToken = body.event_token;
 
     // ---------- 验签（签名 + iss + aud + exp 由 jwtVerify 一并校验） ----------
     // 主站降级为 HS256 时本站无共享密钥，直接拒绝（jwtVerify 也会失败，此处提前给出明确日志）

@@ -215,7 +215,9 @@ export function calculateScore(
     // 4. 预算匹配：在预算范围内 +25 分
     if (answers.budget) {
         const userBudget = BUDGET_TO_PRICE[answers.budget];
-        const priceMatch = String(product.price).match(/[0-9]+(?:\.[0-9]+)?/);
+        const priceMatch = String(product.price)
+            .replace(/[,，\s]/g, "")
+            .match(/[0-9]+(?:\.[0-9]+)?/);
         const productPrice = priceMatch ? Number(priceMatch[0]) : 0;
         if (userBudget && !isNaN(productPrice) && productPrice > 0) {
             const productTier = findPriceTier(productPrice);

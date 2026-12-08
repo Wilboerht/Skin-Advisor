@@ -15,7 +15,11 @@ function safeEqual(a: string, b: string): boolean {
  * 每天凌晨自动调用此接口推送全部 URL
  */
 export async function GET(request: NextRequest) {
-  const token = request.nextUrl.searchParams.get("token");
+  const authorization = request.headers.get("authorization") || "";
+  const bearer = authorization.toLowerCase().startsWith("bearer ")
+    ? authorization.slice(7).trim()
+    : "";
+  const token = bearer || request.headers.get("x-cron-secret") || "";
   const expectedToken = process.env.CRON_SECRET;
 
   if (!expectedToken || !token || !safeEqual(token, expectedToken)) {

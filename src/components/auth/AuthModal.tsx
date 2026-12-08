@@ -99,6 +99,8 @@ export function AuthModal() {
                     code: regCode,
                     password: regPassword,
                     allowAutoPassword: false,
+                    privacyConsent: mobileAgreed,
+                    termsConsent: mobileAgreed,
                 }),
             });
             const data = await res.json().catch(() => ({}));
