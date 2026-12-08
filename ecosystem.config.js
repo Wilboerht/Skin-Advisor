@@ -62,7 +62,7 @@ module.exports = {
             TZ: 'Asia/Shanghai',
             PORT: 3002,
             // 避免继承系统 HOSTNAME 导致 standalone 只绑定主机名而非 0.0.0.0
-            HOSTNAME: '0.0.0.0',
+            HOSTNAME: '127.0.0.1',
             ...securityEnv,
             // QWEN_API_KEY 等敏感配置请从 .env.production 读取
             // 不要在这里写死，以免泄露到 Git 仓库
