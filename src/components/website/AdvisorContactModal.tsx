@@ -15,7 +15,6 @@ export const ADVISOR_MEMBER_LEVELS = new Set([
     "SILVER",
     "GOLD",
     "DIAMOND",
-    "ADVANCED",
 ]);
 
 export const LEVEL_LABELS: Record<string, string> = {
@@ -23,7 +22,6 @@ export const LEVEL_LABELS: Record<string, string> = {
     SILVER: "银卡会员",
     GOLD: "金卡会员",
     DIAMOND: "钻石会员",
-    ADVANCED: "金卡会员",
 };
 
 const STEPS = [
