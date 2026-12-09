@@ -1,0 +1,86 @@
+import prisma from "@/lib/prisma";
+import { extractReportSummary, type ReportSummary } from "@/lib/internal-report";
+
+const REPORT_ID_RE = /^[0-9A-Za-z-]{8,128}$/;
+
+export async function loadAdvisorReport(
+  userId: string,
+  reportSessionId?: string | null
+): Promise<ReportSummary | null> {
+  const requestedId =
+    typeof reportSessionId === "string" && REPORT_ID_RE.test(reportSessionId)
+      ? reportSessionId
+      : null;
+
+  const session = requestedId
+    ? await prisma.advisorSession.findFirst({
+        where: {
+          sessionId: requestedId,
+          userId,
+          completedAt: { not: null },
+          archivedAt: null,
+        },
+        select: { sessionId: true, analysisResult: true, answers: true, createdAt: true },
+      })
+    : await prisma.advisorSession.findFirst({
+        where: {
+          userId,
+          completedAt: { not: null },
+          archivedAt: null,
+        },
+        orderBy: { completedAt: "desc" },
+        select: { sessionId: true, analysisResult: true, answers: true, createdAt: true },
+      });
+
+  if (!session?.analysisResult) return null;
+  const summary = extractReportSummary(
+    session.analysisResult,
+    session.sessionId,
+    session.answers,
+    null,
+    { includeSensitiveQuestionnaire: true }
+  );
+  if (!summary.found) return null;
+  return { ...summary, createdAt: session.createdAt.toISOString() };
+}
+
+export function buildReportBlock(summary: ReportSummary | null): string {
+  if (!summary?.found) return "";
+
+  const lines: string[] = ["【本次测肤报告摘要】"];
+  if (summary.skinTypeLabel) lines.push(`肤质：${summary.skinTypeLabel}`);
+  if (typeof summary.overallScore === "number") lines.push(`素颜评分：${summary.overallScore}`);
+  if (typeof summary.skinAge === "number") lines.push(`肌肤年龄：${summary.skinAge}`);
+
+  if (summary.dimensions?.length) {
+    const scores = summary.dimensions
+      .slice(0, 10)
+      .map((item) => `${item.label} ${item.score}`)
+      .join("；");
+    lines.push(`维度评分：${scores}`);
+  }
+
+  if (summary.issues?.length) {
+    const issues = summary.issues
+      .slice(0, 3)
+      .map((issue) => `${issue.label}${issue.score != null ? `（${issue.score}分）` : ""}`)
+      .join("；");
+    lines.push(`重点问题：${issues}`);
+  }
+
+  if (summary.concerns?.length) {
+    lines.push(`关注问题：${summary.concerns.slice(0, 8).join("、")}`);
+  }
+
+  if (summary.questionnaire) {
+    const q = summary.questionnaire as unknown as Record<string, unknown>;
+    const entries = Object.entries(q)
+      .filter(([, value]) => value != null && value !== "" && value !== false)
+      .slice(0, 12)
+      .map(([key, value]) => `${key}：${Array.isArray(value) ? value.join("、") : String(value)}`);
+    if (entries.length > 0) lines.push(`问卷信息：${entries.join("；")}`);
+  }
+
+  lines.push("以上报告仅用于护肤建议，不构成医疗诊断。");
+  return lines.join("\n");
+}

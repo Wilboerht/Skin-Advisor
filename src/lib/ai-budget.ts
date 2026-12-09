@@ -13,7 +13,7 @@ import { aiLogger } from "./logger";
 import type { AIProvider } from "./ai";
 import { AI_DAILY_TOKEN_BUDGET, AI_DAILY_COST_BUDGET_CNY, AI_MONTHLY_TOKEN_BUDGET, AI_MONTHLY_COST_BUDGET_CNY, USER_DAILY_AI_CALL_LIMIT } from "@/config/ai";
 
-export type AIRequestType = "text" | "vision";
+export type AIRequestType = "text" | "vision" | "advisor_chat";
 
 export interface AIUsageRecord {
     provider: AIProvider | string;
@@ -328,7 +328,8 @@ export function isBudgetSafeForRetry(requestType: string): boolean {
 export async function checkAIBudget(
     requestType?: AIRequestType,
     estimatedCost?: number,
-    userId?: string | null
+    userId?: string | null,
+    options: { userDailyLimit?: number; userUsageRequestType?: AIRequestType; skipAdminOverride?: boolean } = {}
 ): Promise<AIBudgetStatus> {
     // 本地开发环境不限制 AI 预算
     if (process.env.NODE_ENV !== "production") {
@@ -347,7 +348,11 @@ export async function checkAIBudget(
 
         // 单用户每日 AI 调用硬上限（防止单用户无限刷额度）
         if (userId) {
-            const userLimitCheck = await checkUserAILimit(userId);
+            const userLimitCheck = await checkUserAILimit(userId, {
+                limit: options.userDailyLimit,
+                requestType: options.userUsageRequestType,
+                skipAdminOverride: options.skipAdminOverride,
+            });
             if (!userLimitCheck.allowed) {
                 return {
                     allowed: false,
@@ -392,29 +397,37 @@ export async function checkAIBudget(
 // 单用户每日 AI 调用硬上限
 // ============================================================================
 
-async function checkUserAILimit(userId: string): Promise<{ allowed: boolean; reason?: string }> {
+async function checkUserAILimit(
+    userId: string,
+    options: { limit?: number; requestType?: AIRequestType; skipAdminOverride?: boolean } = {}
+): Promise<{ allowed: boolean; reason?: string }> {
     // 管理员已自定义测肤次数（dailyTestLimit ≠ 系统默认 10）的用户视为受信，
     // 豁免防刷硬限——与 usage-limit.ts getMemberQuota 的管理员覆盖口径一致
-    const dbUser = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { dailyTestLimit: true },
-    });
-    if (dbUser && typeof dbUser.dailyTestLimit === "number" && dbUser.dailyTestLimit !== 10) {
-        return { allowed: true };
+    if (!options.skipAdminOverride) {
+        const dbUser = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { dailyTestLimit: true },
+        });
+        if (dbUser && typeof dbUser.dailyTestLimit === "number" && dbUser.dailyTestLimit !== 10) {
+            return { allowed: true };
+        }
     }
 
     const day = getDayBounds();
     const userCallCount = await prisma.aIUsageLog.count({
         where: {
             userId,
+            ...(options.requestType ? { requestType: options.requestType } : {}),
             createdAt: { gte: day.start, lt: day.end },
             success: true, // 仅统计成功的调用
         },
     });
-    if (userCallCount >= USER_DAILY_AI_CALL_LIMIT) {
+    if (userCallCount >= (options.limit ?? USER_DAILY_AI_CALL_LIMIT)) {
         return {
             allowed: false,
-            reason: `今日分析次数已达上限，明天自动恢复。如需继续请联系客服。`,
+            reason: options.requestType === "advisor_chat"
+                ? "今日顾问咨询次数已达上限，明天自动恢复。如需继续请联系客服。"
+                : "今日分析次数已达上限，明天自动恢复。如需继续请联系客服。",
         };
     }
     return { allowed: true };

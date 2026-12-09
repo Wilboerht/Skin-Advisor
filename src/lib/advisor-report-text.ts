@@ -2,14 +2,11 @@
  * 生成「给护肤顾问的报告摘要」文本
  *
  * 复制文本只包含用户主动填写的问卷信息（昵称/性别/年龄段/关注问题/医美经历/护肤习惯），
- * 便于用户一键复制粘贴给微信客服（企业微信护肤顾问），AI 可直接解析为档案。
+ * 便于用户一键复制，粘贴给小程序的护肤顾问。
  */
 import { DIMENSION_LABELS } from "@/lib/advisor-utils";
 import type { ComprehensiveResult } from "@/lib/analysis-result";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
-
-/** 护肤顾问微信客服链接（kfid 对应企业微信客服「护肤顾问」账号） */
-export const ADVISOR_WECOM_LINK = "https://work.weixin.qq.com/kfid/kfc7834894b7ee2b86a";
 
 const ISSUE_ORDER = [
     "waterOil",

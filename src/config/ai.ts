@@ -66,6 +66,24 @@ export const USER_DAILY_AI_CALL_LIMIT = parseEnvInt(
   30,
 );
 
+/** 顾问聊天：单用户每日调用上限（与测肤次数分开计数） */
+export const ADVISOR_CHAT_DAILY_LIMIT = parseEnvInt(
+  "AI_ADVISOR_CHAT_DAILY_LIMIT",
+  100,
+);
+
+/** 顾问聊天：单次输出上限（避免沿用报告的 8000 tokens） */
+export const ADVISOR_CHAT_MAX_TOKENS = parseEnvInt(
+  "AI_ADVISOR_CHAT_MAX_TOKENS",
+  1800,
+);
+
+/** 顾问聊天：模型调用超时（毫秒） */
+export const ADVISOR_CHAT_TIMEOUT_MS = parseEnvInt(
+  "AI_ADVISOR_CHAT_TIMEOUT_MS",
+  50000,
+);
+
 /** 预算使用率达到该百分比即视为 warning（主站健康卡/告警共用） */
 export const AI_BUDGET_WARNING_PERCENT = parseEnvFloatRange(
   "AI_BUDGET_WARNING_PERCENT",

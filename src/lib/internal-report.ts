@@ -71,7 +71,8 @@ export function extractReportSummary(
     raw: unknown,
     sessionId: string,
     answers?: unknown,
-    percentile?: number | null
+    percentile?: number | null,
+    options: { includeSensitiveQuestionnaire?: boolean } = {}
 ): ReportSummary {
     const record = asRecord(raw);
     const hasProfileData = !!record && !!(record.skinProfile || record.skinAnalysis);
@@ -101,10 +102,12 @@ export function extractReportSummary(
     const questionnaire = extractQuestionnaireProfile(asRecord(answers));
     // 内部摘要会进入企业微信/商城侧，默认不透传健康敏感字段；
     // 如业务确需完整档案，应走单独授权与专用接口。
-    delete questionnaire.allergies;
-    delete questionnaire.pregnancy;
-    delete questionnaire.menstrualCycle;
-    delete questionnaire.medicalBeauty;
+    if (!options.includeSensitiveQuestionnaire) {
+        delete questionnaire.allergies;
+        delete questionnaire.pregnancy;
+        delete questionnaire.menstrualCycle;
+        delete questionnaire.medicalBeauty;
+    }
     const dataSource = result?.dataSource ??
         (typeof record?.dataSource === "string" ? record.dataSource : undefined);
 

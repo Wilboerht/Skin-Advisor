@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildAdvisorReportText, ADVISOR_WECOM_LINK } from "./advisor-report-text";
+import { buildAdvisorReportText } from "./advisor-report-text";
 import type { ComprehensiveResult } from "./analysis-result";
 
 function makeResult(overrides: Partial<ComprehensiveResult> = {}): ComprehensiveResult {
@@ -123,7 +123,4 @@ describe("buildAdvisorReportText", () => {
         expect(text).toContain("护肤习惯：精细护理（多步骤）");
     });
 
-    it("顾问链接为护肤顾问 kfid 客服链接", () => {
-        expect(ADVISOR_WECOM_LINK).toBe("https://work.weixin.qq.com/kfid/kfc7834894b7ee2b86a");
-    });
 });

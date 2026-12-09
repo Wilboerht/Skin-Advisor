@@ -50,8 +50,7 @@ export const PUBLIC_PATHS = [
     "/api/advisor/analyze",    // 肌肤分析（需登录，受 Origin/Referer 保护）
     "/api/advisor/session/status", // 分析状态轮询
     "/api/advisor/analytics/track", // 前端埋点（sendBeacon 无 Cookie）
-    "/api/advisor/kf-link",      // 顾问客服链接生成（结果页可用，路由内自带 sessionId 格式校验）
-    "/api/internal/:path*",      // 内部 API（旧路由 x-internal-key 鉴权，新路由 Bearer ADVISOR_INTERNAL_SECRET；供企业微信/商城服务端调用）
+    "/api/internal/:path*",      // 内部 API（HMAC 签名；供主站/商城服务端调用）
     "/api/oss/sign",           // 上传签名（扫脸后保存图片）
     "/api/local-upload",       // 本地上传端点
     "/api/products",           // 公开产品列表

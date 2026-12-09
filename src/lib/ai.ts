@@ -360,9 +360,30 @@ export function createOpenAIClient(
 // 核心生成逻辑
 // ============================================================================
 
+export interface GenerateTextOptions {
+    /** 单次输出 token 上限；默认使用 AISettings.maxTokens */
+    maxTokens?: number;
+    /** 采样温度；默认沿用 AISettings.temperature，并受 0.5 上限保护 */
+    temperature?: number;
+    /** 默认 true（报告 JSON 模式）；顾问聊天必须显式设为 false */
+    jsonMode?: boolean;
+    /** AIUsageLog 用量分类；默认 text */
+    requestType?: "text" | "vision" | "advisor_chat";
+    /** 截断后是否用 JSON 精简提示重试；顾问聊天应设为 false */
+    truncatedRetry?: boolean;
+    /** 用户每日调用上限（与 requestType 配合，仅统计该分类） */
+    budgetUserDailyLimit?: number;
+    /** 用户每日调用限制是否使用独立分类计数 */
+    budgetUserUsageRequestType?: "text" | "vision" | "advisor_chat";
+    /** 是否跳过管理员自定义测肤额度的豁免逻辑 */
+    skipAdminOverride?: boolean;
+    /** 提示词总长度上限；顾问聊天需要容纳 prompt + 知识库 + 历史 */
+    maxPromptChars?: number;
+}
+
 /**
  * 文本生成 (支持服务商降级 & 多 Key 轮询)
- * @param userId - 可选登录用户ID，用于单用户每日AI调用硬限流
+ * @param userId - 可选登录用户ID，用于单用户每日AI调用硬限
  * @param sessionId - 可选会话ID，用于 AI 用量审计
  */
 export async function generateText(
@@ -374,7 +395,8 @@ export async function generateText(
     sessionId?: string | null,
     timeoutMs?: number,
     /** 模型路由覆盖（仅对主 provider 生效；白名单校验失败时回退配置模型） */
-    modelOverride?: string
+    modelOverride?: string,
+    options: GenerateTextOptions = {}
 ): Promise<string> {
     // 如果外部 signal 已 abort，直接抛出
     if (signal?.aborted) {
@@ -393,13 +415,19 @@ export async function generateText(
 
     // 模型感知预算预估：按实际模型与 maxTokens 预估，避免 qwen-max 等高价模型
     // 仍按 ¥0.10 预占导致并发时突破日预算。
+    const effectiveMaxTokens = options.maxTokens ?? settings.maxTokens;
     const promptTokensEstimate = Math.ceil((systemPrompt.length + userPrompt.length) / 2);
     const estimatedCost = Math.max(
         0.01,
-        estimateAICost(primaryProvider, primaryModel, promptTokensEstimate, settings.maxTokens)
+        estimateAICost(primaryProvider, primaryModel, promptTokensEstimate, effectiveMaxTokens)
     );
     let reservationCost: number | null = null;
-    const budgetStatus = await checkAIBudget("text", estimatedCost, userId);
+    const budgetRequestType = options.requestType ?? "text";
+    const budgetStatus = await checkAIBudget(budgetRequestType, estimatedCost, userId, {
+        userDailyLimit: options.budgetUserDailyLimit,
+        userUsageRequestType: options.budgetUserUsageRequestType,
+        skipAdminOverride: options.skipAdminOverride,
+    });
     if (!budgetStatus.allowed) {
         // 单用户日限与全局预算分开标记：用户侧限额走 [AIUserLimit]（路由返回 429+原因），
         // 全局预算/在途预留走 [AIBudget]（路由 503 平台口径）
@@ -423,7 +451,7 @@ export async function generateText(
             const model = provider === primaryProvider ? primaryModel : getModelForProvider(provider);
 
             try {
-                const result = await callProviderWithRetry(provider as AIProvider, model, systemPrompt, userPrompt, settings, signal, userId, sessionId, timeoutMs);
+                const result = await callProviderWithRetry(provider as AIProvider, model, systemPrompt, userPrompt, settings, signal, userId, sessionId, timeoutMs, options);
                 aiLogger.info(`AI Generation Success using provider: ${provider}`);
                 return result;
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -434,6 +462,7 @@ export async function generateText(
                 // 截断自愈：同一 provider 用“精简输出”指令重试一次，仍失败再切换 provider
                 if (typeof error?.message === "string"
                     && error.message.startsWith("[Truncated]")
+                    && options.truncatedRetry !== false
                     && !truncatedRetryUsed) {
                     truncatedRetryUsed = true;
                     const concisePrompt = `${userPrompt}
@@ -441,7 +470,7 @@ export async function generateText(
 【输出精简】上一次输出因长度上限被截断。请保持 JSON 结构完整，压缩每段文字：overview ≤ 120 字，每个 issue 各字段尽量短，最多 3 个 issue；宁少勿长，必须让 JSON 完整闭合。`;
                     aiLogger.warn(`Text output truncated (${provider}/${model}), retrying once with concise instruction`);
                     try {
-                        const retried = await callProviderWithRetry(provider as AIProvider, model, systemPrompt, concisePrompt, settings, signal, userId, sessionId, timeoutMs);
+                        const retried = await callProviderWithRetry(provider as AIProvider, model, systemPrompt, concisePrompt, settings, signal, userId, sessionId, timeoutMs, options);
                         aiLogger.info(`AI Generation Success after concise retry using provider: ${provider}`);
                         return retried;
                     } catch (retryError: unknown) {
@@ -459,7 +488,7 @@ export async function generateText(
         throw lastError || new Error("All AI providers failed.");
     } finally {
         // 安全释放：确保即使异常路径未调 recordAIUsage 也能释放预留
-        if (reservationCost !== null) releasePendingReservation("text", reservationCost);
+        if (reservationCost !== null) releasePendingReservation(budgetRequestType, reservationCost);
     }
 }
 
@@ -475,7 +504,8 @@ async function callProviderWithRetry(
     signal?: AbortSignal,
     userId?: string | null,
     sessionId?: string | null,
-    timeoutMs?: number
+    timeoutMs?: number,
+    options: GenerateTextOptions = {}
 ): Promise<string> {
     let apiKeys = getApiKeysForProvider(provider, settings);
 
@@ -495,7 +525,7 @@ async function callProviderWithRetry(
         const apiKey = apiKeys[i];
         try {
             if (i > 0) aiLogger.info(`Retrying with key ${i + 1}/${apiKeys.length} for ${provider}`);
-            const result = await callProviderInternal(provider, apiKey, model, systemPrompt, userPrompt, settings, signal, userId, sessionId, timeoutMs);
+            const result = await callProviderInternal(provider, apiKey, model, systemPrompt, userPrompt, settings, signal, userId, sessionId, timeoutMs, options);
             recordKeyResult(provider, apiKey, { success: true });
             return result;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -544,7 +574,7 @@ async function callProviderWithRetry(
             }
 
             // 重试前轻量预算检查：在途预留过高时中止重试，防止并发风暴超支
-            if (i > 0 && !isBudgetSafeForRetry("text")) {
+            if (i > 0 && !isBudgetSafeForRetry(options.requestType ?? "text")) {
                 aiLogger.warn(`Text AI retry aborted: pending reservation approaching budget limit`);
                 throw new Error(`[AIBudget] Text retry budget limit approaching, request rejected`);
             }
@@ -565,7 +595,8 @@ async function callProviderInternal(
     signal?: AbortSignal,
     userId?: string | null,
     sessionId?: string | null,
-    timeoutOverrideMs?: number
+    timeoutOverrideMs?: number,
+    options: GenerateTextOptions = {}
 ): Promise<string> {
     const serviceKey = `text-${provider}`;
 
@@ -577,7 +608,7 @@ async function callProviderInternal(
     // 输入长度保护：防止超长 prompt 导致高额 token 费用或 413。
     // 截断必须保留 user prompt 的尾部（输出 JSON 结构说明在最末尾），
     // 否则模型收不到输出格式约束，必然解析失败导致整报告报错。
-    const MAX_TOTAL_PROMPT_CHARS = 16000;
+    const MAX_TOTAL_PROMPT_CHARS = options.maxPromptChars ?? 16000;
     const TAIL_RESERVE_CHARS = 2500;
     let safeUserPrompt = userPrompt;
     const totalPromptLength = systemPrompt.length + userPrompt.length;
@@ -633,6 +664,10 @@ async function callProviderInternal(
     })();
     const { controller, cleanup } = createMergedAbortController(TEXT_TIMEOUT_MS);
     const startedAt = Date.now();
+    const usageRequestType = options.requestType ?? "text";
+    const effectiveTemperature = options.temperature ?? Math.min(settings.temperature, 0.5);
+    const maxTokens = Math.min(options.maxTokens ?? settings.maxTokens, TEXT_REPORT_MAX_TOKENS);
+    const jsonMode = options.jsonMode !== false && process.env.AI_JSON_MODE !== "false";
     try {
         const client = createOpenAIClient(provider, apiKey);
         const completion = await client.chat.completions.create(
@@ -642,14 +677,14 @@ async function callProviderInternal(
                     { role: "system", content: systemPrompt },
                     { role: "user", content: safeUserPrompt }
                 ],
-                temperature: Math.min(settings.temperature, 0.5),
-                ...(process.env.AI_JSON_MODE === "false" ? {} : { response_format: { type: "json_object" as const } }),
+                temperature: effectiveTemperature,
+                ...(jsonMode ? { response_format: { type: "json_object" as const } } : {}),
                 ...(provider === "deepseek" ? { reasoning_effort: "low" as const } : {}),
                 max_tokens: (() => {
-                    if (settings.maxTokens < TEXT_REPORT_MIN_TOKENS) {
+                    if (!options.maxTokens && settings.maxTokens < TEXT_REPORT_MIN_TOKENS) {
                         aiLogger.warn(`[AISettings] maxTokens=${settings.maxTokens} 低于 v2 报告建议值 ${TEXT_REPORT_MIN_TOKENS}，存在 JSON 截断风险`);
                     }
-                    return Math.min(settings.maxTokens, TEXT_REPORT_MAX_TOKENS);
+                    return maxTokens;
                 })()
             },
             { signal: controller.signal }
@@ -668,7 +703,7 @@ async function callProviderInternal(
             await recordAIUsage({
                 provider,
                 model,
-                requestType: "text",
+                requestType: usageRequestType,
                 promptTokens: usage.prompt_tokens || 0,
                 completionTokens: usage.completion_tokens || 0,
                 totalTokens: usage.total_tokens || 0,
@@ -699,7 +734,7 @@ async function callProviderInternal(
         await recordAIUsage({
             provider,
             model,
-            requestType: "text",
+            requestType: usageRequestType,
             promptTokens: 0,
             completionTokens: 0,
             totalTokens: 0,
