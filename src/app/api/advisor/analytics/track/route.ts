@@ -89,6 +89,12 @@ const EventSchema = z.object({
         "trend_view",              // 查看趋势
         "feedback_submit",         // 提交反馈
         "poster_save",             // 保存海报
+        // 专属护肤顾问（小程序）
+        "advisor_open",            // 打开顾问会话
+        "advisor_message_sent",    // 发送顾问消息
+        "advisor_ai_consent",      // 同意 AI 处理说明
+        "advisor_legal_consent",   // 同意主站隐私政策/条款
+        "advisor_handoff",         // 转接人工顾问
     ]),
     data: z.record(z.string(), z.unknown()).optional(), // 附加数据
     timestamp: z.string().max(64).optional(),
@@ -420,7 +426,12 @@ export async function POST(request: NextRequest) {
             case "retest_click":
             case "trend_view":
             case "feedback_submit":
-            case "poster_save": {
+            case "poster_save":
+            case "advisor_open":
+            case "advisor_message_sent":
+            case "advisor_ai_consent":
+            case "advisor_legal_consent":
+            case "advisor_handoff": {
                 await append({
                     type: event,
                     data: data || {},

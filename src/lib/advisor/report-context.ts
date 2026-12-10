@@ -12,25 +12,29 @@ export async function loadAdvisorReport(
       ? reportSessionId
       : null;
 
-  const session = requestedId
-    ? await prisma.advisorSession.findFirst({
-        where: {
-          sessionId: requestedId,
-          userId,
-          completedAt: { not: null },
-          archivedAt: null,
-        },
-        select: { sessionId: true, analysisResult: true, answers: true, createdAt: true },
-      })
-    : await prisma.advisorSession.findFirst({
-        where: {
-          userId,
-          completedAt: { not: null },
-          archivedAt: null,
-        },
-        orderBy: { completedAt: "desc" },
-        select: { sessionId: true, analysisResult: true, answers: true, createdAt: true },
-      });
+  // 显式报告 ID 不存在/已归档/不属于该用户时，回退到用户最新有效报告，
+  // 避免主站遗留的 stale latestReportId 让顾问永久失去报告上下文。
+  const session =
+    (requestedId
+      ? await prisma.advisorSession.findFirst({
+          where: {
+            sessionId: requestedId,
+            userId,
+            completedAt: { not: null },
+            archivedAt: null,
+          },
+          select: { sessionId: true, analysisResult: true, answers: true, createdAt: true },
+        })
+      : null) ??
+    (await prisma.advisorSession.findFirst({
+      where: {
+        userId,
+        completedAt: { not: null },
+        archivedAt: null,
+      },
+      orderBy: { completedAt: "desc" },
+      select: { sessionId: true, analysisResult: true, answers: true, createdAt: true },
+    }));
 
   if (!session?.analysisResult) return null;
   const summary = extractReportSummary(
