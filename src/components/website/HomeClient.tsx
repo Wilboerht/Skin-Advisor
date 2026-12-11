@@ -659,6 +659,7 @@ export default function HomeClient() {
       </AnimatePresence>
 
       <SiteHeader
+        variant="home"
         onOpenAccount={() => openAccountModal()}
         onOpenFaq={handleOpenFaq}
         onOpenSkinTypes={openSkinTypesModal}

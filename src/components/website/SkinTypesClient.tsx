@@ -2,16 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SkinTypeData } from "@/lib/result-content";
 import { SkinTypeModal } from "@/components/website/SkinTypeModal";
 import { getFactionIcon } from "@/components/website/faction-icons";
+import { getFactionTrait } from "@/config/faction-traits";
 
 interface SkinTypesClientProps {
   types: SkinTypeData[];
   /** 透传给详情弹窗：分析等待期复用时隐藏"开始测肤"CTA */
   hideTestCTA?: boolean;
+  /**
+   * compact：手机/平板通用弹窗内的旧版紧凑形态（顶部 chip 导航）；
+   * showcase：PC 设计稿 1.5 沉浸形态（箭头 + 圆点 + 画像进度条）。
+   */
+  variant?: "compact" | "showcase";
 }
 
 /** 环形偏移归一化：8 张卡对称排布，d ∈ [-4, 3] */
@@ -22,18 +28,38 @@ function offsetOf(i: number, activeIdx: number, total: number): number {
   return d;
 }
 
+function TraitBar({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-center gap-4">
+      <span className="w-16 shrink-0 text-[13px] font-light tracking-[0.04em] text-muted-foreground">
+        {label}
+      </span>
+      <span className="h-[10px] flex-1 overflow-hidden rounded-full bg-[#DCE8F3]">
+        <span
+          className="block h-full rounded-full bg-[#BFD7EC]"
+          style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+        />
+      </span>
+    </div>
+  );
+}
+
 /**
- * SkinTypesClient — 肌智派 3D 旋转木马（Cover Flow 式轮播）
- * 中央卡正面大图，两侧透视缩小，点击侧卡聚焦、中央卡打开详情弹窗；
- * 桌面左右箭头 + 键盘 ←/→，底部进度点指示当前位置。移动端/PC 同构。
+ * SkinTypesClient — 肌智派派系轮播
+ * - compact：紧凑卡 + chip 导航（平板/旧弹窗形态）
+ * - showcase：PC 设计稿形态，中央大卡 + 左右箭头 + 圆点 + 稳定程度/护肤焦虑
  */
-export function SkinTypesClient({ types, hideTestCTA = false }: SkinTypesClientProps) {
+export function SkinTypesClient({
+  types,
+  hideTestCTA = false,
+  variant = "compact",
+}: SkinTypesClientProps) {
   const [selected, setSelected] = useState<SkinTypeData | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  // 桌面指针拖拽（鼠标）：记录按下起点与是否产生位移，位移后抑制 click（避免"拖完顺带打开详情"）
   const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const dragMovedRef = useRef(false);
+  const isShowcase = variant === "showcase";
 
   const step = (dir: 1 | -1) =>
     setActiveIdx((prev) => (prev + dir + types.length) % types.length);
@@ -88,7 +114,6 @@ export function SkinTypesClient({ types, hideTestCTA = false }: SkinTypesClientP
   const onCarouselPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const d = dragRef.current;
     if (!d || e.pointerId !== d.id) return;
-    // 位移超过 8px 视为拖拽：抑制随后的 click，并在此刻才捕获指针
     if (!d.moved && Math.abs(e.clientX - d.x) > 8) {
       d.moved = true;
       try {
@@ -111,45 +136,66 @@ export function SkinTypesClient({ types, hideTestCTA = false }: SkinTypesClientP
 
   return (
     <>
-      {/* 派系导航：置于轮播上方（替代进度圆点），激活 chip 高亮即当前位置指示；
-          紧凑排布——平板固定 4 个一行（受控宽度避免孤儿行），桌面单行 8 个 */}
-      <div
-        role="group"
-        aria-label="派系导航"
-        className="mb-8 mx-auto flex flex-wrap justify-center gap-2 md:max-w-[360px] lg:max-w-none"
-      >
-        {types.map((t, i) => {
-          const active = i === activeIdx;
-          const Icon = getFactionIcon(t.ipKey);
-          return (
-            <button
-              key={t.route}
-              type="button"
-              onClick={() => setActiveIdx(i)}
-              aria-pressed={active}
-              className={cn(
-                "inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12px] tracking-[0.04em] transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 focus-visible:ring-offset-2",
-                active
-                  ? "border border-[var(--color-brand-charcoal-light)]/[0.3] bg-[var(--color-brand-charcoal-light)]/[0.06] text-[var(--color-brand-charcoal-light)] font-medium"
-                  : "border border-transparent text-foreground/75 font-light hover:text-foreground/75 hover:bg-brand-charcoal/[0.03]"
-              )}
-            >
-              <Icon aria-hidden="true" className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              {t.typeName}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* 轮播区（无左右翻页按钮：用上方派系 chip、拖拽、←/→ 键切换） */}
-      <div className="relative">
-        {/* 平面轮播（无 3D 透视）：overflow-hidden 裁剪远端卡防横向页面溢出；桌面可拖拽。
-            两侧用渐变遮罩淡出，避免侧卡被容器边缘"硬切"出直角边 */}
+      {!isShowcase && (
         <div
-          className="relative w-full overflow-hidden select-none md:cursor-grab md:active:cursor-grabbing"
+          role="group"
+          aria-label="派系导航"
+          className="mb-8 mx-auto flex flex-wrap justify-center gap-2 md:max-w-[360px] lg:max-w-none"
+        >
+          {types.map((t, i) => {
+            const active = i === activeIdx;
+            const Icon = getFactionIcon(t.ipKey);
+            return (
+              <button
+                key={t.route}
+                type="button"
+                onClick={() => setActiveIdx(i)}
+                aria-pressed={active}
+                className={cn(
+                  "inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12px] tracking-[0.04em] transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 focus-visible:ring-offset-2",
+                  active
+                    ? "border border-[var(--color-brand-charcoal-light)]/[0.3] bg-[var(--color-brand-charcoal-light)]/[0.06] text-[var(--color-brand-charcoal-light)] font-medium"
+                    : "border border-transparent text-foreground/75 font-light hover:text-foreground/75 hover:bg-brand-charcoal/[0.03]"
+                )}
+              >
+                <Icon aria-hidden="true" className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                {t.typeName}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="relative w-full">
+        {isShowcase && (
+          <>
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              aria-label="上一位派系"
+              className="absolute left-0 top-1/2 z-40 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <ChevronLeft className="h-9 w-9" strokeWidth={1.4} />
+            </button>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              aria-label="下一位派系"
+              className="absolute right-0 top-1/2 z-40 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <ChevronRight className="h-9 w-9" strokeWidth={1.4} />
+            </button>
+          </>
+        )}
+
+        <div
+          className={cn(
+            "relative w-full select-none overflow-hidden md:cursor-grab md:active:cursor-grabbing",
+            isShowcase ? "px-[72px]" : "px-0",
+          )}
           style={{
-            WebkitMaskImage: "linear-gradient(to right, transparent, #000 7%, #000 93%, transparent)",
-            maskImage: "linear-gradient(to right, transparent, #000 7%, #000 93%, transparent)",
+            WebkitMaskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent)",
+            maskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent)",
           }}
           onTouchStart={onCarouselTouchStart}
           onTouchEnd={onCarouselTouchEnd}
@@ -158,114 +204,199 @@ export function SkinTypesClient({ types, hideTestCTA = false }: SkinTypesClientP
           onPointerUp={(e) => finishPointerDrag(e, false)}
           onPointerCancel={(e) => finishPointerDrag(e, true)}
         >
-          {/* 卡片舞台：高度贴合中央卡（500×312.5），避免上下留出多余空白 */}
-          <div className="relative h-[210px] md:h-[320px] [--fan-offset:130px] md:[--fan-offset:150px]">
+          <div
+            className={cn(
+              "relative",
+              isShowcase
+                ? "h-[clamp(190px,17.5vw,330px)] [--fan-offset:clamp(180px,17.8vw,342px)]"
+                : "h-[210px] md:h-[320px] [--fan-offset:130px] md:[--fan-offset:150px]",
+            )}
+          >
             {types.map((type, i) => {
               const d = offsetOf(i, activeIdx, types.length);
               const abs = Math.abs(d);
               const isCenter = abs === 0;
               const Icon = getFactionIcon(type.ipKey);
-              // 大小与透明度的层级：中央最大，左右各三张依次缩小、越远越透明
-              const scale = [1, 0.85, 0.7, 0.58, 0.45][abs] ?? 0.4;
-              const opacity = [1, 0.78, 0.52, 0.32, 0.16][abs] ?? 0.12;
-              // 失焦层级：离中央越远，内容越模糊、遮罩越轻（只做柔化，不洗白内容），凸显中央卡
-              const blurPx = [0, 2.5, 4.5, 6.5, 9][abs] ?? 10;
-              const veilOpacity = [0, 0.06, 0.14, 0.22, 0.3][abs] ?? 0.34;
-              // 平面层叠：仅横向展开 + 层级缩放，无旋转角度；垂直 -50% 居中
+              const trait = getFactionTrait(type.ipKey);
+              const scale = isShowcase
+                ? ([1, 0.82, 0.62, 0.48, 0.36][abs] ?? 0.32)
+                : ([1, 0.85, 0.7, 0.58, 0.45][abs] ?? 0.4);
+              const opacity = isShowcase
+                ? ([1, 0.9, 0.55, 0.3, 0.16][abs] ?? 0.12)
+                : ([1, 0.78, 0.52, 0.32, 0.16][abs] ?? 0.12);
+              const blurPx = isShowcase
+                ? ([0, 1.5, 3.5, 5.5, 8][abs] ?? 9)
+                : ([0, 2.5, 4.5, 6.5, 9][abs] ?? 10);
+              const veilOpacity = isShowcase
+                ? ([0, 0.02, 0.1, 0.2, 0.3][abs] ?? 0.34)
+                : ([0, 0.06, 0.14, 0.22, 0.3][abs] ?? 0.34);
               const transform = `translate(calc(-50% + ${d} * var(--fan-offset)), -50%) scale(${scale})`;
               const zIndex = 10 - abs;
-              // 第四张起完全隐藏，不接收点击（避免"点空气"聚焦到不可见卡片）
               const hidden = abs >= 4;
 
               return (
-                // 容器用 div 承载 h2/图文（button 的 content model 不允许块级元素）；
-                // 点击/焦点/ARIA 由覆盖层 button 承担
                 <div
                   key={type.route}
                   aria-hidden={hidden}
-                  className="group absolute left-1/2 top-1/2 w-[280px] md:w-[500px] aspect-[16/10] rounded-2xl border border-brand-charcoal/[0.12] bg-card p-4 md:p-5 text-left overflow-hidden hover:border-brand-charcoal/[0.22] motion-reduce:transition-none"
+                  className={cn(
+                    "group absolute left-1/2 top-1/2 overflow-hidden border border-brand-charcoal/[0.12] bg-card text-left transition-[border-color] duration-300 hover:border-brand-charcoal/[0.22] motion-reduce:transition-none",
+                    isShowcase
+                      ? "aspect-[2/1] w-[clamp(400px,33.7vw,648px)] rounded-[30px] p-4"
+                      : "aspect-[16/10] w-[280px] rounded-2xl p-4 md:w-[500px] md:rounded-2xl md:p-5",
+                  )}
                   style={{
                     transform,
                     opacity,
                     zIndex,
                     filter: isCenter ? "none" : `blur(${blurPx}px)`,
                     pointerEvents: hidden ? "none" : "auto",
-                    // 已隐藏的远端卡不参与绘制，节省合成开销
                     visibility: hidden ? "hidden" : "visible",
-                    // 只过渡合成器友好的属性；z-index/pointer-events 等离散属性即时切换，
-                    // 避免 transition-all 造成的"中途跳层级"卡顿观感
-                    transition: "transform 500ms cubic-bezier(0.16,1,0.3,1), opacity 500ms cubic-bezier(0.16,1,0.3,1), filter 500ms cubic-bezier(0.16,1,0.3,1), border-color 300ms ease",
-                    // 提前提升为独立合成层，避免首帧动画才触发层提升导致的掉帧；隐藏卡不持有合成层
+                    transition:
+                      "transform 500ms cubic-bezier(0.16,1,0.3,1), opacity 500ms cubic-bezier(0.16,1,0.3,1), filter 500ms cubic-bezier(0.16,1,0.3,1), border-color 300ms ease",
                     willChange: hidden ? "auto" : "transform, opacity, filter",
                   }}
                 >
                   <button
                     type="button"
                     onClick={() => {
-                      // 拖拽产生的 click 抑制一次，避免"拖完顺带翻卡/开弹窗"
                       if (dragMovedRef.current) { dragMovedRef.current = false; return; }
                       if (isCenter) setSelected(type);
                       else setActiveIdx(i);
                     }}
                     aria-label={isCenter ? `${type.typeName}（查看详情）` : type.typeName}
                     tabIndex={isCenter ? 0 : -1}
-                    className="absolute inset-0 z-20 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
+                    className={cn(
+                      "absolute inset-0 z-20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30",
+                      isShowcase ? "rounded-[30px]" : "rounded-2xl",
+                    )}
                   />
-                  {/* 派系小印章：右下角内侧的规整小圆章（1px 描边 + 图标线稿），像证书角落的钢印；
-                      位于白膜之下，侧卡失焦时随卡片一起变淡 */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute bottom-3 right-3 md:bottom-5 md:right-5 inline-flex items-center justify-center w-8 h-8 md:w-10 md:h-10 rounded-full border border-brand-charcoal/[0.14]"
+                    className={cn(
+                      "pointer-events-none absolute inline-flex items-center justify-center rounded-full border border-brand-charcoal/[0.14]",
+                      isShowcase ? "bottom-5 right-5 h-10 w-10" : "bottom-3 right-3 h-8 w-8 md:bottom-5 md:right-5 md:h-10 md:w-10",
+                    )}
                   >
-                    <Icon className="w-4 h-4 md:w-[18px] md:h-[18px] text-brand-ink-soft" strokeWidth={1.5} />
+                    <Icon
+                      className={isShowcase ? "h-[18px] w-[18px] text-brand-ink-soft" : "h-4 w-4 text-brand-ink-soft md:h-[18px] md:w-[18px]"}
+                      strokeWidth={1.5}
+                    />
                   </span>
-                  {/* 侧卡失焦遮罩：常驻挂载（中央卡 opacity 0），随层级平滑淡入淡出，避免中途卸载造成的"闪变" */}
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-2xl bg-card pointer-events-none transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                    className={cn(
+                      "pointer-events-none absolute inset-0 bg-card transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                      isShowcase ? "rounded-[30px]" : "rounded-2xl",
+                    )}
                     style={{ opacity: isCenter ? 0 : veilOpacity }}
                   />
-                {/* 横向结构：左形象 40% + 右文字 60%（4:6）；relative 保证内容在水印之上 */}
-                <div className="relative flex h-full items-center gap-3 md:gap-5">
-                  <div className="flex-[4_1_0%] min-w-0 h-full flex items-center justify-center">
-                    <Image
-                      src={`/images/character/${type.ipKey}/${type.ipKey}_female.webp`}
-                      alt=""
-                      width={180}
-                      height={240}
-                      loading="lazy"
-                      fetchPriority={isCenter ? "high" : "auto"}
-                      sizes="184px"
-                      className="w-full max-w-[112px] md:max-w-[184px] h-auto object-contain pointer-events-none"
-                    />
-                  </div>
-                  <div className="flex-[6_1_0%] min-w-0">
-                      <h2 className="text-lg md:text-xl font-sans font-light tracking-[0.02em] text-foreground inline-flex items-center gap-1.5">
-                        <Icon className="w-4 h-4 md:w-5 md:h-5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+
+                  <div
+                    className={cn(
+                      "relative flex h-full items-center",
+                      isShowcase ? "gap-6 md:gap-10" : "gap-3 md:gap-5",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "flex min-w-0 items-center justify-center",
+                        isShowcase ? "w-[38%] flex-none" : "h-full flex-[4_1_0%]",
+                      )}
+                    >
+                      <Image
+                        src={`/images/character/${type.ipKey}/${type.ipKey}_female.webp`}
+                        alt=""
+                        width={180}
+                        height={240}
+                        loading="lazy"
+                        fetchPriority={isCenter ? "high" : "auto"}
+                        sizes={isShowcase ? "240px" : "184px"}
+                        className={cn(
+                          "pointer-events-none h-auto w-full object-contain",
+                          isShowcase ? "max-w-[230px]" : "max-w-[112px] md:max-w-[184px]",
+                        )}
+                      />
+                    </div>
+                    <div className={cn("min-w-0", isShowcase ? "flex-1" : "flex-[6_1_0%]")}>
+                      <h2
+                        className={cn(
+                          "inline-flex items-center font-sans font-light tracking-[0.02em] text-foreground",
+                          isShowcase ? "gap-3 text-[30px]" : "gap-1.5 text-lg md:text-xl",
+                        )}
+                      >
+                        <Icon
+                          className={cn(
+                            "shrink-0 text-muted-foreground",
+                            isShowcase ? "h-7 w-7" : "h-4 w-4 md:h-5 md:w-5",
+                          )}
+                          strokeWidth={1.5}
+                        />
                         {type.typeName}
                       </h2>
-                      {/* 简介与入口常驻挂载，随聚焦状态淡入淡出：避免切换瞬间插入 DOM 导致图层重栅格化掉帧；
-                          纵向节奏与移动端列表一致：名称→简介 8、简介行高 1.6 */}
                       <p
-                        className="mt-2 text-[12px] md:text-[13px] text-muted-foreground font-light leading-[1.6] line-clamp-2 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                        className={cn(
+                          "font-light text-muted-foreground transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                          isShowcase
+                            ? "mt-4 line-clamp-3 max-w-[330px] text-[15px] leading-[1.75]"
+                            : "mt-2 line-clamp-2 text-[12px] leading-[1.6] md:text-[13px]",
+                        )}
                         style={{ opacity: isCenter ? 1 : 0 }}
                       >
                         {type.m1.persona}
                       </p>
+                      {isShowcase && (
+                        <div
+                          className="mt-5 max-w-[330px] space-y-3 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                          style={{ opacity: isCenter ? 1 : 0 }}
+                        >
+                          <TraitBar label="稳定程度" value={trait.stability} />
+                          <TraitBar label="护肤焦虑" value={trait.anxiety} />
+                        </div>
+                      )}
                       <div
-                        className="mt-3 inline-flex items-center text-xs md:text-[13px] font-light tracking-[0.12em] text-muted-foreground transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                        className={cn(
+                          "inline-flex items-center font-light tracking-[0.12em] text-muted-foreground transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                          isShowcase ? "mt-5 text-[14px]" : "mt-3 text-xs md:text-[13px]",
+                        )}
                         style={{ opacity: isCenter ? 1 : 0 }}
                       >
                         查看完整解读
-                        <ArrowRight className="w-3.5 h-3.5 ml-1.5 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                        <ArrowRight
+                          className={cn(
+                            "ml-1.5 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none",
+                            isShowcase ? "h-4 w-4" : "h-3.5 w-3.5",
+                          )}
+                        />
                       </div>
+                    </div>
                   </div>
-                </div>
                 </div>
               );
             })}
           </div>
         </div>
+
+        {isShowcase && (
+          <div className="mt-7 flex items-center justify-center gap-2.5" role="tablist" aria-label="派系位置">
+            {types.map((type, index) => {
+              const active = index === activeIdx;
+              return (
+                <button
+                  key={type.route}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={type.typeName}
+                  onClick={() => setActiveIdx(index)}
+                  className={cn(
+                    "h-2 rounded-full transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                    active ? "w-5 bg-white" : "w-2 bg-white/40 hover:bg-white/70",
+                  )}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <SkinTypeModal data={selected} onClose={closeDetail} hideTestCTA={hideTestCTA} />
