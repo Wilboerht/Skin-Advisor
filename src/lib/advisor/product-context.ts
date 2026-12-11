@@ -17,7 +17,7 @@ import {
 } from "@/lib/recommendations/scoring";
 
 const MAX_PRODUCTS = 20;
-const MAX_BLOCK_CHARS = 9000;
+const MAX_BLOCK_CHARS = 12000;
 const MAX_NAME_CHARS = 80;
 const MAX_DESCRIPTION_CHARS = 180;
 const MAX_HOW_TO_USE_CHARS = 220;

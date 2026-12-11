@@ -117,10 +117,14 @@ export function extractProfilePatch(reply: string): { reply: string; profilePatc
   return { reply: cleaned, profilePatch: normalized };
 }
 
+const MAX_PROMPT_PROFILE_ENTRIES = 128;
+const MAX_PROMPT_PROFILE_CHARS = 16_000;
+
 export function buildProfileBlock(profile: ProfileData | null | undefined): string {
   if (!profile) return "";
   const parts: string[] = [];
   const stageParts: string[] = [];
+  let usedChars = 0;
 
   for (const [key, rawValue] of Object.entries(profile)) {
     if (!PROFILE_KEY_RE.test(key)) continue;
@@ -132,9 +136,13 @@ export function buildProfileBlock(profile: ProfileData | null | undefined): stri
     if (!value) continue;
     if ((STAGE_KEYS as readonly string[]).includes(key)) {
       stageParts.push(`${key}=${value}`);
-    } else {
-      parts.push(`${key}: ${value}`);
+      continue;
     }
+    if (parts.length >= MAX_PROMPT_PROFILE_ENTRIES) break;
+    const line = `${key}: ${value}`;
+    if (usedChars + line.length > MAX_PROMPT_PROFILE_CHARS) break;
+    parts.push(line);
+    usedChars += line.length + 1;
   }
 
   const blocks: string[] = [];
