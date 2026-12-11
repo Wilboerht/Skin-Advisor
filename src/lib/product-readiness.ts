@@ -25,3 +25,15 @@ export function needsRecommendationConfig(product: ProductReadinessInput): boole
         !hasReasonEntries(product.recommendReasons)
     );
 }
+
+/**
+ * 护肤顾问 AI 上下文最低资料要求。
+ * 推荐理由不是硬性要求（AI 可基于成分/功效/肤质作答），因此与算法推荐完整度分开。
+ */
+export function needsAdvisorAiConfig(product: ProductReadinessInput): boolean {
+    return (
+        !hasNonEmptyArray(product.keyIngredients) ||
+        !hasNonEmptyArray(product.benefits) ||
+        !hasNonEmptyArray(product.suitableSkinTypes)
+    );
+}

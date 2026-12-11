@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsRecommendationConfig } from "./product-readiness";
+import { needsAdvisorAiConfig, needsRecommendationConfig } from "./product-readiness";
 
 describe("needsRecommendationConfig", () => {
     const ready = {
@@ -19,5 +19,23 @@ describe("needsRecommendationConfig", () => {
         expect(needsRecommendationConfig({ ...ready, suitableSkinTypes: [] })).toBe(true);
         expect(needsRecommendationConfig({ ...ready, recommendReasons: null })).toBe(true);
         expect(needsRecommendationConfig({ ...ready, recommendReasons: {} })).toBe(true);
+    });
+});
+
+describe("needsAdvisorAiConfig", () => {
+    const ready = {
+        keyIngredients: ["烟酰胺"],
+        benefits: ["提亮"],
+        suitableSkinTypes: ["oily"],
+    };
+
+    it("AI 最低资料完整时不要求推荐理由", () => {
+        expect(needsAdvisorAiConfig({ ...ready, recommendReasons: null })).toBe(false);
+    });
+
+    it("缺少成分/功效/适用肤质时返回 true", () => {
+        expect(needsAdvisorAiConfig({ ...ready, keyIngredients: [] })).toBe(true);
+        expect(needsAdvisorAiConfig({ ...ready, benefits: [] })).toBe(true);
+        expect(needsAdvisorAiConfig({ ...ready, suitableSkinTypes: [] })).toBe(true);
     });
 });

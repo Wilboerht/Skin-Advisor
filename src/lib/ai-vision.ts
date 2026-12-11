@@ -682,3 +682,297 @@ function getVisionSystemPrompt(provider: AIProvider): string {
     return VISION_ANALYSIS_SYSTEM_PROMPT;
 }
 
+// ============================================================================
+// 顾问聊天：视觉自由文本回复
+// ============================================================================
+
+export interface VisionChatOptions {
+    systemPrompt: string;
+    userPrompt: string;
+    /** 仅当前消息附带的一张图片（data:image/webp|jpeg|png;base64,...） */
+    imageDataUrl: string;
+    userId?: string | null;
+    sessionId?: string | null;
+    timeoutMs?: number;
+    maxTokens?: number;
+    temperature?: number;
+}
+
+export interface VisionChatResult {
+    reply: string;
+    provider: AIProvider;
+    model: string;
+    usage: {
+        provider: string;
+        model: string;
+        promptTokens: number;
+        completionTokens: number;
+    };
+}
+
+/**
+ * 顾问聊天视觉回复：把当前用户消息 + 一张图片交给视觉模型，返回自由文本。
+ *
+ * 与 analyzeImages 的区别：
+ * - 不做 JSON 结构化抽取，不需要视觉分析 Schema；
+ * - 用于护肤顾问对话，输出仍是顾问口吻；
+ * - 复用 provider 降级、多 Key、熔断、预算与用量审计。
+ */
+export async function generateVisionChat(options: VisionChatOptions): Promise<VisionChatResult> {
+    const maxTokens = Math.min(4000, Math.max(300, options.maxTokens ?? 1800));
+    const timeoutMs = Math.max(5_000, Math.min(65_000, options.timeoutMs ?? 55_000));
+    const temperature = Math.min(0.8, Math.max(0, options.temperature ?? 0.45));
+
+    const settings = await getAISettings();
+    const primaryProvider = (settings.visionProvider || "qwen") as AIProvider;
+    let primaryModel = settings.visionModel || getDefaultVisionModel(primaryProvider);
+    if (!isAllowedAIModel(primaryProvider, primaryModel)) {
+        primaryModel = getDefaultVisionModel(primaryProvider);
+    }
+
+    // 视觉对话按 vision 预算口径预占：system + 用户文本 + 单图约 1200 tokens。
+    const promptTokensEstimate =
+        Math.ceil((options.systemPrompt.length + options.userPrompt.length) / 2) + 1200;
+    const estimatedCost = Math.max(
+        0.05,
+        estimateAICost(primaryProvider, primaryModel, promptTokensEstimate, maxTokens)
+    );
+    const budgetStatus = await checkAIBudget("vision", estimatedCost, options.userId);
+    if (!budgetStatus.allowed) {
+        const tag = budgetStatus.userLimited ? "[AIUserLimit]" : "[AIBudget]";
+        throw new Error(`${tag} ${budgetStatus.reason}`);
+    }
+
+    try {
+        const fallbackList = PROVIDER_FALLBACK_CHAIN[primaryProvider] || [];
+        const providerQueue = [primaryProvider, ...fallbackList];
+        let lastError: Error | null = null;
+
+        for (const provider of providerQueue) {
+            let model = provider === primaryProvider ? primaryModel : getDefaultVisionModel(provider);
+            if (!isAllowedAIModel(provider, model)) {
+                model = getDefaultVisionModel(provider);
+            }
+
+            aiLogger.info(`Starting Vision Chat: ${provider} (${model})`, {
+                isFallback: provider !== primaryProvider,
+                imageBytesApprox: Math.round(options.imageDataUrl.length * 0.75),
+            });
+
+            try {
+                return await tryVisionChatProviderWithKeys(
+                    provider,
+                    model,
+                    options,
+                    timeoutMs,
+                    maxTokens,
+                    temperature
+                );
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            } catch (error: any) {
+                if (error?.name === "AbortError") throw error;
+                if (typeof error?.message === "string" &&
+                    (error.message.startsWith("[AIBudget]") ||
+                        error.message.startsWith("[AIUserLimit]") ||
+                        error.message.startsWith("[Timeout]"))) {
+                    throw error;
+                }
+                lastError = error instanceof Error ? error : new Error(String(error));
+                aiLogger.warn(
+                    `Vision chat provider ${provider} failed: ${lastError.message}. Switching to next...`
+                );
+            }
+        }
+
+        throw lastError || new Error("Vision chat failed after exhausting all providers.");
+    } finally {
+        releasePendingReservation("vision", estimatedCost);
+    }
+}
+
+async function tryVisionChatProviderWithKeys(
+    provider: AIProvider,
+    model: string,
+    options: VisionChatOptions,
+    timeoutMs: number,
+    maxTokens: number,
+    temperature: number
+): Promise<VisionChatResult> {
+    const settings = await getAISettings();
+    let apiKeys = getApiKeysForProvider(provider, settings);
+    if (apiKeys.length === 0) {
+        throw new Error(`No API keys found for vision provider: ${provider}`);
+    }
+
+    apiKeys = filterHealthyKeys(provider, apiKeys);
+    if (apiKeys.length === 0) {
+        aiLogger.warn(`All keys for vision ${provider} are in cooldown, trying anyway`);
+        apiKeys = getApiKeysForProvider(provider, settings);
+    }
+
+    let lastError: Error | null = null;
+    for (let i = 0; i < apiKeys.length; i++) {
+        const apiKey = apiKeys[i];
+        try {
+            if (i > 0) aiLogger.warn(`Vision chat retry: key ${i + 1}/${apiKeys.length}`);
+            const result = await callVisionChatAPI(
+                provider,
+                apiKey,
+                model,
+                options.imageDataUrl,
+                options.systemPrompt,
+                options.userPrompt,
+                timeoutMs,
+                maxTokens,
+                temperature,
+                options.userId,
+                options.sessionId
+            );
+            recordKeyResult(provider, apiKey, { success: true });
+            return result;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } catch (error: any) {
+            if (error?.name === "AbortError") throw error;
+            if (typeof error?.message === "string" && error.message.startsWith("[Timeout]")) {
+                throw error;
+            }
+
+            lastError = error instanceof Error ? error : new Error(String(error));
+            aiLogger.warn(`Vision chat error (${provider}, key ${i + 1}/${apiKeys.length}): ${lastError.message}`);
+            recordKeyResult(provider, apiKey, {
+                success: false,
+                isRateLimit: error?.status === 429 || String(error).includes("429"),
+                isAuthError:
+                    error?.status === 401 ||
+                    error?.status === 403 ||
+                    String(error).includes("401") ||
+                    String(error).includes("403"),
+            });
+
+            const status = error?.status;
+            const isRateLimit = status === 429 || String(error).includes("429");
+            const isServerError = status && status >= 500;
+            if ((isRateLimit || isServerError) && i < apiKeys.length - 1) {
+                const delayMs = exponentialBackoff(i + 1, 800, 4_000);
+                aiLogger.warn(
+                    `Vision chat ${provider} ${isRateLimit ? "429" : "5xx"}, backing off ${delayMs}ms before next key`
+                );
+                await delay(delayMs);
+            }
+
+            if (!isBudgetSafeForRetry("vision")) {
+                throw new Error("[AIBudget] Vision chat retry budget limit approaching, request rejected");
+            }
+        }
+    }
+
+    throw lastError || new Error(`Vision chat failed after exhausting all keys for ${provider}.`);
+}
+
+async function callVisionChatAPI(
+    provider: AIProvider,
+    apiKey: string,
+    model: string,
+    imageDataUrl: string,
+    systemPrompt: string,
+    userPrompt: string,
+    timeoutMs: number,
+    maxTokens: number,
+    temperature: number,
+    userId?: string | null,
+    sessionId?: string | null
+): Promise<VisionChatResult> {
+    const serviceKey = `vision-${provider}`;
+    if (!circuitBreaker.allowRequest(serviceKey)) {
+        throw new Error(`[CircuitBreaker] Vision AI service ${provider} is temporarily unavailable`);
+    }
+
+    const client = createOpenAIClient(provider, apiKey);
+    const timeoutController = new AbortController();
+    const timeoutId = setTimeout(() => timeoutController.abort(), timeoutMs);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const content: any[] = [
+        { type: "text", text: userPrompt },
+        { type: "image_url", image_url: { url: imageDataUrl } },
+    ];
+
+    const startedAt = Date.now();
+    let response;
+    try {
+        response = await client.chat.completions.create(
+            {
+                model,
+                messages: [
+                    { role: "system", content: systemPrompt },
+                    { role: "user", content },
+                ],
+                max_tokens: maxTokens,
+                temperature,
+                ...(provider === "deepseek"
+                    ? { reasoning_effort: "low" as const }
+                    : {}),
+            },
+            { signal: timeoutController.signal }
+        );
+    } catch (error) {
+        clearTimeout(timeoutId);
+        const isTimeout = timeoutController.signal.aborted;
+        const message = error instanceof Error ? error.message : String(error);
+        await recordAIUsage({
+            provider,
+            model,
+            requestType: "vision",
+            promptTokens: 0,
+            completionTokens: 0,
+            totalTokens: 0,
+            durationMs: Date.now() - startedAt,
+            success: false,
+            errorCode: isTimeout ? "timeout" : message.slice(0, 200),
+            userId,
+            sessionId,
+        });
+        circuitBreaker.recordFailure(serviceKey);
+        if (isTimeout) {
+            throw new Error(`[Timeout] Vision chat 响应超时（${provider}/${model}）`);
+        }
+        throw error;
+    }
+    clearTimeout(timeoutId);
+
+    const usage = response.usage;
+    const durationMs = Date.now() - startedAt;
+    await recordAIUsage({
+        provider,
+        model,
+        requestType: "vision",
+        promptTokens: usage?.prompt_tokens || 0,
+        completionTokens: usage?.completion_tokens || 0,
+        totalTokens: usage?.total_tokens || 0,
+        durationMs,
+        success: true,
+        userId,
+        sessionId,
+    });
+    circuitBreaker.recordSuccess(serviceKey);
+
+    if (response.choices[0]?.finish_reason === "length") {
+        throw new Error("[Truncated] Vision chat 输出被 max_tokens 截断");
+    }
+    const reply = (response.choices[0]?.message?.content || "").trim();
+    if (!reply) {
+        throw new Error("[Empty] Vision chat 未返回有效内容");
+    }
+
+    return {
+        reply,
+        provider,
+        model,
+        usage: {
+            provider,
+            model,
+            promptTokens: usage?.prompt_tokens || 0,
+            completionTokens: usage?.completion_tokens || 0,
+        },
+    };
+}
+

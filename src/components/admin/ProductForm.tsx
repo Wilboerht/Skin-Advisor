@@ -251,6 +251,12 @@ export default function ProductForm({
         >) || {},
     );
 
+    const [aiFaqs, setAiFaqs] = useState<Array<{ question: string; answer: string }>>(
+        Array.isArray(initialData.aiFaqs)
+            ? (initialData.aiFaqs as Array<{ question: string; answer: string }>)
+            : [],
+    );
+
     const clearError = (key: string) => {
         setErrors((prev) => {
             if (!prev[key]) return prev;
@@ -294,6 +300,13 @@ export default function ProductForm({
                             Object.keys(recommendReasons).length > 0
                                 ? recommendReasons
                                 : null,
+                        aiFaqs:
+                            aiFaqs.length > 0
+                                ? aiFaqs.filter(
+                                      (faq) =>
+                                          faq.question.trim() && faq.answer.trim(),
+                                  )
+                                : null,
                     }),
                 },
             );
@@ -331,6 +344,9 @@ export default function ProductForm({
         negativeFor: [...(initialData.negativeFor || [])],
         suitableSkinTypes: [...(initialData.suitableSkinTypes || [])],
         recommendReasons: { ...(initialData.recommendReasons || {}) },
+        aiFaqs: Array.isArray(initialData.aiFaqs)
+            ? [...(initialData.aiFaqs as Array<{ question: string; answer: string }>)]
+            : [],
     }));
 
     const dirty =
@@ -342,6 +358,7 @@ export default function ProductForm({
             negativeFor,
             suitableSkinTypes,
             recommendReasons,
+            aiFaqs,
         }) !== JSON.stringify(initialSnapshot);
 
     useEffect(() => {
@@ -379,6 +396,13 @@ export default function ProductForm({
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     {syncedAtLabel && <span>最近同步：{syncedAtLabel}</span>}
+                    <span>
+                        主站 AI 开关：
+                        <span className="font-medium text-foreground">
+                            {initialData.advisorAiEnabled ? "已开放" : "未开放"}
+                        </span>
+                        （由主站控制，子站只读）
+                    </span>
                     {mainEditUrl && !isMissing && (
                         <a
                             href={mainEditUrl}
@@ -390,6 +414,16 @@ export default function ProductForm({
                         </a>
                     )}
                 </div>
+                {initialData.advisorAiEnabled && !active && (
+                    <p className="mt-2 rounded-lg border border-brand-warning/30 bg-brand-warning/10 px-3 py-2 text-xs leading-relaxed text-brand-bronze-dark">
+                        主站已开放给护肤顾问 AI，但当前产品未上架；AI 不会推荐。打开上方「上架状态」并补全推荐资料后生效。
+                    </p>
+                )}
+                {!initialData.advisorAiEnabled && active && (
+                    <p className="mt-2 rounded-lg border border-border/80 bg-brand-charcoal/[0.02] px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                        主站尚未开放给护肤顾问 AI；当前产品可正常参与算法推荐，但不会进入 AI 顾问上下文。如需开放，请到主站产品管理打开「开放给护肤顾问 AI」。
+                    </p>
+                )}
             </div>
 
             <div className="space-y-5">
@@ -892,6 +926,96 @@ export default function ProductForm({
                             );
                         })}
                     </div>
+                </section>
+
+                {/* ===== 护肤顾问 AI FAQ（子站维护，仅进入 AI 上下文） ===== */}
+                <section className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5">
+                    <div className="mb-4 flex items-start justify-between gap-3">
+                        <div>
+                            <h2 className="text-base font-medium text-foreground">
+                                护肤顾问 AI FAQ
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                仅在产品开放给 AI 且上架时注入顾问上下文；最多 20 条。
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setAiFaqs((prev) =>
+                                    prev.length >= 20
+                                        ? prev
+                                        : [...prev, { question: "", answer: "" }],
+                                )
+                            }
+                            className="shrink-0 rounded-lg border border-border/80 px-3 py-1.5 text-xs font-medium text-foreground/75 hover:bg-brand-charcoal/[0.03]"
+                        >
+                            + 添加 FAQ
+                        </button>
+                    </div>
+                    {aiFaqs.length === 0 ? (
+                        <p className="rounded-lg border border-dashed border-border/80 px-3 py-3 text-xs text-muted-foreground">
+                            暂无产品 FAQ。可将产品专属问答维护在这里，AI 会优先按 FAQ 回答。
+                        </p>
+                    ) : (
+                        <div className="space-y-3">
+                            {aiFaqs.map((faq, index) => (
+                                <div
+                                    key={index}
+                                    className="rounded-lg border border-border/80 bg-card p-3"
+                                >
+                                    <div className="mb-2 flex items-center justify-between">
+                                        <span className="text-xs font-medium text-muted-foreground">
+                                            FAQ {index + 1}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setAiFaqs((prev) =>
+                                                    prev.filter((_, i) => i !== index),
+                                                )
+                                            }
+                                            className="text-xs text-brand-danger-strong hover:underline"
+                                        >
+                                            删除
+                                        </button>
+                                    </div>
+                                    <input
+                                        type="text"
+                                        value={faq.question}
+                                        maxLength={200}
+                                        onChange={(e) =>
+                                            setAiFaqs((prev) =>
+                                                prev.map((item, i) =>
+                                                    i === index
+                                                        ? { ...item, question: e.target.value }
+                                                        : item,
+                                                ),
+                                            )
+                                        }
+                                        placeholder="客户问题，如：这款敏感肌能用吗？"
+                                        className="mb-2 w-full rounded-lg border border-border/80 p-2 text-sm outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/20"
+                                    />
+                                    <textarea
+                                        rows={2}
+                                        value={faq.answer}
+                                        maxLength={1000}
+                                        onChange={(e) =>
+                                            setAiFaqs((prev) =>
+                                                prev.map((item, i) =>
+                                                    i === index
+                                                        ? { ...item, answer: e.target.value }
+                                                        : item,
+                                                ),
+                                            )
+                                        }
+                                        placeholder="合规回答；避免绝对化用语和医疗承诺"
+                                        className="w-full resize-none rounded-lg border border-border/80 p-2 text-sm outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/20"
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </section>
             </div>
 

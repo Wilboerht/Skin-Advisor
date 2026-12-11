@@ -8,6 +8,7 @@
     "build:fast": "cross-env SKIP_TYPE_CHECK=1 next build --webpack && node scripts/copy-standalone-assets.js",
     "backfill:skin-assessments": "tsx scripts/backfill-skin-assessments.ts",
     "consent:backfill": "tsx scripts/backfill-consent-events.ts",
+    "advisor-faqs:migrate": "tsx scripts/migrate-advisor-product-faqs.ts",
     "postbuild": "node scripts/copy-standalone-assets.js",
     "start": "node .next/standalone/server.js",
     "lint": "eslint --max-warnings=0",

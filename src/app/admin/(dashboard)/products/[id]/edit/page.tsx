@@ -46,6 +46,8 @@ export default async function EditProductPage({
         capacity: product.capacity,
         active: product.active,
         featured: product.featured,
+        advisorAiEnabled: product.advisorAiEnabled,
+        aiFaqs: (product.aiFaqs as ProductFormData["aiFaqs"]) ?? null,
         keyIngredients: parseStringArray(product.keyIngredients),
         benefits: parseStringArray(product.benefits),
         negativeFor: parseStringArray(product.negativeFor),

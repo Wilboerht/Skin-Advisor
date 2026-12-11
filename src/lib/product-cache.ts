@@ -13,6 +13,8 @@ const TTL_MS = 60_000;
 
 let cache: { rows: ActiveProductRow[]; expiresAt: number } | null = null;
 let inflight: Promise<ActiveProductRow[]> | null = null;
+let advisorCache: { rows: ActiveProductRow[]; expiresAt: number } | null = null;
+let advisorInflight: Promise<ActiveProductRow[]> | null = null;
 let generation = 0;
 
 export async function getActiveProductsCached(): Promise<ActiveProductRow[]> {
@@ -39,9 +41,37 @@ export async function getActiveProductsCached(): Promise<ActiveProductRow[]> {
     return task;
 }
 
+/**
+ * 护肤顾问 AI 产品池：仅上架且主站开放 AI 的产品。
+ * 与推荐缓存分开，避免推荐场景误用未开放 AI 的产品。
+ */
+export async function getAdvisorAiProductsCached(): Promise<ActiveProductRow[]> {
+    if (advisorCache && advisorCache.expiresAt > Date.now()) return advisorCache.rows;
+
+    if (advisorInflight) return advisorInflight;
+
+    const currentGeneration = generation;
+    const task = prisma.product
+        .findMany({ where: { active: true, advisorAiEnabled: true } })
+        .then((rows) => {
+            if (currentGeneration === generation) {
+                advisorCache = { rows, expiresAt: Date.now() + TTL_MS };
+            }
+            return rows;
+        })
+        .finally(() => {
+            if (advisorInflight === task) advisorInflight = null;
+        });
+
+    advisorInflight = task;
+    return task;
+}
+
 /** 产品被管理端/同步任务修改后调用；下一次请求会重新查询。 */
 export function invalidateActiveProductsCache(): void {
     generation += 1;
     cache = null;
     inflight = null;
+    advisorCache = null;
+    advisorInflight = null;
 }

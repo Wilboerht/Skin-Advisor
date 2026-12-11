@@ -240,6 +240,14 @@ export const recommendReasonsSchema = z
     .nullable()
     .default(null);
 
+/** 产品级 AI FAQ：仅在护肤顾问 AI 上下文中使用 */
+export const aiFaqItemSchema = z.object({
+    question: z.string().trim().min(1).max(200),
+    answer: z.string().trim().min(1).max(1000),
+});
+
+export const aiFaqsSchema = z.array(aiFaqItemSchema).max(20).nullable().default(null);
+
 export const productSchema = z.object({
     id: z.string().cuid(),
     name: nonEmptyString(MAX_NAME_LENGTH),
@@ -258,6 +266,8 @@ export const productSchema = z.object({
     negativeFor: stringArraySchema,
     active: z.boolean().default(true),
     featured: z.boolean().default(false),
+    advisorAiEnabled: z.boolean().default(false),
+    aiFaqs: aiFaqsSchema,
     affiliateLinks: affiliateLinksSchema,
     purchaseLinks: purchaseLinksSchema,
     recommendReasons: recommendReasonsSchema,
@@ -284,6 +294,8 @@ export const productFormDataSchema = z.object({
     capacity: z.string().nullable().optional(),
     active: z.boolean().optional(),
     featured: z.boolean().optional(),
+    advisorAiEnabled: z.boolean().optional(),
+    aiFaqs: aiFaqsSchema.optional(),
     keyIngredients: z.array(z.string()).nullable().optional(),
     benefits: z.array(z.string()).nullable().optional(),
     negativeFor: z.array(z.string()).nullable().optional(),

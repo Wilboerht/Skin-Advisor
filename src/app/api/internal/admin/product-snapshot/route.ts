@@ -63,6 +63,9 @@ export async function GET(request: NextRequest) {
                 affiliateLinks: true,
                 active: true,
                 featured: true,
+                advisorAiEnabled: true,
+                aiFaqs: true,
+                sourceProductId: true,
                 updatedAt: true,
             },
         });

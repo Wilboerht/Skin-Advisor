@@ -376,6 +376,10 @@ model Product {
   benefits          Json     // string[] 主要功效
   active            Boolean  @default(true)
   featured          Boolean  @default(false)
+  /** 主站同步镜像：是否允许护肤顾问 AI 使用该产品（子站管理端只读） */
+  advisorAiEnabled Boolean  @default(false)
+  /** 产品级 AI FAQ：[{ question, answer }]；由子站运营维护 */
+  aiFaqs            Json?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -402,6 +406,7 @@ model Product {
   // ===== 常用查询索引 =====
   @@index([category])
   @@index([active, featured])
+  @@index([active, advisorAiEnabled]) // 护肤顾问 AI 产品上下文
   @@index([active, category]) // 产品列表组合过滤
   // 注：suitableSkinTypes/benefits 的 GIN 索引已移除——全站无 JSON 包含查询，
   // 推荐逻辑为全表加载后在 JS 过滤，GIN 只带来写放大（见迁移 20260917120000_add_perf_indexes）

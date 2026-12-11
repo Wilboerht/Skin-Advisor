@@ -54,6 +54,8 @@ function productBase(overrides: Partial<FakeProduct> = {}): FakeProduct {
         benefits: ["保湿"],
         active: true,
         featured: false,
+        advisorAiEnabled: false,
+        aiFaqs: null,
         createdAt: new Date("2026-01-01T00:00:00.000Z"),
         updatedAt: new Date("2026-01-01T00:00:00.000Z"),
         howToUse: null,
@@ -139,6 +141,7 @@ function mainProduct(overrides: Record<string, unknown> = {}) {
         price: "2,800",
         description: "主站描述",
         published: true,
+        advisorAiEnabled: true,
         updatedAt: "2026-10-27T00:00:00.000Z",
         capacity: "50ml",
         images: ["https://nihplod.cn/uploads/products/main.webp"],
@@ -244,6 +247,7 @@ describe("syncProductsFromMain", () => {
         const created = fake.products[0];
         expect(created.active).toBe(false);
         expect(created.featured).toBe(false);
+        expect(created.advisorAiEnabled).toBe(true);
         expect(created.sourceProductId).toBe("main-1");
         expect(created.price).toBe("2800");
         expect(created.capacity).toBe("50ml");
@@ -276,6 +280,23 @@ describe("syncProductsFromMain", () => {
         expect(fake.products[0].active).toBe(true);
         expect(fake.products[0].suitableSkinTypes).toEqual(["oily", "dry"]);
         expect(fake.products[0].negativeFor).toEqual(["孕妇"]);
+        expect(fake.products[0].advisorAiEnabled).toBe(true);
+    });
+
+    it("旧主站快照未带 advisorAiEnabled 时保留子站现有值", async () => {
+        const existing = productBase({
+            id: "p1",
+            sourceProductId: "main-1",
+            active: true,
+            advisorAiEnabled: true,
+        });
+        const fake = createFakeDb([existing]);
+        mocks.db.current = fake.db;
+        const legacySnapshot = mainProduct();
+        delete (legacySnapshot as Record<string, unknown>).advisorAiEnabled;
+        const outcome = await syncProductsFromMain(snapshot([legacySnapshot]));
+        expect(outcome.ok).toBe(true);
+        expect(fake.products[0].advisorAiEnabled).toBe(true);
     });
 
     it("主站取消发布只停用，不用草稿覆盖内容", async () => {

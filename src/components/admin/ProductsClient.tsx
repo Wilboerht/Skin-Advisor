@@ -7,7 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Edit, ImageOff, Search, Star, Trash2 } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { isSuperAdmin } from "@/lib/permissions";
-import { needsRecommendationConfig } from "@/lib/product-readiness";
+import { needsAdvisorAiConfig, needsRecommendationConfig } from "@/lib/product-readiness";
 import { useToast } from "@/components/ui/Toast";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -33,6 +33,7 @@ interface Product {
     image: string | null;
     active: boolean;
     featured: boolean;
+    advisorAiEnabled?: boolean;
     createdAt: string;
     sourceProductId?: string | null;
     sourceSyncedAt?: string | null;
@@ -83,6 +84,32 @@ function SyncStatusBadge({ product }: { product: Product }) {
             主站同步
         </Badge>
     );
+}
+
+function AdvisorAiBadge({ product }: { product: Product }) {
+    if (!product.sourceProductId) return null;
+    if (product.advisorAiEnabled && product.active && !needsAdvisorAiConfig(product)) {
+        return (
+            <Badge variant="success" size="sm">
+                AI 已开放
+            </Badge>
+        );
+    }
+    if (product.advisorAiEnabled && !product.active) {
+        return (
+            <Badge variant="warning" size="sm">
+                AI 待上架
+            </Badge>
+        );
+    }
+    if (product.advisorAiEnabled && needsAdvisorAiConfig(product)) {
+        return (
+            <Badge variant="warning" size="sm">
+                AI 待补资料
+            </Badge>
+        );
+    }
+    return null;
 }
 
 export default function ProductsClient({ role }: { role: string }) {
@@ -336,6 +363,7 @@ export default function ProductsClient({ role }: { role: string }) {
                         {product.name}
                     </Link>
                     <SyncStatusBadge product={product} />
+                    <AdvisorAiBadge product={product} />
                     {product.featured && (
                         <Star
                             className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-brand-bronze-dark"
@@ -619,6 +647,7 @@ export default function ProductsClient({ role }: { role: string }) {
                                         </p>
                                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                             <SyncStatusBadge product={product} />
+                                            <AdvisorAiBadge product={product} />
                                             <Badge variant="secondary">
                                                 {product.category}
                                             </Badge>

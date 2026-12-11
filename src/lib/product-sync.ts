@@ -4,7 +4,8 @@
  * 设计口径：
  * - 主站是产品基础信息（名称/分类/价格/容量/描述/用法/产地/图片/购买链接）的唯一数据源；
  * - 子站保留推荐属性（active/featured/suitableSkinTypes/negativeFor/recommendReasons/
- *   keyIngredients/benefits），同步绝不覆盖；
+ *   keyIngredients/benefits/aiFaqs），同步绝不覆盖；
+ * - advisorAiEnabled 是主站 AI 开放开关的只读镜像，随快照同步；
  * - 主站取消发布或删除只收紧 active，不自动启用；
  * - 新主站产品在子站创建为 active=false，等待管理员配置推荐属性；
  * - 价格存纯数字字符串，避免子站预算算法把 "2,800" 解析成 2；
@@ -130,6 +131,7 @@ const snapshotProductSchema = z.object({
     description: z.string().default(""),
     ingredients: z.string().nullable().optional(),
     published: z.boolean(),
+    advisorAiEnabled: z.boolean().optional(),
     updatedAt: z.string().datetime(),
     capacity: z.string().nullable().optional(),
     howToUse: z.string().nullable().optional(),
@@ -699,6 +701,14 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
                         );
                     }
 
+                    // 主站 AI 开关：只读镜像，旧主站未传时保留现有值
+                    if (
+                        item.advisorAiEnabled !== undefined &&
+                        existing.advisorAiEnabled !== item.advisorAiEnabled
+                    ) {
+                        set("advisorAiEnabled", item.advisorAiEnabled);
+                    }
+
                     if (existing.name !== name) set("name", name);
                     if (existing.category !== category) set("category", category);
                     if (existing.price !== price) set("price", price);
@@ -865,6 +875,7 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
                     negativeFor: [],
                     active: false,
                     featured: false,
+                    advisorAiEnabled: item.advisorAiEnabled === true,
                     sourceProductId: item.sourceProductId,
                     sourceUpdatedAt,
                     sourceSyncedAt: now,

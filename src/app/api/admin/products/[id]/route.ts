@@ -29,6 +29,7 @@ const SYNCED_SHARED_FIELDS = [
     "capacity",
     "affiliateLinks",
     "purchaseLinks",
+    "advisorAiEnabled",
 ] as const;
 
 // GET /api/admin/products/[id] - Get product details
@@ -80,7 +81,7 @@ export const PUT = withAdminAuth(async (
         // Build update data — only include sub-site fields that are explicitly provided
         const allowedFields = [
             'keyIngredients', 'suitableSkinTypes', 'benefits', 'negativeFor',
-            'active', 'featured', 'recommendReasons'
+            'active', 'featured', 'recommendReasons', 'aiFaqs'
         ];
 
         const updateData: Record<string, unknown> = {};
@@ -120,6 +121,34 @@ export const PUT = withAdminAuth(async (
             if (!parsedReasons.success) {
                 return apiError(ErrorCode.VALIDATION_ERROR, "Invalid recommendReasons format", 400);
             }
+        }
+
+        if (updateData.aiFaqs !== undefined && updateData.aiFaqs !== null) {
+            const faqs = updateData.aiFaqs;
+            const valid =
+                Array.isArray(faqs) &&
+                faqs.length <= 20 &&
+                faqs.every(
+                    (item) =>
+                        item &&
+                        typeof item === "object" &&
+                        typeof (item as Record<string, unknown>).question === "string" &&
+                        typeof (item as Record<string, unknown>).answer === "string" &&
+                        String((item as Record<string, unknown>).question).trim().length > 0 &&
+                        String((item as Record<string, unknown>).answer).trim().length > 0 &&
+                        String((item as Record<string, unknown>).question).length <= 200 &&
+                        String((item as Record<string, unknown>).answer).length <= 1000
+                );
+            if (!valid) {
+                return apiError(ErrorCode.VALIDATION_ERROR, "Invalid aiFaqs format", 400);
+            }
+            updateData.aiFaqs = faqs.map((item) => {
+                const record = item as Record<string, unknown>;
+                return {
+                    question: String(record.question).trim(),
+                    answer: String(record.answer).trim(),
+                };
+            });
         }
 
         // Validate boolean fields

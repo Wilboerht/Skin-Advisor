@@ -6,6 +6,12 @@ export interface AdvisorChatResponsePayload {
   profilePatch?: Record<string, string>;
   reportUsed?: boolean;
   reportSessionId?: string | null;
+  promptVersion?: string;
+  productContext?: {
+    productIds: string[];
+    catalogVersion: string;
+    count: number;
+  } | null;
   usage?: {
     provider?: string;
     model?: string;
