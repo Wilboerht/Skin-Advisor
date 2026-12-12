@@ -24,6 +24,10 @@ interface ShowcaseDialogProps {
     cardClassName?: string;
     /** 标题与卡片之间的间距（派系速览需要更大的留白） */
     contentGapClassName?: string;
+    /** 内容区顶部留白（px）；派系速览标题位置更高 */
+    paddingTop?: number;
+    /** 标题字号覆盖（派系速览标题更大） */
+    titleClassName?: string;
     /** 无白色卡片外壳（派系轮播专用） */
     bare?: boolean;
     showCloseButton?: boolean;
@@ -50,6 +54,8 @@ export function ShowcaseDialog({
     bodyClassName,
     cardClassName,
     contentGapClassName = "gap-8 sm:gap-10",
+    paddingTop = 80,
+    titleClassName,
     bare = false,
     showCloseButton = true,
     dismissible = true,
@@ -69,8 +75,9 @@ export function ShowcaseDialog({
             <DialogPrimitive.Portal>
                 <DialogPrimitive.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-[#1F2A33]/45 backdrop-blur-[10px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
                 <DialogPrimitive.Content
+                    style={{ paddingTop }}
                     className={cn(
-                        "fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-start overflow-y-auto px-6 pb-10 pt-[80px] outline-none",
+                        "fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-start overflow-y-auto px-6 pb-10 outline-none",
                         "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
                         contentGapClassName,
                         className,
@@ -82,7 +89,12 @@ export function ShowcaseDialog({
                     }}
                 >
                     <div className="showcase-title-in shrink-0 text-center text-white motion-reduce:animate-none">
-                        <DialogPrimitive.Title className="font-sans text-[clamp(28px,2.6vw,36px)] font-medium leading-[1.3] tracking-[0.04em]">
+                        <DialogPrimitive.Title
+                            className={cn(
+                                "font-sans text-[clamp(28px,2.6vw,36px)] font-medium leading-[1.3] tracking-[0.04em]",
+                                titleClassName,
+                            )}
+                        >
                             {title}
                         </DialogPrimitive.Title>
                         {subtitle ? (
