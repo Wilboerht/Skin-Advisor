@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SkinTypeData } from "@/lib/result-content";
 import { SkinTypeModal } from "@/components/website/SkinTypeModal";
@@ -31,10 +31,10 @@ function offsetOf(i: number, activeIdx: number, total: number): number {
 function TraitBar({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex items-center gap-4">
-      <span className="w-16 shrink-0 text-[13px] font-light tracking-[0.04em] text-muted-foreground">
+      <span className="w-[clamp(64px,3.96vw,76px)] shrink-0 text-[clamp(12px,0.73vw,14px)] font-light tracking-[0.04em] text-muted-foreground">
         {label}
       </span>
-      <span className="h-[10px] flex-1 overflow-hidden rounded-full bg-[#DCE8F3]">
+      <span className="h-[14px] flex-1 overflow-hidden rounded-full bg-[#DCE8F3]">
         <span
           className="block h-full rounded-full bg-[#BFD7EC]"
           style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
@@ -173,17 +173,23 @@ export function SkinTypesClient({
               type="button"
               onClick={() => step(-1)}
               aria-label="上一位派系"
-              className="absolute left-0 top-1/2 z-40 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              style={{ top: "calc(clamp(210px, 19.4vw, 372px) / 2)" }}
+              className="absolute left-6 z-40 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              <ChevronLeft className="h-9 w-9" strokeWidth={1.4} />
+              <svg viewBox="0 0 18 24" className="h-7 w-6 rotate-180" fill="currentColor" aria-hidden="true">
+                <path d="M18 0 0 12l18 12V0Z" />
+              </svg>
             </button>
             <button
               type="button"
               onClick={() => step(1)}
               aria-label="下一位派系"
-              className="absolute right-0 top-1/2 z-40 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              style={{ top: "calc(clamp(210px, 19.4vw, 372px) / 2)" }}
+              className="absolute right-6 z-40 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              <ChevronRight className="h-9 w-9" strokeWidth={1.4} />
+              <svg viewBox="0 0 18 24" className="h-7 w-6" fill="currentColor" aria-hidden="true">
+                <path d="M18 0 0 12l18 12V0Z" />
+              </svg>
             </button>
           </>
         )}
@@ -208,7 +214,7 @@ export function SkinTypesClient({
             className={cn(
               "relative",
               isShowcase
-                ? "h-[clamp(190px,17.5vw,330px)] [--fan-offset:clamp(180px,17.8vw,342px)]"
+                ? "h-[clamp(210px,19.4vw,372px)] [--fan-offset:clamp(200px,20vw,384px)]"
                 : "h-[210px] md:h-[320px] [--fan-offset:130px] md:[--fan-offset:150px]",
             )}
           >
@@ -219,10 +225,10 @@ export function SkinTypesClient({
               const Icon = getFactionIcon(type.ipKey);
               const trait = getFactionTrait(type.ipKey);
               const scale = isShowcase
-                ? ([1, 0.82, 0.62, 0.48, 0.36][abs] ?? 0.32)
+                ? ([1, 0.83, 0.64, 0.5, 0.38][abs] ?? 0.32)
                 : ([1, 0.85, 0.7, 0.58, 0.45][abs] ?? 0.4);
               const opacity = isShowcase
-                ? ([1, 0.9, 0.55, 0.3, 0.16][abs] ?? 0.12)
+                ? ([1, 0.92, 0.55, 0.3, 0.16][abs] ?? 0.12)
                 : ([1, 0.78, 0.52, 0.32, 0.16][abs] ?? 0.12);
               const blurPx = isShowcase
                 ? ([0, 1.5, 3.5, 5.5, 8][abs] ?? 9)
@@ -241,7 +247,7 @@ export function SkinTypesClient({
                   className={cn(
                     "group absolute left-1/2 top-1/2 overflow-hidden border border-brand-charcoal/[0.12] bg-card text-left transition-[border-color] duration-300 hover:border-brand-charcoal/[0.22] motion-reduce:transition-none",
                     isShowcase
-                      ? "aspect-[2/1] w-[clamp(400px,33.7vw,648px)] rounded-[30px] p-4"
+                      ? "aspect-[660/372] w-[clamp(420px,34.375vw,660px)] rounded-[40px] p-4"
                       : "aspect-[16/10] w-[280px] rounded-2xl p-4 md:w-[500px] md:rounded-2xl md:p-5",
                   )}
                   style={{
@@ -267,14 +273,14 @@ export function SkinTypesClient({
                     tabIndex={isCenter ? 0 : -1}
                     className={cn(
                       "absolute inset-0 z-20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30",
-                      isShowcase ? "rounded-[30px]" : "rounded-2xl",
+                      isShowcase ? "rounded-[40px]" : "rounded-2xl",
                     )}
                   />
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "pointer-events-none absolute inline-flex items-center justify-center rounded-full border border-brand-charcoal/[0.14]",
-                      isShowcase ? "bottom-5 right-5 h-10 w-10" : "bottom-3 right-3 h-8 w-8 md:bottom-5 md:right-5 md:h-10 md:w-10",
+                      "pointer-events-none absolute inset-0 bg-card transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                      isShowcase ? "rounded-[40px]" : "rounded-2xl",
                     )}
                   >
                     <Icon
@@ -313,15 +319,21 @@ export function SkinTypesClient({
                         sizes={isShowcase ? "240px" : "184px"}
                         className={cn(
                           "pointer-events-none h-auto w-full object-contain",
-                          isShowcase ? "max-w-[230px]" : "max-w-[112px] md:max-w-[184px]",
+                          isShowcase ? "max-h-full max-w-[250px]" : "max-w-[112px] md:max-w-[184px]",
                         )}
                       />
                     </div>
-                    <div className={cn("min-w-0", isShowcase ? "flex-1" : "flex-[6_1_0%]")}>
+                    <div
+                      className={cn(
+                        "min-w-0 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                        isShowcase ? "flex-1" : "flex-[6_1_0%]",
+                      )}
+                      style={isShowcase ? { opacity: isCenter ? 1 : 0.15 } : undefined}
+                    >
                       <h2
                         className={cn(
                           "inline-flex items-center font-sans font-light tracking-[0.02em] text-foreground",
-                          isShowcase ? "gap-3 text-[30px]" : "gap-1.5 text-lg md:text-xl",
+                          isShowcase ? "gap-3 text-[clamp(24px,1.56vw,30px)]" : "gap-1.5 text-lg md:text-xl",
                         )}
                       >
                         <Icon
@@ -337,7 +349,7 @@ export function SkinTypesClient({
                         className={cn(
                           "font-light text-muted-foreground transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
                           isShowcase
-                            ? "mt-4 line-clamp-3 max-w-[330px] text-[15px] leading-[1.75]"
+                            ? "mt-4 line-clamp-3 max-w-[280px] text-[clamp(13px,0.885vw,17px)] leading-[1.75]"
                             : "mt-2 line-clamp-2 text-[12px] leading-[1.6] md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
@@ -346,7 +358,7 @@ export function SkinTypesClient({
                       </p>
                       {isShowcase && (
                         <div
-                          className="mt-5 max-w-[330px] space-y-3 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                          className="mt-5 max-w-[315px] space-y-4 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
                           style={{ opacity: isCenter ? 1 : 0 }}
                         >
                           <TraitBar label="稳定程度" value={trait.stability} />
@@ -356,7 +368,7 @@ export function SkinTypesClient({
                       <div
                         className={cn(
                           "inline-flex items-center font-light tracking-[0.12em] text-muted-foreground transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
-                          isShowcase ? "mt-5 text-[14px]" : "mt-3 text-xs md:text-[13px]",
+                          isShowcase ? "mt-5 text-[clamp(12px,0.73vw,14px)]" : "mt-3 text-xs md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
                       >
@@ -377,7 +389,7 @@ export function SkinTypesClient({
         </div>
 
         {isShowcase && (
-          <div className="mt-12 flex items-center justify-center gap-2.5" role="tablist" aria-label="派系位置">
+          <div className="mt-28 flex items-center justify-center gap-2.5" role="tablist" aria-label="派系位置">
             {types.map((type, index) => {
               const active = index === activeIdx;
               return (

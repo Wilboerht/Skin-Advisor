@@ -108,6 +108,14 @@ export function ShowcaseDialog({
                         )}
                     </div>
 
+                    {showCloseButton && bare && (
+                        <DialogPrimitive.Close
+                            aria-label="关闭"
+                            className="fixed right-8 top-8 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                        >
+                            <X className="h-5 w-5" strokeWidth={1.5} />
+                        </DialogPrimitive.Close>
+                    )}
                     <div
                         className="showcase-card-in relative w-full shrink-0 motion-reduce:animate-none"
                         style={{ maxWidth: `min(${cardWidth}px, calc(100vw - 96px))` }}
@@ -128,13 +136,10 @@ export function ShowcaseDialog({
                             }}
                         >
                             {icon}
-                            {showCloseButton && (
+                            {showCloseButton && !bare && (
                                 <DialogPrimitive.Close
                                     aria-label="关闭"
-                                    className={cn(
-                                        "absolute right-8 top-8 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.06] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30",
-                                        bare && "fixed right-8 top-8 bg-white/10 text-white/80 hover:bg-white/20 hover:text-white",
-                                    )}
+                                    className="absolute right-8 top-8 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.06] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
                                 >
                                     <X className="h-5 w-5" strokeWidth={1.5} />
                                 </DialogPrimitive.Close>

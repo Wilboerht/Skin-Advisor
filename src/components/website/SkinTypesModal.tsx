@@ -55,7 +55,7 @@ export function SkinTypesModal({
                 cardWidth={1560}
                 paddingTop={145}
                 contentGapClassName="gap-14"
-                titleClassName="text-[clamp(30px,2.5vw,40px)]"
+                titleClassName="text-[clamp(30px,2.19vw,42px)]"
                 className="px-4 sm:px-6"
             >
                 <SkinTypesClient
