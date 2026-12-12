@@ -481,11 +481,11 @@ export default function ShareCardPage({
 
     return (
         <div className="w-full" aria-label={`${nickname || "用户"}的肌智派证书`}>
-            <div className="relative mx-auto hidden w-full max-w-[1600px] xl:block">
+            <div className="relative mx-auto hidden w-full max-w-[1530px] xl:block">
                 <TearTicket
-                    width={1600}
+                    width={1530}
                     height={505}
-                    stubSize={420}
+                    stubSize={350}
                     radius={48}
                     holes={23}
                     holeSize={3}
@@ -533,19 +533,6 @@ export default function ShareCardPage({
                     </button>
                 )}
             </div>
-
-            {onOpenReport && (
-                <div className="mt-5 hidden justify-center xl:flex min-[1896px]:hidden">
-                    <button
-                        type="button"
-                        onClick={openReport}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#173E59]/25 bg-[#FBF8F1] px-6 text-[13px] font-medium tracking-[0.04em] text-[#173E59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#173E59]/40 focus-visible:ring-offset-2"
-                    >
-                        查看完整报告
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                    </button>
-                </div>
-            )}
 
             <div className="relative mx-auto w-full max-w-[420px] xl:hidden">
                 <TearTicket
@@ -600,14 +587,14 @@ export default function ShareCardPage({
                 aria-hidden="true"
                 inert
                 data-export-character={!characterReady || exportCharacterSrc ? "ready" : "pending"}
-                className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] w-[1680px] bg-[#F4F1E8] p-10"
+                className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] w-[1610px] bg-[#F4F1E8] p-10"
             >
-                <div className="relative w-[1600px]">
-                    <div className="relative flex h-[505px] w-[1600px] overflow-hidden rounded-[48px] shadow-[0_24px_42px_rgba(23,62,85,0.16)]">
+                <div className="relative w-[1530px]">
+                    <div className="relative flex h-[505px] w-[1530px] overflow-hidden rounded-[48px] shadow-[0_24px_42px_rgba(23,62,85,0.16)]">
                         <div className="relative h-full w-[1180px] shrink-0 bg-[#FBF8F1]">
                             {renderDesktopBody(exportCharacterSrc || characterSrc, true)}
                         </div>
-                        <div className="relative h-full w-[420px] shrink-0 bg-[#173E59]">
+                        <div className="relative h-full w-[350px] shrink-0 bg-[#173E59]">
                             {desktopStub}
                         </div>
                         <div

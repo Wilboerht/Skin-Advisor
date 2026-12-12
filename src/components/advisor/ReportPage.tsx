@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import type { ComprehensiveResult, PreviousTestSummary } from "@/lib/analysis-result";
 import { DIMENSION_LABELS } from "@/lib/advisor-labels";
@@ -145,6 +146,7 @@ export default function ReportPage({
     };
 
     const panelTitle = TAB_LABELS[activeTab];
+    const reduceMotion = useReducedMotion();
 
     return (
         <div className="w-full">
@@ -162,6 +164,14 @@ export default function ReportPage({
             />
 
             <ReportPanel id={activeTab} title={panelTitle}>
+                <AnimatePresence mode="wait" initial={false}>
+                    <m.div
+                        key={activeTab}
+                        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                        transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    >
                 {activeTab === "conclusion" && (
                     <div className="space-y-10">
                         <ConclusionTab
@@ -225,6 +235,8 @@ export default function ReportPage({
                         onOpenMembership={onOpenMembership}
                     />
                 )}
+                    </m.div>
+                </AnimatePresence>
             </ReportPanel>
 
             {activeTab === "conclusion" && (

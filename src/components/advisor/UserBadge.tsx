@@ -14,6 +14,8 @@ const AccountModal = dynamic(() => import("@/components/website/AccountModal").t
 interface UserBadgeProps {
   /** 小屏顶栏用紧凑形态（隐藏昵称，避免与居中 logo 拥挤） */
   compact?: boolean;
+  /** 报告/证书 PC 顶栏：头像 40、昵称 16（设计稿 8–15） */
+  large?: boolean;
   /** 外部请求打开账户弹层（如结果页趋势卡的「护肤档案」入口）：递增计数触发，0/未传不触发 */
   accountOpenSeq?: number;
   /** 外部请求打开时的落点 tab（默认个人信息） */
@@ -25,7 +27,7 @@ interface UserBadgeProps {
  * 登录态点击打开账户弹层（AccountModal）；未登录显示登录引导。
  * compact：小屏顶栏用紧凑形态（隐藏昵称，避免与居中 logo 拥挤）
  */
-export default function UserBadge({ compact = false, accountOpenSeq = 0, accountOpenTab }: UserBadgeProps) {
+export default function UserBadge({ compact = false, large = false, accountOpenSeq = 0, accountOpenTab }: UserBadgeProps) {
   const { user, isInitialized } = useAuth();
   const { openAuthModal } = useAuthModal();
   // 登录态点击打开账户弹层（AccountModal，替代原 /profile 页；该页已重定向到首页）
@@ -88,23 +90,31 @@ export default function UserBadge({ compact = false, accountOpenSeq = 0, account
           setAccountInitialTab("profile");
           setShowAccount(true);
         }}
-        className="group flex items-center gap-2 rounded-full py-1 pl-1 pr-2 lg:pr-3 hover:bg-brand-charcoal/5 transition-colors"
+        className={`group flex items-center rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-brand-charcoal/5 lg:pr-3 ${
+          large ? "gap-2.5" : "gap-2"
+        }`}
         aria-label={`${nickname}的账户`}
       >
         {/* 头像 */}
         <span className="relative shrink-0">
-          {user.avatar && !avatarFailed ? (
+          {!avatarFailed ? (
             <Image
-              src={user.avatar}
+              src={user.avatar || "/images/default-avatar.png"}
               alt=""
-              width={28}
-              height={28}
+              width={40}
+              height={40}
               unoptimized
-              className="w-7 h-7 lg:w-8 lg:h-8 rounded-full object-cover border border-border/80"
+              className={`rounded-full border border-border/80 object-cover ${
+                large ? "h-9 w-9 lg:h-10 lg:w-10" : "h-7 w-7 lg:h-8 lg:w-8"
+              }`}
               onError={() => setAvatarFailed(true)}
             />
           ) : (
-            <span className="w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-[var(--color-brand-charcoal-light)]/15 border border-border/80 flex items-center justify-center text-[12px] lg:text-[13px] font-medium text-[var(--color-brand-charcoal-light)]">
+            <span
+              className={`flex items-center justify-center rounded-full border border-border/80 bg-[var(--color-brand-charcoal-light)]/15 font-medium text-[var(--color-brand-charcoal-light)] ${
+                large ? "h-9 w-9 text-[14px] lg:h-10 lg:w-10 lg:text-[15px]" : "h-7 w-7 text-[12px] lg:h-8 lg:w-8 lg:text-[13px]"
+              }`}
+            >
               {initial}
             </span>
           )}
@@ -112,7 +122,9 @@ export default function UserBadge({ compact = false, accountOpenSeq = 0, account
 
         {/* 用户名（compact 小屏隐藏，避免与居中 logo 拥挤） */}
         <span
-          className={`${compact ? "hidden md:inline" : ""} max-w-[110px] lg:max-w-[160px] truncate text-[13px] lg:text-[14px] font-medium text-foreground group-hover:text-[var(--color-brand-charcoal-light)] transition-colors`}
+          className={`${compact ? "hidden md:inline" : ""} max-w-[110px] truncate font-medium text-foreground transition-colors group-hover:text-[var(--color-brand-charcoal-light)] lg:max-w-[160px] ${
+            large ? "text-[15px] lg:text-[16px]" : "text-[13px] lg:text-[14px]"
+          }`}
         >
           {nickname}
         </span>

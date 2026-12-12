@@ -223,7 +223,11 @@ export function BottomDock() {
 
       {/* 专属顾问弹层：组件内部已 Portal 到 body；首次打开才加载 chunk */}
       {mounted && shouldRenderAdvisorModal && (
-        <AdvisorContactModal isOpen={showAdvisorModal} onClose={() => setShowAdvisorModal(false)} />
+        <AdvisorContactModal
+          isOpen={showAdvisorModal}
+          onClose={() => setShowAdvisorModal(false)}
+          onOpenMembership={() => openAccountModal("vip")}
+        />
       )}
     </nav>
   );

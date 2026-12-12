@@ -8,8 +8,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
+  Gift,
   NotebookPen,
   RefreshCw,
+  Sparkles,
   TrendingUp,
   Trophy,
 } from "lucide-react";
@@ -27,8 +29,9 @@ import { useAccountBackHandler } from "@/components/website/AccountBackContext";
 import { useToast } from "@/components/ui/Toast";
 import { fetchWithCsrf, fetchWithTimeout } from "@/lib/fetch-client";
 import { localDateStr } from "@/lib/local-date";
-import { parseClientDate, isAutoDiaryEntry } from "@/lib/diary-utils";
+import { parseClientDate, isAutoDiaryEntry, checkinPointsForStreak } from "@/lib/diary-utils";
 import { hasPrivacyConsent } from "@/lib/consent-storage";
+import { useIsDesktop } from "@/hooks/useMediaQuery";
 
 /** 登录状态过期（GET 401）：与网络错误区分，统一走登录引导而非"重试" */
 class AuthExpiredError extends Error {
@@ -600,6 +603,377 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
     </div>
   );
 
+  const isDesktop = useIsDesktop();
+  const latestOverallScore = aggregatedTrends?.scores[aggregatedTrends.scores.length - 1];
+  const nextCheckinPoints = checkinPointsForStreak((summary?.currentStreak ?? 0) + 1);
+
+  const rangeTabs = aggregatedTrends ? (
+    <div className="flex items-center gap-0.5 rounded-full bg-brand-charcoal/[0.06] p-0.5" role="group" aria-label="趋势时间范围">
+      {([7, 30, 90] as const).map((r) => (
+        <button
+          key={r}
+          type="button"
+          onClick={() => switchTrendRange(r)}
+          aria-pressed={trendRange === r}
+          className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+            trendRange === r
+              ? "bg-[var(--color-brand-charcoal-light)] text-white font-medium"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          近 {r} 天
+        </button>
+      ))}
+    </div>
+  ) : null;
+
+  const metricChips = aggregatedTrends && trendMetricOptions.length > 1 ? (
+    <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="趋势指标">
+      {trendMetricOptions.map((metric) => (
+        <button
+          key={metric.key}
+          type="button"
+          onClick={() => setTrendMetric(metric.key)}
+          aria-pressed={selectedTrendMetric?.key === metric.key}
+          className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] transition-colors cursor-pointer ${
+            selectedTrendMetric?.key === metric.key
+              ? "border-[var(--color-brand-charcoal-light)]/30 bg-[var(--color-brand-charcoal-light)]/[0.08] text-[var(--color-brand-charcoal-light)] font-medium"
+              : "border-border/80 bg-card/60 text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {metric.label}
+        </button>
+      ))}
+    </div>
+  ) : null;
+
+  const trendSection = (
+    <section className="mb-8 pc:mb-0">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-[15px] pc:text-[17px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
+          <TrendingUp className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
+          肌肤变化
+        </h3>
+        {rangeTabs}
+      </div>
+
+      {isDesktop && (
+        <div className="mb-4 flex items-center justify-between gap-4">
+          {testsLoaded && testsTotal > 0 ? (
+            <button
+              type="button"
+              onClick={() => onHistoryViewChange(true)}
+              className="inline-flex cursor-pointer items-center gap-0.5 text-[12px] font-light tracking-[0.05em] text-brand-ink-soft transition-colors hover:text-brand-charcoal"
+            >
+              查看全部测肤记录
+              <ChevronRight className="w-3 h-3" strokeWidth={1.8} />
+            </button>
+          ) : (
+            <span />
+          )}
+          {typeof latestOverallScore === "number" && (
+            <p className="text-[13px] font-light text-brand-ink-soft">
+              最新综合评分{" "}
+              <span className="ml-1 text-[18px] font-semibold tabular-nums text-brand-charcoal">
+                {latestOverallScore}
+              </span>{" "}
+              分
+            </p>
+          )}
+        </div>
+      )}
+
+      {metricChips}
+
+      <div className={isDesktop ? "rounded-[24px] bg-card px-7 py-6" : undefined}>
+        {/* 趋势区：与时间轴同风格的极简平铺（无卡片外壳，靠留白组织） */}
+        {!trendsLoaded || !entriesLoaded ? (
+          <div className="animate-pulse">
+            {/* 摘要骨架：与 TrendChart 真实布局一致（左：标签+大字+日期，右：差值胶囊），避免加载完成瞬间跳动 */}
+            <div className="flex items-end justify-between mb-4">
+              <div>
+                <div className="h-3 w-24 rounded-full bg-brand-charcoal/[0.06] mb-2.5" />
+                <div className="h-9 w-32 rounded-lg bg-brand-charcoal/[0.08] mb-2.5" />
+                <div className="h-3 w-20 rounded-full bg-brand-charcoal/[0.06]" />
+              </div>
+              <div className="h-6 w-16 rounded-full bg-brand-charcoal/[0.06]" />
+            </div>
+            {/* 图表骨架 */}
+            <div className="h-40 rounded-xl bg-brand-charcoal/[0.04]" />
+          </div>
+        ) : trendsError ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
+            <span className="text-[13px] text-foreground/75 font-light">
+              肌肤变化加载失败，可能是网络波动或登录状态过期
+            </span>
+            <button
+              type="button"
+              onClick={retryTrends}
+              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
+              重试
+            </button>
+          </div>
+        ) : aggregatedTrends ? (
+          <div>
+            {rangeCutoff === null ? (
+              <div className="h-32" />
+            ) : rangeTrends ? (
+              <TrendChart
+                trends={rangeTrends}
+                totalTests={summary?.testCount}
+                label={trendMetricLabel}
+                hideSummary={isDesktop}
+              />
+            ) : (
+              /* 无趋势占位：撑满图表区高度（与 TrendChart 的 viewBox 比例一致），避免切换时间窗时布局跳动 */
+              <div className="flex w-full aspect-[640/216] items-center justify-center text-center">
+                <p className="text-[13px] text-muted-foreground font-light">
+                  近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
+                </p>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* 解锁引导：以说明为主；操作入口统一在右列空态，避免同屏重复 CTA */
+          <div className="py-6 text-center">
+            <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em] mb-2">
+              完成两次不同日期的测肤后解锁肌肤变化
+            </p>
+            <p className="text-[13px] text-muted-foreground font-light leading-[1.8] tracking-[0.06em]">
+              定期测肤，看见肌肤的真实变化
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* 全部测肤记录入口（移动端）：承接趋势图 → 明细记录 */}
+      {!isDesktop && testsLoaded && testsTotal > 0 && (
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            onClick={() => onHistoryViewChange(true)}
+            className="inline-flex items-center gap-0.5 text-[12px] font-light tracking-[0.05em] text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+          >
+            全部测肤记录
+            <ChevronRight className="w-3 h-3" strokeWidth={1.8} />
+          </button>
+        </div>
+      )}
+
+      <ProductFeedbackSection />
+    </section>
+  );
+
+  const dailyCheckInSection = showCheckInSection && summary ? (
+    <section className="mb-9 border-b border-brand-charcoal/[0.1] pb-8">
+      <div className="flex items-center justify-between">
+        <h3 className="flex items-center gap-2 text-[17px] font-medium text-[var(--color-brand-charcoal)]">
+          <Flame className="h-4 w-4 text-brand-ember" strokeWidth={1.7} />
+          每日打卡
+        </h3>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => setCheckIn({ open: true, existing: manualTodayEntry, dateStr: todayStr })}
+          aria-label={manualTodayEntry ? "编辑今日打卡" : "今日打卡"}
+          className="inline-flex h-[56px] min-w-[250px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#DCE6F0] px-7 text-[16px] font-medium tracking-[0.02em] text-brand-primary transition-colors hover:bg-[#D1DFEB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink-soft/40"
+        >
+          {manualTodayEntry ? (
+            <>
+              <Check className="h-4 w-4 text-state-great" strokeWidth={2} />
+              今日已打卡
+            </>
+          ) : (
+            <>
+              <CalendarCheck className="h-4 w-4" strokeWidth={1.8} />
+              今日打卡
+              <span className="tabular-nums">+{nextCheckinPoints}</span>
+              <Sparkles className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+            </>
+          )}
+        </button>
+        <p className="flex items-center gap-2 text-[13px] font-light tracking-[0.03em] text-brand-ink-soft">
+          <Gift className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+          打卡领积分，积分兑好礼
+        </p>
+      </div>
+
+      <div className="mt-6 grid grid-cols-3 rounded-[20px] bg-[#F1EDE6] py-4">
+        <div className="relative flex flex-col items-center gap-1.5 after:absolute after:right-0 after:top-1/2 after:h-9 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.12] last:after:hidden">
+          <p className="font-sans text-[24px] font-light leading-none tabular-nums text-foreground">
+            {summary.currentStreak}
+            <span className="ml-0.5 text-[13px] font-light text-muted-foreground">天</span>
+          </p>
+          <p className="flex items-center gap-1 text-[12px] font-light text-muted-foreground">
+            <Flame className="h-3 w-3 text-brand-ember" strokeWidth={1.8} />
+            连续打卡
+          </p>
+        </div>
+        <div className="relative flex flex-col items-center gap-1.5 after:absolute after:right-0 after:top-1/2 after:h-9 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.12] last:after:hidden">
+          <p className="font-sans text-[24px] font-light leading-none tabular-nums text-foreground">
+            {summary.totalCheckins}
+            <span className="ml-0.5 text-[13px] font-light text-muted-foreground">次</span>
+          </p>
+          <p className="flex items-center gap-1 text-[12px] font-light text-muted-foreground">
+            <CalendarCheck className="h-3 w-3" strokeWidth={1.8} />
+            累计打卡
+          </p>
+        </div>
+        <div className="relative flex flex-col items-center gap-1.5 last:after:hidden">
+          <p className="font-sans text-[24px] font-light leading-none tabular-nums text-foreground">
+            {summary.longestStreak}
+            <span className="ml-0.5 text-[13px] font-light text-muted-foreground">天</span>
+          </p>
+          <p className="flex items-center gap-1 text-[12px] font-light text-muted-foreground">
+            <Trophy className="h-3 w-3 text-brand-gold" strokeWidth={1.8} />
+            最长连续
+          </p>
+        </div>
+      </div>
+
+    </section>
+  ) : null;
+
+  const checkInRecordsSection = showCheckInSection && summary ? (
+    <div className="mt-6 border-t border-brand-charcoal/[0.15] pt-6">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h3 className="text-[15px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
+          <Flame className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
+          打卡记录
+          <span className="text-[11px] font-light text-muted-foreground">（仅手动打卡）</span>
+        </h3>
+        <div className="flex items-center gap-3">
+          {recentCheckInCount > 0 && (
+            <span className="hidden md:inline text-[12px] text-muted-foreground font-light tabular-nums">
+              近 30 天打卡 {recentCheckInCount} 天
+            </span>
+          )}
+          {/* 移动端操作区（桌面端由面板标题行承载） */}
+          <div className="md:hidden">{panelActions}</div>
+        </div>
+      </div>
+      {recentCheckInCount >= 2 ? (
+        <div className="mb-4">
+          <CheckInTrend entries={entries} todayStr={todayStr} />
+        </div>
+      ) : (
+        <div className="mb-4 flex w-full aspect-[640/92] items-center justify-center text-center">
+          <p className="text-[13px] text-muted-foreground font-light">
+            {summary.totalCheckins === 0
+              ? "还没有手动打卡记录，测肤记录不计入打卡"
+              : "近 30 天内打卡不足 2 天，暂无打卡色带可看"}
+          </p>
+        </div>
+      )}
+      {summary.totalCheckins > 0 && (
+        <div className={`grid ${summary.longestStreak > 0 ? "grid-cols-3" : "grid-cols-2"} pt-4 border-t border-brand-charcoal/[0.06]`}>
+          <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
+            <p className="text-xl font-sans font-light text-foreground leading-none">
+              {summary.currentStreak}
+              <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">天</span>
+            </p>
+            <p className="flex items-center gap-1 text-[12px] text-muted-foreground font-light">
+              <Flame className="w-3 h-3 text-brand-ember" strokeWidth={1.8} />
+              连续打卡
+            </p>
+          </div>
+          <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
+            <p className="text-xl font-sans font-light text-foreground leading-none">
+              {summary.totalCheckins}
+              <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">次</span>
+            </p>
+            <p className="flex items-center gap-1 text-[12px] text-muted-foreground font-light">
+              <CalendarCheck className="w-3 h-3 text-muted-foreground" strokeWidth={1.8} />
+              累计打卡
+            </p>
+          </div>
+          {summary.longestStreak > 0 && (
+            <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
+              <p className="text-xl font-sans font-light text-foreground leading-none">
+                {summary.longestStreak}
+                <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">天</span>
+              </p>
+              <p className="flex items-center gap-1 text-[12px] text-muted-foreground font-light">
+                <Trophy className="w-3 h-3 text-brand-gold" strokeWidth={1.8} />
+                最长连续
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+      {summary.testCount > 0 && (
+        <p className="mt-3 text-center text-[11px] font-light leading-relaxed text-muted-foreground">
+          累计测肤 {summary.testCount} 次 · 测肤自动记录计入护肤历程，不计入打卡
+        </p>
+      )}
+    </div>
+  ) : null;
+
+  const timelineSection = (
+    <section>
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-[15px] pc:text-[17px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
+          <NotebookPen className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
+          护肤历程
+        </h3>
+        {goTestLink}
+      </div>
+
+      {testsError && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
+          <span className="text-[13px] text-foreground/75 font-light">
+            测肤记录加载失败，可能是网络波动或登录状态过期
+          </span>
+          <button
+            type="button"
+            onClick={() => loadTests(true)}
+            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors"
+          >
+            <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
+            重试
+          </button>
+        </div>
+      )}
+      {entriesError ? (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
+          <span className="text-[13px] text-foreground/75 font-light">
+            护肤记录加载失败，可能是网络波动或登录状态过期
+          </span>
+          <button
+            type="button"
+            onClick={retryEntries}
+            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors"
+          >
+            <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
+            重试
+          </button>
+        </div>
+      ) : (
+        <DiaryTimeline
+          entries={entries}
+          tests={tests}
+          loading={!entriesLoaded || !testsLoaded}
+          todayStr={todayStr}
+          hideTodayCta={showCheckInSection}
+          onCheckIn={(existing, dateStr) => setCheckIn({ open: true, existing, dateStr })}
+          onDeleteEntry={handleDeleteEntry}
+          deletingId={deletingId}
+          hasMoreTests={!testsExhausted && tests.length < testsTotal}
+          testsLoadingMore={testsLoadingMore}
+          onLoadMoreTests={loadMoreTests}
+          hasMoreEntries={entriesHasMore}
+          entriesLoadingMore={entriesLoadingMore}
+          onLoadMoreEntries={loadMoreEntries}
+          refreshKey={diaryRefreshKey}
+        />
+      )}
+    </section>
+  );
+
   return (
     <LazyMotion features={domAnimation}>
       {/* 桌面端标题栏（移动端标题由账户弹层头部显示）：视图切换时标题随视图变化；
@@ -608,7 +982,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
           内容区可滚动：两视图淡出/淡入切换，同一面板内完成 */}
       <PanelShell
         title={historyView ? "测肤记录" : "护肤档案"}
-        headerExtra={!historyView && showCheckInSection && panelActions}
+        headerExtra={!isDesktop && !historyView && showCheckInSection ? panelActions : undefined}
         scrollRef={scrollRef}
         scrollClassName="min-h-0"
       >
@@ -727,279 +1101,22 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                       </button>
                     </div>
                   </div>
+                ) : isDesktop ? (
+                  <div className="grid grid-cols-[minmax(0,1.14fr)_minmax(0,0.86fr)] gap-10">
+                    <div className="min-w-0">
+                      {dailyCheckInSection}
+                      {trendSection}
+                    </div>
+                    <div className="min-w-0">{timelineSection}</div>
+                  </div>
                 ) : (
-                <>
-                {/* PC 端（lg+）等宽双列；移动端单列堆叠。
-                    左列不做 sticky/内部滚动：随面板滚动区整体滚动（滚动条已由 PanelShell 隐藏），
-                    避免限高裁切导致底部统计不可达 */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-10">
-                    {/* 左列：肌肤变化（趋势）+ 打卡记录（色带/连续性统计），语义分组 */}
-                    <section className="mb-8 lg:mb-0">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-[15px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
-                          <TrendingUp className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
-                          肌肤变化
-                        </h3>
-                        <div className="flex items-center gap-3">
-                          {aggregatedTrends && (
-                            <div className="flex items-center gap-0.5 rounded-full bg-brand-charcoal/[0.06] p-0.5" role="group" aria-label="趋势时间范围">
-                              {([7, 30, 90] as const).map((r) => (
-                                <button
-                                  key={r}
-                                  type="button"
-                                  onClick={() => switchTrendRange(r)}
-                                  aria-pressed={trendRange === r}
-                                  className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-                                    trendRange === r
-                                      ? "bg-[var(--color-brand-charcoal-light)] text-white font-medium"
-                                      : "text-muted-foreground hover:text-foreground"
-                                  }`}
-                                >
-                                  近 {r} 天
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {aggregatedTrends && trendMetricOptions.length > 1 && (
-                        <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="趋势指标">
-                          {trendMetricOptions.map((metric) => (
-                            <button
-                              key={metric.key}
-                              type="button"
-                              onClick={() => setTrendMetric(metric.key)}
-                              aria-pressed={selectedTrendMetric?.key === metric.key}
-                              className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] transition-colors cursor-pointer ${
-                                selectedTrendMetric?.key === metric.key
-                                  ? "border-[var(--color-brand-charcoal-light)]/30 bg-[var(--color-brand-charcoal-light)]/[0.08] text-[var(--color-brand-charcoal-light)] font-medium"
-                                  : "border-border/80 bg-card/60 text-muted-foreground hover:text-foreground"
-                              }`}
-                            >
-                              {metric.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* 趋势区：与时间轴同风格的极简平铺（无卡片外壳，靠留白组织） */}
-                      {!trendsLoaded || !entriesLoaded ? (
-                        <div className="animate-pulse">
-                          {/* 摘要骨架：与 TrendChart 真实布局一致（左：标签+大字+日期，右：差值胶囊），避免加载完成瞬间跳动 */}
-                          <div className="flex items-end justify-between mb-4">
-                            <div>
-                              <div className="h-3 w-24 rounded-full bg-brand-charcoal/[0.06] mb-2.5" />
-                              <div className="h-9 w-32 rounded-lg bg-brand-charcoal/[0.08] mb-2.5" />
-                              <div className="h-3 w-20 rounded-full bg-brand-charcoal/[0.06]" />
-                            </div>
-                            <div className="h-6 w-16 rounded-full bg-brand-charcoal/[0.06]" />
-                          </div>
-                          {/* 图表骨架 */}
-                          <div className="h-40 rounded-xl bg-brand-charcoal/[0.04]" />
-                        </div>
-                      ) : trendsError ? (
-                        <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
-                          <span className="text-[13px] text-foreground/75 font-light">
-                            肌肤变化加载失败，可能是网络波动或登录状态过期
-                          </span>
-                          <button
-                            type="button"
-                            onClick={retryTrends}
-                            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors cursor-pointer"
-                          >
-                            <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
-                            重试
-                          </button>
-                        </div>
-                      ) : aggregatedTrends ? (
-                        <div>
-                          {rangeCutoff === null ? (
-                            <div className="h-32" />
-                          ) : rangeTrends ? (
-                            <TrendChart trends={rangeTrends} totalTests={summary?.testCount} label={trendMetricLabel} />
-                          ) : (
-                            /* 无趋势占位：撑满图表区高度（与 TrendChart 的 viewBox 比例一致），避免切换时间窗时布局跳动 */
-                            <div className="flex w-full aspect-[640/216] items-center justify-center text-center">
-                              <p className="text-[13px] text-muted-foreground font-light">
-                                近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        /* 解锁引导：以说明为主；操作入口统一在右列空态，避免同屏重复 CTA */
-                        <div className="py-6 text-center">
-                          <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em] mb-2">
-                            完成两次不同日期的测肤后解锁肌肤变化
-                          </p>
-                          <p className="text-[13px] text-muted-foreground font-light leading-[1.8] tracking-[0.06em]">
-                            定期测肤，看见肌肤的真实变化
-                          </p>
-                        </div>
-                      )}
-
-                      {/* 全部测肤记录入口：承接趋势图（图 = 聚合摘要，链接 = 明细记录）；
-                          以测肤总数为门槛（无记录时入口是死胡同，不显示），不依赖趋势图自身的加载/解锁状态 */}
-                      {testsLoaded && testsTotal > 0 && (
-                        <div className="mt-3 flex justify-end">
-                          <button
-                            type="button"
-                            onClick={() => onHistoryViewChange(true)}
-                            className="inline-flex items-center gap-0.5 text-[12px] font-light tracking-[0.05em] text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
-                          >
-                            全部测肤记录
-                            <ChevronRight className="w-3 h-3" strokeWidth={1.8} />
-                          </button>
-                        </div>
-                      )}
-
-                      <ProductFeedbackSection />
-
-                      {/* 打卡记录：与测肤趋势语义分离的独立子区块（色带 + 连续性统计）。
-                          列数跟随实际项数（最长连续为 0 时不占列）。
-                          全端平铺：细分隔线 + 留白分组（与时间线/趋势区同一套去卡片语言）。
-                          标题行与「肌肤变化」镜像：标题在左，右侧为 30 天计数（+ 移动端今日打卡 CTA；
-                          桌面端 CTA 由面板标题行承载）；时间线的今日引导据此收为纯文字提示 */}
-                      {showCheckInSection && summary && (
-                        <div className="mt-6 border-t border-brand-charcoal/[0.15] pt-6">
-                          <div className="flex items-center justify-between gap-3 mb-3">
-                            <h3 className="text-[15px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
-                              <Flame className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
-                              打卡记录
-                              <span className="text-[11px] font-light text-muted-foreground">（仅手动打卡）</span>
-                            </h3>
-                            <div className="flex items-center gap-3">
-                              {recentCheckInCount > 0 && (
-                                <span className="hidden md:inline text-[12px] text-muted-foreground font-light tabular-nums">
-                                  近 30 天打卡 {recentCheckInCount} 天
-                                </span>
-                              )}
-                              {/* 移动端操作区（桌面端由面板标题行承载） */}
-                              <div className="md:hidden">{panelActions}</div>
-                            </div>
-                          </div>
-                          {recentCheckInCount >= 2 ? (
-                            <div className="mb-4">
-                              <CheckInTrend entries={entries} todayStr={todayStr} />
-                            </div>
-                          ) : (
-                            /* 无色带占位：撑满色带高度（与 CheckInTrend 的 viewBox 比例一致），
-                               提示文字在占位空间内居中，避免数据不足时布局塌缩 */
-                            <div className="mb-4 flex w-full aspect-[640/92] items-center justify-center text-center">
-                              <p className="text-[13px] text-muted-foreground font-light">
-                                {summary.totalCheckins === 0
-                                  ? "还没有手动打卡记录，测肤记录不计入打卡"
-                                  : "近 30 天内打卡不足 2 天，暂无打卡色带可看"}
-                              </p>
-                            </div>
-                          )}
-                          {summary.totalCheckins > 0 && (
-                          <div className={`grid ${summary.longestStreak > 0 ? "grid-cols-3" : "grid-cols-2"} pt-4 border-t border-brand-charcoal/[0.06]`}>
-                            <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
-                              <p className="text-xl font-sans font-light text-foreground leading-none">
-                                {summary.currentStreak}
-                                <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">天</span>
-                              </p>
-                              <p className="flex items-center gap-1 text-[12px] text-muted-foreground font-light">
-                                <Flame className="w-3 h-3 text-brand-ember" strokeWidth={1.8} />
-                                连续打卡
-                              </p>
-                            </div>
-                            <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
-                              <p className="text-xl font-sans font-light text-foreground leading-none">
-                                {summary.totalCheckins}
-                                <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">次</span>
-                              </p>
-                              <p className="flex items-center gap-1 text-[12px] text-muted-foreground font-light">
-                                <CalendarCheck className="w-3 h-3 text-muted-foreground" strokeWidth={1.8} />
-                                累计打卡
-                              </p>
-                            </div>
-                            {summary.longestStreak > 0 && (
-                              <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
-                                <p className="text-xl font-sans font-light text-foreground leading-none">
-                                  {summary.longestStreak}
-                                  <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">天</span>
-                                </p>
-                                <p className="flex items-center gap-1 text-[12px] text-muted-foreground font-light">
-                                  <Trophy className="w-3 h-3 text-brand-gold" strokeWidth={1.8} />
-                                  最长连续
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                          )}
-                          {summary.testCount > 0 && (
-                            <p className="mt-3 text-center text-[11px] font-light leading-relaxed text-muted-foreground">
-                              累计测肤 {summary.testCount} 次 · 测肤自动记录计入护肤历程，不计入打卡
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </section>
-
-                    {/* 护肤历程 */}
-                    <section>
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-[15px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
-                          <NotebookPen className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
-                          护肤历程
-                        </h3>
-                        {goTestLink}
-                      </div>
-
-                      {testsError && (
-                          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
-                            <span className="text-[13px] text-foreground/75 font-light">
-                              测肤记录加载失败，可能是网络波动或登录状态过期
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => loadTests(true)}
-                              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors"
-                            >
-                              <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
-                              重试
-                            </button>
-                          </div>
-                        )}
-                        {entriesError ? (
-                          <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
-                            <span className="text-[13px] text-foreground/75 font-light">
-                              护肤记录加载失败，可能是网络波动或登录状态过期
-                            </span>
-                            <button
-                              type="button"
-                              onClick={retryEntries}
-                              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors"
-                            >
-                              <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
-                              重试
-                            </button>
-                          </div>
-                        ) : (
-                        <DiaryTimeline
-                          entries={entries}
-                          tests={tests}
-                          loading={!entriesLoaded || !testsLoaded}
-                          todayStr={todayStr}
-                          hideTodayCta={showCheckInSection}
-                          onCheckIn={(existing, dateStr) => setCheckIn({ open: true, existing, dateStr })}
-                          onDeleteEntry={handleDeleteEntry}
-                          deletingId={deletingId}
-                          hasMoreTests={!testsExhausted && tests.length < testsTotal}
-                          testsLoadingMore={testsLoadingMore}
-                          onLoadMoreTests={loadMoreTests}
-                          hasMoreEntries={entriesHasMore}
-                          entriesLoadingMore={entriesLoadingMore}
-                          onLoadMoreEntries={loadMoreEntries}
-                          refreshKey={diaryRefreshKey}
-                        />
-                        )}
-                    </section>
-                </div>
-                </>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-10">
+                    <div className="mb-8 lg:mb-0">
+                      {trendSection}
+                      {checkInRecordsSection}
+                    </div>
+                    {timelineSection}
+                  </div>
                 )}
                   </m.div>
                 )}

@@ -172,7 +172,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                     <ResponsiveContainer width="100%" height="100%">
                                         <RadarChart data={chartData} outerRadius="67%" margin={{ top: 22, right: 18, bottom: 20, left: 18 }}>
                                             <PolarGrid stroke="#335569" strokeOpacity={0.12} />
-                                            <PolarAngleAxis dataKey="label" tick={{ fill: "#335569", fontSize: 10 }} />
+                                            <PolarAngleAxis dataKey="label" tick={{ fill: "#335569", fontSize: 11 }} />
                                             <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
                                             <Radar
                                                 dataKey="score"

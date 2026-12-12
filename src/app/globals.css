@@ -96,6 +96,29 @@
   50% { opacity: 1; }
 }
 
+/* PC 沉浸弹层（ShowcaseDialog）：标题自上而下、卡片轻缩放入场 */
+@keyframes showcase-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes showcase-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 /* ========== 顶栏导航逐字波浪跳（低频循环提示，每 30s 一轮，如“顾问服务”；
    单字跳动占周期前 ~1.33%（0.4s），其余时间静止） ========== */
 @keyframes nav-char-hop {
@@ -435,6 +458,14 @@
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+
+  .showcase-title-in {
+    animation: showcase-title-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .showcase-card-in {
+    animation: showcase-card-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .texture-overlay {
@@ -1005,7 +1036,7 @@ html.hide-page-scrollbar::-webkit-scrollbar {
        这里按卡片底部实际位置做一次“出血补偿”：不足 12px 出血时把牌堆下移，
        保证三张卡都像常规 PC 设计一样穿过 hero 底边被页脚裁切。 */
     --fan-bleed-shift: max(0px, calc((100dvh - 148px) / 2 + 12px - var(--fan-h) * 0.97));
-    width: min(61vw, calc(var(--fan-h) * 1.458));
+    width: min(61vw, calc(var(--fan-h) * 2));
     height: var(--fan-h);
     max-width: none;
     /* 容器宽度与 HomeClient 的 max-w 同步：≤1920 时 1600，之后按 83.33vw 放大；

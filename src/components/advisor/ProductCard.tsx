@@ -271,7 +271,7 @@ function ReportProductCard({
                 />
             </button>
 
-            <h4 className="mt-4 line-clamp-2 text-[20px] font-semibold leading-[1.45] text-brand-primary">
+            <h4 className="mt-4 line-clamp-2 text-[20px] font-semibold leading-[1.45] text-brand-primary pc:text-[23px] pc:leading-[1.4]">
                 {product.name}
             </h4>
 

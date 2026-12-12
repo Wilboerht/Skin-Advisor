@@ -1,9 +1,10 @@
 "use client";
 
 import { m } from "framer-motion";
-import { ArrowRight, MessageCircleHeart, Smartphone, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { AdvisorQr } from "@/components/website/AdvisorQr";
 import {
     ADVISOR_MEMBER_LEVELS,
     LEVEL_LABELS,
@@ -19,14 +20,8 @@ interface AdvisorServiceSectionProps {
 const LEVEL_SERVICE: Record<string, { title: string; desc: string }> = {
     SILVER: { title: "专属 AI 护肤顾问", desc: "报告深度解读 · 日常护理答疑" },
     GOLD: { title: "专属顾问 · 优先响应", desc: "报告深度解读 · 一对一护理建议" },
-    DIAMOND: { title: "专属顾问 · 深度服务", desc: "报告深度解读 · 方案定制 · 长期陪伴" },
+    DIAMOND: { title: "专属人工顾问 · 一对一深度服务", desc: "真人顾问报告解读 · 方案定制 · 长期陪伴" },
 };
-
-const STEPS = [
-    "打开微信，搜索小程序「肌智派」",
-    "进入「我的」→「护肤顾问」",
-    "或在报告页点击「咨询护肤顾问」",
-];
 
 export function AdvisorServiceSection({
     onLogin,
@@ -120,12 +115,8 @@ export function AdvisorServiceSection({
                             >
                                 {service.desc}
                                 <br />
-                                顾问对话、报告同步和人工转接均在小程序内完成
+                                扫码添加顾问，带上本次报告直接聊
                             </p>
-                            <div className="mt-5 flex items-center justify-center gap-2 text-[12px] font-light tracking-[0.04em] text-muted-foreground md:justify-start">
-                                <Smartphone className="h-4 w-4" />
-                                微信搜索小程序「肌智派」
-                            </div>
                         </div>
                         <div
                             className={cn(
@@ -135,19 +126,12 @@ export function AdvisorServiceSection({
                                     : "w-full max-w-[260px] rounded-2xl border border-brand-charcoal/[0.08] bg-card p-4"
                             )}
                         >
-                            <div className="rounded-[20px] bg-card p-3">
-                                <div className="mb-3 flex items-center gap-2 text-sm font-medium text-foreground">
-                                    <MessageCircleHeart className="h-4 w-4" />
-                                    打开方式
-                                </div>
-                                <ol className="space-y-2 text-left text-[12px] leading-relaxed text-muted-foreground">
-                                    {STEPS.map((step, index) => (
-                                        <li key={step} className="flex gap-2">
-                                            <span className="shrink-0 text-foreground/50">{index + 1}.</span>
-                                            <span>{step}</span>
-                                        </li>
-                                    ))}
-                                </ol>
+                            <div className="rounded-[20px] bg-card/70 p-3">
+                                <AdvisorQr
+                                    variant="placeholder"
+                                    caption="微信扫码添加"
+                                    showCenterIcon={false}
+                                />
                             </div>
                         </div>
                     </div>

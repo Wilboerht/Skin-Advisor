@@ -12,6 +12,8 @@ interface AdvisorQrProps {
     src?: string;
     caption?: string;
     className?: string;
+    /** 占位图中心图标（设计稿 15 的报告页占位不显示图标） */
+    showCenterIcon?: boolean;
 }
 
 const QR_DOTS =
@@ -40,6 +42,7 @@ export function AdvisorQr({
     src,
     caption = "微信扫码添加",
     className,
+    showCenterIcon = true,
 }: AdvisorQrProps) {
     const showImage = variant === "image" && Boolean(src);
     return (
@@ -70,16 +73,20 @@ export function AdvisorQr({
                             </div>
                         ) : (
                             <div className="relative z-10 flex flex-col items-center gap-2">
-                                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-brand-azure shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)]">
-                                    <MessageCircleHeart className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
-                                </span>
+                                {showCenterIcon && (
+                                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-brand-azure shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)]">
+                                        <MessageCircleHeart className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+                                    </span>
+                                )}
                                 <p className="text-[11px] tracking-[0.04em] text-brand-charcoal-light">二维码占位</p>
                             </div>
                         )}
                     </>
                 )}
             </div>
-            <p className="mt-3 text-[13px] font-light tracking-[0.04em] text-muted-foreground">{caption}</p>
+            {variant !== "locked" && (
+                <p className="mt-3 text-[13px] font-light tracking-[0.04em] text-muted-foreground">{caption}</p>
+            )}
         </div>
     );
 }

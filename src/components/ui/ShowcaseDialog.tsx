@@ -22,6 +22,8 @@ interface ShowcaseDialogProps {
     footerClassName?: string;
     bodyClassName?: string;
     cardClassName?: string;
+    /** 标题与卡片之间的间距（派系速览需要更大的留白） */
+    contentGapClassName?: string;
     /** 无白色卡片外壳（派系轮播专用） */
     bare?: boolean;
     showCloseButton?: boolean;
@@ -47,6 +49,7 @@ export function ShowcaseDialog({
     footerClassName,
     bodyClassName,
     cardClassName,
+    contentGapClassName = "gap-8 sm:gap-10",
     bare = false,
     showCloseButton = true,
     dismissible = true,
@@ -67,7 +70,9 @@ export function ShowcaseDialog({
                 <DialogPrimitive.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-[#1F2A33]/45 backdrop-blur-[10px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
                 <DialogPrimitive.Content
                     className={cn(
-                        "fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-center gap-8 overflow-y-auto px-6 py-10 outline-none sm:gap-10",
+                        "fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-start overflow-y-auto px-6 pb-10 pt-[80px] outline-none",
+                        "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
+                        contentGapClassName,
                         className,
                     )}
                     onClick={(event) => {
@@ -76,7 +81,7 @@ export function ShowcaseDialog({
                         }
                     }}
                 >
-                    <div className="shrink-0 text-center text-white">
+                    <div className="showcase-title-in shrink-0 text-center text-white motion-reduce:animate-none">
                         <DialogPrimitive.Title className="font-sans text-[clamp(28px,2.6vw,36px)] font-medium leading-[1.3] tracking-[0.04em]">
                             {title}
                         </DialogPrimitive.Title>
@@ -91,16 +96,18 @@ export function ShowcaseDialog({
                         )}
                     </div>
 
-                    <div className="relative shrink-0">
+                    <div
+                        className="showcase-card-in relative w-full shrink-0 motion-reduce:animate-none"
+                        style={{ maxWidth: `min(${cardWidth}px, calc(100vw - 96px))` }}
+                    >
                         <div
                             className={cn(
                                 bare
-                                    ? "relative"
-                                    : "relative flex max-h-[calc(100dvh-200px)] flex-col overflow-hidden rounded-[44px] bg-brand-dialog shadow-[0_30px_80px_-30px_rgba(0,21,37,0.55)]",
+                                    ? "relative w-full"
+                                    : "relative flex max-h-[calc(100dvh-200px)] w-full flex-col overflow-hidden rounded-[44px] bg-brand-dialog shadow-[0_30px_80px_-30px_rgba(0,21,37,0.55)]",
                                 cardClassName,
                             )}
                             style={{
-                                width: bare ? undefined : `min(${cardWidth}px, calc(100vw - 96px))`,
                                 height: bare
                                     ? undefined
                                     : cardHeight
@@ -114,7 +121,7 @@ export function ShowcaseDialog({
                                     aria-label="关闭"
                                     className={cn(
                                         "absolute right-8 top-8 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.06] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30",
-                                        bare && "bg-white/10 text-white/80 hover:bg-white/20 hover:text-white",
+                                        bare && "fixed right-8 top-8 bg-white/10 text-white/80 hover:bg-white/20 hover:text-white",
                                     )}
                                 >
                                     <X className="h-5 w-5" strokeWidth={1.5} />

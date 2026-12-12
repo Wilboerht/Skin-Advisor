@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import type { SafetyNotes } from "@/lib/report-safety";
 import { SafetyPanel } from "@/components/advisor/SafetyPanel";
@@ -12,6 +13,7 @@ interface ConclusionSafetyProps {
 
 export function ConclusionSafety({ notes }: ConclusionSafetyProps) {
     const [open, setOpen] = useState(false);
+    const reduceMotion = useReducedMotion();
     const activeCount = notes?.actives.length ?? 0;
     const conflictCount = notes?.conflicts.length ?? 0;
 
@@ -46,11 +48,22 @@ export function ConclusionSafety({ notes }: ConclusionSafetyProps) {
                     </span>
                 </button>
 
-                {open && (
-                    <div className="px-7 pb-8 md:px-16 md:pb-10">
-                        <SafetyPanel notes={notes} />
-                    </div>
-                )}
+                <AnimatePresence initial={false}>
+                    {open && (
+                        <m.div
+                            key="safety-content"
+                            initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                            transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+                            className="overflow-hidden"
+                        >
+                            <div className="px-7 pb-8 md:px-16 md:pb-10">
+                                <SafetyPanel notes={notes} />
+                            </div>
+                        </m.div>
+                    )}
+                </AnimatePresence>
             </div>
         </section>
     );

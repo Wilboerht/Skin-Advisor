@@ -277,7 +277,7 @@ export default function FaceScanPage() {
                                 initial={{ opacity: 0, scale: 0.9, y: 20 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
                                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                                className="relative z-10 flex aspect-[3/4] max-h-[65dvh] w-full max-w-[420px] flex-col overflow-hidden rounded-[2rem] bg-black shadow-[0_8px_32px_-8px_rgba(0,38,62,0.12),0_24px_60px_-20px_rgba(0,38,62,0.18)] ring-[3px] ring-brand-canvas-soft before:pointer-events-none before:absolute before:inset-0 before:rounded-[2rem] before:ring-1 before:ring-white/10 before:ring-inset md:max-h-[70dvh] md:max-w-[480px]"
+                                className="relative z-10 flex aspect-[3/4] max-h-[65dvh] w-full max-w-[420px] flex-col overflow-hidden rounded-[2rem] bg-black shadow-[0_8px_32px_-8px_rgba(0,38,62,0.12),0_24px_60px_-20px_rgba(0,38,62,0.18)] ring-[3px] ring-brand-canvas-soft before:pointer-events-none before:absolute before:inset-0 before:rounded-[2rem] before:ring-1 before:ring-white/10 before:ring-inset md:max-h-[70dvh] md:max-w-[480px] pc:aspect-[51/55] pc:max-h-[min(560px,68dvh)] pc:max-w-[510px] pc:rounded-[32px] pc:before:rounded-[32px]"
                             >
                                 <FaceCapture onCapture={handleCaptureComplete} />
                             </m.div>

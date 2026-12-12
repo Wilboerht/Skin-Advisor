@@ -48,7 +48,7 @@ function FlowFooter({ onOpenFaq }: { onOpenFaq: () => void }) {
         "cursor-pointer rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
     return (
-        <footer className="hidden shrink-0 items-center justify-center gap-x-3 px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] text-xs font-light tracking-[0.08em] text-muted-foreground sm:flex pc:pb-12">
+        <footer className="hidden shrink-0 items-center justify-center gap-x-3 px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] text-xs font-light tracking-[0.08em] text-muted-foreground sm:flex pc:pb-3">
             <button type="button" onClick={() => openLegalDoc("privacy")} aria-haspopup="dialog" className={linkClass}>
                 隐私政策
             </button>
@@ -99,7 +99,7 @@ function FlowTopRow({
     const value = Math.min(100, ((progress.current + 0.5) / Math.max(progress.total, 1)) * 100);
 
     return (
-        <div className="shrink-0 px-4 pt-5 pb-2 md:px-12 pc:pt-11">
+        <div className="shrink-0 px-4 pt-5 pb-2 md:px-12 pc:px-[100px] pc:pt-11">
             <div className="flex items-center gap-3 pc:grid pc:grid-cols-[200px_minmax(0,1fr)_200px] pc:gap-0">
                 <div className="pc:justify-self-start">{backButton}</div>
                 <div className="flex min-w-0 flex-1 items-center gap-3 pc:mx-auto pc:w-full pc:max-w-[1000px] pc:gap-6">

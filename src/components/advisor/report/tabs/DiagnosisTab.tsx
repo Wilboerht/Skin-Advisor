@@ -59,10 +59,17 @@ function EvidencePills({
             {chips.map((chip) => {
                 const band = getScoreBand(chip.score);
                 return (
-                    <span key={chip.key} className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-[11px] text-brand-charcoal">
+                    <span
+                        key={chip.key}
+                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px]"
+                        style={{
+                            color: band?.color ?? "var(--color-brand-charcoal)",
+                            background: band?.background ?? "rgba(241,237,230,0.9)",
+                        }}
+                    >
                         {chip.label}
                         <span className="font-semibold">{chip.score} 分</span>
-                        {band && <span className="text-brand-ink-soft">· {band.label}</span>}
+                        {band && <span className="opacity-80">· {band.label}</span>}
                     </span>
                 );
             })}

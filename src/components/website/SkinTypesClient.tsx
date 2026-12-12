@@ -377,7 +377,7 @@ export function SkinTypesClient({
         </div>
 
         {isShowcase && (
-          <div className="mt-7 flex items-center justify-center gap-2.5" role="tablist" aria-label="派系位置">
+          <div className="mt-12 flex items-center justify-center gap-2.5" role="tablist" aria-label="派系位置">
             {types.map((type, index) => {
               const active = index === activeIdx;
               return (

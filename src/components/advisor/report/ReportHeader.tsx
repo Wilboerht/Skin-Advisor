@@ -73,7 +73,7 @@ export function ReportHeader({
                 <button
                     type="button"
                     onClick={onBackToCertificate}
-                    className="mb-5 inline-flex cursor-pointer items-center gap-1.5 self-start text-[13px] font-light text-brand-ink-soft transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:absolute md:left-10 md:top-[38px] md:mb-0"
+                    className="mb-5 inline-flex cursor-pointer items-center gap-1.5 self-start text-[13px] font-light text-brand-ink-soft transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:absolute md:left-10 md:top-[54px] md:mb-0"
                 >
                     <ChevronLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                     返回测肤证书
@@ -89,7 +89,7 @@ export function ReportHeader({
                     )}
                 </h1>
 
-                <div className="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] font-light text-brand-ink-soft md:gap-x-8">
+                <div className="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] font-light text-brand-ink-soft md:mt-6 md:gap-x-8">
                     {skinStateLabel && <span>拍摄状态：{skinStateLabel}</span>}
                     <span>{sourceLabel}</span>
                     <span className="inline-flex h-7 items-center rounded-full bg-card px-4 text-[12px] font-medium text-brand-primary shadow-[0_2px_8px_rgba(23,62,85,0.04)]">
@@ -100,7 +100,7 @@ export function ReportHeader({
                 </div>
             </div>
 
-            <div className="sticky top-[calc(var(--result-topbar-h,76px)+env(safe-area-inset-top,0px))] z-30 mt-6 w-full bg-brand-canvas/92 px-4 py-2 backdrop-blur-sm md:mt-8 md:px-0">
+            <div className="sticky top-[calc(var(--result-topbar-h,76px)+env(safe-area-inset-top,0px))] z-30 mt-6 w-full bg-brand-canvas/92 px-4 py-2 backdrop-blur-sm md:mt-12 md:px-0">
                 <div
                     role="tablist"
                     aria-label="报告分区"

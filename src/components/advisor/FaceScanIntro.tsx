@@ -65,7 +65,7 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
 
     return (
         <div className="flex min-h-0 w-full flex-1 overflow-y-auto overscroll-contain">
-            <div className="mx-auto flex min-h-full w-full max-w-[1100px] flex-col items-center justify-start px-6 pb-32 pt-[64px] md:px-10 md:pb-8 md:pt-[80px]">
+            <div className="mx-auto flex min-h-full w-full max-w-[1100px] flex-col items-center justify-start px-6 pb-32 pt-[64px] md:px-10 md:pb-8 md:pt-[80px] pc:pt-[150px]">
                 <h1 className="text-center text-[28px] font-light tracking-[0.04em] text-brand-primary md:text-[36px]">
                     开始面部扫描
                 </h1>
@@ -110,7 +110,7 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                                 moveSelection(-1);
                             }
                         }}
-                        className="mx-auto mt-4 grid w-full max-w-[520px] grid-cols-5 gap-2 md:gap-2.5"
+                        className="mx-auto mt-4 grid w-full max-w-[660px] grid-cols-5 gap-2 md:gap-3"
                     >
                         {SKIN_STATE_OPTIONS.map((option) => {
                             const selected = skinState === option.value;
@@ -159,7 +159,7 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                 <button
                     type="button"
                     onClick={handleConfirm}
-                    className="mt-10 hidden h-[58px] w-full max-w-[280px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[16px] font-medium tracking-[0.06em] text-white transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-brand-bronze-dark active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2 md:mt-14 md:inline-flex md:max-w-[224px]"
+                    className="mt-10 hidden h-[68px] w-full max-w-[280px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[16px] font-medium tracking-[0.06em] text-white transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-brand-bronze-dark active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2 md:mt-12 md:inline-flex md:max-w-[232px]"
                 >
                     开始扫描
                     <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />

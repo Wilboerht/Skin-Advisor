@@ -15,7 +15,18 @@ export interface TrendsData {
 }
 
 /** 肌肤变化图（纯 SVG，无图表库依赖）：平滑曲线 + 渐变面积 + 网格刻度 + 最新评分摘要 */
-export function TrendChart({ trends, totalTests, label = "综合评分" }: { trends: TrendsData; totalTests?: number; label?: string }) {
+export function TrendChart({
+  trends,
+  totalTests,
+  label = "综合评分",
+  hideSummary = false,
+}: {
+  trends: TrendsData;
+  totalTests?: number;
+  label?: string;
+  /** PC 护肤档案：摘要由面板标题行承载，仅保留图表本体 */
+  hideSummary?: boolean;
+}) {
   // 实例级唯一 ID，避免同页多图表实例的渐变 defs 互相覆盖
   const gradientId = `trendArea-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   // 触屏探索：点按/键盘选中数据点后，在图表上方展示当日日期与分数
@@ -102,7 +113,9 @@ export function TrendChart({ trends, totalTests, label = "综合评分" }: { tre
 
   return (
     <div>
-      {/* 摘要：最新评分 + 测评日期 + 与上次差值 */}
+      {/* 摘要：最新评分 + 测评日期 + 与上次差值（PC 档案由面板摘要行承载时可隐藏） */}
+      {!hideSummary && (
+      <>
       <div className="flex items-end justify-between mb-3">
         <div>
           <p className="text-[12px] tracking-[0.15em] text-muted-foreground font-light mb-1">
@@ -143,6 +156,8 @@ export function TrendChart({ trends, totalTests, label = "综合评分" }: { tre
           ? `${fmtDay(activePoint.date)} · ${activePoint.score} 分`
           : <span className="sm:hidden">点按数据点查看当日分数</span>}
       </p>
+      </>
+      )}
 
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`近几次测肤${label}趋势`}>
         <defs>

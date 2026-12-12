@@ -78,7 +78,7 @@ export function ReportTopBar({ onReTest }: { onReTest?: () => void } = {}) {
             menuItems={menuItems}
             menuAriaLabel="报告菜单"
             menuId="report-site-menu"
-            rightSlot={<UserBadge />}
+            rightSlot={<UserBadge large />}
         />
     );
 }
