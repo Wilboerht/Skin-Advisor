@@ -103,7 +103,7 @@ export interface ProductBase {
  * - pregnancyCautious 包含"不确定"（按孕期标准谨慎推荐）。
  */
 export function isProductExcludedForPregnancy(
-    product: { negativeFor?: unknown; keyIngredients?: unknown },
+    product: { negativeFor?: unknown; keyIngredients?: unknown; ingredients?: unknown },
     pregnancyCautious: boolean
 ): { excluded: boolean; reason?: string } {
     if (!pregnancyCautious) return { excluded: false };
@@ -117,11 +117,14 @@ export function isProductExcludedForPregnancy(
         return { excluded: true, reason: "⚠️ 孕期/哺乳期不适用" };
     }
 
-    const ingredients: string[] = Array.isArray(product.keyIngredients)
-        ? (product.keyIngredients as string[]).filter((s): s is string => typeof s === "string")
-        : typeof product.keyIngredients === "string" && product.keyIngredients
-            ? [product.keyIngredients]
-            : [];
+    const ingredients: string[] = [
+        ...(Array.isArray(product.keyIngredients)
+            ? (product.keyIngredients as string[]).filter((s): s is string => typeof s === "string")
+            : typeof product.keyIngredients === "string" && product.keyIngredients
+                ? [product.keyIngredients]
+                : []),
+        ...(typeof product.ingredients === "string" ? [product.ingredients] : []),
+    ];
     const ingredientText = ingredients.join(" ").toLowerCase();
     if (ingredientText) {
         const hit = PREGNANCY_FORBIDDEN_TERMS.find((term) => ingredientText.includes(term.toLowerCase()));
@@ -133,23 +136,37 @@ export function isProductExcludedForPregnancy(
     return { excluded: false };
 }
 
+function containsNonNegatedTerm(haystack: string, term: string): boolean {
+    const needle = term.toLowerCase();
+    let index = haystack.indexOf(needle);
+    while (index !== -1) {
+        const before = haystack.slice(Math.max(0, index - 4), index);
+        if (!/无|不含|没有|零|0/.test(before)) return true;
+        index = haystack.indexOf(needle, index + needle.length);
+    }
+    return false;
+}
+
 export function isProductExcludedForAllergies(
-    product: { name?: unknown; benefits?: unknown; keyIngredients?: unknown },
+    product: { name?: unknown; benefits?: unknown; keyIngredients?: unknown; ingredients?: unknown },
     allergies: string | string[] | null | undefined
 ): { excluded: boolean; reason?: string } {
     const terms = getAllergyTerms(allergies);
     if (terms.length === 0) return { excluded: false };
 
-    const ingredientText = Array.isArray(product.keyIngredients)
-        ? product.keyIngredients.filter((s): s is string => typeof s === "string").join(" ")
-        : typeof product.keyIngredients === "string" ? product.keyIngredients : "";
+    const ingredientText = [
+        ...(Array.isArray(product.keyIngredients)
+            ? product.keyIngredients.filter((s): s is string => typeof s === "string")
+            : typeof product.keyIngredients === "string" ? [product.keyIngredients] : []),
+        ...(typeof product.ingredients === "string" ? [product.ingredients] : []),
+    ].join(" ");
     const nameText = typeof product.name === "string" ? product.name : "";
     const benefitText = Array.isArray(product.benefits)
         ? product.benefits.filter((s): s is string => typeof s === "string").join(" ")
         : "";
     const haystack = `${nameText} ${ingredientText} ${benefitText}`.toLowerCase();
 
-    const hit = terms.find((term) => haystack.includes(term.toLowerCase()));
+    const hit = terms.find((term) => containsNonNegatedTerm(haystack, term));
     return hit
         ? { excluded: true, reason: `⚠️ 含您需要避开的成分（${hit}）` }
         : { excluded: false };

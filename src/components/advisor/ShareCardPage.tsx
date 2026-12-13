@@ -651,7 +651,7 @@ export function CertificateFooter({
             <div className="w-full bg-[#FFFDF8]">
                 <nav
                     aria-label="法律信息"
-                    className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-6 py-4 text-[12px] font-light tracking-[0.04em] text-[#173E59]/75 lg:justify-end lg:px-0"
+                    className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-6 pt-4 pb-[var(--chrome-edge-gutter)] text-[12px] font-light tracking-[0.04em] text-[#173E59]/75 lg:justify-end lg:px-0"
                 >
                     <a href="https://nihplod.cn/privacy" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#173E59]">
                         隐私政策

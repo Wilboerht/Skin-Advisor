@@ -10,7 +10,7 @@ const CURRENT_YEAR = new Date().getFullYear();
  */
 export function SiteFooter() {
   return (
-    <footer className="pt-6 md:pt-8 pb-[calc(1.5rem+env(safe-area-inset-bottom,16px))] px-6 text-center">
+    <footer className="px-6 pt-[var(--chrome-edge-gutter)] pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] text-center">
       <div className="flex flex-col items-center justify-center gap-2 text-xs font-light text-foreground/75 tracking-[0.12em]">
         {/* 版权与政策链接同一行（窄屏自动换行居中）；移动端版权用简写避免拥挤 */}
         <nav aria-label="法律信息" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">

@@ -1,4 +1,5 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+﻿import { createHash } from "crypto";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { generateText } from "@/lib/ai";
 import { generateVisionChat } from "@/lib/ai-vision";
@@ -6,14 +7,18 @@ import {
   ADVISOR_CHAT_DAILY_LIMIT,
   ADVISOR_CHAT_MAX_TOKENS,
   ADVISOR_CHAT_TIMEOUT_MS,
+  ADVISOR_CHAT_TRUNCATED_RETRY_MAX_TOKENS,
+  ADVISOR_CHAT_VISION_MAX_TOKENS,
 } from "@/config/ai";
 import { logger } from "@/lib/logger";
 import { guardInternalUserRequest } from "@/lib/internal-guard";
 import { visionQueue } from "@/lib/ai-queue";
 import { ADVISOR_CHAT_PROMPT_VERSION, SKINCARE_ADVISOR_PROMPT } from "@/config/advisor/prompt";
 import { SKINCARE_KNOWLEDGE } from "@/config/advisor/knowledge";
-import { SKINCARE_KNOWLEDGE_PRODUCT_LEGACY } from "@/config/advisor/knowledge-legacy";
-import { buildAdvisorProductContext } from "@/lib/advisor/product-context";
+import {
+  buildAdvisorProductContext,
+  extractAdvisorProductSelection,
+} from "@/lib/advisor/product-context";
 import {
   applyStageDates,
   buildProfileBlock,
@@ -21,13 +26,22 @@ import {
   normalizeProfileFields,
 } from "@/lib/advisor/profile";
 import { sanitizeAdvisorReply } from "@/lib/advisor/compliance";
+import { buildAdvisorHumanContext } from "@/lib/advisor/human-context";
 import {
-  getAdvisorChatResponse,
-  setAdvisorChatResponse,
+  ADVISOR_SAFE_FALLBACK_REPLY,
+  validateAdvisorReply,
+} from "@/lib/advisor/reply-guard";
+import {
+  getAdvisorChatResponseDistributed,
+  setAdvisorChatResponseDistributed,
   type AdvisorChatResponsePayload,
 } from "@/lib/advisor/idempotency";
 import { validateChatImageDataUrl } from "@/lib/advisor/chat-image";
-import { buildReportBlock, loadAdvisorReport } from "@/lib/advisor/report-context";
+import {
+  buildReportBlock,
+  loadAdvisorReport,
+  stripExpiredReportProfile,
+} from "@/lib/advisor/report-context";
 
 export const maxDuration = 90;
 export const dynamic = "force-dynamic";
@@ -51,6 +65,18 @@ const BodySchema = z.object({
   reportSessionId: z.string().max(128).nullable().optional(),
   /** 当前用户消息附带的一张图片（WebP/JPEG/PNG data URL） */
   image: z.string().max(4_000_000).nullable().optional(),
+  membershipLevel: z.string().max(32).nullable().optional(),
+  humanAdvisor: z.boolean().optional(),
+  humanService: z
+    .object({
+      open: z.boolean(),
+      label: z.string().min(1).max(120),
+      nextOpenLabel: z.string().max(160).optional(),
+    })
+    .nullable()
+    .optional(),
+  serverTime: z.string().max(64).nullable().optional(),
+  weekday: z.string().max(32).nullable().optional(),
 });
 
 const INJECTION_NOTE =
@@ -61,9 +87,7 @@ type ProductContextMode = "off" | "shadow" | "on";
 function getProductContextMode(): ProductContextMode {
   const raw = (process.env.ADVISOR_CHAT_PRODUCT_CONTEXT || "").trim().toLowerCase();
   if (raw === "off" || raw === "shadow" || raw === "on") return raw;
-  // 默认灰度：继续使用旧知识库兜底，同时生成产品上下文用于观察；
-  // 产品库和开关核对完成后显式设置 ADVISOR_CHAT_PRODUCT_CONTEXT=on。
-  return "shadow";
+  return "on";
 }
 
 function todayLine(): string {
@@ -126,7 +150,16 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid params" }, { status: 400 });
   }
-  const { userId, requestId, messages, profile, reportSessionId } = parsed.data;
+  const {
+    userId,
+    requestId,
+    messages,
+    profile,
+    reportSessionId,
+    membershipLevel,
+    humanAdvisor,
+    humanService,
+  } = parsed.data;
   if (userId !== guard.userId) {
     return NextResponse.json({ error: "userId mismatch" }, { status: 400 });
   }
@@ -147,7 +180,8 @@ export async function POST(request: NextRequest) {
   }
   const chatImage = imageCheck && imageCheck.ok ? imageCheck : null;
 
-  const cached = getAdvisorChatResponse(userId, requestId);
+  const bodyHash = createHash("sha256").update(rawBody).digest("hex").slice(0, 32);
+  const cached = await getAdvisorChatResponseDistributed(userId, requestId, bodyHash);
   if (cached) {
     return NextResponse.json(cached);
   }
@@ -159,16 +193,36 @@ export async function POST(request: NextRequest) {
         .map(([key, value]) => [key, String(value)])
     )
   );
-  const report = await loadAdvisorReport(userId, reportSessionId);
-  const reportBlock = buildReportBlock(report);
-  const profileBlock = buildProfileBlock(profileData);
+  let reportContext: Awaited<ReturnType<typeof loadAdvisorReport>>;
+  try {
+    reportContext = await loadAdvisorReport(userId, reportSessionId);
+  } catch (error) {
+    logger.warn("[AdvisorChat] report context unavailable", {
+      userId: userId.slice(0, 12),
+      error: String(error).slice(0, 250),
+    });
+    reportContext = { summary: null, expired: false, ageDays: null };
+  }
+  const report = reportContext.summary;
+  const reportBlock = buildReportBlock(report, reportContext);
+  const promptProfileData = reportContext.expired
+    ? stripExpiredReportProfile(profileData)
+    : profileData;
+  const profileBlock = buildProfileBlock(promptProfileData);
+  const humanBlock = buildAdvisorHumanContext({
+    membershipLevel,
+    humanAdvisor,
+    humanService,
+  });
 
   const productContextMode = getProductContextMode();
   let productContext: Awaited<ReturnType<typeof buildAdvisorProductContext>> = null;
+  let productContextFailed = false;
   if (productContextMode !== "off") {
     try {
-      productContext = await buildAdvisorProductContext(profileData, report);
+      productContext = await buildAdvisorProductContext(promptProfileData, report);
     } catch (error) {
+      productContextFailed = true;
       logger.warn("[AdvisorChat] product context build failed", {
         userId: userId.slice(0, 12),
         error: String(error).slice(0, 250),
@@ -177,10 +231,16 @@ export async function POST(request: NextRequest) {
   }
 
   const injectProductContext = productContextMode === "on" && Boolean(productContext?.block);
-  const knowledge =
-    productContextMode === "on"
-      ? SKINCARE_KNOWLEDGE
-      : SKINCARE_KNOWLEDGE_PRODUCT_LEGACY;
+  const productUnavailableBlock =
+    productContextMode === "on" && !injectProductContext
+      ? "【产品库数据】当前未提供有效产品数据。不得提及具体 NIHPLOD 产品名称、价格、购买方式或产品功效宣称；可以给通用品类和成分方向建议，并明确说明这不是具体产品推荐。"
+      : "";
+  if (productContextFailed) {
+    logger.error("[AdvisorChat] product context unavailable; product answers disabled", {
+      userId: userId.slice(0, 12),
+    });
+  }
+  const knowledge = SKINCARE_KNOWLEDGE;
 
   logger.info("[AdvisorChat] product context", {
     userId: userId.slice(0, 12),
@@ -188,14 +248,16 @@ export async function POST(request: NextRequest) {
     promptVersion: ADVISOR_CHAT_PROMPT_VERSION,
     productCount: productContext?.count ?? 0,
     catalogVersion: productContext?.catalogVersion ?? null,
-    productIds: productContext?.productIds.slice(0, 20) ?? [],
+    productIds: productContext?.productIds.slice(0, 40) ?? [],
+    categories: productContext?.categories ?? [],
     injected: injectProductContext,
   });
 
   const systemPrompt = [
     SKINCARE_ADVISOR_PROMPT,
     knowledge,
-    injectProductContext ? productContext?.block : "",
+    humanBlock,
+    injectProductContext ? productContext?.block : productUnavailableBlock,
     todayLine(),
     profileBlock,
     reportBlock,
@@ -246,7 +308,7 @@ export async function POST(request: NextRequest) {
         userId,
         sessionId: requestId ?? null,
         timeoutMs: Math.max(ADVISOR_CHAT_TIMEOUT_MS, 60_000),
-        maxTokens: ADVISOR_CHAT_MAX_TOKENS,
+        maxTokens: ADVISOR_CHAT_VISION_MAX_TOKENS,
         temperature: 0.45,
       });
       rawReply = visionResult.reply;
@@ -271,7 +333,10 @@ export async function POST(request: NextRequest) {
           temperature: 0.45,
           jsonMode: false,
           requestType: "advisor_chat",
-          truncatedRetry: false,
+          truncatedRetry: true,
+          truncatedRetryPrompt:
+            "【输出精简】上一次输出因长度上限被截断。请保留完整方案结构，删除重复解释和寒暄，确保结论和时间线完整，不要输出半句或省略号。",
+          truncatedRetryMaxTokens: ADVISOR_CHAT_TRUNCATED_RETRY_MAX_TOKENS,
           budgetUserDailyLimit: ADVISOR_CHAT_DAILY_LIMIT,
           budgetUserUsageRequestType: "advisor_chat",
           skipAdminOverride: true,
@@ -280,17 +345,147 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const extracted = extractProfilePatch(rawReply);
-    const sanitized = sanitizeAdvisorReply(stripMarkdown(extracted.reply));
-    const profilePatch = applyStageDates(profileData, extracted.profilePatch);
+    const humanAdvisorAccess = Boolean(humanAdvisor) && membershipLevel === "DIAMOND";
+    const guardContext = {
+      humanAdvisor: humanAdvisorAccess,
+      humanService: humanService ?? null,
+      productNames: productContext?.productNames ?? [],
+      blockedProductNames: productContext?.blockedProductNames ?? [],
+      productOffers: productContext
+        ? Object.values(productContext.cardsById).map((card) => ({
+            name: card.name,
+            price: card.price,
+          }))
+        : [],
+      prices: productContext?.prices ?? [],
+    };
+    const processReply = (text: string) => {
+      const selection = extractAdvisorProductSelection(
+        text,
+        productContext?.cardsById,
+        injectProductContext
+      );
+      const extracted = extractProfilePatch(selection.reply);
+      const rawGuarded = validateAdvisorReply(stripMarkdown(selection.reply), guardContext);
+      const sanitized = sanitizeAdvisorReply(rawGuarded.text);
+      const guarded = validateAdvisorReply(sanitized.text, guardContext);
+      return {
+        selection,
+        extracted,
+        rawGuarded,
+        sanitized,
+        guarded,
+        retryReason: rawGuarded.retryReason ?? guarded.retryReason,
+      };
+    };
+
+    let processed = processReply(rawReply);
+    const initialProfilePatch = processed.extracted.profilePatch;
+    let selection = processed.selection;
+    let extracted = processed.extracted;
+    let sanitized = processed.sanitized;
+    let guarded = processed.guarded;
+    let guardRetryUsed = false;
+    let safeFallback = false;
+
+    if (processed.retryReason) {
+      if (chatImage) {
+        safeFallback = true;
+        selection = { reply: "", productIds: [], productCards: [] };
+        guarded = {
+          text: ADVISOR_SAFE_FALLBACK_REPLY,
+          hits: [...processed.rawGuarded.hits, ...processed.guarded.hits, "safe_fallback_after_retry"],
+          retryReason: null,
+        };
+      } else {
+        try {
+          const retryRaw = await generateText(
+            systemPrompt,
+            `${userPrompt}\n\n【更正要求】上一次回复的产品或价格与【产品库数据】不一致。请只使用产品库中的名称和价格重新回答，保持原意和完整结构，不要编造。`,
+            undefined,
+            undefined,
+            userId,
+            null,
+            Math.min(ADVISOR_CHAT_TIMEOUT_MS, 30_000),
+            undefined,
+            {
+              maxTokens: ADVISOR_CHAT_MAX_TOKENS,
+              temperature: 0.2,
+              jsonMode: false,
+              requestType: "advisor_chat",
+              truncatedRetry: true,
+              truncatedRetryPrompt:
+                "【输出精简】上一次输出因长度上限被截断。请保留完整方案结构，删除重复解释和寒暄，确保结论和时间线完整，不要输出半句或省略号。",
+              truncatedRetryMaxTokens: ADVISOR_CHAT_TRUNCATED_RETRY_MAX_TOKENS,
+              budgetUserDailyLimit: ADVISOR_CHAT_DAILY_LIMIT,
+              budgetUserUsageRequestType: "advisor_chat",
+              skipAdminOverride: true,
+              maxPromptChars: 70000,
+            }
+          );
+          processed = processReply(retryRaw);
+          if (processed.sanitized.text && !processed.retryReason) {
+            selection = processed.selection;
+            extracted = {
+              reply: processed.extracted.reply,
+              profilePatch: {
+                ...initialProfilePatch,
+                ...processed.extracted.profilePatch,
+              },
+            };
+            sanitized = processed.sanitized;
+            guarded = processed.guarded;
+            guardRetryUsed = true;
+          } else {
+            safeFallback = true;
+            selection = { reply: "", productIds: [], productCards: [] };
+            guarded = {
+              text: ADVISOR_SAFE_FALLBACK_REPLY,
+              hits: [
+                ...processed.rawGuarded.hits,
+                ...processed.guarded.hits,
+                "safe_fallback_after_retry",
+              ],
+              retryReason: null,
+            };
+          }
+        } catch (retryError) {
+          logger.warn("[AdvisorChat] reply guard retry failed", {
+            userId: userId.slice(0, 12),
+            error: String(retryError).slice(0, 250),
+          });
+          safeFallback = true;
+          selection = { reply: "", productIds: [], productCards: [] };
+          guarded = {
+            text: ADVISOR_SAFE_FALLBACK_REPLY,
+            hits: [...processed.rawGuarded.hits, ...processed.guarded.hits, "safe_fallback_after_retry"],
+            retryReason: null,
+          };
+        }
+      }
+    }
+
+    if (sanitized.hits.length > 0 || guarded.hits.length > 0) {
+      logger.warn("[AdvisorChat] reply compliance/guard hits", {
+        userId: userId.slice(0, 12),
+        complianceHits: sanitized.hits,
+        guardHits: guarded.hits,
+        guardRetryUsed,
+        safeFallback,
+      });
+    }
+
+    const finalProfilePatch = safeFallback ? {} : extracted.profilePatch;
+    const profilePatch = applyStageDates(profileData, finalProfilePatch);
     for (const [key, value] of Object.entries(profilePatch)) {
       profilePatch[key] = sanitizeAdvisorReply(value).text;
     }
 
     const payload: AdvisorChatResponsePayload = {
-      reply: sanitized.text,
+      reply: guarded.text || ADVISOR_SAFE_FALLBACK_REPLY,
       profilePatch,
       reportUsed: Boolean(report),
+      reportExpired: reportContext.expired,
       reportSessionId: report?.sessionId ?? null,
       promptVersion: ADVISOR_CHAT_PROMPT_VERSION,
       productContext:
@@ -301,9 +496,17 @@ export async function POST(request: NextRequest) {
               catalogVersion: productContext.catalogVersion,
               count: productContext.count,
             },
+      productCards:
+        selection.productCards.length > 0 && productContext
+          ? {
+              version: 1,
+              catalogVersion: productContext.catalogVersion,
+              items: selection.productCards,
+            }
+          : null,
       ...(usage ? { usage } : {}),
     };
-    setAdvisorChatResponse(userId, requestId, payload);
+    await setAdvisorChatResponseDistributed(userId, requestId, bodyHash, payload);
     return NextResponse.json(payload);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

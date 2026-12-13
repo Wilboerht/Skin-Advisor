@@ -374,6 +374,17 @@
     --dock-height: 64px;
     /* 底部 Dock 悬浮上浮量（移动端胶囊距 safe-area 的距离；桌面端胶囊用 mb-8 独立控制） */
     --dock-bottom-offset: 8px;
+
+    /* 页面 chrome 内容与屏幕上下边缘的一致留白（标准 36px logo 顶栏）：
+       顶部栏内容距顶 18/32 = 底部栏内容距底 18/32。
+       流程页 68px 肌智派 logo 的顶栏由 FlowChrome 单独按 18/16 对齐。 */
+    --chrome-edge-gutter: 18px;
+  }
+
+  @media (min-width: 1024px) {
+    :root {
+      --chrome-edge-gutter: 32px;
+    }
   }
 
   * {

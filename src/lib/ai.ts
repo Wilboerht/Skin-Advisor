@@ -369,8 +369,12 @@ export interface GenerateTextOptions {
     jsonMode?: boolean;
     /** AIUsageLog 用量分类；默认 text */
     requestType?: "text" | "vision" | "advisor_chat";
-    /** 截断后是否用 JSON 精简提示重试；顾问聊天应设为 false */
+    /** 截断后是否用精简提示重试 */
     truncatedRetry?: boolean;
+    /** 自定义截断重试提示；不传时使用报告 JSON 专用提示 */
+    truncatedRetryPrompt?: string;
+    /** 截断重试时的输出上限；默认沿用 maxTokens */
+    truncatedRetryMaxTokens?: number;
     /** 用户每日调用上限（与 requestType 配合，仅统计该分类） */
     budgetUserDailyLimit?: number;
     /** 用户每日调用限制是否使用独立分类计数 */
@@ -467,10 +471,20 @@ export async function generateText(
                     truncatedRetryUsed = true;
                     const concisePrompt = `${userPrompt}
 
-【输出精简】上一次输出因长度上限被截断。请保持 JSON 结构完整，压缩每段文字：overview ≤ 120 字，每个 issue 各字段尽量短，最多 3 个 issue；宁少勿长，必须让 JSON 完整闭合。`;
+${options.truncatedRetryPrompt || "【输出精简】上一次输出因长度上限被截断。请保持 JSON 结构完整，压缩每段文字：overview ≤ 120 字，每个 issue 各字段尽量短，最多 3 个 issue；宁少勿长，必须让 JSON 完整闭合。"}`;
+                    const retryOptions =
+                        options.truncatedRetryMaxTokens != null
+                            ? {
+                                  ...options,
+                                  maxTokens: Math.min(
+                                      options.truncatedRetryMaxTokens,
+                                      TEXT_REPORT_MAX_TOKENS
+                                  ),
+                              }
+                            : options;
                     aiLogger.warn(`Text output truncated (${provider}/${model}), retrying once with concise instruction`);
                     try {
-                        const retried = await callProviderWithRetry(provider as AIProvider, model, systemPrompt, concisePrompt, settings, signal, userId, sessionId, timeoutMs, options);
+                        const retried = await callProviderWithRetry(provider as AIProvider, model, systemPrompt, concisePrompt, settings, signal, userId, sessionId, timeoutMs, retryOptions);
                         aiLogger.info(`AI Generation Success after concise retry using provider: ${provider}`);
                         return retried;
                     } catch (retryError: unknown) {

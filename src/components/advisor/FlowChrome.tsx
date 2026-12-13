@@ -48,7 +48,7 @@ function FlowFooter({ onOpenFaq }: { onOpenFaq: () => void }) {
         "cursor-pointer rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
     return (
-        <footer className="hidden shrink-0 items-center justify-center gap-x-3 px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] text-xs font-light tracking-[0.08em] text-muted-foreground sm:flex pc:pb-3">
+        <footer className="hidden shrink-0 items-center justify-center gap-x-3 px-4 pt-[18px] pb-[calc(18px+env(safe-area-inset-bottom,0px))] text-xs font-light tracking-[0.08em] text-muted-foreground sm:flex pc:pt-4 pc:pb-[calc(16px+env(safe-area-inset-bottom,0px))]">
             <button type="button" onClick={() => openLegalDoc("privacy")} aria-haspopup="dialog" className={linkClass}>
                 隐私政策
             </button>

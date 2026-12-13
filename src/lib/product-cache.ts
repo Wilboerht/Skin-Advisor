@@ -52,7 +52,7 @@ export async function getAdvisorAiProductsCached(): Promise<ActiveProductRow[]> 
 
     const currentGeneration = generation;
     const task = prisma.product
-        .findMany({ where: { active: true, advisorAiEnabled: true } })
+        .findMany({ where: { active: true, advisorAiEnabled: true, sourceMissingAt: null } })
         .then((rows) => {
             if (currentGeneration === generation) {
                 advisorCache = { rows, expiresAt: Date.now() + TTL_MS };

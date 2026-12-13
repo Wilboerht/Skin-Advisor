@@ -1560,7 +1560,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 )}
 
                                 {/* Main Content（layout 已提供唯一 <main> 地标，这里用 div 避免嵌套）。 */}
-                                <div className="w-full pb-[calc(72px+env(safe-area-inset-bottom,0px))]">
+                                <div className="w-full">
                                     <section aria-label="测肤报告（第二面）">
                                         <ReportPage
                                             result={result}
@@ -1583,7 +1583,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     </section>
 
                                     {/* Global Footer（与证书面共用） */}
-                                    <footer className="mx-auto mt-4 w-full max-w-[1200px] bg-transparent px-6 pb-2 md:px-10">
+                                    <footer className="mx-auto mt-4 w-full max-w-[1200px] bg-transparent px-6 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] md:px-10">
                                         <ResultFooter />
                                     </footer>
                                 </div>

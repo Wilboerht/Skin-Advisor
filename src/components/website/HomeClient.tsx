@@ -721,7 +721,7 @@ export default function HomeClient() {
           </div>
 
           <div className="relative z-40 bg-card">
-            <div className="flex min-h-16 w-full items-center px-6 py-2 max-pc:min-h-12 max-pc:py-1 pc:h-12 pc:min-h-0 pc:px-10 pc:py-0">
+            <div className="flex min-h-16 w-full items-center px-6 pt-2 pb-[calc(18px+env(safe-area-inset-bottom,0px))] max-pc:min-h-12 max-pc:pt-1 pc:min-h-0 pc:px-10 pc:pt-4 pc:pb-[var(--chrome-edge-gutter)]">
               <HomepageFooter onOpenFaq={handleOpenFaq} />
             </div>
           </div>

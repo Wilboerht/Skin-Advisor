@@ -75,7 +75,19 @@ export const ADVISOR_CHAT_DAILY_LIMIT = parseEnvInt(
 /** 顾问聊天：单次输出上限（避免沿用报告的 8000 tokens） */
 export const ADVISOR_CHAT_MAX_TOKENS = parseEnvInt(
   "AI_ADVISOR_CHAT_MAX_TOKENS",
-  1800,
+  3000,
+);
+
+/** 顾问看图聊天：单次输出上限（图片回复不需要完整方案长度） */
+export const ADVISOR_CHAT_VISION_MAX_TOKENS = parseEnvInt(
+  "AI_ADVISOR_CHAT_VISION_MAX_TOKENS",
+  2000,
+);
+
+/** 顾问聊天截断后精简重试的输出上限 */
+export const ADVISOR_CHAT_TRUNCATED_RETRY_MAX_TOKENS = parseEnvInt(
+  "AI_ADVISOR_CHAT_TRUNCATED_RETRY_MAX_TOKENS",
+  4000,
 );
 
 /** 顾问聊天：模型调用超时（毫秒） */

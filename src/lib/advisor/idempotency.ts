@@ -1,3 +1,6 @@
+import type { AdvisorProductCard } from "@/lib/advisor/product-context";
+import { readSharedJson, writeSharedJson } from "@/lib/distributed-state";
+
 const TTL_MS = 5 * 60 * 1000;
 const MAX_ENTRIES = 500;
 
@@ -5,12 +8,18 @@ export interface AdvisorChatResponsePayload {
   reply: string;
   profilePatch?: Record<string, string>;
   reportUsed?: boolean;
+  reportExpired?: boolean;
   reportSessionId?: string | null;
   promptVersion?: string;
   productContext?: {
     productIds: string[];
     catalogVersion: string;
     count: number;
+  } | null;
+  productCards?: {
+    version: number;
+    catalogVersion: string;
+    items: AdvisorProductCard[];
   } | null;
   usage?: {
     provider?: string;
@@ -69,4 +78,38 @@ export function setAdvisorChatResponse(
 
 export function clearAdvisorChatCache(): void {
   cache.clear();
+}
+
+const SHARED_NAMESPACE = "advisor-chat";
+
+function sharedKey(userId: string, requestId: string, bodyHash: string): string {
+  return `${userId}:${bodyHash}:${requestId}`;
+}
+
+export async function getAdvisorChatResponseDistributed(
+  userId: string,
+  requestId: string | null | undefined,
+  bodyHash: string
+): Promise<AdvisorChatResponsePayload | null> {
+  if (!requestId) return null;
+  const shared = await readSharedJson<AdvisorChatResponsePayload>(
+    SHARED_NAMESPACE,
+    sharedKey(userId, requestId, bodyHash)
+  );
+  return shared.available ? (shared.value ?? null) : null;
+}
+
+export async function setAdvisorChatResponseDistributed(
+  userId: string,
+  requestId: string | null | undefined,
+  bodyHash: string,
+  value: AdvisorChatResponsePayload
+): Promise<void> {
+  if (!requestId) return;
+  await writeSharedJson(
+    SHARED_NAMESPACE,
+    sharedKey(userId, requestId, bodyHash),
+    value,
+    TTL_MS
+  );
 }

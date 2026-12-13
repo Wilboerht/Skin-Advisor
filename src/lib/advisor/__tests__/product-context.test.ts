@@ -8,7 +8,10 @@ vi.mock("@/lib/product-cache", () => ({
   getAdvisorAiProductsCached: mocks.getAdvisorAiProductsCached,
 }));
 
-import { buildAdvisorProductContext } from "../product-context";
+import {
+  buildAdvisorProductContext,
+  extractAdvisorProductSelection,
+} from "../product-context";
 
 type Row = Record<string, unknown> & { id: string; name: string };
 
@@ -19,6 +22,14 @@ function product(overrides: Partial<Row> = {}): Row {
     category: "洁面",
     price: "680",
     capacity: "100 ml",
+    image: "https://smart.nihplod.cn/uploads/products/cleanser.webp",
+    purchaseLinks: [
+      {
+        platformKey: "tmall",
+        platform: "自定义平台",
+        url: "https://detail.tmall.com/item.htm?id=1",
+      },
+    ],
     description: "<p>温和清洁</p>",
     keyIngredients: ["椰油酰甘氨酸钾"],
     suitableSkinTypes: ["全肤质"],
@@ -52,11 +63,112 @@ describe("buildAdvisorProductContext", () => {
     expect(context?.count).toBe(1);
   });
 
-  it("推荐资料不完整的产品不进入上下文", async () => {
+  it("已开放 AI 的资料不完整产品仍进入上下文，但不编造缺失字段", async () => {
     mocks.getAdvisorAiProductsCached.mockResolvedValue([
       product({ id: "p2", name: "缺资料产品", keyIngredients: [] }),
     ]);
-    expect(await buildAdvisorProductContext({}, null)).toBeNull();
+    const context = await buildAdvisorProductContext({}, null);
+    expect(context?.count).toBe(1);
+    expect(context?.block).toContain("缺资料产品");
+    expect(context?.block).not.toContain("核心成分:");
+  });
+
+  it("返回动态品类、产品名、价格和全量产品", async () => {
+    mocks.getAdvisorAiProductsCached.mockResolvedValue([
+      product({ id: "p5", name: "产品A", category: "洁面", price: "680" }),
+      product({ id: "p6", name: "产品B", category: "面霜", price: "980" }),
+    ]);
+    const context = await buildAdvisorProductContext({}, null);
+    expect(context?.count).toBe(2);
+    expect(context?.categories).toEqual(["洁面", "面霜"]);
+    expect(context?.productNames).toEqual(["产品A", "产品B"]);
+    expect(context?.blockedProductNames).toEqual([]);
+    expect(context?.prices).toEqual(["680", "980"]);
+    expect(context?.block).toContain("可用品类：洁面、面霜");
+  });
+
+  it("不再按 20 个产品截断开放 AI 的产品", async () => {
+    mocks.getAdvisorAiProductsCached.mockResolvedValue(
+      Array.from({ length: 25 }, (_, index) =>
+        product({ id: `p${index}`, name: `产品${index}`, category: `品类${index}` })
+      )
+    );
+    const context = await buildAdvisorProductContext({}, null);
+    expect(context?.count).toBe(25);
+    expect(context?.productIds).toHaveLength(25);
+  });
+
+  it("生成安全产品卡片字段", async () => {
+    mocks.getAdvisorAiProductsCached.mockResolvedValue([product()]);
+    const context = await buildAdvisorProductContext({ 肤质: "干性" }, null);
+    const card = context?.cardsById.p1;
+    expect(card?.image).toBe(
+      "https://smart.nihplod.cn/uploads/products/cleanser.webp"
+    );
+    expect(card?.purchaseLinks?.[0].platform).toBe("天猫国际");
+    expect(card?.benefits).toEqual(["温和清洁"]);
+    expect(card).not.toHaveProperty("negativeFor");
+    expect(card).not.toHaveProperty("sourceProductId");
+  });
+
+  it("从商品标签或正文产品名提取卡片，并过滤未知 ID", async () => {
+    mocks.getAdvisorAiProductsCached.mockResolvedValue([
+      product({ id: "p1", name: "净透温和洁面慕斯" }),
+      product({ id: "p2", name: "恒采修护面霜" }),
+    ]);
+    const context = await buildAdvisorProductContext({}, null);
+    const tagged = extractAdvisorProductSelection(
+      "建议您用这两款。\n[商品: p1, unknown]",
+      context?.cardsById,
+      true
+    );
+    expect(tagged.reply).not.toContain("[商品:");
+    expect(tagged.productCards.map((item) => item.id)).toEqual(["p1"]);
+
+    const byName = extractAdvisorProductSelection(
+      "可以试试净透温和洁面慕斯和恒采修护面霜。",
+      context?.cardsById,
+      true
+    );
+    expect(byName.productCards.map((item) => item.id)).toEqual(["p1", "p2"]);
+  });
+
+  it("否定语境不生成产品卡片", async () => {
+    mocks.getAdvisorAiProductsCached.mockResolvedValue([
+      product({ id: "p1", name: "净透温和洁面慕斯" }),
+    ]);
+    const context = await buildAdvisorProductContext({}, null);
+    const selection = extractAdvisorProductSelection(
+      "不建议使用净透温和洁面慕斯。",
+      context?.cardsById,
+      true
+    );
+    expect(selection.productCards).toEqual([]);
+  });
+
+  it("产品上下文未注入时只清理标签，不生成卡片", async () => {
+    mocks.getAdvisorAiProductsCached.mockResolvedValue([product()]);
+    const context = await buildAdvisorProductContext({}, null);
+    const selection = extractAdvisorProductSelection(
+      "建议使用净透温和洁面慕斯。\n[商品: p1]",
+      context?.cardsById,
+      false
+    );
+    expect(selection.productCards).toEqual([]);
+    expect(selection.reply).not.toContain("[商品:");
+  });
+
+  it("孕期状态为“是”或报告问卷命中时排除禁忌产品", async () => {
+    mocks.getAdvisorAiProductsCached.mockResolvedValue([
+      product({ id: "p3", name: "孕期不适用", negativeFor: ["孕妇"] }),
+    ]);
+    expect(await buildAdvisorProductContext({ 孕期状态: "是" }, null)).toBeNull();
+    expect(
+      await buildAdvisorProductContext(
+        {},
+        { questionnaire: { pregnancy: "是" } }
+      )
+    ).toBeNull();
   });
 
   it("孕期命中禁忌的产品不进入上下文", async () => {
@@ -66,13 +178,27 @@ describe("buildAdvisorProductContext", () => {
     expect(await buildAdvisorProductContext({ 孕期状态: "怀孕中" }, null)).toBeNull();
   });
 
-  it("过敏命中成分的产品不进入上下文", async () => {
+  it("过敏命中成分的产品不进入上下文，报告与档案取并集", async () => {
     mocks.getAdvisorAiProductsCached.mockResolvedValue([
       product({ id: "p4", name: "含香精产品", keyIngredients: ["香精"] }),
     ]);
     expect(
       await buildAdvisorProductContext({ 过敏史: "香精过敏" }, null)
     ).toBeNull();
+    expect(
+      await buildAdvisorProductContext(
+        { 过敏史: "无" },
+        { questionnaire: { allergies: ["香精过敏"] } }
+      )
+    ).toBeNull();
+  });
+
+  it("不把“无香精”功效误判为香精过敏禁忌", async () => {
+    mocks.getAdvisorAiProductsCached.mockResolvedValue([
+      product({ id: "p7", name: "无香精修护面霜", keyIngredients: ["神经酰胺"], benefits: ["无香精"] }),
+    ]);
+    const context = await buildAdvisorProductContext({ 过敏史: "香精过敏" }, null);
+    expect(context?.count).toBe(1);
   });
 
   it("清洗产品字段中的注入标记与 URL", async () => {
