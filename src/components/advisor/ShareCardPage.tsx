@@ -7,6 +7,7 @@ import TearTicket from "@/components/ui/TearTicket";
 import { getCharacterImage, matchCharacterIP, type IPMatchParams } from "@/lib/result-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
 import { buildReportShareUrl, createReportQrDataUrl } from "@/lib/report-qr";
+import { FOOTER_TYPE_CLASS } from "@/components/website/footer-styles";
 import { cn } from "@/lib/utils";
 
 interface ShareCardPageProps {
@@ -644,14 +645,14 @@ export function CertificateFooter({
         .join(" · ");
     return (
         <footer className="mt-auto w-full">
-            <div className="mx-auto max-w-[1600px] px-6 pb-5 pt-8 text-left text-[12px] leading-[1.7] tracking-[0.02em] text-[#173E59]/75 lg:px-0">
+            <div className={`mx-auto max-w-[1600px] px-6 pb-5 pt-8 text-left leading-[1.7] text-[#173E59]/75 lg:px-0 ${FOOTER_TYPE_CLASS}`}>
                 *AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方
                 {meta ? ` · ${meta}` : ""}
             </div>
             <div className="w-full bg-[#FFFDF8]">
                 <nav
                     aria-label="法律信息"
-                    className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-6 pt-4 pb-[var(--chrome-edge-gutter)] text-[12px] font-light tracking-[0.04em] text-[#173E59]/75 lg:justify-end lg:px-0"
+                    className={`mx-auto flex max-w-[1600px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-6 pt-4 pb-[var(--chrome-edge-gutter)] text-[#173E59]/75 lg:justify-end lg:px-0 ${FOOTER_TYPE_CLASS}`}
                 >
                     <a href="https://nihplod.cn/privacy" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#173E59]">
                         隐私政策

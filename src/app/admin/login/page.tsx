@@ -6,6 +6,7 @@ import { AlertCircle, Lock, LogIn } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
 
 function ssoErrorMessage(code: string | null) {
     switch (code) {
@@ -118,7 +119,7 @@ function AdminLoginForm() {
             </main>
 
             <footer className="flex flex-col items-center gap-1 px-6 pb-6">
-                <p className="text-[11px] font-light tracking-widest text-muted-foreground">
+                <p className={FOOTER_TEXT_CLASS}>
                     © {new Date().getFullYear()} NIHPLOD All Rights Reserved.
                 </p>
             </footer>

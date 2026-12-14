@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/website/SiteHeader";
 import { Progress } from "@/components/ui/progress";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
 import { useLegalDocModal } from "@/components/website/LegalDocModalContext";
+import { FOOTER_LINK_CLASS, FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
 import { cn } from "@/lib/utils";
 
 const AccountModal = dynamic(
@@ -45,10 +46,10 @@ interface FlowChromeProps {
 function FlowFooter({ onOpenFaq }: { onOpenFaq: () => void }) {
     const { openLegalDoc } = useLegalDocModal();
     const linkClass =
-        "cursor-pointer rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+        `cursor-pointer rounded-sm ${FOOTER_LINK_CLASS} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
 
     return (
-        <footer className="hidden shrink-0 items-center justify-center gap-x-3 px-4 pt-[18px] pb-[calc(18px+env(safe-area-inset-bottom,0px))] text-xs font-light tracking-[0.08em] text-muted-foreground sm:flex pc:pt-4 pc:pb-[calc(16px+env(safe-area-inset-bottom,0px))]">
+        <footer className={`hidden shrink-0 items-center justify-center gap-x-3 px-4 pt-[18px] pb-[calc(18px+env(safe-area-inset-bottom,0px))] sm:flex pc:pt-4 pc:pb-[calc(16px+env(safe-area-inset-bottom,0px))] ${FOOTER_TEXT_CLASS}`}>
             <button type="button" onClick={() => openLegalDoc("privacy")} aria-haspopup="dialog" className={linkClass}>
                 隐私政策
             </button>

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Sparkles } from "lucide-react";
 import { SKIN_STATE_LABELS } from "@/lib/skin-state";
+import { FOOTER_LINK_CLASS, FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
 
 // 两页切换 tab：样式对齐主站用户中心「安全中心」的分段标签（胶囊容器 + 选中浅底）
 const RESULT_PAGE_TABS = [
@@ -53,7 +54,7 @@ export function ResultPageTabs({ pageIndex, onSwitchPage }: { pageIndex: 0 | 1; 
 export function ResultFooter({ simple = false }: { simple?: boolean }) {
     if (simple) {
         return (
-            <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-2 text-[11px] font-light tracking-[0.12em] text-muted-foreground">
+            <div className={`flex flex-wrap justify-center items-center gap-x-4 gap-y-2 ${FOOTER_TEXT_CLASS}`}>
                 <span suppressHydrationWarning>© {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</span>
                 <span aria-hidden="true" className="hidden sm:inline">|</span>
                 <p>*AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方</p>
@@ -62,14 +63,14 @@ export function ResultFooter({ simple = false }: { simple?: boolean }) {
     }
     return (
         <div className="text-center flex flex-col items-center gap-2">
-            <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-2 text-[11px] font-light tracking-[0.12em] text-muted-foreground">
+            <div className={`flex flex-wrap justify-center items-center gap-x-4 gap-y-2 ${FOOTER_TEXT_CLASS}`}>
                 <span suppressHydrationWarning>© {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</span>
                 <span aria-hidden="true" className="hidden sm:inline">|</span>
                 <a
                     href="https://beian.miit.gov.cn/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="transition-colors hover:text-foreground/75"
+                    className={FOOTER_LINK_CLASS}
                 >
                     沪ICP备2026014764号-1
                 </a>
@@ -78,13 +79,13 @@ export function ResultFooter({ simple = false }: { simple?: boolean }) {
                     href="http://www.beian.gov.cn/portal/registerSystemInfo"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 transition-colors hover:text-foreground/75"
+                    className={`flex items-center gap-1 ${FOOTER_LINK_CLASS}`}
                 >
                     <Image src="/images/beian.webp" alt="" width={12} height={12} className="shrink-0 opacity-80" />
                     <span>沪公网安备31010702010178号</span>
                 </a>
             </div>
-            <p className="text-[11px] font-light tracking-[0.12em] text-muted-foreground">
+            <p className={FOOTER_TEXT_CLASS}>
                 *AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方。如有皮肤疾病或健康问题，请咨询专业皮肤科医生。
             </p>
         </div>

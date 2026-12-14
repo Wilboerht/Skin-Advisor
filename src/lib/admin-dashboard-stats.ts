@@ -10,6 +10,9 @@ export interface AdminDashboardOverview {
     todaySessions: number;
     todayCompletions: number;
     completionRate: number;
+    testedUsers: number;
+    aiProducts: number;
+    productSyncedAt: string | null;
 }
 
 export interface AdminSkinTypeDistributionItem {
@@ -88,12 +91,28 @@ export async function getAdvisorDashboardStats(): Promise<AdminDashboardStats> {
 }
 
 async function loadAdvisorDashboardStats(): Promise<AdminDashboardStats> {
-    const [totalUsers, totalProducts, totalSessions, completedSessions] = await Promise.all([
+    const [
+        totalUsers,
+        totalProducts,
+        totalSessions,
+        completedSessions,
+        aiProducts,
+        testedUsersRows,
+        productSync,
+    ] = await Promise.all([
         prisma.user.count(),
         prisma.product.count(),
         prisma.advisorSession.count(),
         prisma.advisorSession.count({ where: { completedAt: { not: null } } }),
+        prisma.product.count({ where: { active: true, advisorAiEnabled: true } }),
+        prisma.$queryRaw<Array<{ count: bigint }>>`
+            SELECT COUNT(DISTINCT "userId")::bigint AS count
+            FROM "AdvisorSession"
+        `,
+        prisma.product.aggregate({ _max: { sourceSyncedAt: true } }),
     ]);
+    const testedUsers = Number(testedUsersRows[0]?.count ?? 0);
+    const productSyncedAt = productSync._max.sourceSyncedAt?.toISOString() ?? null;
 
     let skinTypeRaw: Array<{ skin_type: string; count: bigint }> = [];
     try {
@@ -209,6 +228,9 @@ async function loadAdvisorDashboardStats(): Promise<AdminDashboardStats> {
             todayCompletions,
             completionRate:
                 totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0,
+            testedUsers,
+            aiProducts,
+            productSyncedAt,
         },
         skinTypeDistribution,
         weeklyGrowth,

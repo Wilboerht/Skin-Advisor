@@ -6,6 +6,7 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import { PRIVACY_DOC, TERMS_DOC } from "@/lib/legal-content";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
+import { FOOTER_LINK_CLASS, FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
 
 const LegalModal = dynamic(() => import("@/components/website/LegalModal").then((mod) => mod.LegalModal), { ssr: false });
 
@@ -17,7 +18,7 @@ const LegalModal = dynamic(() => import("@/components/website/LegalModal").then(
  * 「隐私政策 / 服务条款」打开站内简版弹窗（LegalModal），完整版在弹窗内链至官网；「常见问题」由父级回调打开 FaqModal。
  */
 export function HomepageFooter({ onOpenFaq }: { onOpenFaq: () => void }) {
-    const linkClass = "flex !min-h-0 !min-w-0 items-center hover:text-muted-foreground transition-colors cursor-pointer";
+    const linkClass = `flex !min-h-0 !min-w-0 items-center cursor-pointer ${FOOTER_LINK_CLASS}`;
     const separatorClass = "text-muted-foreground select-none";
 
     // 简版法律文本弹窗：隐私政策 / 服务条款共用一个 LegalModal，同时只开一个
@@ -25,7 +26,7 @@ export function HomepageFooter({ onOpenFaq }: { onOpenFaq: () => void }) {
     const shouldRenderLegal = useLazyOpen(legalDoc !== null);
 
     return (
-        <footer className="w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] font-light tracking-[0.12em] text-foreground/75 max-pc:gap-x-2.5 pc:flex-nowrap pc:justify-start">
+        <footer className={`w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 max-pc:gap-x-2.5 pc:flex-nowrap pc:justify-start ${FOOTER_TEXT_CLASS}`}>
             {/* 公安备案：手机端与宽屏左组均为第一项 */}
             <Link
                 href="http://www.beian.gov.cn/portal/registerSystemInfo"
