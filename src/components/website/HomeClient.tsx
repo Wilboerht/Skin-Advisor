@@ -673,7 +673,7 @@ export default function HomeClient() {
         animate={{ opacity: 1 }}
         transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.45, ease: [0.65, 0, 0.35, 1] }}
       >
-          <div className="relative flex flex-1 overflow-hidden pc:overflow-x-clip pc:overflow-y-visible bg-background">
+          <div className="relative flex flex-1 overflow-hidden bg-background">
             <HeroDoodles />
             <HomeMobileHero
               onStartTest={handleStart}

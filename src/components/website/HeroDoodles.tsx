@@ -4,8 +4,8 @@ export function HeroDoodles() {
       aria-hidden="true"
       className="hero-doodles pointer-events-none absolute bottom-0 left-0 z-0 hidden w-[clamp(220px,28vw,620px)] select-none pc:block pc:-bottom-10 pc:-left-10"
     >
-      <svg viewBox="0 0 622 276" fill="none" className="h-auto w-full" xmlns="http://www.w3.org/2000/svg">
-        <g transform="translate(4 4) scale(0.990566)">
+      <svg viewBox="0 0 622 276" fill="none" className="h-auto w-full overflow-visible" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(2 -10) scale(1.05)">
           <path
             d="M56.6001 91.5231C64.3511 64.4841 92.5539 48.848 119.593 56.599C132.577 60.3211 143.552 69.0489 150.101 80.8623C156.651 92.6757 158.239 106.607 154.517 119.592C146.766 146.631 118.563 162.267 91.5243 154.516C64.4853 146.765 48.8492 118.562 56.6001 91.5231ZM70.1369 109.596C71.7704 123.923 81.8733 135.855 95.7345 139.828C114.662 145.254 134.404 134.309 139.829 115.381C143.803 101.52 139.035 86.6301 127.75 77.6547C116.464 68.6792 100.883 67.3858 88.272 74.3776C75.6609 81.3693 68.5034 95.2694 70.1369 109.596Z"
             fillRule="evenodd"
@@ -55,7 +55,7 @@ export function HeroDoodles() {
           />
         </g>
 
-        <g transform="translate(243.821 90.73) scale(0.848169)" strokeWidth="13.569" strokeLinecap="round" strokeLinejoin="round" stroke="#ACB9BF">
+        <g transform="translate(243.821 80) scale(0.88)" strokeWidth="13.569" strokeLinecap="round" strokeLinejoin="round" stroke="#ACB9BF">
           <path d="M186.784 6.78516C98.5858 8.8205 13.7797 42.743 6.99518 119.408C4.28139 159.436 28.0271 186.574 61.9496 182.503C140.65 174.362 182.713 97.6973 186.784 6.78516Z" />
           <path d="M17.1729 179.791C58.5582 121.444 103.336 75.9879 165.075 31.8887" strokeWidth="13.569" />
           <path d="M75.5169 111.264L68.7324 69.8789M113.51 82.091L152.182 85.4832" strokeWidth="11.5336" />

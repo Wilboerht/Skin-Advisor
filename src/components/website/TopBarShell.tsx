@@ -62,6 +62,8 @@ export function TopBarShell({
     className,
 }: TopBarShellProps) {
     const [showMenu, setShowMenu] = useState(false);
+    // 退场动画期间保持菜单层层级（高于卡片/页脚），避免关闭瞬间层叠回落导致淡出不可见
+    const [menuLayerActive, setMenuLayerActive] = useState(false);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const prefersReducedMotion = useReducedMotion();
@@ -84,6 +86,11 @@ export function TopBarShell({
             document.removeEventListener("keydown", handleKeyDown);
         };
     }, [showMenu]);
+
+    const openMenu = () => {
+        setMenuLayerActive(true);
+        setShowMenu(true);
+    };
 
     const closeMenuWithFocus = () => {
         setShowMenu(false);
@@ -175,7 +182,7 @@ export function TopBarShell({
         <header
             className={cn(
                 "fixed inset-x-0 top-0 bg-brand-header pt-[env(safe-area-inset-top,0px)]",
-                showMenu ? "z-[70]" : "z-40",
+                menuLayerActive ? "z-[70]" : "z-40",
                 className,
             )}
             onBlur={(event) => {
@@ -190,7 +197,10 @@ export function TopBarShell({
                     <button
                         type="button"
                         ref={menuButtonRef}
-                        onClick={() => setShowMenu((value) => !value)}
+                        onClick={() => {
+                            if (showMenu) closeMenuWithFocus();
+                            else openMenu();
+                        }}
                         aria-label={showMenu ? "关闭菜单" : "打开菜单"}
                         aria-expanded={showMenu}
                         aria-controls={menuId}
@@ -269,7 +279,7 @@ export function TopBarShell({
                     </button>
                 )}
 
-                <AnimatePresence>
+                <AnimatePresence onExitComplete={() => setMenuLayerActive(false)}>
                     {showMenu && (
                         <m.div
                             key="topbar-menu"
@@ -291,8 +301,8 @@ export function TopBarShell({
                             exit={{
                                 opacity: 0,
                                 transition: {
-                                    duration: prefersReducedMotion ? 0 : 0.16,
-                                    ease: "easeIn",
+                                    duration: prefersReducedMotion ? 0 : 0.2,
+                                    ease: [0.4, 0, 1, 1],
                                 },
                             }}
                             onClick={closeMenuWithFocus}

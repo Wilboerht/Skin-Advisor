@@ -111,7 +111,7 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
         aria-label="查看护肤档案"
         aria-haspopup="dialog"
         style={cardStyle("11deg")}
-        className={`${cardBaseClass} left-[54%] top-[12%] z-30 h-[80%] w-[46%] bg-[#D4C5B3] px-7 pt-6 pb-5 pc:left-[44%] pc:top-[16%]`}
+        className={`${cardBaseClass} left-[54%] top-[12%] z-30 h-[80%] w-[46%] bg-[#D4C5B3] px-7 pt-6 pb-5 pc:left-[44%] pc:top-[24%]`}
       >
         <span
           aria-hidden="true"
@@ -120,7 +120,7 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
           <BookmarkShape fill="#A49082" />
           <NotebookPen className={ribbonInnerClass} strokeWidth={1.55} />
         </span>
-        <span className="block pt-14 sm:pt-16 pc:pt-[19cqh]">
+        <span className="block pt-14 sm:pt-16 pc:pt-0">
           <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[clamp(24px,7.4cqh,46px)]">护肤档案</span>
           <span className="mt-1 block whitespace-nowrap text-[14px] font-light tracking-[0.02em] text-brand-charcoal-light sm:text-[15px] pc:text-[clamp(12px,3.5cqh,21px)]">Skincare Profile</span>
         </span>

@@ -89,7 +89,7 @@ export function ShowcaseDialog({
                         }
                     }}
                 >
-                    <div className="showcase-title-in shrink-0 text-center text-white motion-reduce:animate-none">
+                    <div className="showcase-title-in mt-auto shrink-0 text-center text-white motion-reduce:animate-none">
                         <DialogPrimitive.Title
                             className={cn(
                                 "font-sans text-[clamp(28px,2.6vw,36px)] font-medium leading-[1.3] tracking-[0.04em]",
@@ -118,7 +118,7 @@ export function ShowcaseDialog({
                         </DialogPrimitive.Close>
                     )}
                     <div
-                        className="showcase-card-in relative w-full shrink-0 motion-reduce:animate-none"
+                        className="showcase-card-in relative mb-auto w-full shrink-0 motion-reduce:animate-none"
                         style={{ maxWidth: `min(${cardWidth}px, calc(100vw - 96px))` }}
                     >
                         <div
