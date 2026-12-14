@@ -721,7 +721,8 @@ export default function HomeClient() {
           </div>
 
           <div className="relative z-40 bg-card">
-            <div className="flex min-h-16 w-full items-center px-6 pt-2 pb-[calc(18px+env(safe-area-inset-bottom,0px))] max-pc:min-h-12 max-pc:pt-1 pc:min-h-0 pc:px-10 pc:pt-4 pc:pb-[var(--chrome-edge-gutter)]">
+            {/* 上下留白对称：与 SiteFooter 一致走 --chrome-edge-gutter（18/32），底部叠加安全区 */}
+            <div className="flex w-full items-center px-6 pt-[var(--chrome-edge-gutter)] pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pc:px-10">
               <HomepageFooter onOpenFaq={handleOpenFaq} />
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
+import { extractSessionLite } from "@/lib/session-lite";
 import {
     normalizeAdvisorAnalyticsDays,
     resolveAdvisorAnalyticsWindow,
@@ -126,6 +127,21 @@ export async function listAdminReports(
         prisma.advisorSession.count({ where }),
     ]);
 
+    // 老报告可能还没有 SkinAssessment 汇总行，按缺失项补查 analysisResult，
+    // 避免列表把已有评分的旧报告显示成“—”。
+    const missingAssessmentIds = rows
+        .filter((row) => !row.skinAssessment)
+        .map((row) => row.sessionId);
+    const fallbackRows = missingAssessmentIds.length > 0
+        ? await prisma.advisorSession.findMany({
+            where: { sessionId: { in: missingAssessmentIds } },
+            select: { sessionId: true, analysisResult: true },
+        })
+        : [];
+    const fallbackById = new Map(
+        fallbackRows.map((row) => [row.sessionId, row.analysisResult]),
+    );
+
     const now = Date.now();
 
     return {
@@ -136,6 +152,12 @@ export async function listAdminReports(
                     ? "ai"
                     : null;
             const userId = row.userId ?? row.user?.id ?? "";
+            const lite = row.skinAssessment
+                ? {
+                    score: row.skinAssessment.overallScore,
+                    typeLabel: row.skinAssessment.skinTypeLabel,
+                }
+                : extractSessionLite(fallbackById.get(row.sessionId));
             return {
                 sessionId: row.sessionId,
                 userId,
@@ -146,8 +168,8 @@ export async function listAdminReports(
                 },
                 createdAt: row.createdAt.toISOString(),
                 completedAt: (row.completedAt ?? row.createdAt).toISOString(),
-                overallScore: row.skinAssessment?.overallScore ?? null,
-                skinTypeLabel: row.skinAssessment?.skinTypeLabel ?? null,
+                overallScore: lite.score,
+                skinTypeLabel: lite.typeLabel,
                 reportVersion: row.skinAssessment?.reportVersion ?? null,
                 dataSource: row.skinAssessment?.dataSource ?? null,
                 narrativeSource: source,
