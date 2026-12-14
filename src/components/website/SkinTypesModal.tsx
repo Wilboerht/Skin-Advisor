@@ -52,10 +52,11 @@ export function SkinTypesModal({
                 title="派系速览"
                 subtitle="肌因觉醒 智成一派"
                 bare
-                cardWidth={1560}
-                paddingTop={145}
-                contentGapClassName="gap-14"
-                titleClassName="text-[clamp(30px,2.19vw,42px)]"
+                cardWidth={1750}
+                paddingTop={150}
+                contentGapClassName="gap-[clamp(48px,6.3vh,68px)]"
+                titleClassName="text-[clamp(28px,min(2.19vw,3.89vh),42px)]"
+                subtitleClassName="text-[clamp(16px,min(1.45vw,1.85vh),20px)]"
                 className="px-4 sm:px-6"
             >
                 <SkinTypesClient

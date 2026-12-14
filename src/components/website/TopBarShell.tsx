@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { CircleUserRound, X } from "lucide-react";
+import { CircleUserRound } from "lucide-react";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +41,9 @@ interface TopBarShellProps {
     rightSlot?: ReactNode;
     className?: string;
 }
+
+// 菜单开关图标（汉堡 / 关闭 X）共用同一笔触：同粗细、同长度的圆角条，保证展开前后是一套
+const MENU_BAR_CLASS = "h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11";
 
 const menuItemClass =
     "group flex w-full cursor-pointer items-center gap-4 rounded-2xl px-6 py-4 text-left text-[19px] font-light tracking-[0.04em] text-foreground transition-colors hover:bg-brand-charcoal/[0.05] focus-visible:bg-brand-charcoal/[0.08] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-[22px] [&_svg]:w-[22px] [&_svg]:transition-transform [&_svg]:duration-200 group-hover:[&_svg]:translate-x-0.5 pc:gap-5 pc:py-5 pc:text-[24px] pc:[&_svg]:h-7 pc:[&_svg]:w-7";
@@ -210,13 +213,14 @@ export function TopBarShell({
                             {showMenu ? (
                                 <m.span
                                     key="menu-icon-close"
-                                    className="absolute inset-0 flex items-center justify-center"
+                                    className="absolute inset-0"
                                     initial={{ opacity: 0, rotate: -90, scale: 0.8 }}
                                     animate={{ opacity: 1, rotate: 0, scale: 1 }}
                                     exit={{ opacity: 0, rotate: 90, scale: 0.8 }}
                                     transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
                                 >
-                                    <X className="h-6 w-6 pc:h-7 pc:w-7" strokeWidth={1.8} />
+                                    <span className={`absolute inset-0 m-auto ${MENU_BAR_CLASS} rotate-45`} />
+                                    <span className={`absolute inset-0 m-auto ${MENU_BAR_CLASS} -rotate-45`} />
                                 </m.span>
                             ) : (
                                 <m.span
@@ -227,9 +231,9 @@ export function TopBarShell({
                                     exit={{ opacity: 0, rotate: -90, scale: 0.8 }}
                                     transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
                                 >
-                                    <span className="h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11" />
-                                    <span className="h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11" />
-                                    <span className="h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11" />
+                                    <span className={MENU_BAR_CLASS} />
+                                    <span className={MENU_BAR_CLASS} />
+                                    <span className={MENU_BAR_CLASS} />
                                 </m.span>
                             )}
                         </AnimatePresence>

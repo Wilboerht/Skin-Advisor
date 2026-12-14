@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,6 @@ import type { SkinTypeData } from "@/lib/result-content";
 import { SkinTypeModal } from "@/components/website/SkinTypeModal";
 import { getFactionIcon } from "@/components/website/faction-icons";
 import { getFactionTrait } from "@/config/faction-traits";
-import { MODAL_BODY_TEXT_CLASS } from "@/components/ui/modal-styles";
 
 interface SkinTypesClientProps {
   types: SkinTypeData[];
@@ -31,11 +30,11 @@ function offsetOf(i: number, activeIdx: number, total: number): number {
 
 function TraitBar({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex items-center gap-4">
-      <span className="w-[clamp(64px,3.96vw,76px)] shrink-0 text-[12px] font-light tracking-[0.04em] text-muted-foreground">
+    <div className="flex items-center gap-[calc(var(--showcase-card-w)*0.02424)]">
+      <span className="w-[calc(var(--showcase-card-w)*0.1091)] shrink-0 text-[calc(var(--showcase-card-w)*0.02045)] font-light tracking-[0.04em] text-muted-foreground">
         {label}
       </span>
-      <span className="h-[14px] flex-1 overflow-hidden rounded-full bg-[#DCE8F3]">
+      <span className="h-[calc(var(--showcase-card-w)*0.02121)] flex-1 overflow-hidden rounded-full bg-[#DCE8F3]">
         <span
           className="block h-full rounded-full bg-[#BFD7EC]"
           style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
@@ -167,14 +166,25 @@ export function SkinTypesClient({
         </div>
       )}
 
-      <div className="relative w-full">
+      <div
+        className="relative w-full"
+        style={
+          isShowcase
+            ? ({
+                "--showcase-card-w": "clamp(420px, min(34.375vw, 61.11vh), 660px)",
+                "--showcase-card-h": "calc(var(--showcase-card-w) * 0.563636)",
+                "--fan-offset": "calc(var(--showcase-card-w) * 0.581818)",
+              } as CSSProperties)
+            : undefined
+        }
+      >
         {isShowcase && (
           <>
             <button
               type="button"
               onClick={() => step(-1)}
               aria-label="上一位派系"
-              style={{ top: "calc(clamp(210px, 19.4vw, 372px) / 2)" }}
+              style={{ top: "calc(var(--showcase-card-h) / 2)" }}
               className="absolute left-6 z-40 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               <svg viewBox="0 0 18 24" className="h-7 w-6 rotate-180" fill="currentColor" aria-hidden="true">
@@ -185,7 +195,7 @@ export function SkinTypesClient({
               type="button"
               onClick={() => step(1)}
               aria-label="下一位派系"
-              style={{ top: "calc(clamp(210px, 19.4vw, 372px) / 2)" }}
+              style={{ top: "calc(var(--showcase-card-h) / 2)" }}
               className="absolute right-6 z-40 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               <svg viewBox="0 0 18 24" className="h-7 w-6" fill="currentColor" aria-hidden="true">
@@ -215,7 +225,7 @@ export function SkinTypesClient({
             className={cn(
               "relative",
               isShowcase
-                ? "h-[clamp(210px,19.4vw,372px)] [--fan-offset:clamp(200px,20vw,384px)]"
+                ? "h-[var(--showcase-card-h)]"
                 : "h-[210px] md:h-[320px] [--fan-offset:130px] md:[--fan-offset:150px]",
             )}
           >
@@ -229,7 +239,7 @@ export function SkinTypesClient({
                 ? ([1, 0.83, 0.64, 0.5, 0.38][abs] ?? 0.32)
                 : ([1, 0.85, 0.7, 0.58, 0.45][abs] ?? 0.4);
               const opacity = isShowcase
-                ? ([1, 0.92, 0.55, 0.3, 0.16][abs] ?? 0.12)
+                ? ([1, 0.92, 0, 0, 0][abs] ?? 0)
                 : ([1, 0.78, 0.52, 0.32, 0.16][abs] ?? 0.12);
               const blurPx = isShowcase
                 ? ([0, 1.5, 3.5, 5.5, 8][abs] ?? 9)
@@ -239,7 +249,8 @@ export function SkinTypesClient({
                 : ([0, 0.06, 0.14, 0.22, 0.3][abs] ?? 0.34);
               const transform = `translate(calc(-50% + ${d} * var(--fan-offset)), -50%) scale(${scale})`;
               const zIndex = 10 - abs;
-              const hidden = abs >= 4;
+              const hidden = isShowcase ? abs >= 3 : abs >= 4;
+              const interactive = !hidden && !(isShowcase && abs >= 2);
 
               return (
                 <div
@@ -248,7 +259,7 @@ export function SkinTypesClient({
                   className={cn(
                     "group absolute left-1/2 top-1/2 overflow-hidden border border-brand-charcoal/[0.12] bg-card text-left transition-[border-color] duration-300 hover:border-brand-charcoal/[0.22] motion-reduce:transition-none",
                     isShowcase
-                      ? "aspect-[660/372] w-[clamp(420px,34.375vw,660px)] rounded-[40px] p-4"
+                      ? "aspect-[660/372] w-[var(--showcase-card-w)] rounded-[calc(var(--showcase-card-w)*0.0606)] p-[calc(var(--showcase-card-w)*0.02424)]"
                       : "aspect-[16/10] w-[280px] rounded-2xl p-4 md:w-[500px] md:rounded-2xl md:p-5",
                   )}
                   style={{
@@ -256,7 +267,7 @@ export function SkinTypesClient({
                     opacity,
                     zIndex,
                     filter: isCenter ? "none" : `blur(${blurPx}px)`,
-                    pointerEvents: hidden ? "none" : "auto",
+                    pointerEvents: interactive ? "auto" : "none",
                     visibility: hidden ? "hidden" : "visible",
                     transition:
                       "transform 500ms cubic-bezier(0.16,1,0.3,1), opacity 500ms cubic-bezier(0.16,1,0.3,1), filter 500ms cubic-bezier(0.16,1,0.3,1), border-color 300ms ease",
@@ -274,14 +285,14 @@ export function SkinTypesClient({
                     tabIndex={isCenter ? 0 : -1}
                     className={cn(
                       "absolute inset-0 z-20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30",
-                      isShowcase ? "rounded-[40px]" : "rounded-2xl",
+                      isShowcase ? "rounded-[calc(var(--showcase-card-w)*0.0606)]" : "rounded-2xl",
                     )}
                   />
                   <span
                     aria-hidden="true"
                     className={cn(
                       "pointer-events-none absolute inset-0 bg-card transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
-                      isShowcase ? "rounded-[40px]" : "rounded-2xl",
+                      isShowcase ? "rounded-[calc(var(--showcase-card-w)*0.0606)]" : "rounded-2xl",
                     )}
                   >
                     <Icon
@@ -293,7 +304,7 @@ export function SkinTypesClient({
                     aria-hidden="true"
                     className={cn(
                       "pointer-events-none absolute inset-0 bg-card transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
-                      isShowcase ? "rounded-[30px]" : "rounded-2xl",
+                      isShowcase ? "rounded-[calc(var(--showcase-card-w)*0.04545)]" : "rounded-2xl",
                     )}
                     style={{ opacity: isCenter ? 0 : veilOpacity }}
                   />
@@ -301,7 +312,7 @@ export function SkinTypesClient({
                   <div
                     className={cn(
                       "relative flex h-full items-center",
-                      isShowcase ? "gap-6 md:gap-10" : "gap-3 md:gap-5",
+                      isShowcase ? "gap-[calc(var(--showcase-card-w)*0.0606)]" : "gap-3 md:gap-5",
                     )}
                   >
                     <div
@@ -320,7 +331,7 @@ export function SkinTypesClient({
                         sizes={isShowcase ? "240px" : "184px"}
                         className={cn(
                           "pointer-events-none h-auto w-full object-contain",
-                          isShowcase ? "max-h-full max-w-[250px]" : "max-w-[112px] md:max-w-[184px]",
+                          isShowcase ? "max-h-full max-w-[calc(var(--showcase-card-w)*0.3788)]" : "max-w-[112px] md:max-w-[184px]",
                         )}
                       />
                     </div>
@@ -329,18 +340,22 @@ export function SkinTypesClient({
                         "min-w-0 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
                         isShowcase ? "flex-1" : "flex-[6_1_0%]",
                       )}
-                      style={isShowcase ? { opacity: isCenter ? 1 : 0.15 } : undefined}
+                      style={isShowcase ? { opacity: isCenter ? 1 : 0.35 } : undefined}
                     >
                       <h2
                         className={cn(
                           "inline-flex items-center font-sans font-light tracking-[0.02em] text-foreground",
-                          isShowcase ? "gap-3 text-[clamp(24px,1.56vw,30px)]" : "gap-1.5 text-lg md:text-xl",
+                          isShowcase
+                            ? "gap-[calc(var(--showcase-card-w)*0.01818)] text-[calc(var(--showcase-card-w)*0.04545)]"
+                            : "gap-1.5 text-lg md:text-xl",
                         )}
                       >
                         <Icon
                           className={cn(
                             "shrink-0 text-muted-foreground",
-                            isShowcase ? "h-7 w-7" : "h-4 w-4 md:h-5 md:w-5",
+                            isShowcase
+                              ? "h-[calc(var(--showcase-card-w)*0.04242)] w-[calc(var(--showcase-card-w)*0.04242)]"
+                              : "h-4 w-4 md:h-5 md:w-5",
                           )}
                           strokeWidth={1.5}
                         />
@@ -350,7 +365,7 @@ export function SkinTypesClient({
                         className={cn(
                           "transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
                           isShowcase
-                            ? `mt-4 line-clamp-3 max-w-[280px] font-light ${MODAL_BODY_TEXT_CLASS}`
+                            ? "mt-[calc(var(--showcase-card-w)*0.02424)] line-clamp-3 max-w-[calc(var(--showcase-card-w)*0.42424)] font-light text-[calc(var(--showcase-card-w)*0.02424)] leading-[1.75] tracking-[0.02em] text-muted-foreground"
                             : "mt-2 line-clamp-2 font-light text-muted-foreground text-[12px] leading-[1.6] md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
@@ -359,7 +374,7 @@ export function SkinTypesClient({
                       </p>
                       {isShowcase && (
                         <div
-                          className="mt-5 max-w-[315px] space-y-4 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                          className="mt-[calc(var(--showcase-card-w)*0.0303)] max-w-[calc(var(--showcase-card-w)*0.5091)] space-y-[calc(var(--showcase-card-w)*0.03333)] transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
                           style={{ opacity: isCenter ? 1 : 0 }}
                         >
                           <TraitBar label="稳定程度" value={trait.stability} />
@@ -369,7 +384,9 @@ export function SkinTypesClient({
                       <div
                         className={cn(
                           "inline-flex items-center font-light tracking-[0.12em] text-muted-foreground transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
-                          isShowcase ? "mt-5 text-[12px]" : "mt-3 text-xs md:text-[13px]",
+                          isShowcase
+                            ? "mt-[calc(var(--showcase-card-w)*0.0303)] text-[calc(var(--showcase-card-w)*0.02121)]"
+                            : "mt-3 text-xs md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
                       >
@@ -377,7 +394,9 @@ export function SkinTypesClient({
                         <ArrowRight
                           className={cn(
                             "ml-1.5 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none",
-                            isShowcase ? "h-4 w-4" : "h-3.5 w-3.5",
+                            isShowcase
+                              ? "h-[calc(var(--showcase-card-w)*0.02424)] w-[calc(var(--showcase-card-w)*0.02424)]"
+                              : "h-3.5 w-3.5",
                           )}
                         />
                       </div>
@@ -390,7 +409,7 @@ export function SkinTypesClient({
         </div>
 
         {isShowcase && (
-          <div className="mt-28 flex items-center justify-center gap-2.5" role="tablist" aria-label="派系位置">
+          <div className="mt-[calc(var(--showcase-card-h)*0.34)] flex items-center justify-center gap-2.5" role="tablist" aria-label="派系位置">
             {types.map((type, index) => {
               const active = index === activeIdx;
               return (
@@ -403,7 +422,7 @@ export function SkinTypesClient({
                   onClick={() => setActiveIdx(index)}
                   className={cn(
                     "h-2 rounded-full transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
-                    active ? "w-5 bg-white" : "w-2 bg-white/40 hover:bg-white/70",
+                    active ? "w-7 bg-white" : "w-2 bg-white/40 hover:bg-white/70",
                   )}
                 />
               );

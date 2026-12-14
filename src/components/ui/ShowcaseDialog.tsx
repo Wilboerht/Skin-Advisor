@@ -30,6 +30,8 @@ interface ShowcaseDialogProps {
     paddingTop?: number;
     /** 标题字号覆盖（派系速览标题更大） */
     titleClassName?: string;
+    /** 副标题字号覆盖 */
+    subtitleClassName?: string;
     /** 无白色卡片外壳（派系轮播专用） */
     bare?: boolean;
     showCloseButton?: boolean;
@@ -57,6 +59,7 @@ export function ShowcaseDialog({
     contentGapClassName = "gap-8 sm:gap-10",
     paddingTop = 80,
     titleClassName,
+    subtitleClassName,
     bare = false,
     showCloseButton = true,
     dismissible = true,
@@ -99,7 +102,12 @@ export function ShowcaseDialog({
                             {title}
                         </DialogPrimitive.Title>
                         {subtitle ? (
-                            <DialogPrimitive.Description className="mt-3 text-[clamp(16px,1.45vw,20px)] font-light leading-[1.6] tracking-[0.04em] text-white/90">
+                            <DialogPrimitive.Description
+                                className={cn(
+                                    "mt-3 text-[clamp(16px,1.45vw,20px)] font-light leading-[1.6] tracking-[0.04em] text-white/90",
+                                    subtitleClassName,
+                                )}
+                            >
                                 {subtitle}
                             </DialogPrimitive.Description>
                         ) : (
