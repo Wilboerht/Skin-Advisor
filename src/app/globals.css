@@ -1033,7 +1033,7 @@ html.hide-page-scrollbar::-webkit-scrollbar {
    宽度与高度按 1.458 比例联动，避免只缩高度时旋转外接盒仍然过宽。
    三张卡高度统一为 143%（中间卡与左右卡一致），允许底部裁切；左侧顾问卡作为背景牌允许出血。
    右侧水平位移先抵消旋转外接盒溢出并整体右移；1600 以上再追加 (100vw - 1600px) / 2，
-   把牌堆贴到视口右侧，允许右卡右缘出画；同时整体下移 8–16px。 */
+   把牌堆贴到视口右侧，允许右卡右缘出画；同时整体下移 24–40px（随屏高 2.5vh 缩放）。 */
 .hero-card-center {
   top: 0;
 }
@@ -1052,7 +1052,7 @@ html.hide-page-scrollbar::-webkit-scrollbar {
     max-width: none;
     /* 容器宽度与 HomeClient 的 max-w 同步：≤1920 时 1600，之后按 83.33vw 放大；
        补偿项把牌堆继续钉在视口右侧（超出视口部分由 hero 裁切，属预期设计） */
-    transform: translateX(calc(-1 * clamp(-12px, calc(7.4vw - 76px), 44px) + max(0px, calc((100vw - clamp(1600px, 83.33vw, 3200px)) * 0.5)))) translateY(calc(clamp(8px, 1vh, 16px) + var(--fan-bleed-shift))) rotate(-12deg);
+    transform: translateX(calc(-1 * clamp(-12px, calc(7.4vw - 76px), 44px) + max(0px, calc((100vw - clamp(1600px, 83.33vw, 3200px)) * 0.5)))) translateY(calc(clamp(24px, 2.5vh, 40px) + var(--fan-bleed-shift))) rotate(-12deg);
   }
 
   .hero-card {
