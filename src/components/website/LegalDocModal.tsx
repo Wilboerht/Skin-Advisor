@@ -9,6 +9,7 @@ import { useLegalDocModal, type LegalDoc } from "@/components/website/LegalDocMo
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { MODAL_BODY_TEXT_CLASS, MODAL_HEADING_TEXT_CLASS } from "@/components/ui/modal-styles";
 
 const DOCS: Record<LegalDoc, LegalDocData> = {
     privacy: PRIVACY_DOC,
@@ -16,19 +17,29 @@ const DOCS: Record<LegalDoc, LegalDocData> = {
 };
 
 /** 简版法律文本正文：PC 沉浸式弹层与移动端 ResponsiveDialog 共用 */
-function LegalDocContent({ doc }: { doc: LegalDocData }) {
+function LegalDocContent({ doc, isDesktop }: { doc: LegalDocData; isDesktop?: boolean }) {
     return (
         <>
             <div className="space-y-6">
                 {doc.sections.map((section) => (
                     <section key={section.heading}>
-                        <h3 className="mb-2 text-sm font-medium text-foreground">
+                        <h3
+                            className={
+                                isDesktop
+                                    ? `mb-2 ${MODAL_HEADING_TEXT_CLASS}`
+                                    : "mb-2 text-sm font-medium text-foreground"
+                            }
+                        >
                             {section.heading}
                         </h3>
                         {section.paragraphs.map((paragraph, index) => (
                             <p
                                 key={index}
-                                className="mt-2 text-sm leading-relaxed text-muted-foreground first:mt-0"
+                                className={
+                                    isDesktop
+                                        ? `mt-2 ${MODAL_BODY_TEXT_CLASS} first:mt-0`
+                                        : "mt-2 text-sm leading-relaxed text-muted-foreground first:mt-0"
+                                }
                             >
                                 {paragraph}
                             </p>
@@ -37,7 +48,11 @@ function LegalDocContent({ doc }: { doc: LegalDocData }) {
                 ))}
             </div>
 
-            <p className="mt-8 border-t pt-5 text-center text-xs leading-relaxed text-muted-foreground">
+            <p
+                className={`mt-8 border-t pt-5 text-center leading-relaxed text-muted-foreground ${
+                    isDesktop ? "text-[14px]" : "text-xs"
+                }`}
+            >
                 本页为摘要，完整版本以 NIHPLOD 主站为准：
                 <a
                     href={doc.fullUrl}
@@ -75,8 +90,10 @@ export function LegalDocModal() {
                 title={content?.title ?? ""}
                 cardWidth={760}
                 bodyClassName="px-12 py-10"
+                footer={<div aria-hidden="true" />}
+                footerClassName="pointer-events-none absolute inset-x-0 bottom-0 h-16 border-0 bg-gradient-to-t from-brand-dialog via-brand-dialog/85 to-transparent px-0 py-0"
             >
-                {content && <LegalDocContent doc={content} />}
+                {content && <LegalDocContent doc={content} isDesktop />}
             </ShowcaseDialog>
         );
     }

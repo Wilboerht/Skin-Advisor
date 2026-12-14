@@ -8,7 +8,7 @@
  */
 import type { ReactNode, Ref, UIEventHandler } from "react";
 
-export const PANEL_ROOT_CLASS = "flex h-full flex-col pt-4 md:pt-[96px]";
+export const PANEL_ROOT_CLASS = "flex h-full flex-col pt-4 md:pt-10";
 export const PANEL_HEADER_CLASS =
   "hidden flex-shrink-0 border-b border-border/60 px-6 pb-7 md:flex md:px-16";
 export const PANEL_TITLE_CLASS = "text-xl font-medium tracking-wide text-foreground md:text-[22px]";

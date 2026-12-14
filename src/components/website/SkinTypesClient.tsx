@@ -8,6 +8,7 @@ import type { SkinTypeData } from "@/lib/result-content";
 import { SkinTypeModal } from "@/components/website/SkinTypeModal";
 import { getFactionIcon } from "@/components/website/faction-icons";
 import { getFactionTrait } from "@/config/faction-traits";
+import { MODAL_BODY_TEXT_CLASS } from "@/components/ui/modal-styles";
 
 interface SkinTypesClientProps {
   types: SkinTypeData[];
@@ -31,7 +32,7 @@ function offsetOf(i: number, activeIdx: number, total: number): number {
 function TraitBar({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex items-center gap-4">
-      <span className="w-[clamp(64px,3.96vw,76px)] shrink-0 text-[clamp(12px,0.73vw,14px)] font-light tracking-[0.04em] text-muted-foreground">
+      <span className="w-[clamp(64px,3.96vw,76px)] shrink-0 text-[12px] font-light tracking-[0.04em] text-muted-foreground">
         {label}
       </span>
       <span className="h-[14px] flex-1 overflow-hidden rounded-full bg-[#DCE8F3]">
@@ -347,10 +348,10 @@ export function SkinTypesClient({
                       </h2>
                       <p
                         className={cn(
-                          "font-light text-muted-foreground transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                          "transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
                           isShowcase
-                            ? "mt-4 line-clamp-3 max-w-[280px] text-[clamp(13px,0.885vw,17px)] leading-[1.75]"
-                            : "mt-2 line-clamp-2 text-[12px] leading-[1.6] md:text-[13px]",
+                            ? `mt-4 line-clamp-3 max-w-[280px] font-light ${MODAL_BODY_TEXT_CLASS}`
+                            : "mt-2 line-clamp-2 font-light text-muted-foreground text-[12px] leading-[1.6] md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
                       >
@@ -368,7 +369,7 @@ export function SkinTypesClient({
                       <div
                         className={cn(
                           "inline-flex items-center font-light tracking-[0.12em] text-muted-foreground transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
-                          isShowcase ? "mt-5 text-[clamp(12px,0.73vw,14px)]" : "mt-3 text-xs md:text-[13px]",
+                          isShowcase ? "mt-5 text-[12px]" : "mt-3 text-xs md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
                       >

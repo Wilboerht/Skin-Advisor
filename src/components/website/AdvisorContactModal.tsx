@@ -7,6 +7,7 @@ import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
 import { AdvisorQr } from "@/components/website/AdvisorQr";
 import { Badge } from "@/components/ui/Badge";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { MODAL_BODY_TEXT_CLASS } from "@/components/ui/modal-styles";
 
 interface AdvisorContactModalProps {
     isOpen: boolean;
@@ -52,7 +53,7 @@ function AdvisorContactBody({
                 <MessageCircleHeart className="h-7 w-7 text-brand-primary" strokeWidth={1.4} aria-hidden="true" />
             </span>
 
-            <p className="text-[17px] leading-[1.9] tracking-[0.02em] text-brand-charcoal-light">
+            <p className={MODAL_BODY_TEXT_CLASS}>
                 {hasAccess ? (
                     <>
                         微信扫码添加您的专属顾问

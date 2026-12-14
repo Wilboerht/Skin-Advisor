@@ -59,7 +59,7 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
           className={`${ribbonClass} -top-[13px] right-[9%] h-[58px] w-[50px] text-[#5A4440] sm:-top-[16px] sm:h-[70px] sm:w-[58px] pc:-top-[8.475cqh] pc:h-[25.424cqh] pc:w-[20cqh]`}
         >
           <BookmarkShape fill="#9BA9BE" />
-          <Headset className={ribbonInnerClass} strokeWidth={1.6} />
+          <Headset className={ribbonInnerClass} strokeWidth={2.25} />
         </span>
         <span className="block">
           <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[clamp(24px,7.4cqh,46px)]">专属顾问</span>
@@ -79,7 +79,7 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
           className={`${ribbonClass} -top-[13px] right-[9%] h-[64px] w-[54px] text-[#6B4A33] sm:-top-[16px] sm:h-[76px] sm:w-[62px] pc:-top-[8.475cqh] pc:h-[28.814cqh] pc:w-[22.373cqh]`}
         >
           <BookmarkShape fill="#E5C8B5" />
-          <ScanFace className={ribbonInnerClass} strokeWidth={1.55} />
+          <ScanFace className={ribbonInnerClass} strokeWidth={2.25} />
         </span>
         <span className="block pt-14 sm:pt-16 pc:pt-0">
           <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[clamp(24px,7.4cqh,46px)]">在线测肤</span>
@@ -111,14 +111,14 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
         aria-label="查看护肤档案"
         aria-haspopup="dialog"
         style={cardStyle("11deg")}
-        className={`${cardBaseClass} left-[54%] top-[12%] z-30 h-[80%] w-[46%] bg-[#D4C5B3] px-7 pt-6 pb-5 pc:left-[44%] pc:top-[24%]`}
+        className={`${cardBaseClass} left-[54%] top-[12%] z-30 h-[80%] w-[46%] bg-[#D4C5B3] px-7 pt-6 pb-5 pc:left-[44%] pc:top-[27%]`}
       >
         <span
           aria-hidden="true"
           className={`${ribbonClass} -top-[13px] right-[9%] h-[58px] w-[50px] text-[#4C3A33] sm:-top-[16px] sm:h-[70px] sm:w-[58px] pc:-top-[8.475cqh] pc:h-[25.424cqh] pc:w-[20cqh]`}
         >
           <BookmarkShape fill="#A49082" />
-          <NotebookPen className={ribbonInnerClass} strokeWidth={1.55} />
+          <NotebookPen className={ribbonInnerClass} strokeWidth={2.25} />
         </span>
         <span className="block pt-14 sm:pt-16 pc:pt-0">
           <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[clamp(24px,7.4cqh,46px)]">护肤档案</span>

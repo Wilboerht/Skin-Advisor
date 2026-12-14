@@ -186,7 +186,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
         >
           <MobileTab
             className="-top-[26px] right-[12%] h-[108px] w-[72px] text-[#5A4440]"
-            icon={<Headset className="h-9 w-9" strokeWidth={1.6} />}
+            icon={<Headset className="h-9 w-9" strokeWidth={2.25} />}
             fill="#9BA9BE"
           />
           <span className={`${descClass} max-w-[62%]`}>
@@ -206,7 +206,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
         >
           <MobileTab
             className="-top-[24px] right-[12%] h-[104px] w-[70px] text-[#4C3A33]"
-            icon={<NotebookPen className="h-9 w-9" strokeWidth={1.55} />}
+            icon={<NotebookPen className="h-9 w-9" strokeWidth={2.25} />}
             fill="#A49082"
           />
           <span className={`${profileDescClass} max-w-[62%]`}>
@@ -227,7 +227,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
         >
           <MobileTab
             className="-top-[28px] right-[10%] h-[112px] w-[76px] text-[#6B4A33]"
-            icon={<ScanFace className="h-10 w-10" strokeWidth={1.55} />}
+            icon={<ScanFace className="h-10 w-10" strokeWidth={2.25} />}
             fill="#E5C8B5"
           />
           <Image

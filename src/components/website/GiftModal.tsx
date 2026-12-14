@@ -10,6 +10,11 @@ import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
+import {
+    MODAL_BODY_TEXT_CLASS,
+    MODAL_HEADING_TEXT_CLASS,
+    MODAL_META_TEXT_CLASS,
+} from "@/components/ui/modal-styles";
 
 /** 彩带配色：品牌金/可可/藏蓝 + 派系点缀色 */
 const CONFETTI_COLORS = ["#C9A86C", "#335569", "#00263E", "#E4A6B5", "#A8C6DF", "#E0A75E"];
@@ -115,10 +120,10 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
                             {String(index + 1).padStart(2, "0")}
                         </span>
                         <div className="min-w-0 flex-1">
-                            <h3 className="text-[16px] font-medium leading-[1.5] text-brand-charcoal">
+                            <h3 className={MODAL_HEADING_TEXT_CLASS}>
                                 {item.title}
                             </h3>
-                            <p className="mt-1 text-[13px] leading-[1.7] text-brand-ink-soft">
+                            <p className={`mt-1 ${MODAL_BODY_TEXT_CLASS}`}>
                                 {item.desc}
                             </p>
                         </div>
@@ -140,7 +145,7 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
                 )}
             </div>
 
-            <p className="mt-4 text-center text-[11px] leading-[1.7] text-brand-ink-soft">
+            <p className={`mt-4 text-center ${MODAL_META_TEXT_CLASS}`}>
                 具体活动时间、奖品与规则以 NIHPLOD 官方媒体账号发布的实际活动内容为准
             </p>
         </div>

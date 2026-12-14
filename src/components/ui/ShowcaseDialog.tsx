@@ -26,7 +26,7 @@ interface ShowcaseDialogProps {
     cardClassName?: string;
     /** 标题与卡片之间的间距（派系速览需要更大的留白） */
     contentGapClassName?: string;
-    /** 内容区顶部留白（px）；派系速览标题位置更高 */
+    /** 内容区上下留白（px，上下对称，保证内容在视口内垂直居中） */
     paddingTop?: number;
     /** 标题字号覆盖（派系速览标题更大） */
     titleClassName?: string;
@@ -76,9 +76,9 @@ export function ShowcaseDialog({
             <DialogPrimitive.Portal>
                 <DialogPrimitive.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-[#1F2A33]/45 backdrop-blur-[10px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
                 <DialogPrimitive.Content
-                    style={{ paddingTop }}
+                    style={{ paddingTop, paddingBottom: paddingTop }}
                     className={cn(
-                        "fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-start overflow-y-auto px-6 pb-10 outline-none",
+                        "fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-start overflow-y-auto px-6 outline-none",
                         "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
                         contentGapClassName,
                         className,
@@ -125,14 +125,14 @@ export function ShowcaseDialog({
                             className={cn(
                                 bare
                                     ? "relative w-full"
-                                    : "relative flex max-h-[calc(100dvh-216px)] w-full flex-col overflow-hidden rounded-[44px] bg-brand-dialog shadow-[0_30px_80px_-30px_rgba(0,21,37,0.55)]",
+                                    : "relative flex max-h-[calc(100dvh-256px)] w-full flex-col overflow-hidden rounded-[44px] bg-brand-dialog shadow-[0_30px_80px_-30px_rgba(0,21,37,0.55)]",
                                 cardClassName,
                             )}
                             style={{
                                 height: bare
                                     ? undefined
                                     : cardHeight
-                                            ? `min(${cardHeight}px, calc(100dvh - 216px))`
+                                            ? `min(${cardHeight}px, calc(100dvh - 256px))`
                                       : undefined,
                             }}
                         >

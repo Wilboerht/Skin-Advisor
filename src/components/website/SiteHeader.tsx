@@ -98,7 +98,7 @@ export function SiteHeader({
         {
             kind: "link",
             key: "back-home",
-            label: "返回 NIHPLOD",
+            label: "返回 NIHPLOD 中国官网",
             icon: <House className={iconClass} strokeWidth={1.75} />,
             href: "https://nihplod.cn",
             external: true,

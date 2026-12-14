@@ -6,6 +6,7 @@ import { faqs } from "@/lib/faq-data";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { MODAL_BODY_TEXT_CLASS, MODAL_HEADING_TEXT_CLASS } from "@/components/ui/modal-styles";
 
 interface FaqModalProps {
     isOpen: boolean;
@@ -21,7 +22,7 @@ function FaqList({ compact = false }: { compact?: boolean }) {
                         className={
                             compact
                                 ? "flex cursor-pointer items-center justify-between gap-4 py-4 text-sm font-medium text-foreground transition-colors hover:text-primary [&::-webkit-details-marker]:hidden"
-                                : "flex cursor-pointer list-none items-center justify-between gap-6 py-[19px] text-[17px] font-normal leading-[1.6] text-brand-charcoal transition-colors hover:text-brand-primary [&::-webkit-details-marker]:hidden"
+                                : `flex cursor-pointer list-none items-center justify-between gap-6 py-[19px] transition-colors hover:text-brand-primary [&::-webkit-details-marker]:hidden ${MODAL_HEADING_TEXT_CLASS}`
                         }
                     >
                         <span>{faq.question}</span>
@@ -39,7 +40,7 @@ function FaqList({ compact = false }: { compact?: boolean }) {
                         className={
                             compact
                                 ? "pb-4 text-sm leading-relaxed text-muted-foreground"
-                                : "pb-5 pr-10 text-[14px] leading-[1.9] text-brand-charcoal-light"
+                                : `pb-5 pr-10 ${MODAL_BODY_TEXT_CLASS}`
                         }
                     >
                         {faq.answer}
@@ -67,7 +68,7 @@ function AnimatedFaqList() {
                             aria-expanded={open}
                             aria-controls={panelId}
                             onClick={() => setOpenIndex(open ? null : index)}
-                            className="flex w-full cursor-pointer items-center justify-between gap-6 rounded-md py-[19px] text-left text-[17px] font-normal leading-[1.6] text-brand-charcoal transition-colors hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/30"
+                            className={`flex w-full cursor-pointer items-center justify-between gap-6 rounded-md py-[19px] text-left transition-colors hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/30 ${MODAL_HEADING_TEXT_CLASS}`}
                         >
                             <span>{faq.question}</span>
                             <span
@@ -91,7 +92,7 @@ function AnimatedFaqList() {
                                     transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
                                     className="overflow-hidden"
                                 >
-                                    <p className="pb-5 pr-10 text-[14px] leading-[1.9] text-brand-charcoal-light">
+                                    <p className={`pb-5 pr-10 ${MODAL_BODY_TEXT_CLASS}`}>
                                         {faq.answer}
                                     </p>
                                 </m.div>

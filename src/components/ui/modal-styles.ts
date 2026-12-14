@@ -29,3 +29,16 @@ export const MODAL_CLOSE_INSIDE_CLASS =
     "flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.06] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 disabled:pointer-events-none";
 
 export const MODAL_CLOSE_ICON_CLASS = "h-5 w-5";
+
+/**
+ * 弹层正文排版规范（PC 沉浸式弹层统一以「常见问题」为基准）：
+ * - 标题/问题：17px / 1.6 / brand-charcoal
+ * - 正文/答案：14px / 1.9 / brand-charcoal-light
+ * - 辅助说明：12px / 1.7 / muted-foreground
+ */
+export const MODAL_HEADING_TEXT_CLASS =
+    "text-[17px] font-normal leading-[1.6] text-brand-charcoal";
+export const MODAL_BODY_TEXT_CLASS =
+    "text-[14px] leading-[1.9] text-brand-charcoal-light";
+export const MODAL_META_TEXT_CLASS =
+    "text-[12px] leading-[1.7] text-muted-foreground";
