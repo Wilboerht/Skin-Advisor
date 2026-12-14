@@ -1,140 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ExternalLink, RefreshCw } from "lucide-react";
 import {
-    useLegalDocModal,
-    type LegalDoc,
-} from "@/components/website/LegalDocModalContext";
+    PRIVACY_DOC,
+    TERMS_DOC,
+    type LegalDoc as LegalDocData,
+} from "@/lib/legal-content";
+import { useLegalDocModal, type LegalDoc } from "@/components/website/LegalDocModalContext";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
-import { Button, buttonVariants } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 
-const SSO_BASE_URL = (
-    process.env.NEXT_PUBLIC_SSO_BASE_URL || "https://nihplod.cn"
-).replace(/\/+$/, "");
-
-const DOC_META: Record<
-    LegalDoc,
-    { title: string; embedPath: string; pagePath: string }
-> = {
-    privacy: { title: "隐私政策", embedPath: "/privacy/embed", pagePath: "/privacy" },
-    terms: { title: "服务条款", embedPath: "/terms/embed", pagePath: "/terms" },
+const DOCS: Record<LegalDoc, LegalDocData> = {
+    privacy: PRIVACY_DOC,
+    terms: TERMS_DOC,
 };
 
+/** 简版法律文本正文：PC 沉浸式弹层与移动端 ResponsiveDialog 共用 */
+function LegalDocContent({ doc }: { doc: LegalDocData }) {
+    return (
+        <>
+            <div className="space-y-6">
+                {doc.sections.map((section) => (
+                    <section key={section.heading}>
+                        <h3 className="mb-2 text-sm font-medium text-foreground">
+                            {section.heading}
+                        </h3>
+                        {section.paragraphs.map((paragraph, index) => (
+                            <p
+                                key={index}
+                                className="mt-2 text-sm leading-relaxed text-muted-foreground first:mt-0"
+                            >
+                                {paragraph}
+                            </p>
+                        ))}
+                    </section>
+                ))}
+            </div>
+
+            <p className="mt-8 border-t pt-5 text-center text-xs leading-relaxed text-muted-foreground">
+                本页为摘要，完整版本以 NIHPLOD 主站为准：
+                <a
+                    href={doc.fullUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline underline-offset-4"
+                >
+                    查看完整版
+                </a>
+                。
+            </p>
+        </>
+    );
+}
+
 /**
- * LegalDocModal — 隐私政策/服务条款阅读弹层
+ * LegalDocModal — 隐私政策/服务条款（摘要）阅读弹层（全站唯一法务弹层）
  * - PC：ShowcaseDialog 沉浸式弹层（外部大标题 + 白卡 + 卡外关闭），与首页其他弹层一致
- * - 移动/平板：统一 ResponsiveDialog + iframe 嵌入主站
+ * - 移动/平板：统一 ResponsiveDialog（底部 Sheet）
+ * 完整版入口在正文末尾链接至 NIHPLOD 主站。
  */
 export function LegalDocModal() {
     const { doc, closeLegalDoc } = useLegalDocModal();
-    const isOpen = doc !== null;
     const isDesktop = useIsDesktop();
-
-    const [loaded, setLoaded] = useState(false);
-    const [failed, setFailed] = useState(false);
-    const [attempt, setAttempt] = useState(0);
-
-    useEffect(() => {
-        setLoaded(false);
-        setFailed(false);
-    }, [doc, attempt]);
-
-    useEffect(() => {
-        if (!isOpen || loaded || failed) return;
-        const timer = window.setTimeout(() => setFailed(true), 15000);
-        return () => window.clearTimeout(timer);
-    }, [isOpen, loaded, failed, attempt]);
-
-    const meta = doc ? DOC_META[doc] : null;
-
-    const renderFrame = (containerClassName: string) =>
-        meta && (
-            <div className={`relative bg-card ${containerClassName}`}>
-                {!loaded && !failed && (
-                    <div
-                        className="absolute inset-0 space-y-5 p-6 md:p-8"
-                        aria-busy="true"
-                        aria-label={`${meta.title}加载中`}
-                    >
-                        <Skeleton className="h-6 w-40" />
-                        {[0, 1, 2, 3].map((index) => (
-                            <div key={index} className="space-y-2">
-                                <Skeleton className="h-4 w-32" />
-                                <Skeleton className="h-3 w-full" />
-                                <Skeleton className="h-3 w-11/12" />
-                            </div>
-                        ))}
-                    </div>
-                )}
-
-                {failed ? (
-                    <div
-                        role="alert"
-                        className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6"
-                    >
-                        <p className="text-center text-sm text-muted-foreground">
-                            {meta.title}加载失败，请检查网络后重试
-                        </p>
-                        <div className="flex items-center gap-3">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() =>
-                                    setAttempt((value) => value + 1)
-                                }
-                            >
-                                <RefreshCw />
-                                重试
-                            </Button>
-                            <Link
-                                href={`${SSO_BASE_URL}${meta.pagePath}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={buttonVariants({
-                                    variant: "ghost",
-                                    size: "sm",
-                                })}
-                            >
-                                新窗口打开
-                                <ExternalLink />
-                            </Link>
-                        </div>
-                    </div>
-                ) : (
-                    <iframe
-                        key={`${doc}-${attempt}`}
-                        src={`${SSO_BASE_URL}${meta.embedPath}`}
-                        title={meta.title}
-                        tabIndex={-1}
-                        onLoad={() => setLoaded(true)}
-                        sandbox="allow-scripts allow-same-origin"
-                        className={`h-full w-full transition-opacity duration-300 ${
-                            loaded ? "opacity-100" : "opacity-0"
-                        }`}
-                    />
-                )}
-            </div>
-        );
-
-    const footer = meta ? (
-        <Link
-            href={`${SSO_BASE_URL}${meta.pagePath}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({
-                variant: "outline",
-                size: "sm",
-            })}
-        >
-            在新窗口打开
-            <ExternalLink />
-        </Link>
-    ) : null;
+    const isOpen = doc !== null;
+    const content = doc ? DOCS[doc] : null;
 
     if (isDesktop) {
         return (
@@ -143,14 +72,11 @@ export function LegalDocModal() {
                 onOpenChange={(open) => {
                     if (!open) closeLegalDoc();
                 }}
-                title={meta?.title ?? "法律信息"}
-                cardWidth={1120}
-                cardHeight={760}
-                bodyClassName="overflow-y-hidden"
-                footer={footer}
-                footerClassName="flex justify-end"
+                title={content?.title ?? ""}
+                cardWidth={760}
+                bodyClassName="px-12 py-10"
             >
-                {renderFrame("h-full min-h-80")}
+                {content && <LegalDocContent doc={content} />}
             </ShowcaseDialog>
         );
     }
@@ -161,12 +87,10 @@ export function LegalDocModal() {
             onOpenChange={(open) => {
                 if (!open) closeLegalDoc();
             }}
-            title={meta?.title}
-            size="4xl"
-            bodyClassName="relative p-0 overflow-hidden"
-            footer={footer}
+            title={content?.title}
+            size="lg"
         >
-            {renderFrame("h-[65dvh] min-h-80")}
+            {content && <LegalDocContent doc={content} />}
         </ResponsiveDialog>
     );
 }

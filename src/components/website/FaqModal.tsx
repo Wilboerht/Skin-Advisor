@@ -122,7 +122,7 @@ export function FaqModal({ isOpen, onClose }: FaqModalProps) {
                 title="常见问题"
                 cardWidth={706}
                 cardHeight={676}
-                bodyClassName="px-12 pb-10 pt-14"
+                bodyClassName="px-12 py-10"
                 footer={<div aria-hidden="true" />}
                 footerClassName="pointer-events-none absolute inset-x-0 bottom-0 h-16 border-0 bg-gradient-to-t from-brand-dialog via-brand-dialog/85 to-transparent px-0 py-0"
             >

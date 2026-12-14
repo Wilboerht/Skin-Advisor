@@ -125,14 +125,14 @@ export function ShowcaseDialog({
                             className={cn(
                                 bare
                                     ? "relative w-full"
-                                    : "relative flex max-h-[calc(100dvh-200px)] w-full flex-col overflow-hidden rounded-[44px] bg-brand-dialog shadow-[0_30px_80px_-30px_rgba(0,21,37,0.55)]",
+                                    : "relative flex max-h-[calc(100dvh-216px)] w-full flex-col overflow-hidden rounded-[44px] bg-brand-dialog shadow-[0_30px_80px_-30px_rgba(0,21,37,0.55)]",
                                 cardClassName,
                             )}
                             style={{
                                 height: bare
                                     ? undefined
                                     : cardHeight
-                                      ? `min(${cardHeight}px, calc(100dvh - 200px))`
+                                            ? `min(${cardHeight}px, calc(100dvh - 216px))`
                                       : undefined,
                             }}
                         >
@@ -147,7 +147,7 @@ export function ShowcaseDialog({
                             {footer && (
                                 <div
                                     className={cn(
-                                        "shrink-0 border-t border-brand-charcoal/[0.08] px-10 py-5",
+                                        "shrink-0 border-t border-brand-charcoal/[0.08] px-12 py-5",
                                         footerClassName,
                                     )}
                                 >

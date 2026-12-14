@@ -1,29 +1,21 @@
 "use client";
 
-import { useState } from "react";
 import { Link } from "next-view-transitions";
 import Image from "next/image";
-import dynamic from "next/dynamic";
-import { PRIVACY_DOC, TERMS_DOC } from "@/lib/legal-content";
-import { useLazyOpen } from "@/hooks/use-lazy-open";
 import { FOOTER_LINK_CLASS, FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
-
-const LegalModal = dynamic(() => import("@/components/website/LegalModal").then((mod) => mod.LegalModal), { ssr: false });
+import { useLegalDocModal } from "@/components/website/LegalDocModalContext";
 
 /**
  * HomepageFooter — 首页页脚（版权 + 政策入口 + 备案）
  * 浅色低存在感。PC（≥1024px）：备案居左、链接与版权居右（ICP 的 mr-auto 形成左右两组），单行排列。
  * 手机/半屏（<1024px）：只保留公安备案 + ICP，左对齐；文字字号/字重/字距/颜色与 PC 完全一致。
  * 768px 以下隐藏公安备案与 ICP 之间的分隔符，避免窄屏折行时出现悬空竖线。
- * 「隐私政策 / 服务条款」打开站内简版弹窗（LegalModal），完整版在弹窗内链至官网；「常见问题」由父级回调打开 FaqModal。
+ * 「隐私政策 / 服务条款」统一走全局摘要弹层（useLegalDocModal），完整版在弹窗内链至官网；「常见问题」由父级回调打开 FaqModal。
  */
 export function HomepageFooter({ onOpenFaq }: { onOpenFaq: () => void }) {
     const linkClass = `flex !min-h-0 !min-w-0 items-center cursor-pointer ${FOOTER_LINK_CLASS}`;
     const separatorClass = "text-muted-foreground select-none";
-
-    // 简版法律文本弹窗：隐私政策 / 服务条款共用一个 LegalModal，同时只开一个
-    const [legalDoc, setLegalDoc] = useState<"privacy" | "terms" | null>(null);
-    const shouldRenderLegal = useLazyOpen(legalDoc !== null);
+    const { openLegalDoc } = useLegalDocModal();
 
     return (
         <footer className={`w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 max-pc:gap-x-2.5 pc:flex-nowrap pc:justify-start ${FOOTER_TEXT_CLASS}`}>
@@ -66,7 +58,7 @@ export function HomepageFooter({ onOpenFaq }: { onOpenFaq: () => void }) {
 
             <button
                 type="button"
-                onClick={() => setLegalDoc("privacy")}
+                onClick={() => openLegalDoc("privacy")}
                 aria-haspopup="dialog"
                 className={`order-7 max-pc:hidden pc:order-4 ${linkClass}`}
             >
@@ -77,7 +69,7 @@ export function HomepageFooter({ onOpenFaq }: { onOpenFaq: () => void }) {
 
             <button
                 type="button"
-                onClick={() => setLegalDoc("terms")}
+                onClick={() => openLegalDoc("terms")}
                 aria-haspopup="dialog"
                 className={`order-9 max-pc:hidden pc:order-6 ${linkClass}`}
             >
@@ -94,14 +86,6 @@ export function HomepageFooter({ onOpenFaq }: { onOpenFaq: () => void }) {
             </button>
 
             <span aria-hidden="true" className={`order-10 pc:order-9 hidden max-pc:hidden pc:inline ${separatorClass}`}>|</span>
-
-            {shouldRenderLegal && (
-                <LegalModal
-                    isOpen={legalDoc !== null}
-                    onClose={() => setLegalDoc(null)}
-                    doc={legalDoc === "terms" ? TERMS_DOC : PRIVACY_DOC}
-                />
-            )}
         </footer>
     );
 }

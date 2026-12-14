@@ -205,7 +205,7 @@ export function AdvisorContactModal({
                 title="联系专属顾问"
                 cardWidth={578}
                 cardHeight={690}
-                bodyClassName="flex flex-col justify-start px-12 pb-10 pt-12"
+                bodyClassName="flex flex-col justify-start px-12 py-10"
             >
                 {body}
             </ShowcaseDialog>

@@ -84,7 +84,7 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
         "inline-flex h-[54px] min-w-[260px] items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[16px] font-medium tracking-[0.06em] text-white transition-colors hover:bg-brand-bronze-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2";
 
     return (
-        <div className="flex h-full flex-col items-center px-10 pb-6 pt-7 text-center">
+        <div className="flex h-full flex-col items-center px-12 py-10 text-center">
             <Image
                 src="/NIHPLOD-logo.svg"
                 alt="NIHPLOD"
@@ -108,9 +108,9 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
                 />
             </div>
 
-            <div className="mt-7 w-full max-w-[400px]">
+            <div className="mt-8 w-full max-w-[400px]">
                 {steps.map((item, index) => (
-                    <div key={item.title} className="flex gap-4 py-[18px] text-left">
+                    <div key={item.title} className="flex gap-4 py-5 text-left">
                         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F1EDE6] text-[11px] font-medium tabular-nums text-brand-charcoal-light">
                             {String(index + 1).padStart(2, "0")}
                         </span>
@@ -126,7 +126,7 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
                 ))}
             </div>
 
-            <div className="mt-auto pt-5">
+            <div className="mt-auto pt-4">
                 {onStartTest ? (
                     <button type="button" onClick={onStartTest} className={ctaClass}>
                         开始测肤
