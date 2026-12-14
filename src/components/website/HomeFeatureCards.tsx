@@ -52,7 +52,7 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
         aria-label="联系专属顾问"
         aria-haspopup="dialog"
         style={cardStyle("-27deg")}
-        className={`${cardBaseClass} left-0 top-[18%] z-10 h-[80%] w-[46%] justify-start bg-[#C8D1DE] px-7 pt-6 pb-5 pc:left-[14%] pc:top-[20%]`}
+        className={`${cardBaseClass} left-0 top-[18%] z-10 h-[80%] w-[46%] justify-start bg-[#C8D1DE] px-7 pt-6 pb-5 pc:left-[18%] pc:top-[20%]`}
       >
         <span
           aria-hidden="true"
@@ -111,7 +111,7 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
         aria-label="查看护肤档案"
         aria-haspopup="dialog"
         style={cardStyle("5deg")}
-        className={`${cardBaseClass} left-[54%] top-[12%] z-30 h-[80%] w-[46%] bg-[#D4C5B3] px-7 pt-6 pb-5 pc:left-[53%] pc:top-[12%]`}
+        className={`${cardBaseClass} left-[54%] top-[12%] z-30 h-[80%] w-[46%] bg-[#D4C5B3] px-7 pt-6 pb-5 pc:left-[48.5%] pc:top-[12%]`}
       >
         <span
           aria-hidden="true"
