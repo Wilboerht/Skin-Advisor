@@ -6,7 +6,11 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/Button"
-import { MODAL_RADIUS } from "./modal-styles"
+import {
+  MODAL_CLOSE_ICON_CLASS,
+  MODAL_CLOSE_INSIDE_CLASS,
+  MODAL_RADIUS,
+} from "./modal-styles"
 
 function Dialog({
   ...props
@@ -72,10 +76,10 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-4 right-4 flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus:ring-2 focus:ring-ring/40 focus:ring-offset-2 focus:ring-offset-dialog focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            aria-label="关闭"
+            className={cn("absolute top-4 right-4", MODAL_CLOSE_INSIDE_CLASS)}
           >
-            <XIcon />
-            <span className="sr-only">Close</span>
+            <XIcon className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>

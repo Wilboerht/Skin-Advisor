@@ -15,3 +15,17 @@ export const SHEET_SIDE_RADIUS = {
     top: "rounded-b-[28px] sm:rounded-b-[40px]",
     bottom: "rounded-t-[28px] sm:rounded-t-[40px]",
 } as const;
+
+/**
+ * 全站模态框关闭按钮统一规范：
+ * - 统一 36px 圆形热区 + 20px 线性 X（strokeWidth 1.5），aria-label 统一「关闭」
+ * - 沉浸式弹层（ShowcaseDialog）：放在卡片外、视口右上角，深色遮罩上用浅色半透明圆底
+ * - 面板/对话框（AccountModal / ResponsiveDialog / Sheet）：放在面板内右上角，柔和 hover 圆底
+ */
+export const MODAL_CLOSE_OUTSIDE_CLASS =
+    "fixed right-8 top-8 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+
+export const MODAL_CLOSE_INSIDE_CLASS =
+    "flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.06] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 disabled:pointer-events-none";
+
+export const MODAL_CLOSE_ICON_CLASS = "h-5 w-5";

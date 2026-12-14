@@ -4,8 +4,11 @@ import * as React from "react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import { XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "./Button";
-import { SHEET_SIDE_RADIUS } from "./modal-styles";
+import {
+    MODAL_CLOSE_ICON_CLASS,
+    MODAL_CLOSE_INSIDE_CLASS,
+    SHEET_SIDE_RADIUS,
+} from "./modal-styles";
 import { useModalBackClose } from "@/hooks/use-modal-back-close";
 
 function Sheet({
@@ -88,15 +91,14 @@ function SheetContent({
             >
                 {children}
                 {showCloseButton && (
-                    <SheetPrimitive.Close asChild>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="关闭"
-                            className="absolute top-4 right-4"
-                        >
-                            <XIcon />
-                        </Button>
+                    <SheetPrimitive.Close
+                        aria-label="关闭"
+                        className={cn(
+                            "absolute top-4 right-4",
+                            MODAL_CLOSE_INSIDE_CLASS,
+                        )}
+                    >
+                        <XIcon className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
                     </SheetPrimitive.Close>
                 )}
             </SheetPrimitive.Content>

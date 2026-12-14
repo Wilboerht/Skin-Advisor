@@ -2,6 +2,8 @@
 
 import type { LegalDoc } from "@/lib/legal-content";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
+import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
+import { useIsDesktop } from "@/hooks/useMediaQuery";
 
 interface LegalModalProps {
     isOpen: boolean;
@@ -9,20 +11,10 @@ interface LegalModalProps {
     doc: LegalDoc;
 }
 
-/**
- * LegalModal — 页脚「隐私政策 / 服务条款」简版法律文本
- * 统一使用 ResponsiveDialog（移动端底部 Sheet，桌面端 Dialog）
- */
-export function LegalModal({ isOpen, onClose, doc }: LegalModalProps) {
+/** 简版法律文本正文：PC 沉浸式弹层与移动端 ResponsiveDialog 共用 */
+function LegalDocContent({ doc }: { doc: LegalDoc }) {
     return (
-        <ResponsiveDialog
-            open={isOpen}
-            onOpenChange={(open) => {
-                if (!open) onClose();
-            }}
-            title={doc.title}
-            size="lg"
-        >
+        <>
             <div className="space-y-6">
                 {doc.sections.map((section) => (
                     <section key={section.heading}>
@@ -53,6 +45,44 @@ export function LegalModal({ isOpen, onClose, doc }: LegalModalProps) {
                 </a>
                 。
             </p>
+        </>
+    );
+}
+
+/**
+ * LegalModal — 页脚「隐私政策 / 服务条款」简版法律文本
+ * - PC：ShowcaseDialog 沉浸式弹层（外部大标题 + 白卡 + 卡外关闭），与首页其他弹层一致
+ * - 移动/平板：统一 ResponsiveDialog（底部 Sheet）
+ */
+export function LegalModal({ isOpen, onClose, doc }: LegalModalProps) {
+    const isDesktop = useIsDesktop();
+
+    if (isDesktop) {
+        return (
+            <ShowcaseDialog
+                open={isOpen}
+                onOpenChange={(open) => {
+                    if (!open) onClose();
+                }}
+                title={doc.title}
+                cardWidth={760}
+                bodyClassName="px-12 pb-10 pt-12"
+            >
+                <LegalDocContent doc={doc} />
+            </ShowcaseDialog>
+        );
+    }
+
+    return (
+        <ResponsiveDialog
+            open={isOpen}
+            onOpenChange={(open) => {
+                if (!open) onClose();
+            }}
+            title={doc.title}
+            size="lg"
+        >
+            <LegalDocContent doc={doc} />
         </ResponsiveDialog>
     );
 }

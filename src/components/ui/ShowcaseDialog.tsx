@@ -5,6 +5,10 @@ import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { useModalBackClose } from "@/hooks/use-modal-back-close";
+import {
+    MODAL_CLOSE_ICON_CLASS,
+    MODAL_CLOSE_OUTSIDE_CLASS,
+} from "./modal-styles";
 
 interface ShowcaseDialogProps {
     open: boolean;
@@ -16,8 +20,6 @@ interface ShowcaseDialogProps {
     cardWidth?: number;
     /** 白色卡片高度（px）；不传则高度自适应 */
     cardHeight?: number;
-    /** 卡片内顶部装饰图标 */
-    icon?: ReactNode;
     footer?: ReactNode;
     footerClassName?: string;
     bodyClassName?: string;
@@ -48,7 +50,6 @@ export function ShowcaseDialog({
     children,
     cardWidth = 640,
     cardHeight,
-    icon,
     footer,
     footerClassName,
     bodyClassName,
@@ -108,12 +109,12 @@ export function ShowcaseDialog({
                         )}
                     </div>
 
-                    {showCloseButton && bare && (
+                    {showCloseButton && (
                         <DialogPrimitive.Close
                             aria-label="关闭"
-                            className="fixed right-8 top-8 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                            className={MODAL_CLOSE_OUTSIDE_CLASS}
                         >
-                            <X className="h-5 w-5" strokeWidth={1.5} />
+                            <X className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
                         </DialogPrimitive.Close>
                     )}
                     <div
@@ -135,15 +136,6 @@ export function ShowcaseDialog({
                                       : undefined,
                             }}
                         >
-                            {icon}
-                            {showCloseButton && !bare && (
-                                <DialogPrimitive.Close
-                                    aria-label="关闭"
-                                    className="absolute right-8 top-8 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.06] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
-                                >
-                                    <X className="h-5 w-5" strokeWidth={1.5} />
-                                </DialogPrimitive.Close>
-                            )}
                             <div
                                 className={cn(
                                     bare ? "relative" : "min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide",

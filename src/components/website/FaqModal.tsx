@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { MessageCircleQuestion } from "lucide-react";
 import { faqs } from "@/lib/faq-data";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
@@ -107,7 +106,7 @@ function AnimatedFaqList() {
 
 /**
  * FaqModal — 首页“常见问题”入口
- * - PC：设计稿 1.6 沉浸式弹层（外部大标题 + 悬浮图标 + 大卡手风琴 + 底部渐隐）
+ * - PC：设计稿 1.6 沉浸式弹层（外部大标题 + 大卡手风琴 + 底部渐隐）
  * - 移动/平板：统一 ResponsiveDialog
  */
 export function FaqModal({ isOpen, onClose }: FaqModalProps) {
@@ -123,12 +122,7 @@ export function FaqModal({ isOpen, onClose }: FaqModalProps) {
                 title="常见问题"
                 cardWidth={706}
                 cardHeight={676}
-                icon={
-                    <span className="absolute left-1/2 top-7 z-10 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-[#F1EDE6]">
-                        <MessageCircleQuestion className="h-6 w-6 text-brand-primary" strokeWidth={1.5} aria-hidden="true" />
-                    </span>
-                }
-                bodyClassName="px-12 pb-10 pt-[118px]"
+                bodyClassName="px-12 pb-10 pt-14"
                 footer={<div aria-hidden="true" />}
                 footerClassName="pointer-events-none absolute inset-x-0 bottom-0 h-16 border-0 bg-gradient-to-t from-brand-dialog via-brand-dialog/85 to-transparent px-0 py-0"
             >

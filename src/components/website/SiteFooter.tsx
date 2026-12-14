@@ -7,7 +7,7 @@ const CURRENT_YEAR = new Date().getFullYear();
  * 全站共享页脚：版权 + 隐私政策/服务条款 + ICP 备案 + 公网安备。
  * 隐私政策/服务条款直达主站：子站 /privacy、/terms 仅做 308，不再承载法务全文。
  * 移动端同样展示全部链接（小字号排版），文字对比度满足 WCAG AA。
- * 文字样式统一走 footer-styles 规范（11px / font-light / 0.12em / muted 色系）；
+ * 文字样式统一走 footer-styles 规范（12px / font-light / 0.12em / muted 色系）；
  * 首页全屏布局使用独立的 HomepageFooter，同样复用该规范。
  */
 export function SiteFooter() {

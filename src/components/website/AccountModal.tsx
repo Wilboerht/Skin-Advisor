@@ -16,6 +16,7 @@ import { useIsMobile } from "@/hooks/useMediaQuery";
 import { AccountBackProvider } from "@/components/website/AccountBackContext";
 import { LoginGuide } from "@/components/website/LoginGuide";
 import { ACCOUNT_SHELL } from "@/components/website/account-styles";
+import { MODAL_CLOSE_ICON_CLASS, MODAL_CLOSE_INSIDE_CLASS } from "@/components/ui/modal-styles";
 import { AccountRootView } from "@/components/website/AccountRootView";
 import { PointsMallPanel } from "@/components/website/user-center/PointsMallPanel";
 import { VipPanel } from "@/components/website/user-center/VipPanel";
@@ -560,9 +561,9 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                         type="button"
                         onClick={onClose}
                         aria-label="关闭用户中心"
-                        className="absolute right-10 top-10 z-50 hidden h-9 w-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground md:flex cursor-pointer"
+                        className={`absolute right-10 top-10 z-50 max-md:hidden ${MODAL_CLOSE_INSIDE_CLASS}`}
                       >
-                        <X className="h-5 w-5" strokeWidth={1} />
+                        <X className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
                       </button>
                     )}
                   </div>
@@ -572,9 +573,9 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                   <button
                     onClick={onClose}
                     aria-label="关闭"
-                    className="absolute top-[calc(0.75rem+env(safe-area-inset-top,0px))] right-3 sm:top-5 sm:right-5 z-20 w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-full bg-brand-charcoal/5 text-muted-foreground hover:text-foreground hover:bg-brand-charcoal/10 transition-colors cursor-pointer"
+                    className={`absolute top-[calc(0.75rem+env(safe-area-inset-top,0px))] right-3 sm:top-5 sm:right-5 z-20 max-sm:size-11 ${MODAL_CLOSE_INSIDE_CLASS}`}
                   >
-                    <X size={16} strokeWidth={2.5} />
+                    <X className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
                   </button>
                   <h2 id="account-modal-title" className="sr-only">
                     我的账户
