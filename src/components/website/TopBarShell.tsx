@@ -43,7 +43,7 @@ interface TopBarShellProps {
 }
 
 const menuItemClass =
-    "flex w-full cursor-pointer items-center gap-4 rounded-2xl px-5 py-4 text-left text-[17px] font-light tracking-[0.04em] text-foreground transition-colors hover:bg-brand-charcoal/[0.05] focus-visible:bg-brand-charcoal/[0.08] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-5 [&_svg]:w-5";
+    "group flex w-full cursor-pointer items-center gap-4 rounded-2xl px-6 py-4 text-left text-[19px] font-light tracking-[0.04em] text-foreground transition-colors hover:bg-brand-charcoal/[0.05] focus-visible:bg-brand-charcoal/[0.08] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-[22px] [&_svg]:w-[22px] [&_svg]:transition-transform [&_svg]:duration-200 group-hover:[&_svg]:translate-x-0.5 pc:gap-5 pc:py-5 pc:text-[24px] pc:[&_svg]:h-7 pc:[&_svg]:w-7";
 
 /**
  * 全站顶部栏外壳（设计稿三套变体）：
@@ -96,11 +96,14 @@ export function TopBarShell({
     };
 
     const menuItemVariants = {
-        hidden: { opacity: 0, y: prefersReducedMotion ? 0 : 12 },
+        hidden: { opacity: 0, y: prefersReducedMotion ? 0 : 14 },
         show: {
             opacity: 1,
             y: 0,
-            transition: { duration: prefersReducedMotion ? 0 : 0.22, ease: "easeOut" as const },
+            transition: {
+                duration: prefersReducedMotion ? 0 : 0.26,
+                ease: [0.22, 1, 0.36, 1] as const,
+            },
         },
     };
 
@@ -187,15 +190,33 @@ export function TopBarShell({
                         aria-controls={menuId}
                         className="relative z-50 flex h-16 w-14 cursor-pointer touch-manipulation items-center justify-center bg-transparent text-brand-charcoal transition-colors hover:bg-brand-charcoal/[0.04] active:bg-brand-charcoal/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal pc:h-[100px] pc:w-[264px] pc:bg-brand-azure pc:text-white pc:hover:bg-brand-azure/90 pc:active:bg-brand-azure/80 pc:focus-visible:ring-white"
                     >
-                        {showMenu ? (
-                            <X className="h-6 w-6 pc:h-7 pc:w-7" strokeWidth={1.8} />
-                        ) : (
-                            <span className="flex flex-col items-center gap-[5px] pc:gap-2">
-                                <span className="h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11" />
-                                <span className="h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11" />
-                                <span className="h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11" />
-                            </span>
-                        )}
+                        <AnimatePresence initial={false}>
+                            {showMenu ? (
+                                <m.span
+                                    key="menu-icon-close"
+                                    className="absolute inset-0 flex items-center justify-center"
+                                    initial={{ opacity: 0, rotate: -90, scale: 0.8 }}
+                                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                                    exit={{ opacity: 0, rotate: 90, scale: 0.8 }}
+                                    transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
+                                >
+                                    <X className="h-6 w-6 pc:h-7 pc:w-7" strokeWidth={1.8} />
+                                </m.span>
+                            ) : (
+                                <m.span
+                                    key="menu-icon-bars"
+                                    className="absolute inset-0 flex flex-col items-center justify-center gap-[5px] pc:gap-2"
+                                    initial={{ opacity: 0, rotate: 90, scale: 0.8 }}
+                                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                                    exit={{ opacity: 0, rotate: -90, scale: 0.8 }}
+                                    transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
+                                >
+                                    <span className="h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11" />
+                                    <span className="h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11" />
+                                    <span className="h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11" />
+                                </m.span>
+                            )}
+                        </AnimatePresence>
                     </button>
                     {showSecondaryAccount && (
                         <button
@@ -251,21 +272,32 @@ export function TopBarShell({
                             aria-label={menuAriaLabel}
                             className="fixed inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto overscroll-contain bg-brand-canvas/95 px-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-[calc(4rem+env(safe-area-inset-top,0px))] backdrop-blur-xl pc:pt-[100px]"
                             initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: "easeOut" }}
+                            animate={{
+                                opacity: 1,
+                                transition: {
+                                    duration: prefersReducedMotion ? 0 : 0.25,
+                                    ease: [0.22, 1, 0.36, 1],
+                                },
+                            }}
+                            exit={{
+                                opacity: 0,
+                                transition: {
+                                    duration: prefersReducedMotion ? 0 : 0.16,
+                                    ease: "easeIn",
+                                },
+                            }}
                             onClick={closeMenuWithFocus}
                         >
                             <m.div
-                                className="w-full max-w-[420px]"
+                                className="w-full max-w-[560px]"
                                 initial="hidden"
                                 animate="show"
                                 variants={{
                                     hidden: {},
                                     show: {
                                         transition: {
-                                            staggerChildren: prefersReducedMotion ? 0 : 0.045,
-                                            delayChildren: prefersReducedMotion ? 0 : 0.05,
+                                            staggerChildren: prefersReducedMotion ? 0 : 0.04,
+                                            delayChildren: prefersReducedMotion ? 0 : 0.06,
                                         },
                                     },
                                 }}
@@ -274,10 +306,11 @@ export function TopBarShell({
                                 {menuItems.map((item) => {
                                     if (item.kind === "divider") {
                                         return (
-                                            <div
+                                            <m.div
                                                 key={item.key}
                                                 aria-hidden="true"
-                                                className="mx-5 my-2 border-t border-brand-charcoal/10"
+                                                variants={menuItemVariants}
+                                                className="mx-6 my-2.5 border-t border-brand-charcoal/10"
                                             />
                                         );
                                     }
