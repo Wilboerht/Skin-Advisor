@@ -48,7 +48,7 @@ function AdvisorContactBody({
 }) {
     return (
         <div className="flex flex-col items-center text-center">
-            <span className="mb-10 flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#F1EDE6]">
+            <span className="mb-8 flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#F1EDE6]">
                 <MessageCircleHeart className="h-7 w-7 text-brand-primary" strokeWidth={1.4} aria-hidden="true" />
             </span>
 
@@ -72,7 +72,7 @@ function AdvisorContactBody({
                 <MemberPill label={levelLabel} />
             </div>
 
-            <div className="mt-9">
+            <div className="mt-8">
                 <AdvisorQr
                     variant={hasAccess ? "placeholder" : "locked"}
                     caption={hasAccess ? "微信扫码添加" : undefined}
@@ -83,7 +83,7 @@ function AdvisorContactBody({
                 <button
                     type="button"
                     onClick={onOpenMembership}
-                    className="mt-6 inline-flex h-[58px] min-w-[260px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[16px] font-medium tracking-[0.06em] text-white transition-colors hover:bg-brand-bronze-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2"
+                    className="mt-8 inline-flex h-[58px] min-w-[260px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[16px] font-medium tracking-[0.06em] text-white transition-colors hover:bg-brand-bronze-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2"
                 >
                     去会员中心
                     <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
@@ -204,7 +204,6 @@ export function AdvisorContactModal({
                 }}
                 title="联系专属顾问"
                 cardWidth={578}
-                cardHeight={690}
                 bodyClassName="flex flex-col justify-start px-12 py-10"
             >
                 {body}

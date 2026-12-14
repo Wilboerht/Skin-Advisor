@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { CircleUserRound, X } from "lucide-react";
+import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { cn } from "@/lib/utils";
 
 export type TopBarMenuEntry =
@@ -42,7 +43,7 @@ interface TopBarShellProps {
 }
 
 const menuItemClass =
-    "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-3 text-left text-[14px] text-foreground transition-colors hover:bg-brand-charcoal/[0.05] focus-visible:bg-brand-charcoal/[0.08] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50";
+    "flex w-full cursor-pointer items-center gap-4 rounded-2xl px-5 py-4 text-left text-[17px] font-light tracking-[0.04em] text-foreground transition-colors hover:bg-brand-charcoal/[0.05] focus-visible:bg-brand-charcoal/[0.08] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-5 [&_svg]:w-5";
 
 /**
  * 全站顶部栏外壳（设计稿三套变体）：
@@ -64,6 +65,8 @@ export function TopBarShell({
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const prefersReducedMotion = useReducedMotion();
+
+    useBodyScrollLock({ enabled: showMenu });
 
     useEffect(() => {
         if (!showMenu) return;
@@ -90,6 +93,15 @@ export function TopBarShell({
     const handleMenuAction = (action: () => void) => {
         closeMenuWithFocus();
         action();
+    };
+
+    const menuItemVariants = {
+        hidden: { opacity: 0, y: prefersReducedMotion ? 0 : 12 },
+        show: {
+            opacity: 1,
+            y: 0,
+            transition: { duration: prefersReducedMotion ? 0 : 0.22, ease: "easeOut" as const },
+        },
     };
 
     const showSecondaryAccount = (variant === "home" || variant === "flow") && Boolean(onOpenAccount);
@@ -153,7 +165,8 @@ export function TopBarShell({
     return (
         <header
             className={cn(
-                "fixed inset-x-0 top-0 z-40 bg-brand-header pt-[env(safe-area-inset-top,0px)]",
+                "fixed inset-x-0 top-0 bg-brand-header pt-[env(safe-area-inset-top,0px)]",
+                showMenu ? "z-[70]" : "z-40",
                 className,
             )}
             onBlur={(event) => {
@@ -200,7 +213,7 @@ export function TopBarShell({
                 {centerMark}
 
                 {variant === "flow" && (
-                    <div className="ml-auto hidden items-center pr-12 pc:flex">
+                    <div className="relative z-50 ml-auto hidden items-center pr-12 pc:flex">
                         <Image
                             src="/NIHPLOD-logo.svg"
                             alt="NIHPLOD"
@@ -214,7 +227,7 @@ export function TopBarShell({
                 )}
 
                 {variant === "report" && (
-                    <div className="ml-auto hidden items-center pr-12 pc:flex">{rightSlot}</div>
+                    <div className="relative z-50 ml-auto hidden items-center pr-12 pc:flex">{rightSlot}</div>
                 )}
 
                 {showMobileAccount && (
@@ -232,82 +245,83 @@ export function TopBarShell({
                 <AnimatePresence>
                     {showMenu && (
                         <m.div
-                            key="topbar-menu-backdrop"
-                            aria-hidden="true"
-                            className="fixed inset-0 z-40 cursor-default"
-                            onClick={closeMenuWithFocus}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
-                        />
-                    )}
-                    {showMenu && (
-                        <m.div
-                            key="topbar-menu-panel"
+                            key="topbar-menu"
                             ref={menuRef}
                             id={menuId}
                             aria-label={menuAriaLabel}
-                            className="absolute inset-x-0 top-full z-50 origin-top rounded-b-[24px] border-b border-border bg-card p-2 shadow-card pc:inset-x-auto pc:left-0 pc:w-60 pc:origin-top-left pc:rounded-bl-none pc:rounded-br-2xl pc:border-r"
-                            initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                            transition={
-                                prefersReducedMotion
-                                    ? { duration: 0 }
-                                    : { duration: 0.18, ease: "easeOut" }
-                            }
+                            className="fixed inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto overscroll-contain bg-brand-canvas/95 px-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-[calc(4rem+env(safe-area-inset-top,0px))] backdrop-blur-xl pc:pt-[100px]"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: "easeOut" }}
+                            onClick={closeMenuWithFocus}
                         >
-                            {menuItems.map((item) => {
-                                if (item.kind === "divider") {
-                                    return (
-                                        <div
-                                            key={item.key}
-                                            aria-hidden="true"
-                                            className="mx-3 my-1.5 border-t border-black/[0.06]"
-                                        />
-                                    );
-                                }
-                                if (item.kind === "link") {
-                                    if (item.external) {
+                            <m.div
+                                className="w-full max-w-[420px]"
+                                initial="hidden"
+                                animate="show"
+                                variants={{
+                                    hidden: {},
+                                    show: {
+                                        transition: {
+                                            staggerChildren: prefersReducedMotion ? 0 : 0.045,
+                                            delayChildren: prefersReducedMotion ? 0 : 0.05,
+                                        },
+                                    },
+                                }}
+                                onClick={(event) => event.stopPropagation()}
+                            >
+                                {menuItems.map((item) => {
+                                    if (item.kind === "divider") {
                                         return (
-                                            <a
+                                            <div
                                                 key={item.key}
-                                                href={item.href}
-                                                onClick={() => setShowMenu(false)}
+                                                aria-hidden="true"
+                                                className="mx-5 my-2 border-t border-brand-charcoal/10"
+                                            />
+                                        );
+                                    }
+                                    if (item.kind === "link") {
+                                        return (
+                                            <m.div key={item.key} variants={menuItemVariants}>
+                                                {item.external ? (
+                                                    <a
+                                                        href={item.href}
+                                                        onClick={() => setShowMenu(false)}
+                                                        className={menuItemClass}
+                                                    >
+                                                        {item.icon}
+                                                        {item.label}
+                                                    </a>
+                                                ) : (
+                                                    <Link
+                                                        href={item.href}
+                                                        onClick={() => setShowMenu(false)}
+                                                        className={menuItemClass}
+                                                    >
+                                                        {item.icon}
+                                                        {item.label}
+                                                    </Link>
+                                                )}
+                                            </m.div>
+                                        );
+                                    }
+                                    return (
+                                        <m.div key={item.key} variants={menuItemVariants}>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleMenuAction(item.onClick)}
+                                                disabled={item.disabled}
+                                                aria-haspopup={item.ariaHasPopup ? "dialog" : undefined}
                                                 className={menuItemClass}
                                             >
                                                 {item.icon}
                                                 {item.label}
-                                            </a>
-                                        );
-                                    }
-                                    return (
-                                        <Link
-                                            key={item.key}
-                                            href={item.href}
-                                            onClick={() => setShowMenu(false)}
-                                            className={menuItemClass}
-                                        >
-                                            {item.icon}
-                                            {item.label}
-                                        </Link>
+                                            </button>
+                                        </m.div>
                                     );
-                                }
-                                return (
-                                    <button
-                                        key={item.key}
-                                        type="button"
-                                        onClick={() => handleMenuAction(item.onClick)}
-                                        disabled={item.disabled}
-                                        aria-haspopup={item.ariaHasPopup ? "dialog" : undefined}
-                                        className={menuItemClass}
-                                    >
-                                        {item.icon}
-                                        {item.label}
-                                    </button>
-                                );
-                            })}
+                                })}
+                            </m.div>
                         </m.div>
                     )}
                 </AnimatePresence>

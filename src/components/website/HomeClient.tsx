@@ -668,12 +668,12 @@ export default function HomeClient() {
 
       {/* 顶栏 + 主视觉 + 页脚；窄屏内容超高时允许页面自然滚动 */}
       <m.div
-        className="home-shell relative z-20 flex flex-col min-h-dvh"
+        className="home-shell relative flex flex-col min-h-dvh"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.45, ease: [0.65, 0, 0.35, 1] }}
       >
-          <div className="relative flex flex-1 overflow-hidden bg-background">
+          <div className="relative flex flex-1 overflow-hidden pc:overflow-x-clip pc:overflow-y-visible bg-background">
             <HeroDoodles />
             <HomeMobileHero
               onStartTest={handleStart}
@@ -710,7 +710,7 @@ export default function HomeClient() {
                 </div>
               </section>
 
-              <div className="hero-fan-wrap relative z-10 flex items-center justify-center pc:justify-end">
+              <div className="hero-fan-wrap relative z-50 flex items-center justify-center pc:justify-end">
                 <HomeFeatureCards
                   onStartTest={handleStart}
                   onOpenProfile={() => openAccountModal("diary")}
@@ -720,7 +720,7 @@ export default function HomeClient() {
             </div>
           </div>
 
-          <div className="relative z-40 bg-card">
+          <div className="relative z-[60] bg-card">
             {/* 上下留白对称：与 SiteFooter 一致走 --chrome-edge-gutter（18/32），底部叠加安全区 */}
             <div className="flex w-full items-center px-6 pt-[var(--chrome-edge-gutter)] pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pc:px-10">
               <HomepageFooter onOpenFaq={handleOpenFaq} />
