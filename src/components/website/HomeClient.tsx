@@ -720,7 +720,7 @@ export default function HomeClient() {
             </div>
           </div>
 
-          <div className="relative z-[60] bg-card">
+          <div className="relative z-[80] bg-card">
             {/* 上下留白对称：与 SiteFooter 一致走 --chrome-edge-gutter（18/32），底部叠加安全区 */}
             <div className="flex w-full items-center px-6 pt-[var(--chrome-edge-gutter)] pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pc:px-10">
               <HomepageFooter onOpenFaq={handleOpenFaq} />

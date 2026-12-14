@@ -107,6 +107,12 @@ export function TopBarShell({
         },
     };
 
+    // 首页菜单打开时保留底部栏（版权/备案/法务），内容区底部需为底栏预留空间
+    const menuBottomPad =
+        variant === "home"
+            ? "pb-[calc(var(--chrome-edge-gutter)*2+1.25rem+env(safe-area-inset-bottom,0px))]"
+            : "pb-[calc(2rem+env(safe-area-inset-bottom,0px))]";
+
     const showSecondaryAccount = (variant === "home" || variant === "flow") && Boolean(onOpenAccount);
     const showMobileAccount = (variant === "home" || variant === "flow") && Boolean(onOpenAccount);
 
@@ -270,7 +276,10 @@ export function TopBarShell({
                             ref={menuRef}
                             id={menuId}
                             aria-label={menuAriaLabel}
-                            className="fixed inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto overscroll-contain bg-brand-canvas/95 px-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-[calc(4rem+env(safe-area-inset-top,0px))] backdrop-blur-xl pc:pt-[100px]"
+                            className={cn(
+                                "fixed inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto overscroll-contain bg-brand-canvas/95 px-6 pt-[calc(4rem+env(safe-area-inset-top,0px))] backdrop-blur-xl pc:pt-[100px]",
+                                menuBottomPad,
+                            )}
                             initial={{ opacity: 0 }}
                             animate={{
                                 opacity: 1,
