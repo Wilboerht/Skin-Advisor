@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, MessageCircleHeart, Smartphone, Sparkles } from "lucide-react";
+import { ArrowRight, Check, MessageCircleHeart, Smartphone, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
@@ -32,11 +32,17 @@ export const LEVEL_LABELS: Record<string, string> = {
 
 function MemberPill({ label }: { label: string }) {
     return (
-        <span className="inline-flex h-[34px] items-center rounded-full border border-brand-charcoal/20 bg-card px-4 text-[13px] font-light tracking-[0.04em] text-brand-charcoal-light">
+        <span className="inline-flex h-8 items-center rounded-full border border-brand-charcoal/20 bg-card px-3.5 text-[12px] font-light tracking-[0.04em] text-brand-charcoal-light">
             当前等级 · {label}
         </span>
     );
 }
+
+const ADVISOR_SERVICES = [
+    "报告深度解读",
+    "个性化护理方案",
+    "产品搭配建议",
+];
 
 function AdvisorContactBody({
     hasAccess,
@@ -48,48 +54,64 @@ function AdvisorContactBody({
     onOpenMembership?: () => void;
 }) {
     return (
-        <div className="flex flex-col items-center text-center">
-            <span className="mb-8 flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#F1EDE6]">
-                <MessageCircleHeart className="h-7 w-7 text-brand-primary" strokeWidth={1.4} aria-hidden="true" />
-            </span>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-8">
+            <div className="flex min-w-0 flex-col items-start text-left">
+                <div className="flex items-center gap-3">
+                    <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-[#F1EDE6]">
+                        <MessageCircleHeart className="h-6 w-6 text-brand-primary" strokeWidth={1.4} aria-hidden="true" />
+                    </span>
+                    <div>
+                        <p className="text-[17px] font-medium leading-[1.4] text-brand-charcoal">
+                            {hasAccess ? "专属护肤顾问" : "专属 AI 护肤顾问"}
+                        </p>
+                        <p className="mt-1 text-[12px] font-light tracking-[0.02em] text-muted-foreground">
+                            {hasAccess ? "NIHPLOD 肌智派 · 1 对 1 服务" : "银卡及以上会员专享"}
+                        </p>
+                    </div>
+                </div>
 
-            <p className={MODAL_BODY_TEXT_CLASS}>
-                {hasAccess ? (
-                    <>
-                        微信扫码添加您的专属顾问
-                        <br />
-                        获取报告深度解读 · 方案定制 · 长期陪伴
-                    </>
-                ) : (
-                    <>
-                        银卡及以上会员可使用专属 AI 护肤顾问
-                        <br />
-                        获得报告解读、护理方案与产品搭配的一对一建议
-                    </>
+                <p className={`mt-5 ${MODAL_BODY_TEXT_CLASS}`}>
+                    {hasAccess
+                        ? "添加专属顾问，获取报告深度解读、方案定制与长期陪伴。"
+                        : "银卡及以上会员可使用专属 AI 护肤顾问，获得一对一指导。"}
+                </p>
+
+                <ul className="mt-4 space-y-2">
+                    {ADVISOR_SERVICES.map((service) => (
+                        <li
+                            key={service}
+                            className="flex items-center gap-2 text-[13px] leading-[1.6] text-brand-charcoal-light"
+                        >
+                            <Check className="h-3.5 w-3.5 shrink-0 text-brand-charcoal-light" strokeWidth={1.8} aria-hidden="true" />
+                            {service}
+                        </li>
+                    ))}
+                </ul>
+
+                <div className="mt-5">
+                    <MemberPill label={levelLabel} />
+                </div>
+
+                {!hasAccess && (
+                    <button
+                        type="button"
+                        onClick={onOpenMembership}
+                        className="mt-6 inline-flex h-[52px] min-w-[220px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[15px] font-medium tracking-[0.06em] text-white transition-colors hover:bg-brand-bronze-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2"
+                    >
+                        去会员中心
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    </button>
                 )}
-            </p>
-
-            <div className="mt-8">
-                <MemberPill label={levelLabel} />
             </div>
 
-            <div className="mt-8">
-                <AdvisorQr
-                    variant={hasAccess ? "placeholder" : "locked"}
-                    caption={hasAccess ? "微信扫码添加" : undefined}
-                />
+            <div className="flex justify-center">
+                <div className="rounded-[24px] border border-brand-charcoal/[0.08] bg-card p-4">
+                    <AdvisorQr
+                        variant={hasAccess ? "placeholder" : "locked"}
+                        caption={hasAccess ? "微信扫码添加" : undefined}
+                    />
+                </div>
             </div>
-
-            {!hasAccess && (
-                <button
-                    type="button"
-                    onClick={onOpenMembership}
-                    className="mt-8 inline-flex h-[58px] min-w-[260px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[16px] font-medium tracking-[0.06em] text-white transition-colors hover:bg-brand-bronze-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2"
-                >
-                    去会员中心
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                </button>
-            )}
         </div>
     );
 }
@@ -204,8 +226,8 @@ export function AdvisorContactModal({
                     if (!next) onClose();
                 }}
                 title="联系专属顾问"
-                cardWidth={578}
-                bodyClassName="flex flex-col justify-start px-12 py-10"
+                cardWidth={660}
+                bodyClassName="px-12 py-10"
             >
                 {body}
             </ShowcaseDialog>

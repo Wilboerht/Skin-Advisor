@@ -12,7 +12,12 @@ import {
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
+import { MODAL_BODY_TEXT_CLASS } from "@/components/ui/modal-styles";
 import { cn } from "@/lib/utils";
+
+const SECTION_TITLE_CLASS =
+    "text-[16px] font-medium leading-[1.6] text-brand-charcoal pc:text-[17px]";
+const ITEM_TITLE_CLASS = "text-[14px] font-medium text-brand-charcoal";
 
 interface SkinTypeModalProps {
     data: SkinTypeData | null;
@@ -78,6 +83,8 @@ export function SkinTypeModal({
             className="sm:max-w-[1208px] sm:h-[min(736px,calc(100dvh-3rem))]"
             headerClassName="px-8 py-5 pr-16 md:px-10 md:py-6 md:pr-20"
             bodyClassName="overflow-hidden p-0"
+            footer={<div aria-hidden="true" />}
+            footerClassName="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 border-0 bg-gradient-to-t from-brand-dialog via-brand-dialog/85 to-transparent px-0 py-0"
         >
             {data && (
                 <div className="flex h-full min-h-0">
@@ -99,8 +106,8 @@ export function SkinTypeModal({
                     </aside>
 
                     {/* 右栏：可滚动详情 */}
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                        <div className="mx-auto w-full max-w-[780px] space-y-8 px-6 py-6 pc:px-12 pc:py-10">
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide">
+                        <div className="mx-auto w-full max-w-[780px] space-y-7 px-6 pt-6 pb-16 pc:px-12 pc:pt-8 pc:pb-20">
                             {/* 移动端：顶部形象 + 简介 */}
                             <div className="flex flex-col items-center text-center pc:hidden">
                                 <FactionPortrait
@@ -108,20 +115,20 @@ export function SkinTypeModal({
                                     className="mb-5 h-56 w-full"
                                     imageClassName="h-56"
                                 />
-                                <p className="mx-auto max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                                <p className={`mx-auto max-w-3xl text-center ${MODAL_BODY_TEXT_CLASS}`}>
                                     {data.m1.intro || data.m1.persona}
                                 </p>
                             </div>
 
                             {/* PC：简介放正文顶部（形象在左栏） */}
-                            <p className="hidden text-sm leading-[1.9] text-muted-foreground pc:block">
+                            <p className={`hidden pc:block ${MODAL_BODY_TEXT_CLASS}`}>
                                 {data.m1.intro || data.m1.persona}
                             </p>
 
                             {(data.m5?.advantages?.length ?? 0) > 0 && (
                                 <section>
-                                    <div className="rounded-[22px] bg-[#F5F1EA] p-6 md:p-8">
-                                        <h3 className="mb-3 text-base font-semibold md:text-lg">
+                                    <div className="rounded-[22px] bg-[#F5F1EA] p-6 md:p-7">
+                                        <h3 className={`mb-3 ${SECTION_TITLE_CLASS}`}>
                                             {data.m5?.title || "优势高光"}
                                         </h3>
                                         <div className="divide-y divide-brand-charcoal/[0.08]">
@@ -130,14 +137,14 @@ export function SkinTypeModal({
                                                     key={index}
                                                     className="flex gap-3.5 py-4"
                                                 >
-                                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-card/70 text-xs font-medium text-muted-foreground">
+                                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-card/70 text-[12px] font-medium text-muted-foreground tabular-nums">
                                                         {String(index + 1).padStart(2, "0")}
                                                     </span>
                                                     <div className="min-w-0">
-                                                        <h4 className="text-sm font-medium">
+                                                        <h4 className={ITEM_TITLE_CLASS}>
                                                             {advantage.title}
                                                         </h4>
-                                                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                                                        <p className={`mt-1 ${MODAL_BODY_TEXT_CLASS}`}>
                                                             {advantage.content}
                                                         </p>
                                                     </div>
@@ -150,7 +157,7 @@ export function SkinTypeModal({
 
                             {(data.m4?.morning || data.m4?.night) && (
                                 <section>
-                                    <h3 className="mb-4 text-base font-semibold md:text-lg">
+                                    <h3 className={`mb-4 ${SECTION_TITLE_CLASS}`}>
                                         {data.m4?.title || "我们建议的护肤日常"}
                                     </h3>
                                     <div className="space-y-4">
@@ -174,9 +181,9 @@ export function SkinTypeModal({
                                                     <item.Icon
                                                         aria-hidden="true"
                                                         strokeWidth={1.5}
-                                                        className="mt-0.5 size-6 shrink-0 text-muted-foreground"
+                                                        className="mt-1 size-5 shrink-0 text-muted-foreground"
                                                     />
-                                                    <p className="text-sm leading-relaxed text-muted-foreground">
+                                                    <p className={MODAL_BODY_TEXT_CLASS}>
                                                         {item.content}
                                                     </p>
                                                 </div>
@@ -184,7 +191,7 @@ export function SkinTypeModal({
                                         )}
                                     </div>
                                     {data.m4?.note && (
-                                        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                                        <p className={`mt-3 ${MODAL_BODY_TEXT_CLASS}`}>
                                             {data.m4.note}
                                         </p>
                                     )}
@@ -193,8 +200,8 @@ export function SkinTypeModal({
 
                             {data.m7 && (
                                 <section>
-                                    <div className="rounded-[22px] bg-[#F5F1EA] p-6 md:p-8">
-                                        <h3 className="mb-4 text-base font-semibold md:text-lg">
+                                    <div className="rounded-[22px] bg-[#F5F1EA] p-6 md:p-7">
+                                        <h3 className={`mb-4 ${SECTION_TITLE_CLASS}`}>
                                             {data.m7.title ||
                                                 `${data.typeName}的精准护肤公式`}
                                         </h3>
@@ -221,14 +228,14 @@ export function SkinTypeModal({
                                                         className="py-4"
                                                     >
                                                         <div className="mb-2 flex items-baseline gap-3">
-                                                            <span className="text-xl font-light text-muted-foreground/40">
+                                                            <span className="text-[16px] font-light text-muted-foreground/40 tabular-nums">
                                                                 {String(index + 1).padStart(2, "0")}
                                                             </span>
-                                                            <h4 className="text-sm font-medium">
+                                                            <h4 className={ITEM_TITLE_CLASS}>
                                                                 {suggestion.title}
                                                             </h4>
                                                         </div>
-                                                        <p className="pl-9 text-sm leading-relaxed text-muted-foreground">
+                                                        <p className={`pl-9 ${MODAL_BODY_TEXT_CLASS}`}>
                                                             {suggestion.content}
                                                         </p>
                                                     </div>
@@ -243,7 +250,7 @@ export function SkinTypeModal({
                                                 >
                                                     参考护理组合
                                                 </Badge>
-                                                <p className="text-sm leading-relaxed">
+                                                <p className={MODAL_BODY_TEXT_CLASS}>
                                                     {data.m7.onlyOneSet}
                                                 </p>
                                             </div>

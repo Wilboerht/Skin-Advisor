@@ -685,7 +685,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
 
       {metricChips}
 
-      <div className={isDesktop ? "rounded-[24px] bg-card px-7 py-6" : undefined}>
+      <div className={isDesktop ? "rounded-[24px] bg-card px-7 py-5" : undefined}>
         {/* 趋势区：与时间轴同风格的极简平铺（无卡片外壳，靠留白组织） */}
         {!trendsLoaded || !entriesLoaded ? (
           <div className="animate-pulse">
@@ -761,13 +761,11 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
           </button>
         </div>
       )}
-
-      <ProductFeedbackSection />
     </section>
   );
 
   const dailyCheckInSection = showCheckInSection && summary ? (
-    <section className="mb-9 border-b border-brand-charcoal/[0.1] pb-8">
+    <section className="mb-7 border-b border-brand-charcoal/[0.1] pb-6">
       <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-2 text-[17px] font-medium text-[var(--color-brand-charcoal)]">
           <Flame className="h-4 w-4 text-brand-ember" strokeWidth={1.7} />
@@ -1107,12 +1105,18 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                       {dailyCheckInSection}
                       {trendSection}
                     </div>
-                    <div className="min-w-0">{timelineSection}</div>
+                    <div className="min-w-0">
+                      {timelineSection}
+                      <div className="mt-6">
+                        <ProductFeedbackSection className="mb-0" />
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-10">
                     <div className="mb-8 lg:mb-0">
                       {trendSection}
+                      <ProductFeedbackSection />
                       {checkInRecordsSection}
                     </div>
                     {timelineSection}

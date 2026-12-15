@@ -187,7 +187,7 @@ export function SkinTypesClient({
               style={{ top: "calc(var(--showcase-card-h) / 2)" }}
               className="absolute left-6 z-40 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              <svg viewBox="0 0 18 24" className="h-7 w-6 rotate-180" fill="currentColor" aria-hidden="true">
+              <svg viewBox="0 0 18 24" className="h-7 w-6" fill="currentColor" aria-hidden="true">
                 <path d="M18 0 0 12l18 12V0Z" />
               </svg>
             </button>
@@ -198,7 +198,7 @@ export function SkinTypesClient({
               style={{ top: "calc(var(--showcase-card-h) / 2)" }}
               className="absolute right-6 z-40 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              <svg viewBox="0 0 18 24" className="h-7 w-6" fill="currentColor" aria-hidden="true">
+              <svg viewBox="0 0 18 24" className="h-7 w-6 rotate-180" fill="currentColor" aria-hidden="true">
                 <path d="M18 0 0 12l18 12V0Z" />
               </svg>
             </button>
@@ -295,10 +295,12 @@ export function SkinTypesClient({
                       isShowcase ? "rounded-[calc(var(--showcase-card-w)*0.0606)]" : "rounded-2xl",
                     )}
                   >
-                    <Icon
-                      className={isShowcase ? "h-[18px] w-[18px] text-brand-ink-soft" : "h-4 w-4 text-brand-ink-soft md:h-[18px] md:w-[18px]"}
-                      strokeWidth={1.5}
-                    />
+                    {!isShowcase && (
+                      <Icon
+                        className="h-4 w-4 text-brand-ink-soft md:h-[18px] md:w-[18px]"
+                        strokeWidth={1.5}
+                      />
+                    )}
                   </span>
                   <span
                     aria-hidden="true"

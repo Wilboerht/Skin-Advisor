@@ -38,7 +38,7 @@ const SKIN_FEEL_OPTIONS = [
 /**
  * 站内产品反馈：进入护肤档案时加载「已完成 28 天以上、尚未反馈」的推荐产品
  */
-export function ProductFeedbackSection() {
+export function ProductFeedbackSection({ className }: { className?: string }) {
     const toast = useToast();
     const { trackEvent } = useAdvisorAnalytics();
     const [items, setItems] = useState<PendingItem[]>([]);
@@ -145,16 +145,16 @@ export function ProductFeedbackSection() {
     if (loading || error || items.length === 0) return null;
 
     return (
-        <section className="mb-8" aria-labelledby="product-feedback-title">
+        <section className={cn("mb-8", className)} aria-labelledby="product-feedback-title">
             <div className="mb-3 flex items-center justify-between">
                 <h3
                     id="product-feedback-title"
-                    className="flex items-center gap-2 text-sm font-medium"
+                    className="flex items-center gap-2 text-[15px] pc:text-[17px] font-medium text-[var(--color-brand-charcoal)]"
                 >
-                    <Star className="size-4 text-muted-foreground" />
+                    <Star className="h-4 w-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
                     产品使用反馈
                 </h3>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-[12px] font-light text-brand-ink-soft">
                     {items.length} 款待反馈
                 </span>
             </div>
@@ -162,21 +162,21 @@ export function ProductFeedbackSection() {
                 {items.map((item) => (
                     <div
                         key={`${item.sessionId}-${item.productId}`}
-                        className="flex items-center gap-3 rounded-lg border bg-card p-3"
+                        className="flex items-center gap-3 rounded-[18px] border border-brand-charcoal/[0.08] bg-card p-3"
                     >
                         {item.image && (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                                 src={item.image}
                                 alt=""
-                                className="size-12 shrink-0 rounded-md object-cover"
+                                className="size-12 shrink-0 rounded-xl object-cover"
                             />
                         )}
                         <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">
+                            <p className="truncate text-[13px] font-medium text-foreground">
                                 {item.productName}
                             </p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
+                            <p className="mt-0.5 text-[12px] font-light text-muted-foreground">
                                 已使用 {item.daysSince} 天
                                 {item.category ? ` · ${item.category}` : ""}
                             </p>
@@ -186,7 +186,7 @@ export function ProductFeedbackSection() {
                             variant="outline"
                             size="sm"
                             onClick={() => openForm(item)}
-                            className="shrink-0"
+                            className="shrink-0 rounded-full"
                         >
                             填写反馈
                         </Button>
