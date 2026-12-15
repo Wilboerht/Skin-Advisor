@@ -605,18 +605,12 @@ export default function HomeClient() {
         type="button"
         onClick={handleStart}
         disabled={isLoading || isNavigating || isStarting}
-        className="inline-flex h-12 items-center justify-center gap-3 rounded-full border border-brand-charcoal/10 bg-card px-8 text-[17px] font-semibold tracking-[0.08em] text-brand-charcoal shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-card active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 pc:h-[clamp(60px,3.85vw,74px)] pc:min-w-[clamp(250px,17.2vw,330px)] pc:px-[clamp(36px,4vw,64px)] pc:text-[clamp(18px,1.2vw,23px)] 2k:h-[clamp(64px,7vh,80px)] 2k:min-w-[clamp(280px,31.7vh,341px)] 2k:px-[clamp(48px,4.44vh,64px)] 2k:text-[clamp(20px,2.18vh,27px)] cursor-pointer"
+        className="inline-flex h-12 items-center justify-center gap-3 rounded-full border border-brand-charcoal/10 bg-card px-8 text-[17px] font-semibold tracking-[0.08em] text-brand-charcoal shadow-[0_8px_18px_-2px_rgba(23,62,85,0.20),0_2px_5px_rgba(23,62,85,0.08)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-2px_rgba(23,62,85,0.24),0_3px_7px_rgba(23,62,85,0.10)] active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 pc:h-[clamp(60px,3.85vw,74px)] pc:min-w-[clamp(250px,17.2vw,330px)] pc:px-[clamp(36px,4vw,64px)] pc:text-[clamp(18px,1.2vw,23px)] 2k:h-[clamp(64px,7vh,80px)] 2k:min-w-[clamp(280px,31.7vh,341px)] 2k:px-[clamp(48px,4.44vh,64px)] 2k:text-[clamp(20px,2.18vh,27px)] cursor-pointer"
       >
         {(isLoading || isStarting) && <Loader2 className="h-4 w-4 animate-spin" />}
         <span>{isStarting ? "正在检查" : isLoading ? "正在连接" : "开始测肤"}</span>
         {!isLoading && !isStarting && <ArrowRight className="h-5 w-5" strokeWidth={1.8} />}
       </button>
-
-      {isInitialized && !user && (
-        <p className="mt-2 text-[12px] font-light tracking-[0.04em] text-muted-foreground">
-          登录后开始测肤 · 注册即享 10 次免费测肤
-        </p>
-      )}
 
       <button
         type="button"

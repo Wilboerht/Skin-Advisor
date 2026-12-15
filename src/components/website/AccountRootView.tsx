@@ -402,7 +402,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
           <div className="group -mx-6 flex items-center justify-between rounded-2xl px-6 py-4 transition-all hover:bg-card/40">
             <div className="mr-4 flex min-w-0 flex-1 items-center gap-3 md:gap-6">
               <div className="w-[4.5rem] shrink-0 md:w-20">
-                <p className="text-[13px] text-muted-foreground md:text-sm md:font-light">昵称</p>
+                <p className="text-[14px] font-light text-muted-foreground">昵称</p>
               </div>
               <div className="flex w-full min-w-0 flex-1 items-center gap-2">
                 {editingNickname ? (
@@ -420,10 +420,10 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
                         setEditingNickname(false);
                       }
                     }}
-                    className="w-full border-b border-ring bg-transparent py-1 text-base font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground md:w-56"
+                    className="w-full border-b border-ring bg-transparent py-1 text-base font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground md:w-56 md:text-[14px]"
                   />
                 ) : (
-                  <p className="truncate text-[15px] font-medium text-foreground md:text-sm">{displayName}</p>
+                  <p className="truncate text-[14px] font-medium text-foreground">{displayName}</p>
                 )}
               </div>
             </div>
@@ -467,10 +467,10 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
             <div className="flex items-center justify-between py-4">
               <div className="mr-4 flex min-w-0 flex-1 items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
-                  <p className="text-[13px] text-muted-foreground md:text-sm md:font-light">性别</p>
+                  <p className="text-[14px] font-light text-muted-foreground">性别</p>
                 </div>
                 <div className="flex w-full min-w-0 flex-1 items-center gap-2">
-                  <p className="truncate text-[15px] font-medium text-foreground md:text-sm">{genderLabel}</p>
+                  <p className="truncate text-[14px] font-medium text-foreground">{genderLabel}</p>
                 </div>
               </div>
               <button
@@ -530,7 +530,7 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
           <div className="group -mx-6 flex items-center justify-between rounded-2xl px-6 py-4 transition-all hover:bg-card/40">
             <div className="mr-4 flex min-w-0 flex-1 items-center gap-3 md:gap-6">
               <div className="w-[4.5rem] shrink-0 md:w-20">
-                <p className="text-[13px] text-muted-foreground md:text-sm md:font-light">生日</p>
+                <p className="text-[14px] font-light text-muted-foreground">生日</p>
               </div>
               <div className="flex w-full min-w-0 flex-1 items-center gap-2">
                 {editingBirthday ? (
@@ -547,10 +547,10 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
                         setEditingBirthday(false);
                       }
                     }}
-                    className="w-full border-b border-ring bg-transparent py-1 text-base font-medium text-foreground outline-none transition-colors md:w-56"
+                    className="w-full border-b border-ring bg-transparent py-1 text-base font-medium text-foreground outline-none transition-colors md:w-56 md:text-[14px]"
                   />
                 ) : (
-                  <p className="truncate text-[15px] font-medium text-foreground md:text-sm">
+                  <p className="truncate text-[14px] font-medium text-foreground">
                     {profile?.birthday
                       ? profile.birthday.slice(0, 10)
                       : birthdayLockedHint
@@ -609,10 +609,10 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
             <div className="flex items-center justify-between py-4">
               <div className="mr-4 flex min-w-0 flex-1 items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
-                  <p className="text-[13px] text-muted-foreground md:text-sm md:font-light">绑定手机号</p>
+                  <p className="text-[14px] font-light text-muted-foreground">绑定手机号</p>
                 </div>
                 <div className="flex w-full min-w-0 flex-1 items-center gap-2">
-                  <p className="truncate text-[15px] font-medium text-foreground md:text-sm">{phoneLabel}</p>
+                  <p className="truncate text-[14px] font-medium text-foreground">{phoneLabel}</p>
                 </div>
               </div>
               <button
@@ -653,10 +653,10 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
             >
               <div className="flex items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
-                  <p className="text-left text-[13px] text-muted-foreground md:text-sm md:font-light">密码</p>
+                  <p className="text-left text-[14px] font-light text-muted-foreground">密码</p>
                 </div>
                 <div>
-                  <p className="text-[15px] font-medium text-foreground md:text-sm">{passwordLabel}</p>
+                  <p className="text-[14px] font-medium text-foreground">{passwordLabel}</p>
                 </div>
               </div>
               <ChevronDown
@@ -688,10 +688,10 @@ export function AccountRootView({ user, onRequestLogout, onRequestLogin }: Accou
             >
               <div className="flex items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
-                  <p className="text-left text-[13px] text-muted-foreground md:text-sm md:font-light">收货地址</p>
+                  <p className="text-left text-[14px] font-light text-muted-foreground">收货地址</p>
                 </div>
                 <div>
-                  <p className="text-[15px] font-medium text-foreground md:text-sm">{addressLabel}</p>
+                  <p className="text-[14px] font-medium text-foreground">{addressLabel}</p>
                 </div>
               </div>
               <ChevronDown

@@ -15,12 +15,29 @@ export const ACCOUNT_ENTRY_ROW =
   "text-brand-ink-soft hover:text-foreground hover:border-brand-charcoal/20 transition-colors cursor-pointer " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30";
 
-/** 区块标题：与全站 font-sans font-light 规范一致 */
+/** 面板标题（用户面板顶部） */
+export const ACCOUNT_PANEL_TITLE =
+  "text-[18px] md:text-[22px] font-medium tracking-wide text-foreground";
+
+/** 区块标题（与全站弹层统一：16–17px medium） */
 export const ACCOUNT_SECTION_TITLE =
-  "text-base md:text-lg font-sans font-light text-brand-charcoal tracking-[0.02em]";
+  "text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)]";
+
+/** 卡片/子区块标题 */
+export const ACCOUNT_CARD_TITLE =
+  "text-[15px] font-medium leading-[1.6] text-foreground";
+
+/** 正文说明（与全站弹层统一：14px / 1.9） */
+export const ACCOUNT_BODY_TEXT =
+  "text-[14px] leading-[1.9] text-brand-charcoal-light";
+
+/** 正文次要说明 */
+export const ACCOUNT_BODY_MUTED =
+  "text-[14px] font-light leading-[1.8] text-muted-foreground";
 
 /** 次要说明文字（会员号/用量/进度等） */
-export const ACCOUNT_MUTED_TEXT = "text-[12px] font-light text-muted-foreground tracking-[0.05em]";
+export const ACCOUNT_MUTED_TEXT =
+  "text-[12px] font-light text-muted-foreground tracking-[0.05em]";
 
 /** 头像暖调阴影（替代冷灰 shadow-md） */
 export const ACCOUNT_AVATAR_SHADOW = "shadow-[0_6px_16px_rgba(23,62,85,0.15)]";

@@ -635,7 +635,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
           type="button"
           onClick={() => setTrendMetric(metric.key)}
           aria-pressed={selectedTrendMetric?.key === metric.key}
-          className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] transition-colors cursor-pointer ${
+          className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[12px] transition-colors cursor-pointer ${
             selectedTrendMetric?.key === metric.key
               ? "border-[var(--color-brand-charcoal-light)]/30 bg-[var(--color-brand-charcoal-light)]/[0.08] text-[var(--color-brand-charcoal-light)] font-medium"
               : "border-border/80 bg-card/60 text-muted-foreground hover:text-foreground"
@@ -650,7 +650,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
   const trendSection = (
     <section className="mb-8 pc:mb-0">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-[15px] pc:text-[17px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
+        <h3 className="text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)] flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
           肌肤变化
         </h3>
@@ -672,7 +672,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
             <span />
           )}
           {typeof latestOverallScore === "number" && (
-            <p className="text-[13px] font-light text-brand-ink-soft">
+            <p className="text-[14px] font-light text-brand-ink-soft">
               最新综合评分{" "}
               <span className="ml-1 text-[18px] font-semibold tabular-nums text-brand-charcoal">
                 {latestOverallScore}
@@ -703,7 +703,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
           </div>
         ) : trendsError ? (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
-            <span className="text-[13px] text-foreground/75 font-light">
+            <span className="text-[14px] text-foreground/75 font-light">
               肌肤变化加载失败，可能是网络波动或登录状态过期
             </span>
             <button
@@ -729,7 +729,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
             ) : (
               /* 无趋势占位：撑满图表区高度（与 TrendChart 的 viewBox 比例一致），避免切换时间窗时布局跳动 */
               <div className="flex w-full aspect-[640/216] items-center justify-center text-center">
-                <p className="text-[13px] text-muted-foreground font-light">
+                <p className="text-[14px] text-muted-foreground font-light">
                   近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
                 </p>
               </div>
@@ -738,10 +738,10 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
         ) : (
           /* 解锁引导：以说明为主；操作入口统一在右列空态，避免同屏重复 CTA */
           <div className="py-6 text-center">
-            <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em] mb-2">
+            <p className="text-[14px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em] mb-2">
               完成两次不同日期的测肤后解锁肌肤变化
             </p>
-            <p className="text-[13px] text-muted-foreground font-light leading-[1.8] tracking-[0.06em]">
+            <p className="text-[14px] text-muted-foreground font-light leading-[1.8] tracking-[0.06em]">
               定期测肤，看见肌肤的真实变化
             </p>
           </div>
@@ -767,7 +767,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
   const dailyCheckInSection = showCheckInSection && summary ? (
     <section className="mb-7 border-b border-brand-charcoal/[0.1] pb-6">
       <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-[17px] font-medium text-[var(--color-brand-charcoal)]">
+        <h3 className="flex items-center gap-2 text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)]">
           <Flame className="h-4 w-4 text-brand-ember" strokeWidth={1.7} />
           每日打卡
         </h3>
@@ -794,7 +794,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
             </>
           )}
         </button>
-        <p className="flex items-center gap-2 text-[13px] font-light tracking-[0.03em] text-brand-ink-soft">
+        <p className="flex items-center gap-2 text-[14px] font-light tracking-[0.03em] text-brand-ink-soft">
           <Gift className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
           打卡领积分，积分兑好礼
         </p>
@@ -804,7 +804,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
         <div className="relative flex flex-col items-center gap-1.5 after:absolute after:right-0 after:top-1/2 after:h-9 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.12] last:after:hidden">
           <p className="font-sans text-[24px] font-light leading-none tabular-nums text-foreground">
             {summary.currentStreak}
-            <span className="ml-0.5 text-[13px] font-light text-muted-foreground">天</span>
+            <span className="ml-0.5 text-[14px] font-light text-muted-foreground">天</span>
           </p>
           <p className="flex items-center gap-1 text-[12px] font-light text-muted-foreground">
             <Flame className="h-3 w-3 text-brand-ember" strokeWidth={1.8} />
@@ -814,7 +814,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
         <div className="relative flex flex-col items-center gap-1.5 after:absolute after:right-0 after:top-1/2 after:h-9 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.12] last:after:hidden">
           <p className="font-sans text-[24px] font-light leading-none tabular-nums text-foreground">
             {summary.totalCheckins}
-            <span className="ml-0.5 text-[13px] font-light text-muted-foreground">次</span>
+            <span className="ml-0.5 text-[14px] font-light text-muted-foreground">次</span>
           </p>
           <p className="flex items-center gap-1 text-[12px] font-light text-muted-foreground">
             <CalendarCheck className="h-3 w-3" strokeWidth={1.8} />
@@ -824,7 +824,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
         <div className="relative flex flex-col items-center gap-1.5 last:after:hidden">
           <p className="font-sans text-[24px] font-light leading-none tabular-nums text-foreground">
             {summary.longestStreak}
-            <span className="ml-0.5 text-[13px] font-light text-muted-foreground">天</span>
+            <span className="ml-0.5 text-[14px] font-light text-muted-foreground">天</span>
           </p>
           <p className="flex items-center gap-1 text-[12px] font-light text-muted-foreground">
             <Trophy className="h-3 w-3 text-brand-gold" strokeWidth={1.8} />
@@ -839,10 +839,10 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
   const checkInRecordsSection = showCheckInSection && summary ? (
     <div className="mt-6 border-t border-brand-charcoal/[0.15] pt-6">
       <div className="flex items-center justify-between gap-3 mb-3">
-        <h3 className="text-[15px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
+        <h3 className="text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)] flex items-center gap-2">
           <Flame className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
           打卡记录
-          <span className="text-[11px] font-light text-muted-foreground">（仅手动打卡）</span>
+          <span className="text-[12px] font-light text-muted-foreground">（仅手动打卡）</span>
         </h3>
         <div className="flex items-center gap-3">
           {recentCheckInCount > 0 && (
@@ -860,7 +860,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
         </div>
       ) : (
         <div className="mb-4 flex w-full aspect-[640/92] items-center justify-center text-center">
-          <p className="text-[13px] text-muted-foreground font-light">
+          <p className="text-[14px] text-muted-foreground font-light">
             {summary.totalCheckins === 0
               ? "还没有手动打卡记录，测肤记录不计入打卡"
               : "近 30 天内打卡不足 2 天，暂无打卡色带可看"}
@@ -904,7 +904,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
         </div>
       )}
       {summary.testCount > 0 && (
-        <p className="mt-3 text-center text-[11px] font-light leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-center text-[12px] font-light leading-relaxed text-muted-foreground">
           累计测肤 {summary.testCount} 次 · 测肤自动记录计入护肤历程，不计入打卡
         </p>
       )}
@@ -914,7 +914,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
   const timelineSection = (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-[15px] pc:text-[17px] font-medium text-[var(--color-brand-charcoal)] flex items-center gap-2">
+        <h3 className="text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)] flex items-center gap-2">
           <NotebookPen className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
           护肤历程
         </h3>
@@ -923,7 +923,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
 
       {testsError && (
         <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
-          <span className="text-[13px] text-foreground/75 font-light">
+          <span className="text-[14px] text-foreground/75 font-light">
             测肤记录加载失败，可能是网络波动或登录状态过期
           </span>
           <button
@@ -938,7 +938,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
       )}
       {entriesError ? (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
-          <span className="text-[13px] text-foreground/75 font-light">
+          <span className="text-[14px] text-foreground/75 font-light">
             护肤记录加载失败，可能是网络波动或登录状态过期
           </span>
           <button
@@ -1056,26 +1056,26 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                     </p>
                     <ol className="mb-9 flex flex-col items-start gap-2.5">
                       <li className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[11px] font-medium text-brand-charcoal-light tabular-nums">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[12px] font-medium text-brand-charcoal-light tabular-nums">
                           1
                         </span>
-                        <span className="text-[13px] font-light tracking-[0.04em] text-foreground/75">
+                        <span className="text-[14px] font-light tracking-[0.04em] text-foreground/75">
                           完成一次测肤，自动生成你的护肤记录
                         </span>
                       </li>
                       <li className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[11px] font-medium text-brand-charcoal-light tabular-nums">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[12px] font-medium text-brand-charcoal-light tabular-nums">
                           2
                         </span>
-                        <span className="text-[13px] font-light tracking-[0.04em] text-foreground/75">
+                        <span className="text-[14px] font-light tracking-[0.04em] text-foreground/75">
                           两次不同日期的测肤后，解锁肌肤变化趋势
                         </span>
                       </li>
                       <li className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[11px] font-medium text-brand-charcoal-light tabular-nums">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[12px] font-medium text-brand-charcoal-light tabular-nums">
                           3
                         </span>
-                        <span className="text-[13px] font-light tracking-[0.04em] text-foreground/75">
+                        <span className="text-[14px] font-light tracking-[0.04em] text-foreground/75">
                           坚持打卡送积分，积分可兑产品
                         </span>
                       </li>

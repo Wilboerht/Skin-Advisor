@@ -145,11 +145,11 @@ export function PasswordSection({
 
     return (
         <div className="max-w-md space-y-4">
-            <h3 className="text-sm font-medium">
+            <h3 className="text-[15px] font-medium leading-[1.6] text-foreground">
                 {mode === "change" ? "修改密码" : "设置密码（短信验证）"}
             </h3>
             {mode === "set" && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[12px] font-light leading-[1.8] text-muted-foreground">
                     您的账号尚未设置密码，请通过手机验证码设置。
                 </p>
             )}

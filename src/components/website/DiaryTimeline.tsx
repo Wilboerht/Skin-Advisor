@@ -178,7 +178,7 @@ export function DiaryTimeline({
         /* 空态引导：无框居中（与左列"解锁引导"同一种样式语言，全站弹层一致）；
            min-h 撑起时间线区域高度，提示文字在区域内垂直居中 */
         <div className="flex min-h-[240px] flex-col items-center justify-center py-10 text-center mb-6">
-          <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em] mb-4">
+          <p className="text-[14px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em] mb-4">
             完成一次测肤后，这里会自动生成你的护肤记录
           </p>
           <div className="flex items-center justify-center gap-3">
@@ -258,12 +258,12 @@ export function DiaryTimeline({
                       <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-dashed border-brand-charcoal/25 bg-card" />
                       {hideTodayCta ? (
                         /* 打卡 CTA 由「打卡记录」区标题承载：此处仅留文字提示，避免同屏重复入口 */
-                        <span className="text-[13px] text-muted-foreground font-light">
+                        <span className="text-[14px] text-muted-foreground font-light">
                           今天还没有记录
                         </span>
                       ) : (
                       <div className="flex items-center gap-3">
-                        <span className="flex-1 text-[13px] text-muted-foreground font-light">
+                        <span className="flex-1 text-[14px] text-muted-foreground font-light">
                           今天还没有记录
                         </span>
                         {onCheckIn && (
@@ -413,7 +413,7 @@ export function DiaryTimeline({
                               </span>
                             </div>
                             {ev.entry.note && (
-                              <p className="mt-1 text-[13px] text-brand-charcoal/75 font-light leading-[1.8] tracking-[0.06em]">
+                              <p className="mt-1 text-[14px] text-brand-charcoal/75 font-light leading-[1.8] tracking-[0.06em]">
                                 {ev.entry.note}
                               </p>
                             )}
@@ -435,7 +435,7 @@ export function DiaryTimeline({
                               ))}
                             </div>
                             {ev.entry.note && (
-                              <p className="mt-1 text-[13px] text-brand-charcoal/75 font-light leading-[1.8] tracking-[0.06em]">
+                              <p className="mt-1 text-[14px] text-brand-charcoal/75 font-light leading-[1.8] tracking-[0.06em]">
                                 {ev.entry.note}
                               </p>
                             )}

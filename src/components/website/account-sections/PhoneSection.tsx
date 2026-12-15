@@ -128,8 +128,8 @@ export function PhoneSection({
 
     return (
         <div className="max-w-md space-y-4">
-            <h3 className="text-sm font-medium">换绑手机号</h3>
-            <p className="text-xs text-muted-foreground">
+            <h3 className="text-[15px] font-medium leading-[1.6] text-foreground">换绑手机号</h3>
+            <p className="text-[12px] font-light leading-[1.8] text-muted-foreground">
                 {hasRealPhone
                     ? "为保障账户安全，需验证当前手机号和新手机号各一次；换绑成功后需重新登录。"
                     : "当前账号未绑定手机号，验证新手机号后即可完成换绑；换绑成功后需重新登录。"}

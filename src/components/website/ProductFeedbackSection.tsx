@@ -149,7 +149,7 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
             <div className="mb-3 flex items-center justify-between">
                 <h3
                     id="product-feedback-title"
-                    className="flex items-center gap-2 text-[15px] pc:text-[17px] font-medium text-[var(--color-brand-charcoal)]"
+                    className="flex items-center gap-2 text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)]"
                 >
                     <Star className="h-4 w-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
                     产品使用反馈

@@ -739,7 +739,7 @@ export function PointsMallPanel({
             className="pointer-events-none absolute -bottom-6 -right-6 h-28 w-28 text-foreground/[0.05] [-webkit-mask-image:linear-gradient(to_top_left,black,transparent_75%)] [mask-image:linear-gradient(to_top_left,black,transparent_75%)]"
           />
           <div className="relative flex items-center justify-between">
-            <h4 className="text-sm font-medium text-foreground">积分余额</h4>
+            <h4 className="text-[15px] font-medium leading-[1.6] text-foreground">积分余额</h4>
             <button
               type="button"
               onClick={toggleLedger}
@@ -829,7 +829,7 @@ export function PointsMallPanel({
         {/* 兑换好礼 */}
         <div className="mt-6 rounded-xl border border-border/60 bg-card/40 p-5">
           <div className="flex items-center justify-between">
-            <h4 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+            <h4 className="flex items-center gap-1.5 text-[15px] font-medium leading-[1.6] text-foreground">
               <Gift className="h-4 w-4" />
               兑换好礼
             </h4>
@@ -895,7 +895,7 @@ export function PointsMallPanel({
                         />
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground transition-colors group-hover:text-foreground">
+                        <p className="truncate text-[15px] font-medium leading-[1.6] text-foreground transition-colors group-hover:text-foreground">
                           {g.name}
                         </p>
                         {g.description && (
@@ -994,7 +994,7 @@ export function PointsMallPanel({
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-lg font-medium text-foreground">兑换详情</h4>
+                  <h4 className="text-[17px] font-medium leading-[1.6] text-foreground">兑换详情</h4>
                   <button
                     type="button"
                     onClick={() => setView(detailFrom)}
@@ -1014,7 +1014,7 @@ export function PointsMallPanel({
                       const StatusIcon = REDEMPTION_STATUS_ICONS[selectedRedemption.status];
                       return (
                         <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${REDEMPTION_STATUS_STYLES[selectedRedemption.status]}`}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[12px] ${REDEMPTION_STATUS_STYLES[selectedRedemption.status]}`}
                         >
                           <StatusIcon className="h-3 w-3" />
                           {REDEMPTION_STATUS_LABELS[selectedRedemption.status]}
@@ -1082,7 +1082,7 @@ export function PointsMallPanel({
                           <button
                             type="button"
                             onClick={() => void copyWaybill()}
-                            className="inline-flex items-center gap-0.5 rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground transition-colors hover:border-input hover:text-foreground"
+                            className="inline-flex items-center gap-0.5 rounded-full border border-border px-2 py-0.5 text-[12px] text-muted-foreground transition-colors hover:border-input hover:text-foreground"
                           >
                             {copiedWaybill ? (
                               <Check className="h-3 w-3 text-foreground" />
@@ -1110,10 +1110,10 @@ export function PointsMallPanel({
                                   }`}
                                 />
                                 <div className="min-w-0">
-                                  <p className="text-xs leading-relaxed text-foreground">
+                                  <p className="text-[14px] leading-[1.8] text-foreground">
                                     {r.description}
                                   </p>
-                                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                  <p className="mt-0.5 text-[12px] text-muted-foreground">
                                     {r.location ? `${r.location} · ` : ""}
                                     {formatDateTime(r.time)}
                                   </p>
@@ -1159,7 +1159,7 @@ export function PointsMallPanel({
               transition={{ duration: 0.2 }}
             >
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-lg font-medium text-foreground">
+                <h4 className="text-[17px] font-medium leading-[1.6] text-foreground">
                   我的兑换记录
                   {redemptionTotal > 0 && (
                     <span className="ml-1.5 text-sm font-normal text-muted-foreground">
@@ -1214,7 +1214,7 @@ export function PointsMallPanel({
                       </div>
                     )}
                     {!hasMoreRedemptions && (
-                      <p className="pt-3 text-center text-[11px] text-muted-foreground">已加载全部记录</p>
+                      <p className="pt-3 text-center text-[12px] text-muted-foreground">已加载全部记录</p>
                     )}
                   </>
                 )}
@@ -1230,7 +1230,7 @@ export function PointsMallPanel({
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-lg font-medium text-foreground">确认兑换</h4>
+                  <h4 className="text-[17px] font-medium leading-[1.6] text-foreground">确认兑换</h4>
                   <button
                     type="button"
                     onClick={() => {
@@ -1258,7 +1258,7 @@ export function PointsMallPanel({
                     />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
+                    <p className="truncate text-[15px] font-medium leading-[1.6] text-foreground">
                       {confirmGift.name}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
@@ -1325,12 +1325,12 @@ export function PointsMallPanel({
                                   {a.phone}
                                 </span>
                                 {a.isDefault && (
-                                  <span className="ml-2 rounded-full bg-brand-charcoal/10 px-1.5 py-0.5 text-[10px] text-foreground">
+                                  <span className="ml-2 rounded-full bg-brand-charcoal/10 px-1.5 py-0.5 text-[12px] text-foreground">
                                     默认
                                   </span>
                                 )}
                               </p>
-                              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                              <p className="mt-0.5 text-[14px] leading-[1.8] text-muted-foreground">
                                 {a.region} {a.detail}
                               </p>
                             </div>
@@ -1446,7 +1446,7 @@ export function PointsMallPanel({
         actionArea={
           detailGift ? (
             <div>
-              <div className="mb-4 text-[15px] font-semibold text-foreground">积分兑换</div>
+              <div className="mb-4 text-[17px] font-medium leading-[1.6] text-foreground">积分兑换</div>
               <div className="flex items-baseline justify-between gap-3">
                 <p className="flex items-baseline gap-1.5">
                   <span className="text-3xl font-light leading-none text-foreground">
@@ -1466,11 +1466,11 @@ export function PointsMallPanel({
                   setDetailGift(null);
                   openRedeem(gift);
                 }}
-                className="mt-5 w-full rounded-full bg-brand-charcoal py-3 text-[13px] tracking-[0.06em] text-white transition-opacity hover:opacity-90 active:opacity-80 disabled:cursor-not-allowed disabled:bg-brand-charcoal/10 disabled:text-muted-foreground"
+                className="mt-5 w-full rounded-full bg-brand-charcoal py-3 text-[14px] tracking-[0.06em] text-white transition-opacity hover:opacity-90 active:opacity-80 disabled:cursor-not-allowed disabled:bg-brand-charcoal/10 disabled:text-muted-foreground"
               >
                 {detailGift.affordable ? "立即兑换" : "积分不足"}
               </button>
-              <p className="mt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-3 text-center text-[12px] leading-relaxed text-muted-foreground">
                 兑换后可在「我的兑换记录」中查看发货进度
               </p>
             </div>

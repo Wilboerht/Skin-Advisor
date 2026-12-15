@@ -40,7 +40,7 @@ class AccountPanelErrorBoundary extends Component<{ children: ReactNode }, { has
     if (this.state.hasError) {
       return (
         <div className="w-full flex flex-col items-center py-10">
-          <p className="text-[13px] text-muted-foreground mb-4">内容出错了，请重试</p>
+          <p className="text-[14px] text-muted-foreground mb-4">内容出错了，请重试</p>
           <button
             type="button"
             onClick={() => this.setState({ hasError: false })}
@@ -280,7 +280,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               className={`relative z-10 w-full outline-none ${
                 user
                   ? "flex h-[calc(100vh-4rem)] items-stretch overflow-hidden rounded-t-[28px] shadow-dialog md:h-[min(736px,calc(100dvh-3rem))] md:max-w-[1208px] md:rounded-[2.5rem]"
-                  : `${ACCOUNT_SHELL} flex flex-col overflow-hidden sm:max-w-sm max-h-[85vh] sm:max-h-[80vh]`
+                  : `${ACCOUNT_SHELL} flex flex-col overflow-hidden sm:max-w-md max-h-[85vh] sm:max-h-[80vh]`
               }`}
               style={
                 user && isMobile
@@ -323,7 +323,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                               <button
                                 type="button"
                                 onClick={() => activateTab("vip")}
-                                className={`mt-1.5 inline-flex w-fit cursor-pointer items-center rounded-full border px-2 py-0.5 text-[11px] font-light transition-colors hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 ${levelPillClass}`}
+                                className={`mt-1.5 inline-flex w-fit cursor-pointer items-center rounded-full border px-2 py-0.5 text-[12px] font-light transition-colors hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 ${levelPillClass}`}
                               >
                                 {levelLabel}
                               </button>
@@ -373,7 +373,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                   strokeWidth={1.5}
                                 />
                                 <span
-                                  className={`text-[13px] transition-colors ${
+                                  className={`text-[14px] transition-colors ${
                                     isActive
                                       ? "font-medium text-foreground"
                                       : "font-light text-muted-foreground group-hover:text-foreground"
@@ -393,7 +393,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             className="group -mx-2 flex w-[calc(100%_+_1rem)] items-center justify-start gap-5 rounded-2xl px-2 py-3.5 text-muted-foreground transition-all hover:bg-card/40 hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
                           >
                             <LogOut className="h-[18px] w-[18px] transition-colors" strokeWidth={1.5} />
-                            <span className="text-[13px] font-medium tracking-wide">退出登录</span>
+                            <span className="text-[14px] font-medium tracking-wide">退出登录</span>
                           </button>
                         </div>
                       </div>
@@ -428,12 +428,12 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             ) : (
                               <div aria-hidden />
                             )}
-                            <h2 className="truncate text-center text-[15px] font-medium tracking-wide text-foreground">
+                            <h2 className="truncate text-center text-[16px] font-medium tracking-wide text-foreground">
                               {activeTab === "diary" && diaryHistoryView
                                 ? "测肤记录"
                                 : MENU_ITEMS.find((i) => i.key === activeTab)?.label || "个人信息"}
                               {activeTab === "profile" && user && (
-                                <span className="ml-1.5 align-middle rounded-full border border-border/80 bg-brand-charcoal/[0.04] px-1.5 py-0.5 text-[9px] font-light text-muted-foreground">
+                                  <span className="ml-1.5 align-middle rounded-full border border-border/80 bg-brand-charcoal/[0.04] px-1.5 py-0.5 text-[10px] font-light text-muted-foreground">
                                   {levelLabel}
                                 </span>
                               )}
@@ -546,7 +546,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                   }`}
                                 >
                                   <Icon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.5} />
-                                  <span className="text-[11px] leading-none">{label}</span>
+                                  <span className="text-[12px] leading-none">{label}</span>
                                 </button>
                               );
                             })}
@@ -609,13 +609,13 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                     className="relative z-10 w-full max-w-xs rounded-[28px] bg-card shadow-dialog sm:rounded-[40px] px-6 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <h3 id="logout-confirm-title" className="text-base font-semibold text-foreground mb-2">
+                    <h3 id="logout-confirm-title" className="text-[17px] font-medium text-foreground mb-2">
                       退出登录
                     </h3>
-                    <p className="text-[13px] font-light text-muted-foreground leading-relaxed mb-4">
+                    <p className="text-[14px] font-light leading-[1.8] text-muted-foreground mb-4">
                       默认仅退出本站；勾选后将同时退出主站及所有 NIHPLOD 平台。
                     </p>
-                    <label className="flex items-center gap-2 mb-6 cursor-pointer select-none text-[13px] text-foreground/75 tracking-[0.03em]">
+                    <label className="flex items-center gap-2 mb-6 cursor-pointer select-none text-[14px] text-foreground/75 tracking-[0.03em]">
                       <input
                         type="checkbox"
                         checked={logoutGlobal}
@@ -628,14 +628,14 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                       <button
                         type="button"
                         onClick={() => setShowLogoutConfirm(false)}
-                        className="flex-1 px-4 py-2.5 rounded-xl border border-border/80 bg-brand-charcoal/5 text-[13px] tracking-[0.05em] text-foreground/75 hover:bg-brand-charcoal/10 transition-colors cursor-pointer"
+                        className="flex-1 px-4 py-2.5 rounded-xl border border-border/80 bg-brand-charcoal/5 text-[14px] tracking-[0.05em] text-foreground/75 hover:bg-brand-charcoal/10 transition-colors cursor-pointer"
                       >
                         取消
                       </button>
                       <button
                         type="button"
                         onClick={handleLogoutConfirm}
-                        className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--color-brand-danger)] text-white text-[13px] tracking-[0.05em] transition-opacity hover:opacity-90 cursor-pointer"
+                        className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--color-brand-danger)] text-white text-[14px] tracking-[0.05em] transition-opacity hover:opacity-90 cursor-pointer"
                       >
                         {logoutGlobal ? "退出所有平台" : "退出本站"}
                       </button>

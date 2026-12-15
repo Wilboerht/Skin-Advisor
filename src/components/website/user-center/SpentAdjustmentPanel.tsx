@@ -404,7 +404,7 @@ export function SpentAdjustmentPanel({
                     <label htmlFor="spent-dealer" className="text-xs text-muted-foreground">
                       经销商名称 <span className="text-foreground">*</span>
                     </label>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[12px] text-muted-foreground">
                       {dealerName.length}/{MAX_DEALER_NAME_LENGTH}
                     </span>
                   </div>
@@ -427,7 +427,7 @@ export function SpentAdjustmentPanel({
                     <label htmlFor="spent-other-note" className="text-xs text-muted-foreground">
                       说明 <span className="font-normal text-muted-foreground">（选填）</span>
                     </label>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[12px] text-muted-foreground">
                       {note.length}/{MAX_NOTE_LENGTH}
                     </span>
                   </div>
@@ -448,7 +448,7 @@ export function SpentAdjustmentPanel({
                   <label htmlFor="spent-order-no" className="text-xs text-muted-foreground">
                     订单号 / 小票号 <span className="text-foreground">*</span>
                   </label>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[12px] text-muted-foreground">
                     {orderNo.length}/{MAX_ORDER_NO_LENGTH}
                   </span>
                 </div>
@@ -509,7 +509,7 @@ export function SpentAdjustmentPanel({
                 <p className="text-xs font-medium text-muted-foreground">
                   凭证截图 <span className="font-normal text-muted-foreground">（选填）</span>
                 </p>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-[12px] text-muted-foreground">
                   {images.length}/{MAX_IMAGES}
                 </span>
               </div>
@@ -547,7 +547,7 @@ export function SpentAdjustmentPanel({
                     ) : (
                       <>
                         <ImagePlus className="h-5 w-5" />
-                        <span className="text-[11px]">上传凭证截图</span>
+                        <span className="text-[12px]">上传凭证截图</span>
                       </>
                     )}
                   </button>
@@ -570,7 +570,7 @@ export function SpentAdjustmentPanel({
                   <label htmlFor="spent-note" className="text-xs font-medium text-muted-foreground">
                     备注 <span className="font-normal text-muted-foreground">（选填）</span>
                   </label>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[12px] text-muted-foreground">
                     {note.length}/{MAX_NOTE_LENGTH}
                   </span>
                 </div>
@@ -650,14 +650,14 @@ export function SpentAdjustmentPanel({
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2">
                         <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${STATUS_BG[a.status]} ${STATUS_COLORS[a.status]}`}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[12px] ${STATUS_BG[a.status]} ${STATUS_COLORS[a.status]}`}
                         >
                           <StatusIcon className="h-3 w-3" />
                           {SPENT_STATUS_LABELS[a.status]}
                         </span>
                         <span className="truncate text-sm text-foreground">{a.orderNo}</span>
                       </div>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">
+                      <span className="shrink-0 text-[12px] text-muted-foreground">
                         {formatDate(a.createdAt)}
                       </span>
                     </div>
