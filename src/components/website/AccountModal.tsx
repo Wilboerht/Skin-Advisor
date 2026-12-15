@@ -16,7 +16,11 @@ import { useIsMobile } from "@/hooks/useMediaQuery";
 import { AccountBackProvider } from "@/components/website/AccountBackContext";
 import { LoginGuide } from "@/components/website/LoginGuide";
 import { ACCOUNT_SHELL } from "@/components/website/account-styles";
-import { MODAL_CLOSE_ICON_CLASS, MODAL_CLOSE_INSIDE_CLASS } from "@/components/ui/modal-styles";
+import {
+  MODAL_CLOSE_ICON_CLASS,
+  MODAL_CLOSE_INSIDE_CLASS,
+  MODAL_CLOSE_OUTSIDE_CLASS,
+} from "@/components/ui/modal-styles";
 import { AccountRootView } from "@/components/website/AccountRootView";
 import { PointsMallPanel } from "@/components/website/user-center/PointsMallPanel";
 import { VipPanel } from "@/components/website/user-center/VipPanel";
@@ -244,20 +248,49 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
             aria-modal="true"
             aria-labelledby="account-modal-title"
             tabIndex={-1}
-            className={`fixed inset-0 z-[var(--z-modal)] flex items-end justify-center p-0 ${
-              user ? "md:items-center md:p-4" : "sm:items-center sm:p-4"
+            className={`fixed inset-0 z-[var(--z-modal)] flex flex-col items-center justify-end p-0 ${
+              user ? "md:justify-center md:p-4" : "sm:justify-center sm:gap-8 sm:p-4"
             }`}
           >
-            {/* 背景遮罩 */}
+            {/* 背景遮罩：未登录 PC 走沉浸式弹层遮罩（与 ShowcaseDialog 一致） */}
             <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={handleBackdropClick}
-              className="absolute inset-0 bg-brand-charcoal/25 backdrop-blur-md"
+              className={`absolute inset-0 ${
+                user
+                  ? "bg-brand-charcoal/25 backdrop-blur-md"
+                  : "bg-brand-charcoal/25 backdrop-blur-md sm:bg-[#1F2A33]/45 sm:backdrop-blur-[10px]"
+              }`}
             />
 
-            {/* 弹窗主体：登录后为主站同款「侧边栏 + 内容」壳；未登录为窄卡片 */}
+            {/* 未登录（PC/平板）：卡外大标题 + 卡外右上角关闭，与首页其他沉浸式弹层统一 */}
+            {!user && (
+              <m.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeOut" }}
+                className="relative z-10 hidden shrink-0 text-center text-white sm:block"
+              >
+                <h2 className="font-sans text-[clamp(28px,2.6vw,36px)] font-medium leading-[1.3] tracking-[0.04em]">
+                  登录肌智派
+                </h2>
+              </m.div>
+            )}
+            {!user && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="关闭"
+                className={`hidden sm:flex ${MODAL_CLOSE_OUTSIDE_CLASS}`}
+              >
+                <X className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
+              </button>
+            )}
+
+            {/* 弹窗主体：登录后为主站同款「侧边栏 + 内容」壳；未登录为登录引导卡片 */}
             <m.div
               initial={{ opacity: 0, scale: 0.96, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -280,7 +313,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               className={`relative z-10 w-full outline-none ${
                 user
                   ? "flex h-[calc(100vh-4rem)] items-stretch overflow-hidden rounded-t-[28px] shadow-dialog md:h-[min(736px,calc(100dvh-3rem))] md:max-w-[1208px] md:rounded-[2.5rem]"
-                  : `${ACCOUNT_SHELL} flex flex-col overflow-hidden sm:max-w-sm max-h-[85vh] sm:max-h-[80vh]`
+                  : `${ACCOUNT_SHELL} flex flex-col overflow-hidden max-h-[85vh] sm:max-h-[calc(100dvh-140px)] sm:max-w-[520px] md:max-w-[560px]`
               }`}
               style={
                 user && isMobile
@@ -569,18 +602,18 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                   </div>
                 </>
               ) : (
-                <div className="relative flex h-full w-full flex-col items-center overflow-y-auto px-6 pt-[calc(3rem+env(safe-area-inset-top,0px))] pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:pt-10 sm:pb-8">
+                <div className="relative flex h-full w-full flex-col items-center overflow-y-auto px-6 pt-[calc(3rem+env(safe-area-inset-top,0px))] pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:px-12 sm:pt-12 sm:pb-10">
                   <button
                     onClick={onClose}
                     aria-label="关闭"
-                    className={`absolute top-[calc(0.75rem+env(safe-area-inset-top,0px))] right-3 sm:top-5 sm:right-5 z-20 max-sm:size-11 ${MODAL_CLOSE_INSIDE_CLASS}`}
+                    className={`absolute top-[calc(0.75rem+env(safe-area-inset-top,0px))] right-3 z-20 max-sm:size-11 sm:hidden ${MODAL_CLOSE_INSIDE_CLASS}`}
                   >
                     <X className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
                   </button>
                   <h2 id="account-modal-title" className="sr-only">
                     我的账户
                   </h2>
-                  <LoginGuide onLoginIntent={onLoginIntent} onNavigateLogin={onClose} />
+                  <LoginGuide variant="panel" onLoginIntent={onLoginIntent} onNavigateLogin={onClose} />
                 </div>
               )}
             </m.div>

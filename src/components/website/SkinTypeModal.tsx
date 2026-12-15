@@ -264,10 +264,13 @@ export function SkinTypeModal({
                                     <Link
                                         href="/"
                                         onClick={onClose}
-                                        className={buttonVariants({
-                                            variant: "outline",
-                                            size: "lg",
-                                        })}
+                                        className={cn(
+                                            buttonVariants({
+                                                variant: "outline",
+                                                size: "lg",
+                                            }),
+                                            "shadow-none",
+                                        )}
                                     >
                                         完成肌肤状态检测，查看你的专属肌肤派系
                                         <ArrowRight />

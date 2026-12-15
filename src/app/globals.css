@@ -429,6 +429,13 @@
     overscroll-behavior-y: none;
   }
 
+  /* 模态框内按钮统一无阴影（焦点态保留 focus-visible ring） */
+  [role="dialog"] button:not(:focus-visible),
+  [role="alertdialog"] button:not(:focus-visible),
+  [data-slot="dialog-content"] button:not(:focus-visible) {
+    box-shadow: none;
+  }
+
   /* 防止 iOS 在聚焦输入框时自动缩放页面 */
   input,
   textarea,

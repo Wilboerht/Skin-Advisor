@@ -8,7 +8,7 @@ import type { SkinTypeData } from "@/lib/result-content";
 import { SkinTypeModal } from "@/components/website/SkinTypeModal";
 import { getFactionIcon } from "@/components/website/faction-icons";
 import { getFactionTrait } from "@/config/faction-traits";
-import { MODAL_BODY_TEXT_CLASS, MODAL_HEADING_TEXT_CLASS } from "@/components/ui/modal-styles";
+import { MODAL_HEADING_TEXT_CLASS } from "@/components/ui/modal-styles";
 
 interface SkinTypesClientProps {
   types: SkinTypeData[];
@@ -32,7 +32,7 @@ function offsetOf(i: number, activeIdx: number, total: number): number {
 function TraitBar({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-14 shrink-0 text-[12px] font-light leading-[1.7] tracking-[0.04em] text-muted-foreground">
+      <span className="w-14 shrink-0 text-[12px] leading-[1.7] tracking-[0.04em] text-brand-charcoal-light">
         {label}
       </span>
       <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#DCE8F3]">
@@ -260,7 +260,7 @@ export function SkinTypesClient({
                   className={cn(
                     "group absolute left-1/2 top-1/2 overflow-hidden border border-brand-charcoal/[0.12] bg-card text-left transition-[border-color] duration-300 hover:border-brand-charcoal/[0.22] motion-reduce:transition-none",
                     isShowcase
-                      ? "aspect-[660/372] w-[var(--showcase-card-w)] rounded-[calc(var(--showcase-card-w)*0.0606)] p-[calc(var(--showcase-card-w)*0.02424)]"
+                      ? "aspect-[660/372] w-[var(--showcase-card-w)] rounded-[calc(var(--showcase-card-w)*0.0606)] px-[calc(var(--showcase-card-w)*0.05455)] py-[calc(var(--showcase-card-w)*0.0303)]"
                       : "aspect-[16/10] w-[280px] rounded-2xl p-4 md:w-[500px] md:rounded-2xl md:p-5",
                   )}
                   style={{
@@ -315,7 +315,7 @@ export function SkinTypesClient({
                   <div
                     className={cn(
                       "relative flex h-full items-center",
-                      isShowcase ? "gap-[calc(var(--showcase-card-w)*0.0606)]" : "gap-3 md:gap-5",
+                      isShowcase ? "gap-[calc(var(--showcase-card-w)*0.04848)]" : "gap-3 md:gap-5",
                     )}
                   >
                     <div
@@ -355,8 +355,9 @@ export function SkinTypesClient({
                       >
                         <Icon
                           className={cn(
-                            "shrink-0 text-muted-foreground",
-                            isShowcase ? "h-5 w-5" : "h-4 w-4 md:h-5 md:w-5",
+                            isShowcase
+                              ? "h-5 w-5 shrink-0 text-brand-charcoal-light"
+                              : "h-4 w-4 shrink-0 text-muted-foreground md:h-5 md:w-5",
                           )}
                           strokeWidth={1.5}
                         />
@@ -366,7 +367,7 @@ export function SkinTypesClient({
                         className={cn(
                           "transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
                           isShowcase
-                            ? `mt-2 line-clamp-3 max-w-[340px] ${MODAL_BODY_TEXT_CLASS}`
+                            ? "mt-2 line-clamp-3 max-w-[340px] text-[14px] leading-[1.9] text-brand-charcoal"
                             : "mt-2 line-clamp-2 font-light text-muted-foreground text-[12px] leading-[1.6] md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
@@ -384,10 +385,10 @@ export function SkinTypesClient({
                       )}
                       <div
                         className={cn(
-                          "inline-flex items-center font-light tracking-[0.12em] text-muted-foreground transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                          "inline-flex items-center tracking-[0.12em] transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
                           isShowcase
-                            ? "mt-4 text-[12px] leading-[1.7]"
-                            : "mt-3 text-xs md:text-[13px]",
+                            ? "mt-4 text-[12px] leading-[1.7] text-brand-charcoal-light"
+                            : "mt-3 text-xs font-light text-muted-foreground md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
                       >

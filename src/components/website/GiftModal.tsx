@@ -86,7 +86,7 @@ const steps = [
 
 function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
     const ctaClass =
-        "inline-flex h-[54px] min-w-[260px] items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[16px] font-medium tracking-[0.06em] text-white transition-colors hover:bg-brand-bronze-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2";
+        "inline-flex h-[54px] min-w-[280px] items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[16px] font-medium tracking-[0.06em] text-white transition-colors hover:bg-brand-bronze-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2";
 
     return (
         <div className="flex h-full flex-col items-center px-12 py-10 text-center">
@@ -98,7 +98,7 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
                 className="h-[30px] w-auto object-contain"
             />
 
-            <div className="relative mt-7 flex justify-center">
+            <div className="relative mt-6 flex justify-center">
                 <div
                     aria-hidden
                     className="pointer-events-none absolute left-1/2 top-1/2 h-28 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-gold/15 blur-3xl"
@@ -113,17 +113,17 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
                 />
             </div>
 
-            <div className="mt-8 w-full max-w-[400px]">
+            <div className="mt-7 w-full max-w-[420px]">
                 {steps.map((item, index) => (
-                    <div key={item.title} className="flex gap-4 py-5 text-left">
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F1EDE6] text-[11px] font-medium tabular-nums text-brand-charcoal-light">
+                    <div key={item.title} className="flex gap-3.5 py-4 text-left">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F1EDE6] text-[12px] font-medium tabular-nums text-brand-charcoal-light">
                             {String(index + 1).padStart(2, "0")}
                         </span>
                         <div className="min-w-0 flex-1">
                             <h3 className={MODAL_HEADING_TEXT_CLASS}>
                                 {item.title}
                             </h3>
-                            <p className={`mt-1 ${MODAL_BODY_TEXT_CLASS}`}>
+                            <p className={`mt-1.5 ${MODAL_BODY_TEXT_CLASS}`}>
                                 {item.desc}
                             </p>
                         </div>
@@ -131,7 +131,7 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
                 ))}
             </div>
 
-            <div className="mt-auto pt-4">
+            <div className="mt-auto pt-5">
                 {onStartTest ? (
                     <button type="button" onClick={onStartTest} className={ctaClass}>
                         开始测肤
