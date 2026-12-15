@@ -9,10 +9,13 @@
 export function ResultRouteSkeleton() {
     return (
         <div
-            className="fixed inset-0 overflow-hidden bg-background"
+            role="status"
             aria-busy="true"
+            aria-live="polite"
             aria-label="报告加载中"
+            className="fixed inset-0 overflow-hidden bg-background"
         >
+            <span className="sr-only">报告加载中</span>
             {/* 顶部栏骨架（毛玻璃底 + 居中 logo 占位） */}
             <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-center bg-background/90 px-4 pb-5 pt-[calc(1.75rem+env(safe-area-inset-top,0px))] backdrop-blur-sm">
                 <div className="h-7 w-[120px] animate-pulse rounded-md bg-brand-charcoal/10 md:h-9" />

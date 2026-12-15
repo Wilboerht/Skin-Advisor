@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import {
     Bar,
     BarChart,
@@ -28,8 +30,9 @@ const CHART_COLORS = [
 
 function ChartSkeleton() {
     return (
-        <div className="flex h-72 items-center justify-center">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-brand-primary" />
+        <div role="status" aria-label="图表加载中" className="flex h-72 flex-col items-center justify-center gap-2">
+            <div aria-hidden="true" className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-brand-primary" />
+            <span className="sr-only">图表加载中</span>
         </div>
     );
 }
@@ -42,12 +45,21 @@ export function DashboardCharts({
     loading?: boolean;
 }) {
     const mounted = useMounted();
-    const distribution = stats?.skinTypeDistribution ?? [];
-    const growth = stats?.weeklyGrowth ?? [];
-    const distributionTotal = distribution.reduce(
+    const reduceMotion = usePrefersReducedMotion();
+    const distribution = useMemo(
+        () => stats?.skinTypeDistribution ?? [],
+        [stats?.skinTypeDistribution],
+    );
+    const growth = useMemo(
+        () => stats?.weeklyGrowth ?? [],
+        [stats?.weeklyGrowth],
+    );
+    // 刷新时若已有数据则保留图表树，避免每次 loading 都卸载重播入场动画
+    const showSkeleton = Boolean(loading) && !stats;
+    const distributionTotal = useMemo(() => distribution.reduce(
         (sum, item) => sum + item.value,
         0,
-    );
+    ), [distribution]);
     const hasDistribution = distribution.some((item) => item.value > 0);
     const hasGrowth = growth.some(
         (item) => item.started > 0 || item.completed > 0,
@@ -63,7 +75,7 @@ export function DashboardCharts({
                     </span>
                 }
             >
-                {loading ? (
+                {showSkeleton ? (
                     <ChartSkeleton />
                 ) : !mounted ? (
                     <ChartSkeleton />
@@ -72,7 +84,7 @@ export function DashboardCharts({
                         暂无肤质数据
                     </p>
                 ) : (
-                    <div className="flex h-72 flex-col">
+                    <div className="flex h-72 flex-col" role="img" aria-label={`肤质分布：共 ${distributionTotal} 条`}>
                         <div className="min-h-0 flex-1">
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
@@ -84,6 +96,9 @@ export function DashboardCharts({
                                         outerRadius={78}
                                         paddingAngle={4}
                                         dataKey="value"
+                                        isAnimationActive={!reduceMotion}
+                                        animationDuration={800}
+                                        animationEasing="ease-out"
                                     >
                                         {distribution.map((entry, index) => (
                                             <Cell
@@ -150,7 +165,7 @@ export function DashboardCharts({
                     </span>
                 }
             >
-                {loading ? (
+                {showSkeleton ? (
                     <ChartSkeleton />
                 ) : !mounted ? (
                     <ChartSkeleton />
@@ -159,7 +174,7 @@ export function DashboardCharts({
                         暂无趋势数据
                     </p>
                 ) : (
-                    <div className="h-72">
+                    <div className="h-72" role="img" aria-label="近 7 日开始与完成趋势柱状图">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart
                                 data={growth}
@@ -210,6 +225,9 @@ export function DashboardCharts({
                                     fill={CHART_COLORS[0]}
                                     radius={[4, 4, 0, 0]}
                                     barSize={16}
+                                    isAnimationActive={!reduceMotion}
+                                    animationDuration={800}
+                                    animationEasing="ease-out"
                                 />
                                 <Bar
                                     dataKey="completed"
@@ -217,6 +235,9 @@ export function DashboardCharts({
                                     fill={CHART_COLORS[3]}
                                     radius={[4, 4, 0, 0]}
                                     barSize={16}
+                                    isAnimationActive={!reduceMotion}
+                                    animationDuration={800}
+                                    animationEasing="ease-out"
                                 />
                             </BarChart>
                         </ResponsiveContainer>

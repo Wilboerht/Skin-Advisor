@@ -358,7 +358,7 @@ export function DiaryTimeline({
                         />
                         {/* 操作按钮：移动端常显（无 hover 可依赖），桌面端悬浮行尾显现；行内不占位（极简）。
                             编辑限写入窗口内（补录语义）；删除不受窗口限制（含历史数据，隐私诉求），与 DELETE 接口口径一致 */}
-                        <div className="absolute right-0 -top-0.5 flex items-center gap-0.5 lg:hidden lg:group-hover:flex">
+                        <div className="absolute right-0 -top-0.5 flex items-center gap-0.5 lg:hidden lg:group-hover:flex lg:group-focus-within:flex">
                           {showEditAction && (
                             <button
                               type="button"
@@ -469,7 +469,7 @@ export function DiaryTimeline({
                         {score != null && score > 0 && (
                           <span className="text-[12px] text-muted-foreground font-light shrink-0">{score} 分</span>
                         )}
-                        <ChevronRight className="w-3 h-3 shrink-0 text-muted-foreground group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
+                        <ChevronRight className="w-3 h-3 shrink-0 text-muted-foreground group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-[color,transform] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
                       </Link>
                     </div>
                   );

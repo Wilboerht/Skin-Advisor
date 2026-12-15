@@ -45,6 +45,19 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
 
   const activeInfo = activeDay ? days.find((d) => d.dateStr === activeDay) ?? null : null;
   const activeMeta = activeInfo?.entry ? STATE_META[activeInfo.entry.skinState] : null;
+  const activeIndex = activeDay ? days.findIndex((d) => d.dateStr === activeDay) : -1;
+  const tabbableIndex = activeIndex >= 0 ? activeIndex : TREND_DAYS - 1;
+  const toggleDay = (dateStr: string) => {
+    setActiveDay((prev) => (prev === dateStr ? null : dateStr));
+  };
+  const focusDay = (index: number) => {
+    const next = Math.max(0, Math.min(TREND_DAYS - 1, index));
+    const dateStr = days[next].dateStr;
+    setActiveDay(dateStr);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`checkin-day-${dateStr}`)?.focus();
+    });
+  };
 
   const W = 640;
   const H = 92;
@@ -70,16 +83,19 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
     <div>
       {/* 标题行由父级「打卡记录」区标题承载（近 30 天打卡计数 + 今日打卡 CTA），此处只留色带与图例；
           触屏点按的当日状态反馈保留，仅在选中时显示（再点取消） */}
-      {activeInfo && (
-        <p
-          className="mb-2.5 text-right text-[12px] font-light"
-          style={activeMeta ? { color: activeMeta.color } : undefined}
-        >
-          {fmtShort(activeInfo.dateStr)} · {activeMeta ? activeMeta.label : "未打卡"}
-        </p>
-      )}
+      <p
+        className="mb-2.5 min-h-5 text-right text-[12px] font-light"
+        style={activeInfo && activeMeta ? { color: activeMeta.color } : undefined}
+        aria-live="polite"
+      >
+        {activeInfo ? (
+          `${fmtShort(activeInfo.dateStr)} · ${activeMeta ? activeMeta.label : "未打卡"}`
+        ) : (
+          <span className="sr-only">点选日期查看当日状态</span>
+        )}
+      </p>
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="近 30 天打卡状态趋势">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="group" aria-label="近 30 天打卡状态趋势">
         {days.map(({ dateStr, entry }, i) => {
           const x = PAD_L + i * cellW;
           const meta = entry ? STATE_META[entry.skinState] : null;
@@ -91,13 +107,39 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
             <g key={dateStr}>
               {/* 热区：桌面 hover 提示 + 触屏点按选中（选中列加淡底色，标题行显示当日状态） */}
               <rect
+                id={`checkin-day-${dateStr}`}
                 x={x}
                 y={PAD_TOP}
                 width={cellW}
                 height={plotH}
                 fill={activeDay === dateStr ? "rgba(92,73,55,0.07)" : "transparent"}
-                className="cursor-pointer"
-                onClick={() => setActiveDay((prev) => (prev === dateStr ? null : dateStr))}
+                className="cursor-pointer outline-none focus-visible:stroke-brand-bronze focus-visible:stroke-2"
+                role="button"
+                tabIndex={i === tabbableIndex ? 0 : -1}
+                aria-label={
+                  entry
+                    ? `${fmtShort(dateStr)} · ${meta ? meta.label : entry.skinState}`
+                    : `${fmtShort(dateStr)} · 未打卡`
+                }
+                onClick={() => toggleDay(dateStr)}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowLeft") {
+                    event.preventDefault();
+                    focusDay((activeIndex >= 0 ? activeIndex : tabbableIndex) - 1);
+                  } else if (event.key === "ArrowRight") {
+                    event.preventDefault();
+                    focusDay((activeIndex >= 0 ? activeIndex : tabbableIndex) + 1);
+                  } else if (event.key === "Home") {
+                    event.preventDefault();
+                    focusDay(0);
+                  } else if (event.key === "End") {
+                    event.preventDefault();
+                    focusDay(TREND_DAYS - 1);
+                  } else if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    toggleDay(dateStr);
+                  }
+                }}
               >
                 <title>
                   {entry

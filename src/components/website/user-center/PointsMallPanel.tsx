@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, m } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useToast } from "@/components/ui/Toast";
 import type { ProductData } from "@/components/website/ProductDrawer";
 import { officialImageSrc } from "@/lib/official-assets";
@@ -303,6 +304,11 @@ export function PointsMallPanel({
   // 即将过期积分（加载时计算，避免渲染期调用 Date.now 触发 react-hooks/purity）
   const [expiringSoon, setExpiringSoon] = useState<{ points: number; date: number } | null>(null);
   const [showLedger, setShowLedger] = useState(false);
+  const reduceMotion = usePrefersReducedMotion();
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+  }, []);
   // 兑换记录：无限滚动加载（初始 10 条，滚动到底自动加载更多）
   const [redemptions, setRedemptions] = useState<RedemptionRecord[]>([]);
   const [redemptionsLoading, setRedemptionsLoading] = useState(true);
@@ -473,7 +479,11 @@ export function PointsMallPanel({
         return;
       }
       setCopiedWaybill(true);
-      setTimeout(() => setCopiedWaybill(false), 1500);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => {
+        copiedTimerRef.current = null;
+        setCopiedWaybill(false);
+      }, 1500);
     } catch {
       showError("复制失败，请手动复制");
     }
@@ -773,10 +783,10 @@ export function PointsMallPanel({
             {showLedger && (
               <m.div
                 key="ledger"
-                initial={{ height: 0, opacity: 0 }}
+                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.22, ease: "easeOut" }}
+                exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
+                transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                 className="relative overflow-hidden"
               >
             <div className="relative mt-4 border-t border-border/60 pt-3">
@@ -1441,7 +1451,7 @@ export function PointsMallPanel({
         isOpen={detailGift !== null}
         onClose={() => setDetailGift(null)}
         product={detailGift?.detail ?? null}
-        zIndexClassName="z-[100110]"
+        zIndexClassName="z-[var(--z-modal-nested)]"
         brandLinkEnabled={false}
         actionArea={
           detailGift ? (

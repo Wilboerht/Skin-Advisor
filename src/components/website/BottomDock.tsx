@@ -138,7 +138,8 @@ export function BottomDock() {
     if (active) {
       e.preventDefault();
       if (window.innerWidth < 768) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
       }
     }
   };
@@ -162,7 +163,7 @@ export function BottomDock() {
         </span>
       ) : (
         <tab.icon
-          className="w-[22px] h-[22px] transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+          className="w-[22px] h-[22px] transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           strokeWidth={active ? 2 : 1.75}
         />
       )}

@@ -40,8 +40,8 @@ export function Tooltip({
                         side={side}
                         sideOffset={8}
                         className={cn(
-                            "pointer-events-none z-[99999] max-w-xs rounded-md bg-primary px-3 py-1.5 text-xs whitespace-nowrap text-primary-foreground shadow-card",
-                            "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0",
+                            "pointer-events-none z-[var(--z-popover)] max-w-xs rounded-md bg-primary px-3 py-1.5 text-xs whitespace-nowrap text-primary-foreground shadow-card",
+                            "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=instant-open]:animate-in data-[state=instant-open]:fade-in-0",
                             className,
                         )}
                     >

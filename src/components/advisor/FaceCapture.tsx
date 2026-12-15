@@ -177,7 +177,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
   // 慢加载降级（纯本地 UI 状态，8 秒未就绪先给手动拍照；模型晚到会自动恢复自动检测，
   // 绝不把"等太久"写回全局 failed——这是历史竞态的根源）
   const [slowModelLoad, setSlowModelLoad] = useState(false);
-  // 检测循环回调 ref，避免依赖变化导致 requestAnimationFrame 重启
+  // 检测循环回调 ref，避免依赖变化导致检测定时器重启
   const detectFaceRef = useRef<() => Promise<void>>(async () => {});
   // 保存最新的面部检测框，用于裁剪
   const faceBoxRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
@@ -1016,7 +1016,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
     }
   };
 
-  // 保持检测回调最新，供 requestAnimationFrame 循环使用；依赖变化不再重启 loop
+  // 保持检测回调最新，供检测定时器使用；依赖变化不再重启 loop
   useEffect(() => {
     detectFaceRef.current = detectFace;
   });
@@ -1031,10 +1031,12 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
       const timeSinceCapture = justCapturedRef.current ? Date.now() - justCapturedRef.current : Infinity;
       const delay = timeSinceCapture < 2000 ? 800 : 500;
 
+      let cancelled = false;
       const timer = setTimeout(async () => {
         // 等待前一条语音（如"好"）播放完毕，避免被 cancel 戛然而止
         const pending = currentUtteranceRef.current;
         if (pending) {
+          let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
           await new Promise<void>((resolve) => {
             const originalOnend = pending.onend;
             pending.onend = (event) => {
@@ -1042,9 +1044,11 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
               resolve();
             };
             // 兜底：最多等 600ms，防止 TTS 引擎异常导致无限等待
-            setTimeout(resolve, 600);
+            fallbackTimer = setTimeout(resolve, 600);
           });
+          if (fallbackTimer) clearTimeout(fallbackTimer);
         }
+        if (cancelled) return;
         // 前一条播放完毕后再 cancel 并播放下一条指令
         if (typeof window !== 'undefined' && window.speechSynthesis) {
           window.speechSynthesis.cancel();
@@ -1055,7 +1059,10 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
         justCapturedRef.current = null; // 清除标记
       }, delay);
 
-      return () => clearTimeout(timer);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
     }
   }, [currentStep, isAllCaptured, isLoading, faceModelStatus, speak]);
 
@@ -1353,7 +1360,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
 
         // 停止面部检测
         if (faceDetectionRef.current) {
-          cancelAnimationFrame(faceDetectionRef.current);
+          window.clearTimeout(faceDetectionRef.current);
           faceDetectionRef.current = null;
         }
 
@@ -1714,14 +1721,25 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
     };
   }, []);
 
-  // 面部检测循环：依赖项精简，避免 currentStep/facingMode 等变化导致 loop 重启
+  // 面部检测循环：按自适应间隔调度 setTimeout，避免 60fps rAF 空转占用主线程
   useEffect(() => {
     if (!stream || faceModelStatus !== "ready" || isAllCaptured || isLoading) return;
 
-    let animationId: number;
-    let lastDetectionTime = 0;
+    let timer: number | null = null;
+    let cancelled = false;
+    let inFlight = false;
 
-    const runDetection = (timestamp: number) => {
+    function schedule(delay: number) {
+      if (cancelled || document.hidden) return;
+      timer = window.setTimeout(tick, delay);
+      faceDetectionRef.current = timer;
+    }
+
+    function tick() {
+      timer = null;
+      faceDetectionRef.current = null;
+      if (cancelled || document.hidden || inFlight) return;
+      inFlight = true;
       // 无脸超过 3 秒后降低检测频率（500ms），减少主线程占用与手机发热；
       // 重新检测到脸后由 detectFace 更新 lastFaceDetectedRef，自动恢复原频率
       const idleMs = Date.now() - lastFaceDetectedRef.current;
@@ -1729,30 +1747,35 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
         idleMs > NO_FACE_IDLE_THRESHOLD_MS
           ? NO_FACE_IDLE_INTERVAL_MS
           : detectionIntervalRef.current;
-      if (timestamp - lastDetectionTime >= interval) {
-        detectFaceRef.current();
-        lastDetectionTime = timestamp;
-      }
-      animationId = requestAnimationFrame(runDetection);
-    };
-
-    animationId = requestAnimationFrame(runDetection);
-    faceDetectionRef.current = animationId;
+      void detectFaceRef.current()
+        .catch(() => undefined)
+        .finally(() => {
+          inFlight = false;
+          if (!cancelled) schedule(interval);
+        });
+    }
 
     const handleVisibility = () => {
       if (document.hidden) {
-        if (animationId) { cancelAnimationFrame(animationId); animationId = 0; }
-      } else {
-        if (!animationId) { lastDetectionTime = 0; animationId = requestAnimationFrame(runDetection); faceDetectionRef.current = animationId; }
+        if (timer !== null) {
+          window.clearTimeout(timer);
+          timer = null;
+          faceDetectionRef.current = null;
+        }
+      } else if (!cancelled && timer === null && !inFlight) {
+        schedule(0);
       }
     };
-    document.addEventListener("visibilitychange", handleVisibility);
+    document.addEventListener('visibilitychange', handleVisibility);
+    schedule(0);
 
     return () => {
-      document.removeEventListener("visibilitychange", handleVisibility);
-      if (animationId) {
-        cancelAnimationFrame(animationId);
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (timer !== null) {
+        window.clearTimeout(timer);
       }
+      faceDetectionRef.current = null;
     };
   }, [stream, faceModelStatus, isAllCaptured, isLoading]);
 

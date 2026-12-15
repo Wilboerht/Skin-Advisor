@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m } from 'framer-motion';
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { getScoreBand, SCORE_DIRECTION_HINT } from '@/lib/score-bands';
 
 interface ResultCardsProps {
@@ -19,13 +20,10 @@ interface ResultCardsProps {
     compact?: boolean;
 }
 
-const AnimatedNumber = ({ value, duration = 1.5 }: { value: number; duration?: number }) => {
-    const prefersReducedMotion = useReducedMotion();
-    const [displayValue, setDisplayValue] = useState(() =>
-        typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? Math.round(value)
-            : 0
-    );
+const AnimatedNumber = ({ value, duration = 0.9 }: { value: number; duration?: number }) => {
+    const prefersReducedMotion = usePrefersReducedMotion();
+    // 始终从 0 初始化，避免 SSR/CSR 水合不一致；减弱动效在 effect 中直接落到最终值
+    const [displayValue, setDisplayValue] = useState(0);
 
     useEffect(() => {
         if (prefersReducedMotion) {
@@ -36,7 +34,8 @@ const AnimatedNumber = ({ value, duration = 1.5 }: { value: number; duration?: n
         const startedAt = performance.now();
         const tick = (now: number) => {
             const progress = Math.min(1, (now - startedAt) / (duration * 1000));
-            setDisplayValue(Math.round(value * progress));
+            const eased = 1 - Math.pow(1 - progress, 3);
+            setDisplayValue(Math.round(value * eased));
             if (progress < 1) frame = requestAnimationFrame(tick);
         };
         frame = requestAnimationFrame(tick);
@@ -44,13 +43,15 @@ const AnimatedNumber = ({ value, duration = 1.5 }: { value: number; duration?: n
     }, [value, duration, prefersReducedMotion]);
 
     return (
-        <motion.span
-            initial={{ opacity: 0, y: 8 }}
+        <m.span
+            className="inline-block tabular-nums"
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
+            aria-label={`${Math.round(value)}`}
         >
             {displayValue}
-        </motion.span>
+        </m.span>
     );
 };
 

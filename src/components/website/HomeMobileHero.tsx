@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { ArrowRight, Headset, NotebookPen, ScanFace } from "lucide-react";
 
@@ -49,10 +49,12 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
 
   // 768–1023 半屏：以 430×716 手机设计稿为基准整体等比缩放，
   // 保持手机端三卡排列与倾斜角度不变；<768 维持手机原尺寸，≥1024 交给 PC 版
-  useEffect(() => {
+  // 使用 useLayoutEffect 在首帧绘制前完成缩放，避免 SSR 首帧原尺寸后再跳变
+  useLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
 
+    let raf = 0;
     const update = () => {
       const width = window.innerWidth;
       const height = window.innerHeight;
@@ -79,13 +81,22 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
       );
     };
 
+    const scheduleUpdate = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        update();
+      });
+    };
+
     update();
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver(scheduleUpdate);
     observer.observe(viewport);
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", scheduleUpdate);
     return () => {
+      if (raf) window.cancelAnimationFrame(raf);
       observer.disconnect();
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", scheduleUpdate);
     };
   }, []);
 
@@ -182,7 +193,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onOpenAdvisor}
           aria-label="联系专属顾问"
           aria-haspopup="dialog"
-          className="absolute left-[26%] top-[15.25%] z-10 flex h-[26%] w-[80%] rotate-[14deg] flex-col rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_12px_28px_-16px_rgba(70,64,45,0.12)] cursor-pointer md:top-[12.75%]"
+          className="absolute left-[26%] top-[15.25%] z-10 flex h-[26%] w-[80%] rotate-[14deg] flex-col rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_12px_28px_-16px_rgba(70,64,45,0.12)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[12.75%]"
         >
           <MobileTab
             className="-top-[26px] right-[12%] h-[108px] w-[72px] text-[#5A4440]"
@@ -202,7 +213,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onOpenProfile}
           aria-label="查看护肤档案"
           aria-haspopup="dialog"
-          className="absolute left-[26%] top-[58.75%] z-10 flex h-[26%] w-[80%] -rotate-[14deg] flex-col justify-end rounded-[28px] border border-white/70 bg-[#D4C5B3] p-6 text-left shadow-[0_14px_32px_-18px_rgba(70,64,45,0.13)] cursor-pointer md:top-[61.25%]"
+          className="absolute left-[26%] top-[58.75%] z-10 flex h-[26%] w-[80%] -rotate-[14deg] flex-col justify-end rounded-[28px] border border-white/70 bg-[#D4C5B3] p-6 text-left shadow-[0_14px_32px_-18px_rgba(70,64,45,0.13)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[61.25%]"
         >
           <MobileTab
             className="-top-[24px] right-[12%] h-[104px] w-[70px] text-[#4C3A33]"

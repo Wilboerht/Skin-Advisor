@@ -137,7 +137,7 @@ function Toggle({
                         onChange(!checked);
                     }
                 }}
-                className="flex items-center gap-3"
+                className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
                 <div
                     className={cn(
@@ -158,10 +158,14 @@ function Toggle({
             </button>
             {tooltip && (
                 <div className="relative">
-                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-brand-charcoal/10 text-[10px] font-bold text-muted-foreground cursor-help">
+                    <button
+                        type="button"
+                        aria-label={tooltip}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-charcoal/10 text-[10px] font-bold text-muted-foreground cursor-help focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
                         ?
-                    </span>
-                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 px-3 py-2 bg-brand-charcoal text-white text-xs rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 pointer-events-none z-50">
+                    </button>
+                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 px-3 py-2 bg-brand-charcoal text-white text-xs rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-[opacity,visibility] duration-200 pointer-events-none z-50">
                         {tooltip}
                         <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-brand-charcoal" />
                     </div>
@@ -275,7 +279,10 @@ export default function ProductForm({
         setErrors(newErrors);
         if (Object.keys(newErrors).length > 0) {
             const firstErr = document.querySelector("[aria-invalid='true']");
-            firstErr?.scrollIntoView({ behavior: "smooth", block: "center" });
+            firstErr?.scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                block: "center",
+            });
             toast.error("请补齐推荐属性");
             return;
         }

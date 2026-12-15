@@ -337,11 +337,17 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
 
   // 问号切换官方渠道说明的防抖：交叉淡入淡出期间忽略重复点击，避免动画被打断闪烁
   const channelTipLockRef = useRef(false);
+  const channelTipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (channelTipTimerRef.current) clearTimeout(channelTipTimerRef.current);
+  }, []);
   const toggleChannelTip = useCallback(() => {
     if (channelTipLockRef.current) return;
     channelTipLockRef.current = true;
     setShowChannelTip((v) => !v);
-    setTimeout(() => {
+    if (channelTipTimerRef.current) clearTimeout(channelTipTimerRef.current);
+    channelTipTimerRef.current = setTimeout(() => {
+      channelTipTimerRef.current = null;
       channelTipLockRef.current = false;
     }, 400);
   }, []);
@@ -354,8 +360,9 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
 
   if (!vipData && loading) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      <div role="status" aria-label="会员信息加载中" className="flex h-full items-center justify-center">
+        <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin text-muted-foreground" />
+        <span className="sr-only">会员信息加载中</span>
       </div>
     );
   }
@@ -509,8 +516,8 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                         </div>
                         <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted/70">
                           <div
-                            className="h-full rounded-full bg-brand-charcoal/80 transition-all duration-500"
-                            style={{ width: `${nextLevel.progress}%` }}
+                            className="h-full w-full origin-left rounded-full bg-brand-charcoal/80 transition-transform duration-500 motion-reduce:transition-none"
+                            style={{ transform: `scaleX(${Math.max(0, Math.min(100, nextLevel.progress)) / 100})` }}
                           />
                         </div>
                         <p className="mt-1.5 text-right text-xs text-muted-foreground">
@@ -891,10 +898,10 @@ export function VipPanel({ active = true, onRequestLogin, onNavigateMall }: VipP
                             <div className="mt-3 flex items-center gap-2">
                               <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted/70">
                                 <div
-                                  className={`h-full rounded-full transition-all duration-500 ${
+                                  className={`h-full w-full origin-left rounded-full transition-transform duration-500 motion-reduce:transition-none ${
                                     TIER_CARD_STYLES[level.level]?.bar ?? "bg-brand-charcoal/80"
                                   }`}
-                                  style={{ width: `${tierProgress}%` }}
+                                  style={{ transform: `scaleX(${Math.max(0, Math.min(100, tierProgress)) / 100})` }}
                                 />
                               </div>
                               <span className="shrink-0 text-[12px] text-muted-foreground">

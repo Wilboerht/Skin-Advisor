@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
     PRIVACY_DOC,
     TERMS_DOC,
@@ -78,7 +79,13 @@ export function LegalDocModal() {
     const { doc, closeLegalDoc } = useLegalDocModal();
     const isDesktop = useIsDesktop();
     const isOpen = doc !== null;
-    const content = doc ? DOCS[doc] : null;
+    // 退出动画期间保留最后一次内容快照，避免淡出阶段标题/正文突然清空
+    const [lastDoc, setLastDoc] = useState<LegalDoc | null>(null);
+    useEffect(() => {
+        if (doc) setLastDoc(doc);
+    }, [doc]);
+    const renderedDoc = doc ?? lastDoc;
+    const content = renderedDoc ? DOCS[renderedDoc] : null;
 
     if (isDesktop) {
         return (

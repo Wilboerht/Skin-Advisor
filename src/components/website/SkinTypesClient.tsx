@@ -83,6 +83,10 @@ export function SkinTypesClient({
   useEffect(() => {
     if (selected) return;
     const onKey = (e: KeyboardEvent) => {
+      // 移动端紧凑轮播被隐藏（由弹层内的 SkinTypesClient 接管）；输入控件内不抢方向键
+      if (window.innerWidth < 768) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
       if (e.key === "ArrowLeft") step(-1);
       if (e.key === "ArrowRight") step(1);
     };
@@ -92,6 +96,7 @@ export function SkinTypesClient({
   }, [selected, types.length]);
 
   const onCarouselTouchStart = (e: React.TouchEvent) => {
+    dragMovedRef.current = false;
     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const onCarouselTouchEnd = (e: React.TouchEvent) => {
@@ -101,6 +106,7 @@ export function SkinTypesClient({
     const dx = e.changedTouches[0].clientX - st.x;
     const dy = e.changedTouches[0].clientY - st.y;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      dragMovedRef.current = true;
       step(dx < 0 ? 1 : -1);
     }
   };
@@ -127,6 +133,12 @@ export function SkinTypesClient({
     dragRef.current = null;
     if (!d || e.pointerId !== d.id) return;
     dragMovedRef.current = d.moved;
+    if (d.moved) {
+      // click 事件在 pointerup 后同步派发；异步清除避免拖拽结束后误吞下一次正常点击
+      window.setTimeout(() => {
+        dragMovedRef.current = false;
+      }, 0);
+    }
     if (cancelled) return;
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
@@ -242,12 +254,9 @@ export function SkinTypesClient({
               const opacity = isShowcase
                 ? ([1, 0.92, 0, 0, 0][abs] ?? 0)
                 : ([1, 0.78, 0.52, 0.32, 0.16][abs] ?? 0.12);
-              const blurPx = isShowcase
-                ? ([0, 1.5, 3.5, 5.5, 8][abs] ?? 9)
-                : ([0, 2.5, 4.5, 6.5, 9][abs] ?? 10);
               const veilOpacity = isShowcase
-                ? ([0, 0.02, 0.1, 0.2, 0.3][abs] ?? 0.34)
-                : ([0, 0.06, 0.14, 0.22, 0.3][abs] ?? 0.34);
+                ? ([0, 0.08, 0.2, 0.32, 0.42][abs] ?? 0.46)
+                : ([0, 0.1, 0.2, 0.3, 0.38][abs] ?? 0.42);
               const transform = `translate(calc(-50% + ${d} * var(--fan-offset)), -50%) scale(${scale})`;
               const zIndex = 10 - abs;
               const hidden = isShowcase ? abs >= 3 : abs >= 4;
@@ -260,19 +269,17 @@ export function SkinTypesClient({
                   className={cn(
                     "group absolute left-1/2 top-1/2 overflow-hidden border border-brand-charcoal/[0.12] bg-card text-left transition-[border-color] duration-300 hover:border-brand-charcoal/[0.22] motion-reduce:transition-none",
                     isShowcase
-                      ? "aspect-[660/372] w-[var(--showcase-card-w)] rounded-[calc(var(--showcase-card-w)*0.0606)] px-[calc(var(--showcase-card-w)*0.05455)] py-[calc(var(--showcase-card-w)*0.0303)]"
+                      ? "aspect-[660/372] w-[var(--showcase-card-w)] rounded-[calc(var(--showcase-card-w)*0.0606)] px-[calc(var(--showcase-card-w)*0.0667)] py-[calc(var(--showcase-card-w)*0.0303)]"
                       : "aspect-[16/10] w-[280px] rounded-2xl p-4 md:w-[500px] md:rounded-2xl md:p-5",
                   )}
                   style={{
                     transform,
                     opacity,
                     zIndex,
-                    filter: isCenter ? "none" : `blur(${blurPx}px)`,
                     pointerEvents: interactive ? "auto" : "none",
                     visibility: hidden ? "hidden" : "visible",
                     transition:
-                      "transform 500ms cubic-bezier(0.16,1,0.3,1), opacity 500ms cubic-bezier(0.16,1,0.3,1), filter 500ms cubic-bezier(0.16,1,0.3,1), border-color 300ms ease",
-                    willChange: hidden ? "auto" : "transform, opacity, filter",
+                      "transform 500ms cubic-bezier(0.16,1,0.3,1), opacity 500ms cubic-bezier(0.16,1,0.3,1), border-color 300ms ease",
                   }}
                 >
                   <button
@@ -367,7 +374,7 @@ export function SkinTypesClient({
                         className={cn(
                           "transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
                           isShowcase
-                            ? "mt-2 line-clamp-3 max-w-[340px] text-[14px] leading-[1.9] text-brand-charcoal"
+                            ? "mt-2 line-clamp-3 max-w-[300px] text-[14px] leading-[1.9] text-brand-charcoal"
                             : "mt-2 line-clamp-2 font-light text-muted-foreground text-[12px] leading-[1.6] md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
@@ -376,7 +383,7 @@ export function SkinTypesClient({
                       </p>
                       {isShowcase && (
                         <div
-                          className="mt-4 max-w-[320px] space-y-2.5 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                          className="mt-4 max-w-[300px] space-y-2.5 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
                           style={{ opacity: isCenter ? 1 : 0 }}
                         >
                           <TraitBar label="稳定程度" value={trait.stability} />
@@ -394,7 +401,7 @@ export function SkinTypesClient({
                       >
                         查看完整解读
                         <ArrowRight
-                          className="ml-1.5 h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                          className="ml-1.5 h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
                         />
                       </div>
                     </div>
@@ -418,7 +425,7 @@ export function SkinTypesClient({
                   aria-label={type.typeName}
                   onClick={() => setActiveIdx(index)}
                   className={cn(
-                    "h-2 rounded-full transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                    "h-2 rounded-full transition-[width,background-color] duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
                     active ? "w-7 bg-white" : "w-2 bg-white/40 hover:bg-white/70",
                   )}
                 />

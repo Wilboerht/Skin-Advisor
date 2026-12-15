@@ -70,7 +70,7 @@ export function SkinTypesMobileList({ types, hideTestCTA = false }: SkinTypesMob
                 </span>
                 <ArrowRight
                   aria-hidden="true"
-                  className="w-4 h-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                  className="w-4 h-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
                 />
               </button>
             </li>

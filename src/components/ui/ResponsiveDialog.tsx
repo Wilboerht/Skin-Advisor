@@ -82,8 +82,6 @@ export function ResponsiveDialog({
             return;
         }
         if (!dismissible) return;
-        // 防止“双击入口”的第二下穿透遮罩，打开后 350ms 内忽略关闭
-        if (Date.now() - openedAtRef.current < 350) return;
         onOpenChange(false);
     };
 
@@ -93,6 +91,15 @@ export function ResponsiveDialog({
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
                 showCloseButton={showCloseButton}
+                onPointerDownOutside={(event) => {
+                    // 仅对遮罩/外部点击做双击防穿透；Esc、关闭按钮保持即时可用
+                    if (!dismissible || Date.now() - openedAtRef.current < 350) {
+                        event.preventDefault();
+                    }
+                }}
+                onEscapeKeyDown={(event) => {
+                    if (!dismissible) event.preventDefault();
+                }}
                 className={cn(
                     "flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-h-[calc(100dvh-3rem)]",
                     mobileSheet &&

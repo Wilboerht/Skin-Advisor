@@ -98,8 +98,6 @@ export const metadata: Metadata = {
   manifest: '/site.webmanifest',
 };
 
-import { ViewTransitions } from "next-view-transitions";
-
 import { ToastProvider } from "@/components/ui/Toast";
 import { UserProvider } from "@/components/auth/UserProvider";
 
@@ -119,7 +117,6 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ViewTransitions>
       <html lang="zh-CN" data-scroll-behavior="smooth">
         <head>
           <OrganizationSchema />
@@ -154,7 +151,7 @@ export default function RootLayout({
           {/* 键盘/屏幕阅读器用户跳转主内容 */}
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[100200] focus:px-4 focus:py-2 focus:bg-brand-charcoal focus:text-white focus:rounded-lg focus:text-sm"
+            className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[var(--z-skip-link)] focus:px-4 focus:py-2 focus:bg-brand-charcoal focus:text-white focus:rounded-lg focus:text-sm"
           >
             跳转到主内容
           </a>
@@ -189,6 +186,5 @@ export default function RootLayout({
           </MotionConfigProvider>
         </body>
       </html>
-    </ViewTransitions>
   );
 }

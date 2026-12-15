@@ -14,6 +14,7 @@ import { sanitizeHtml } from "@/lib/html-sanitize";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useModalBackClose } from "@/hooks/use-modal-back-close";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { MODAL_RADIUS } from "@/components/ui/modal-styles";
 
 interface ProductDetailModalProps {
@@ -25,6 +26,7 @@ interface ProductDetailModalProps {
 
 export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }: ProductDetailModalProps) {
     const [mounted, setMounted] = useState(false);
+    const reduceMotion = usePrefersReducedMotion();
     const [openAccordion, setOpenAccordion] = useState<string | null>(null);
     const [activeImageIndex, setActiveImageIndex] = useState(0);
     const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
@@ -154,7 +156,7 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                         <button
                             type="button"
                             onClick={onClose}
-                            className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-card/90 text-brand-charcoal shadow-sm transition-all hover:bg-card hover:scale-105 lg:right-5 lg:top-5"
+                            className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-card/90 text-brand-charcoal shadow-sm transition-[background-color,transform] hover:bg-card hover:scale-105 active:scale-95 motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:right-5 lg:top-5"
                             aria-label="关闭"
                         >
                             <X className="w-4 h-4" />
@@ -319,21 +321,24 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                         <button
                                             type="button"
                                             onClick={() => toggleAccordion("description")}
-                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal"
+                                            aria-expanded={openAccordion === "description"}
+                                            aria-controls="product-accordion-description"
+                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                         >
                                             <span>产品描述</span>
-                                            <span className={cn(
-                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft",
+                                            <span aria-hidden="true" className={cn(
+                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft motion-reduce:transition-none",
                                                 openAccordion === "description" && "rotate-45"
                                             )}>+</span>
                                         </button>
-                                        <AnimatePresence>
+                                        <AnimatePresence initial={false}>
                                             {openAccordion === "description" && (
                                                 <m.div
-                                                    initial={{ height: 0, opacity: 0 }}
+                                                    id="product-accordion-description"
+                                                    initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                                                     animate={{ height: "auto", opacity: 1 }}
-                                                    exit={{ height: 0, opacity: 0 }}
-                                                    transition={{ duration: 0.2 }}
+                                                    exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
+                                                    transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
                                                     className="overflow-hidden"
                                                 >
                                                     <RichText html={product.description} className="pb-4" />
@@ -349,21 +354,24 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                         <button
                                             type="button"
                                             onClick={() => toggleAccordion("ingredients")}
-                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal"
+                                            aria-expanded={openAccordion === "ingredients"}
+                                            aria-controls="product-accordion-ingredients"
+                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                         >
                                             <span>成分说明</span>
-                                            <span className={cn(
-                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft",
+                                            <span aria-hidden="true" className={cn(
+                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft motion-reduce:transition-none",
                                                 openAccordion === "ingredients" && "rotate-45"
                                             )}>+</span>
                                         </button>
-                                        <AnimatePresence>
+                                        <AnimatePresence initial={false}>
                                             {openAccordion === "ingredients" && (
                                                 <m.div
-                                                    initial={{ height: 0, opacity: 0 }}
+                                                    id="product-accordion-ingredients"
+                                                    initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                                                     animate={{ height: "auto", opacity: 1 }}
-                                                    exit={{ height: 0, opacity: 0 }}
-                                                    transition={{ duration: 0.2 }}
+                                                    exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
+                                                    transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
                                                     className="overflow-hidden"
                                                 >
                                                     {product.ingredients ? (
@@ -393,21 +401,24 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                         <button
                                             type="button"
                                             onClick={() => toggleAccordion("benefits")}
-                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal"
+                                            aria-expanded={openAccordion === "benefits"}
+                                            aria-controls="product-accordion-benefits"
+                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                         >
                                             <span>主要功效</span>
-                                            <span className={cn(
-                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft",
+                                            <span aria-hidden="true" className={cn(
+                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft motion-reduce:transition-none",
                                                 openAccordion === "benefits" && "rotate-45"
                                             )}>+</span>
                                         </button>
-                                        <AnimatePresence>
+                                        <AnimatePresence initial={false}>
                                             {openAccordion === "benefits" && (
                                                 <m.div
-                                                    initial={{ height: 0, opacity: 0 }}
+                                                    id="product-accordion-benefits"
+                                                    initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                                                     animate={{ height: "auto", opacity: 1 }}
-                                                    exit={{ height: 0, opacity: 0 }}
-                                                    transition={{ duration: 0.2 }}
+                                                    exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
+                                                    transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
                                                     className="overflow-hidden"
                                                 >
                                                     <p className="pb-4 text-[15px] text-brand-charcoal-light">
@@ -425,21 +436,24 @@ export function ProductDetailModal({ isOpen, onClose, product, onPurchaseClick }
                                         <button
                                             type="button"
                                             onClick={() => toggleAccordion("usage")}
-                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal"
+                                            aria-expanded={openAccordion === "usage"}
+                                            aria-controls="product-accordion-usage"
+                                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[14px] font-semibold text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                         >
                                             <span>使用方法</span>
-                                            <span className={cn(
-                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft",
+                                            <span aria-hidden="true" className={cn(
+                                                "text-[18px] transition-transform duration-200 text-brand-ink-soft motion-reduce:transition-none",
                                                 openAccordion === "usage" && "rotate-45"
                                             )}>+</span>
                                         </button>
-                                        <AnimatePresence>
+                                        <AnimatePresence initial={false}>
                                             {openAccordion === "usage" && (
                                                 <m.div
-                                                    initial={{ height: 0, opacity: 0 }}
+                                                    id="product-accordion-usage"
+                                                    initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                                                     animate={{ height: "auto", opacity: 1 }}
-                                                    exit={{ height: 0, opacity: 0 }}
-                                                    transition={{ duration: 0.2 }}
+                                                    exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
+                                                    transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
                                                     className="overflow-hidden"
                                                 >
                                                     <RichText html={product.howToUse} className="pb-4" />

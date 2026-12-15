@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CheckCircle, AlertCircle, Info, AlertTriangle } from "lucide-react";
 import { LazyMotion, domAnimation, m, AnimatePresence } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 export type ToastType = "success" | "error" | "info" | "warning";
 
@@ -21,6 +22,8 @@ interface ToastActions {
         warning: (message: string, duration?: number) => void;
     };
     removeToast: (id: string) => void;
+    pauseToast: (id: string) => void;
+    resumeToast: (id: string) => void;
 }
 
 // 拆成两个 Context：toast 函数消费者不随 toast 列表变化重渲染
@@ -35,12 +38,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     const timeoutRefs = React.useRef<Map<string, ReturnType<typeof setTimeout>>>(
         new Map(),
     );
+    const remainingRef = React.useRef<Map<string, number>>(new Map());
+    const startedAtRef = React.useRef<Map<string, number>>(new Map());
 
     React.useEffect(() => {
         const timers = timeoutRefs.current;
+        const remaining = remainingRef.current;
+        const startedAt = startedAtRef.current;
         return () => {
             timers.forEach(clearTimeout);
             timers.clear();
+            remaining.clear();
+            startedAt.clear();
         };
     }, []);
 
@@ -51,6 +60,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             if (!alive.has(id)) {
                 clearTimeout(timer);
                 timeoutRefs.current.delete(id);
+                remainingRef.current.delete(id);
+                startedAtRef.current.delete(id);
             }
         }
     }, [toasts]);
@@ -61,6 +72,38 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     const removeToast = React.useCallback((id: string) => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
     }, []);
+
+    const scheduleDismiss = React.useCallback((id: string, delay: number) => {
+        const existing = timeoutRefs.current.get(id);
+        if (existing) clearTimeout(existing);
+        startedAtRef.current.set(id, Date.now());
+        const timer = setTimeout(() => {
+            timeoutRefs.current.delete(id);
+            remainingRef.current.delete(id);
+            startedAtRef.current.delete(id);
+            removeToast(id);
+        }, delay);
+        timeoutRefs.current.set(id, timer);
+    }, [removeToast]);
+
+    // 悬停/聚焦时暂停自动消失计时，离开后按剩余时长继续（WCAG 2.2.1）
+    const pauseToast = React.useCallback((id: string) => {
+        const timer = timeoutRefs.current.get(id);
+        if (!timer) return;
+        clearTimeout(timer);
+        timeoutRefs.current.delete(id);
+        const startedAt = startedAtRef.current.get(id) ?? Date.now();
+        const remaining = remainingRef.current.get(id) ?? 0;
+        remainingRef.current.set(id, Math.max(0, remaining - (Date.now() - startedAt)));
+        startedAtRef.current.delete(id);
+    }, []);
+
+    const resumeToast = React.useCallback((id: string) => {
+        if (timeoutRefs.current.has(id)) return;
+        const delay = remainingRef.current.get(id);
+        if (delay === undefined) return;
+        scheduleDismiss(id, delay);
+    }, [scheduleDismiss]);
 
     const addToast = React.useCallback(
         (message: string, type: ToastType, duration?: number) => {
@@ -80,14 +123,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             });
 
             if (effectiveDuration > 0) {
-                const timer = setTimeout(() => {
-                    timeoutRefs.current.delete(id);
-                    removeToast(id);
-                }, effectiveDuration);
-                timeoutRefs.current.set(id, timer);
+                remainingRef.current.set(id, effectiveDuration);
+                scheduleDismiss(id, effectiveDuration);
             }
         },
-        [removeToast],
+        [scheduleDismiss],
     );
 
     const toast = React.useMemo(
@@ -105,8 +145,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     );
 
     const actions = React.useMemo(
-        () => ({ toast, removeToast }),
-        [toast, removeToast],
+        () => ({ toast, removeToast, pauseToast, resumeToast }),
+        [toast, removeToast, pauseToast, resumeToast],
     );
 
     return (
@@ -123,15 +163,9 @@ function ToastContainer() {
     const toasts = React.useContext(ToastListContext);
     const actions = React.useContext(ToastActionsContext);
     const removeToast = actions?.removeToast ?? (() => {});
-    const [reducedMotion, setReducedMotion] = React.useState(false);
-
-    React.useEffect(() => {
-        const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-        setReducedMotion(mq.matches);
-        const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-        mq.addEventListener("change", handler);
-        return () => mq.removeEventListener("change", handler);
-    }, []);
+    const pauseToast = actions?.pauseToast ?? (() => {});
+    const resumeToast = actions?.resumeToast ?? (() => {});
+    const reducedMotion = usePrefersReducedMotion();
 
     const iconColor = {
         success: "text-brand-success",
@@ -149,7 +183,16 @@ function ToastContainer() {
     return (
         <div
             aria-live="polite"
-            className="fixed right-0 left-0 bottom-[calc(1rem+env(safe-area-inset-bottom,16px))] md:right-6 md:left-auto md:top-6 md:bottom-auto z-[100100] flex flex-col items-center md:items-end gap-2 px-4 md:px-0"
+            data-toast-viewport
+            onMouseEnter={() => toasts.forEach((t) => pauseToast(t.id))}
+            onMouseLeave={() => toasts.forEach((t) => resumeToast(t.id))}
+            onFocus={() => toasts.forEach((t) => pauseToast(t.id))}
+            onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                    toasts.forEach((t) => resumeToast(t.id));
+                }
+            }}
+            className="fixed right-0 left-0 bottom-[calc(1rem+env(safe-area-inset-bottom,16px))] md:right-6 md:left-auto md:top-6 md:bottom-auto z-[var(--z-toast)] flex flex-col items-center md:items-end gap-2 px-4 md:px-0"
         >
             <LazyMotion features={domAnimation}>
                 <AnimatePresence>
@@ -158,7 +201,6 @@ function ToastContainer() {
                         return (
                             <m.div
                                 key={t.id}
-                                role={t.type === "error" ? "alert" : undefined}
                                 initial={
                                     reducedMotion
                                         ? false
@@ -178,8 +220,17 @@ function ToastContainer() {
                                               transition: { duration: 0.15 },
                                           }
                                 }
+                                role={t.type === "error" ? "alert" : "button"}
+                                tabIndex={0}
+                                aria-label={`${t.message}（点击关闭）`}
                                 onClick={() => removeToast(t.id)}
-                                className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-xl border border-border/80 bg-card px-4 py-3 text-sm leading-snug text-foreground shadow-card md:w-auto"
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter" || event.key === " ") {
+                                        event.preventDefault();
+                                        removeToast(t.id);
+                                    }
+                                }}
+                                className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-xl border border-border/80 bg-card px-4 py-3 text-sm leading-snug text-foreground shadow-card outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:w-auto"
                             >
                                 <Icon
                                     className={`h-4 w-4 shrink-0 ${iconColor[t.type]}`}

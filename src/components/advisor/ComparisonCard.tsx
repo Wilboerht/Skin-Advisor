@@ -1,6 +1,7 @@
 "use client";
 
 import { m } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { ChevronRight } from "lucide-react";
 import type { PreviousTestSummary } from "@/lib/analysis-result";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
@@ -79,6 +80,7 @@ export default function ComparisonCard({
     at,
     onOpenDiary,
 }: ComparisonCardProps) {
+    const reduceMotion = usePrefersReducedMotion();
     const prevDate = formatDate(prev.at);
     const gapDays = daysBetween(at, prev.at);
     const prevLabel = prev.persona ? getSkinTypeByIpKey(prev.persona)?.typeName ?? "未知肤质" : "—";
@@ -142,9 +144,9 @@ export default function ComparisonCard({
 
     return (
         <m.section
-            initial={{ opacity: 0, y: 12 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05, duration: 0.45 }}
+            transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
             aria-label="与上次测肤对比"
             className="mt-10 md:mt-12"
         >

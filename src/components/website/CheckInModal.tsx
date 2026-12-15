@@ -207,7 +207,7 @@ export function CheckInModal({
                                 key={key}
                                 htmlFor={id}
                                 className={cn(
-                                    "flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border py-2.5 text-center transition-colors",
+                                    "flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border py-2.5 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50",
                                     selected
                                         ? "border-primary/40 bg-accent ring-1 ring-primary/10"
                                         : "border-transparent hover:bg-accent/50",
@@ -272,6 +272,7 @@ export function CheckInModal({
                         setNote(event.target.value.slice(0, 200))
                     }
                     rows={3}
+                    aria-label="今日肌肤备注"
                     placeholder="今天用了什么、肌肤有什么变化…（选填）"
                     className="resize-none bg-transparent"
                 />

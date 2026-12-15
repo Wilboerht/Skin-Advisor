@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, m, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { faqs } from "@/lib/faq-data";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
@@ -21,16 +22,17 @@ function FaqList({ compact = false }: { compact?: boolean }) {
                     <summary
                         className={
                             compact
-                                ? "flex cursor-pointer items-center justify-between gap-4 py-4 text-sm font-medium text-foreground transition-colors hover:text-primary [&::-webkit-details-marker]:hidden"
-                                : `flex cursor-pointer list-none items-center justify-between gap-6 py-[19px] transition-colors hover:text-brand-primary [&::-webkit-details-marker]:hidden ${MODAL_HEADING_TEXT_CLASS}`
+                                ? "flex cursor-pointer list-none items-center justify-between gap-4 rounded-md py-4 text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/30 [&::-webkit-details-marker]:hidden"
+                                : `flex cursor-pointer list-none items-center justify-between gap-6 py-[19px] transition-colors hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/30 [&::-webkit-details-marker]:hidden ${MODAL_HEADING_TEXT_CLASS}`
                         }
                     >
                         <span>{faq.question}</span>
                         <span
+                            aria-hidden="true"
                             className={
                                 compact
-                                    ? "shrink-0 text-lg leading-none text-muted-foreground transition-transform group-open:rotate-45"
-                                    : "shrink-0 text-[26px] font-light leading-none text-brand-charcoal-light transition-transform duration-200 group-open:rotate-45"
+                                    ? "shrink-0 text-lg leading-none text-muted-foreground transition-transform group-open:rotate-45 motion-reduce:transition-none"
+                                    : "shrink-0 text-[26px] font-light leading-none text-brand-charcoal-light transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
                             }
                         >
                             +
@@ -54,7 +56,7 @@ function FaqList({ compact = false }: { compact?: boolean }) {
 /** PC 手风琴：grid-rows 0fr→1fr 展开，答案高度平滑过渡 */
 function AnimatedFaqList() {
     const [openIndex, setOpenIndex] = useState<number | null>(null);
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = usePrefersReducedMotion();
 
     return (
         <div className="divide-y divide-brand-charcoal/10">
@@ -73,7 +75,7 @@ function AnimatedFaqList() {
                             <span>{faq.question}</span>
                             <span
                                 aria-hidden="true"
-                                className={`shrink-0 text-[26px] font-light leading-none text-brand-charcoal-light transition-transform duration-200 ${
+                                className={`shrink-0 text-[26px] font-light leading-none text-brand-charcoal-light transition-transform duration-200 motion-reduce:transition-none ${
                                     open ? "rotate-45" : ""
                                 }`}
                             >
@@ -88,7 +90,7 @@ function AnimatedFaqList() {
                                     role="region"
                                     initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                                     animate={{ height: "auto", opacity: 1 }}
-                                    exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                                    exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
                                     transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
                                     className="overflow-hidden"
                                 >

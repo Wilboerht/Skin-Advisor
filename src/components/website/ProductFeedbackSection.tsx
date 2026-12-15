@@ -45,6 +45,12 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
     const [selected, setSelected] = useState<PendingItem | null>(null);
+    // 退出动画期间保留最后一次选中的产品信息，避免标题/说明先消失
+    const [lastSelected, setLastSelected] = useState<PendingItem | null>(null);
+    useEffect(() => {
+        if (selected) setLastSelected(selected);
+    }, [selected]);
+    const renderedSelected = selected ?? lastSelected;
     const [rating, setRating] = useState(0);
     const [skinFeel, setSkinFeel] = useState("");
     const [effect, setEffect] = useState("");
@@ -199,10 +205,10 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
                 onOpenChange={(open) => {
                     if (!open) closeForm();
                 }}
-                title={selected?.productName}
+                title={renderedSelected?.productName}
                 description={
-                    selected
-                        ? `使用 ${selected.daysSince} 天后的真实感受`
+                    renderedSelected
+                        ? `使用 ${renderedSelected.daysSince} 天后的真实感受`
                         : undefined
                 }
                 size="md"
@@ -239,7 +245,8 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
                                     size="icon"
                                     onClick={() => setRating(value)}
                                     aria-label={`${value} 星`}
-                                    className="size-9"
+                                    aria-pressed={rating === value}
+                                    className="size-11"
                                 >
                                     <Star
                                         className={cn(

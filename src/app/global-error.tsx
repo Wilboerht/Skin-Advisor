@@ -26,12 +26,12 @@ export default function GlobalError({
         <html lang="zh-CN">
             <head>
                 <meta charSet="utf-8" />
-                <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+                <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
                 <meta name="robots" content="noindex, nofollow" />
                 <title>遇到了一些问题 — NIHPLOD</title>
                 <link rel="icon" href="/favicon.ico" sizes="any" />
             </head>
-            <body className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
+            <body role="alert" className="min-h-dvh flex flex-col items-center justify-center bg-background px-4">
                 <h2 className="text-xl font-semibold text-foreground mb-4">
                     {chunkLoadFailed ? '页面已更新' : '遇到了一些问题'}
                 </h2>
@@ -39,6 +39,7 @@ export default function GlobalError({
                     {chunkLoadFailed ? '正在为您加载最新版本，如未自动刷新请点击下方按钮。' : '页面加载遇到了小问题，刷新一下就好了。'}
                 </p>
                 <button
+                    type="button"
                     onClick={() => {
                         if (chunkLoadFailed) {
                             window.location.reload();
@@ -46,7 +47,7 @@ export default function GlobalError({
                             retry();
                         }
                     }}
-                    className="px-6 py-2 bg-brand-charcoal-light text-white rounded-full hover:bg-brand-primary-dark transition-colors"
+                    className="px-6 py-2 bg-brand-charcoal-light text-white rounded-full cursor-pointer hover:bg-brand-primary-dark active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 focus-visible:ring-offset-2 transition-[background-color,transform] duration-150 motion-reduce:transition-none"
                 >
                     {chunkLoadFailed ? '刷新页面' : '刷新'}
                 </button>

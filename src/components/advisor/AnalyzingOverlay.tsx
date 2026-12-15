@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
@@ -37,14 +37,18 @@ interface AnalyzingOverlayProps {
     queueWaitSeconds?: number;
     /** 等待时了解派系入口：打开派系介绍弹层 */
     onShowSkinTypes?: () => void;
+    /** 嵌套弹层（派系介绍/离开确认）打开时暂停外层焦点圈定，避免与内层抢焦点 */
+    focusTrapEnabled?: boolean;
 }
 
 export function AnalyzingOverlay({
     progress,
+    status,
     onCancel,
     queuePosition,
     queueWaitSeconds,
     onShowSkinTypes,
+    focusTrapEnabled = true,
 }: AnalyzingOverlayProps) {
     const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
     const [showExitHint, setShowExitHint] = useState(false);
@@ -52,7 +56,7 @@ export function AnalyzingOverlay({
     const [isExiting, setIsExiting] = useState(false);
     const [gender, setGender] = useState<"female" | "male">("female");
     const [centerIndex, setCenterIndex] = useState(1);
-    const overlayRef = useFocusTrap<HTMLDivElement>(true);
+    const overlayRef = useFocusTrap<HTMLDivElement>(focusTrapEnabled && !showLeaveConfirm);
 
     useEffect(() => {
         const startedAt = Date.now();
@@ -104,7 +108,24 @@ export function AnalyzingOverlay({
         return "报告已就绪，即将呈现...";
     }, []);
 
-    const currentStage = progress < 45 ? 1 : progress < 60 ? 2 : progress < 90 ? 3 : 4;
+    // 当前进行中的阶段（0..3）；4 表示全部完成。优先使用真实 status，避免模拟进度与阶段错位
+    const currentStage = status
+        ? status === "preparing"
+            ? 0
+            : status === "analyzing_face"
+              ? 1
+              : status === "analyzing_skin"
+                ? 2
+                : status === "completed"
+                  ? 4
+                  : Math.min(3, Math.max(0, progress < 45 ? 0 : progress < 60 ? 1 : progress < 100 ? 2 : 3))
+        : progress < 45
+          ? 0
+          : progress < 60
+            ? 1
+            : progress < 100
+              ? 2
+              : 4;
     const leftPersona = ANALYSIS_PERSONAS[(centerIndex - 1 + ANALYSIS_PERSONAS.length) % ANALYSIS_PERSONAS.length];
     const centerPersona = ANALYSIS_PERSONAS[centerIndex];
     const rightPersona = ANALYSIS_PERSONAS[(centerIndex + 1) % ANALYSIS_PERSONAS.length];
@@ -187,8 +208,8 @@ export function AnalyzingOverlay({
                             className="mt-4 h-1 w-full max-w-[440px] overflow-hidden rounded-full bg-brand-border/80"
                         >
                             <div
-                                className="h-full rounded-full bg-brand-progress transition-[width] duration-500 ease-out"
-                                style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+                                className="h-full w-full origin-left rounded-full bg-brand-progress transition-transform duration-500 ease-out"
+                                style={{ transform: `scaleX(${Math.max(0, Math.min(100, progress)) / 100})` }}
                             />
                         </div>
 
@@ -263,7 +284,7 @@ export function AnalyzingOverlay({
     );
 }
 
-function PersonaFigure({
+const PersonaFigure = memo(function PersonaFigure({
     persona,
     gender,
     size,
@@ -294,4 +315,4 @@ function PersonaFigure({
             </span>
         </div>
     );
-}
+});

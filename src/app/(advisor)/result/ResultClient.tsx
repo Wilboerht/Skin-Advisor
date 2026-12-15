@@ -541,6 +541,20 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         if (!isMock) trackResultFlip("cover", coverMeta);
     }, [coverMeta, trackResultFlip, isMock]);
 
+    // 封面/报告切换后把焦点移到新激活的页面区域，避免焦点随退场层卸载掉回 <body>
+    const prevPageIndexRef = useRef(pageIndex);
+    useEffect(() => {
+        if (prevPageIndexRef.current === pageIndex) return;
+        prevPageIndexRef.current = pageIndex;
+        const frame = window.requestAnimationFrame(() => {
+            const target = document.getElementById(pageIndex === 0 ? "result-panel-0" : "result-panel-1");
+            if (!target) return;
+            target.setAttribute("tabindex", "-1");
+            target.focus({ preventScroll: true });
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [pageIndex]);
+
     // 翻页仅接受明确操作（底部 tab / 封面 CTA），不监听滚轮与手势，
     // 避免用户查看封面时误滑动直接翻页丢失当前阅读位置
     // 注意：flippedToReportRef 一旦置位不再复位——"封面→报告"转化每会话只上报一次，
@@ -1150,7 +1164,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                         <div className="flex flex-col gap-3 sm:gap-2 shrink-0 w-full sm:w-[40%]">
                             <button
                                 onClick={() => navPush("/")}
-                                className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                             >
                                 返回首页
                             </button>
@@ -1179,13 +1193,13 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                         <div className="flex flex-col gap-3 sm:gap-2 shrink-0 w-full sm:w-[40%]">
                             <button
                                 onClick={() => openAuthModal("login")}
-                                className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                             >
                                 登录 / 注册
                             </button>
                             <button
                                 onClick={() => navPush("/")}
-                                className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                             >
                                 返回首页
                             </button>
@@ -1243,7 +1257,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                                             ? "答题数据缺失"
                                                             : "分析遇到了一些问题";
         return (
-            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4">
                 <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" />
 
                 <div className="relative w-full max-w-lg bg-card/95 backdrop-blur-sm rounded-2xl p-8 border border-brand-charcoal/[0.08] shadow-sm">
@@ -1261,13 +1275,13 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 <>
                                     <button
                                         onClick={() => openAuthModal("login")}
-                                        className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                        className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                     >
                                         登录 / 注册
                                     </button>
                                     <button
                                         onClick={() => navPush("/")}
-                                        className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                        className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                     >
                                         返回首页
                                     </button>
@@ -1275,7 +1289,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                             ) : isConsentRequired ? (
                                 <button
                                     onClick={() => navPush("/")}
-                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                 >
                                     返回首页重新授权
                                 </button>
@@ -1291,13 +1305,13 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             } catch { /* ignore */ }
                                             navPush("/face-scan");
                                         }}
-                                        className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                        className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                     >
                                         重新拍摄
                                     </button>
                                     <button
                                         onClick={() => navPush("/")}
-                                        className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                        className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                     >
                                         返回首页
                                     </button>
@@ -1305,42 +1319,42 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                             ) : isFreeRetryUsed ? (
                                 <button
                                     onClick={() => navPush("/")}
-                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                 >
                                     返回首页
                                 </button>
                             ) : isFreeRetryInvalid ? (
                                 <button
                                     onClick={() => navPush("/questions?edit=true")}
-                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                 >
                                     重新填写问卷
                                 </button>
                             ) : isAccountDisabled || isNotFound ? (
                                 <button
                                     onClick={() => navPush("/")}
-                                    className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                    className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                 >
                                     返回首页
                                 </button>
                             ) : isAnalysisCompleted ? (
                                 <button
                                     onClick={() => navPush("/account?tab=diary")}
-                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                 >
                                     查看测肤记录
                                 </button>
                             ) : isAnswersMissing ? (
                                 <button
                                     onClick={() => navPush("/questions?edit=true")}
-                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                 >
                                     重新填写问卷
                                 </button>
                             ) : isQuotaError ? (
                                 <button
                                     onClick={() => navPush("/")}
-                                    className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                    className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                 >
                                     返回首页
                                 </button>
@@ -1359,13 +1373,13 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             analysisStartedRef.current = false;
                                             reset();
                                         }}
-                                        className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                        className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                     >
                                         重试分析
                                     </button>
                                     <button
                                         onClick={() => navPush(errorRetryTarget)}
-                                        className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                        className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                                     >
                                         {errorRetryLabel}
                                     </button>
@@ -1393,7 +1407,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                         <div className="flex flex-col gap-3 sm:gap-2 shrink-0 w-full sm:w-[40%]">
                             <button
                                 onClick={() => navPush(errorRetryTarget)}
-                                className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-all duration-300 whitespace-nowrap w-full"
+                                className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
                             >
                                 {errorRetryLabel === "重新填写问卷" ? "重新测试" : errorRetryLabel}
                             </button>
@@ -1420,6 +1434,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                         }}
                         queuePosition={analysisState.queuePosition}
                         queueWaitSeconds={analysisState.queueWaitSeconds}
+                        focusTrapEnabled={!showSkinTypesModal}
                         onShowSkinTypes={() => setShowSkinTypesModal(true)}
                     />
                 )}
@@ -1462,10 +1477,12 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 id="result-panel-0"
                                 role="region"
                                 aria-label="肌智派证书"
-                                className={`${styles.pageLayer} ${styles.coverLayer} flex flex-col`}
+                                aria-hidden={pageIndex !== 0}
+                                inert={pageIndex !== 0 ? true : undefined}
+                                className={`${styles.pageLayer} ${styles.coverLayer} flex flex-col outline-none`}
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
+                                exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, pointerEvents: "none" }}
                                 transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeInOut" }}
                             >
                                 {/* 标题固定顶部；证书卡紧跟页头，tab 到标题/卡片的间距一致。
@@ -1512,10 +1529,12 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 id="result-panel-1"
                                 role="region"
                                 aria-label="完整报告"
-                                className={styles.pageLayer}
+                                aria-hidden={pageIndex !== 1}
+                                inert={pageIndex !== 1 ? true : undefined}
+                                className={`${styles.pageLayer} outline-none`}
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
+                                exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, pointerEvents: "none" }}
                                 transition={{ duration: reduceMotion ? 0 : 0.3, ease: "easeInOut" }}
                                 onScroll={(e) => { reportScrollTopRef.current = e.currentTarget.scrollTop; }}
                             >
@@ -1596,12 +1615,12 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                         {pageIndex === 1 && showBackTop && (
                             <m.button
                                 key="back-to-top"
-                                initial={{ opacity: 0, scale: 0.8, y: 8 }}
+                                initial={reduceMotion ? false : { opacity: 0, scale: 0.8, y: 8 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.8, y: 8 }}
-                                transition={{ duration: 0.18, ease: "easeOut" }}
+                                exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.8, y: 8, pointerEvents: "none" }}
+                                transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
                                 onClick={() => reportLayerRef.current?.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" })}
-                                className="fixed right-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-40 w-11 h-11 inline-flex items-center justify-center rounded-full border border-brand-charcoal/10 bg-card/85 backdrop-blur-md text-[var(--color-brand-charcoal-light)] shadow-[0_6px_20px_rgba(23,62,85,0.14)] hover:bg-[var(--color-brand-charcoal-light)] hover:text-white hover:border-transparent hover:shadow-[0_8px_24px_rgba(23,62,85,0.22)] active:scale-95 transition-all duration-200"
+                                className="fixed right-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-40 w-11 h-11 inline-flex items-center justify-center rounded-full border border-brand-charcoal/10 bg-card/85 backdrop-blur-md text-[var(--color-brand-charcoal-light)] shadow-[0_6px_20px_rgba(23,62,85,0.14)] hover:bg-[var(--color-brand-charcoal-light)] hover:text-white hover:border-transparent hover:shadow-[0_8px_24px_rgba(23,62,85,0.22)] active:scale-95 transition-[background-color,color,border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                 aria-label="回到顶部"
                             >
                                 <ArrowUp className="w-5 h-5" strokeWidth={2.25} />

@@ -14,6 +14,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import {
   AlertCircle,
   Camera,
@@ -120,6 +121,7 @@ export function SpentAdjustmentPanel({
   /** 会话过期（BFF 401）时的登录引导：由 VipPanel/AccountModal 统一处理 */
   onRequestLogin: () => void;
 }) {
+  const reduceMotion = usePrefersReducedMotion();
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -384,7 +386,7 @@ export function SpentAdjustmentPanel({
                           <m.span
                             layoutId="spent-channel-pill"
                             className="absolute inset-0 rounded-full bg-brand-charcoal/10"
-                            transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
+                            transition={reduceMotion ? { duration: 0 } : { type: "spring", bounce: 0.2, duration: 0.35 }}
                           />
                         )}
                         <span className="relative flex items-center gap-1">
@@ -529,7 +531,7 @@ export function SpentAdjustmentPanel({
                       type="button"
                       onClick={() => removeImage(url)}
                       aria-label={`删除凭证 ${i + 1}`}
-                      className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100"
+                      className="absolute right-0.5 top-0.5 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white opacity-100 transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 motion-reduce:transition-none"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>

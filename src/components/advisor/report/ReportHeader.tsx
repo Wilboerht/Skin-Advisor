@@ -100,7 +100,7 @@ export function ReportHeader({
                 </div>
             </div>
 
-            <div className="sticky top-[calc(var(--result-topbar-h,76px)+env(safe-area-inset-top,0px))] z-30 mt-6 w-full bg-brand-canvas/92 px-4 py-2 backdrop-blur-sm md:mt-12 md:px-0">
+            <div className="sticky top-[calc(var(--result-topbar-h,76px)+env(safe-area-inset-top,0px))] z-30 mt-6 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
                 <div
                     role="tablist"
                     aria-label="报告分区"

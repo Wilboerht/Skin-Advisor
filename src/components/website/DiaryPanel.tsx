@@ -1027,7 +1027,6 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                         )}
                       </div>
                       <TestHistoryList
-                        key={lastHistoryPage}
                         pageSize={TESTS_PAGE_SIZE}
                         initialPage={lastHistoryPage}
                         initialSessions={lastHistoryPage <= 1 ? tests.slice(0, TESTS_PAGE_SIZE) : undefined}
@@ -1084,7 +1083,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                     <div className="flex items-center justify-center gap-3">
                       <Link
                         href={testEntryHref}
-                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-brand-charcoal/[0.04] px-6 text-[12px] font-light tracking-[0.12em] text-foreground transition-all hover:border-brand-charcoal/30 hover:bg-brand-charcoal/[0.07] active:scale-[0.98]"
+                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-brand-charcoal/[0.04] px-6 text-[12px] font-light tracking-[0.12em] text-foreground transition-[background-color,border-color,transform] hover:border-brand-charcoal/30 hover:bg-brand-charcoal/[0.07] active:scale-[0.98]"
                       >
                         去测肤
                         <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.8} />
@@ -1092,7 +1091,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                       <button
                         type="button"
                         onClick={() => setCheckIn({ open: true, existing: null, dateStr: todayStr })}
-                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-brand-charcoal/[0.04] px-6 text-[12px] font-light tracking-[0.12em] text-foreground transition-all hover:border-brand-charcoal/30 hover:bg-brand-charcoal/[0.07] active:scale-[0.98]"
+                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-brand-charcoal/[0.04] px-6 text-[12px] font-light tracking-[0.12em] text-foreground transition-[background-color,border-color,transform] hover:border-brand-charcoal/30 hover:bg-brand-charcoal/[0.07] active:scale-[0.98]"
                       >
                         <CalendarCheck className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.8} />
                         今日打卡

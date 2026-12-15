@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { m, useReducedMotion } from "framer-motion";
+import { m } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { ArrowRight } from "lucide-react";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
@@ -25,7 +26,7 @@ function seededRandom(seed: number): number {
 }
 
 function GiftConfetti() {
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = usePrefersReducedMotion();
     const pieces = useMemo(
         () =>
             reduceMotion
@@ -50,15 +51,15 @@ function GiftConfetti() {
             {pieces.map((piece) => (
                 <m.span
                     key={piece.id}
-                    initial={{ top: "-4%", x: 0, opacity: 0, rotate: piece.rotate }}
+                    initial={{ y: "-10vh", x: 0, opacity: 0, rotate: piece.rotate }}
                     animate={{
-                        top: "104%",
+                        y: "110vh",
                         x: piece.drift,
                         opacity: [0, 1, 1, 0.9, 0],
                         rotate: piece.rotate + piece.spin,
                     }}
                     transition={{ duration: piece.duration, delay: piece.delay, ease: "easeIn" }}
-                    className="absolute"
+                    className="absolute top-0 will-change-transform"
                     style={{
                         left: `${piece.x}%`,
                         width: piece.size,
@@ -86,7 +87,7 @@ const steps = [
 
 function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
     const ctaClass =
-        "inline-flex h-[54px] min-w-[280px] items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[16px] font-medium tracking-[0.06em] text-white transition-colors hover:bg-brand-bronze-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2";
+        "inline-flex h-[54px] min-w-[280px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[16px] font-medium tracking-[0.06em] text-white transition-[background-color,transform] hover:bg-brand-bronze-dark active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/50 focus-visible:ring-offset-2";
 
     return (
         <div className="flex h-full flex-col items-center px-12 py-10 text-center">
@@ -113,7 +114,7 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
                 />
             </div>
 
-            <div className="mt-7 w-full max-w-[420px]">
+            <div className="mt-7 w-full max-w-[420px] divide-y divide-brand-charcoal/[0.08]">
                 {steps.map((item, index) => (
                     <div key={item.title} className="flex gap-3.5 py-4 text-left">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F1EDE6] text-[12px] font-medium tabular-nums text-brand-charcoal-light">

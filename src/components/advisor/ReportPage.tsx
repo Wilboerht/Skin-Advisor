@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, m, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import type { ComprehensiveResult, PreviousTestSummary } from "@/lib/analysis-result";
 import { DIMENSION_LABELS } from "@/lib/advisor-labels";
@@ -114,11 +115,26 @@ export default function ReportPage({
         try { sessionStorage.setItem(storageKey, activeTab); } catch { /* ignore */ }
     }, [activeTab, storageKey]);
 
+    const reduceMotion = usePrefersReducedMotion();
+    const tabScrollFrameRef = useRef<number | null>(null);
     const handleTabChange = useCallback((tab: ReportTabId) => {
         setActiveTab(tab);
-        window.requestAnimationFrame(() => {
-            document.getElementById("result-panel-1")?.scrollTo({ top: 0, behavior: "smooth" });
+        if (tabScrollFrameRef.current !== null) {
+            window.cancelAnimationFrame(tabScrollFrameRef.current);
+        }
+        tabScrollFrameRef.current = window.requestAnimationFrame(() => {
+            tabScrollFrameRef.current = null;
+            document.getElementById("result-panel-1")?.scrollTo({
+                top: 0,
+                behavior: reduceMotion ? "auto" : "smooth",
+            });
         });
+    }, [reduceMotion]);
+
+    useEffect(() => () => {
+        if (tabScrollFrameRef.current !== null) {
+            window.cancelAnimationFrame(tabScrollFrameRef.current);
+        }
     }, []);
 
     const retestFocus = Object.entries(faceAnalysis?.dimensions ?? {})
@@ -146,7 +162,6 @@ export default function ReportPage({
     };
 
     const panelTitle = TAB_LABELS[activeTab];
-    const reduceMotion = useReducedMotion();
 
     return (
         <div className="w-full">
@@ -169,7 +184,7 @@ export default function ReportPage({
                         key={activeTab}
                         initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                        exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, y: -6, pointerEvents: "none" }}
                         transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                     >
                 {activeTab === "conclusion" && (

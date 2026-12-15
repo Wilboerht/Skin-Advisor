@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { CircleUserRound } from "lucide-react";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useUser } from "@/components/auth/UserProvider";
 import { cn } from "@/lib/utils";
 
@@ -77,13 +78,14 @@ export function TopBarShell({
 }: TopBarShellProps) {
     const { user, isInitialized } = useUser();
     const [showMenu, setShowMenu] = useState(false);
-    // 退场动画期间保持菜单层层级（高于卡片/页脚），避免关闭瞬间层叠回落导致淡出不可见
-    const [menuLayerActive, setMenuLayerActive] = useState(false);
+    // 菜单实际仍挂载在 DOM（含退场动画阶段），用于延迟释放滚动锁
+    const [menuPresent, setMenuPresent] = useState(false);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
-    const menuRef = useRef<HTMLDivElement>(null);
     const prefersReducedMotion = useReducedMotion();
 
-    useBodyScrollLock({ enabled: showMenu });
+    useBodyScrollLock({ enabled: menuPresent });
+    // 菜单作为全屏弹层：Tab 圈定在菜单内，背景 inert；Escape 仍由下方 window 监听处理
+    const menuRef = useFocusTrap<HTMLDivElement>(showMenu);
 
     useEffect(() => {
         if (!showMenu) return;
@@ -100,10 +102,10 @@ export function TopBarShell({
             window.cancelAnimationFrame(frame);
             document.removeEventListener("keydown", handleKeyDown);
         };
-    }, [showMenu]);
+    }, [showMenu, menuRef]);
 
     const openMenu = () => {
-        setMenuLayerActive(true);
+        setMenuPresent(true);
         setShowMenu(true);
     };
 
@@ -153,6 +155,7 @@ export function TopBarShell({
         },
         exit: {
             opacity: 0,
+            pointerEvents: "none" as const,
             transition: {
                 duration: prefersReducedMotion ? 0 : 0.22,
                 ease: [0.4, 0, 1, 1] as const,
@@ -275,8 +278,7 @@ export function TopBarShell({
     return (
         <header
             className={cn(
-                "fixed inset-x-0 top-0 bg-brand-header pt-[env(safe-area-inset-top,0px)]",
-                menuLayerActive ? "z-[70]" : "z-40",
+                "fixed inset-x-0 top-0 z-[var(--z-navbar)] bg-brand-header pt-[env(safe-area-inset-top,0px)]",
                 className,
             )}
             onBlur={(event) => {
@@ -374,15 +376,19 @@ export function TopBarShell({
                     </button>
                 )}
 
-                <AnimatePresence onExitComplete={() => setMenuLayerActive(false)}>
+                <AnimatePresence
+                    onExitComplete={() => setMenuPresent(false)}
+                >
                     {showMenu && (
                         <m.div
                             key="topbar-menu"
                             ref={menuRef}
                             id={menuId}
+                            role="dialog"
+                            aria-modal="true"
                             aria-label={menuAriaLabel}
                             className={cn(
-                                "fixed inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto overscroll-contain bg-brand-canvas/95 px-6 pt-[calc(4rem+env(safe-area-inset-top,0px))] backdrop-blur-xl pc:pt-[100px]",
+                                "fixed inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto overscroll-contain bg-brand-canvas/95 px-6 pt-[calc(4rem+env(safe-area-inset-top,0px))] pc:pt-[100px]",
                                 menuBottomPad,
                             )}
                             variants={menuOverlayVariants}

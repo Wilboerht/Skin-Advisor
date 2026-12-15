@@ -37,6 +37,8 @@ function applyInert(container: HTMLElement): void {
             if (sibling === node || !(sibling instanceof HTMLElement)) continue;
             const tag = sibling.tagName;
             if (tag === "SCRIPT" || tag === "STYLE" || tag === "LINK") continue;
+            // Toast 视口需要始终可被辅助技术读取，不能随弹层背景一起 inert
+            if (sibling.hasAttribute("data-toast-viewport")) continue;
             if (sibling.inert || inertedElements.has(sibling)) continue;
             sibling.inert = true;
             inertedElements.add(sibling);

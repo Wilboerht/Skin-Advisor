@@ -156,20 +156,32 @@ export default function MyskinPreviewPage() {
                   return (
                     <div key={i} className="border-b border-[#A99A83]/25">
                       <button
+                        type="button"
+                        id={`preview-faq-trigger-${i}`}
+                        aria-expanded={isOpen}
+                        aria-controls={`preview-faq-panel-${i}`}
                         onClick={() => setOpen(isOpen ? null : i)}
-                        className="w-full flex items-center justify-between py-4 text-left text-[18px] md:text-[20px] text-brand-charcoal hover:text-[#3F8978] transition-colors"
+                        className="w-full flex items-center justify-between py-4 text-left text-[18px] md:text-[20px] text-brand-charcoal hover:text-[#3F8978] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F8978]/40 rounded-md"
                       >
                         <span>{item.q}</span>
                         <span
-                          className={`text-[#A99A83] text-[26px] leading-none transform transition-transform duration-200 ${isOpen ? "rotate-45" : ""}`}
+                          aria-hidden="true"
+                          className={`text-[#A99A83] text-[26px] leading-none transform transition-transform duration-200 motion-reduce:transition-none ${isOpen ? "rotate-45" : ""}`}
                         >
                           +
                         </span>
                       </button>
                       <div
-                        className={`overflow-hidden transition-[max-height] duration-300 ${isOpen ? "max-h-64" : "max-h-0"}`}
+                        id={`preview-faq-panel-${i}`}
+                        role="region"
+                        aria-labelledby={`preview-faq-trigger-${i}`}
+                        aria-hidden={!isOpen}
+                        inert={!isOpen ? true : undefined}
+                        className={`grid overflow-hidden transition-[grid-template-rows] duration-300 motion-reduce:transition-none ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
                       >
-                        <p className="pb-5 pr-8 text-[15px] leading-relaxed text-brand-charcoal/75">{item.a}</p>
+                        <div className="min-h-0 overflow-hidden">
+                          <p className="pb-5 pr-8 text-[15px] leading-relaxed text-brand-charcoal/75">{item.a}</p>
+                        </div>
                       </div>
                     </div>
                   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 export interface TrendMetric {
   key: string;
@@ -31,6 +31,10 @@ export function TrendChart({
   const gradientId = `trendArea-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   // 触屏探索：点按/键盘选中数据点后，在图表上方展示当日日期与分数
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  // 切换时间范围/指标后重置选中点，避免旧索引指向新序列中的另一天
+  useEffect(() => {
+    setActiveIndex(null);
+  }, [trends]);
   const W = 640;
   // 高度含放大的轴字号：绘图区 = H - PAD_TOP - PAD_BOTTOM，需保持 144 左右不显扁
   const H = 216;
@@ -67,7 +71,8 @@ export function TrendChart({
     score,
     date: trends.dates[i],
   }));
-  const activePoint = activeIndex !== null ? points[activeIndex] : null;
+  const safeActiveIndex = activeIndex !== null && activeIndex < n ? activeIndex : null;
+  const activePoint = safeActiveIndex !== null ? points[safeActiveIndex] : null;
 
   // Catmull-Rom 平滑曲线
   const smoothPath = (pts: { x: number; y: number }[]): string => {
@@ -159,7 +164,12 @@ export function TrendChart({
       </>
       )}
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`近几次测肤${label}趋势`}>
+      {hideSummary && (
+        <p className="mb-2 min-h-5 text-right text-[12px] font-light text-muted-foreground" aria-live="polite">
+          {activePoint ? `${fmtDay(activePoint.date)} · ${activePoint.score} 分` : "点选数据点查看当日分数"}
+        </p>
+      )}
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="group" aria-label={`近几次测肤${label}趋势`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#335569" stopOpacity="0.12" />
@@ -214,22 +224,43 @@ export function TrendChart({
         {points.map((p, i) => {
           const isLatest = i === n - 1;
           const isFirst = i === 0;
-          const isActive = activeIndex === i;
+          const isActive = safeActiveIndex === i;
+          const isTabbable = isActive || (safeActiveIndex === null && isLatest);
+          const focusPoint = (index: number) => {
+            const next = Math.max(0, Math.min(n - 1, index));
+            setActiveIndex(next);
+            window.requestAnimationFrame(() => {
+              document.getElementById(`${gradientId}-point-${next}`)?.focus();
+            });
+          };
           return (
             <g key={i}>
               {/* 透明热区：兼容 hover 与触屏点按；title 作为桌面原生提示 */}
               <circle
+                id={`${gradientId}-point-${i}`}
                 cx={p.x}
                 cy={p.y}
-                r={30}
+                r={40}
                 fill="transparent"
                 role="button"
-                tabIndex={0}
+                tabIndex={isTabbable ? 0 : -1}
                 aria-label={`${fmtDay(p.date)} · ${p.score} 分`}
                 className="cursor-pointer focus-visible:outline-none"
                 onClick={() => setActiveIndex(isActive ? null : i)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
+                  if (event.key === "ArrowLeft") {
+                    event.preventDefault();
+                    focusPoint((safeActiveIndex ?? i) - 1);
+                  } else if (event.key === "ArrowRight") {
+                    event.preventDefault();
+                    focusPoint((safeActiveIndex ?? i) + 1);
+                  } else if (event.key === "Home") {
+                    event.preventDefault();
+                    focusPoint(0);
+                  } else if (event.key === "End") {
+                    event.preventDefault();
+                    focusPoint(n - 1);
+                  } else if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     setActiveIndex(isActive ? null : i);
                   }

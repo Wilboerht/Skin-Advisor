@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useId, useState, useRef, type ReactNode } from "react";
+import { useId, useState, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useMounted } from "@/hooks/use-mounted";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useModalBackClose } from "@/hooks/use-modal-back-close";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { sanitizeHtml } from "@/lib/html-sanitize";
 import Image from "next/image";
 import { m, AnimatePresence } from "framer-motion";
-import { Link } from "next-view-transitions";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
 import { XiaohongshuLink } from "@/components/website/XiaohongshuLink";
@@ -109,7 +111,7 @@ export function ProductDrawer({
   isOpen,
   onClose,
   product,
-  zIndexClassName = "z-[210]",
+  zIndexClassName = "z-[var(--z-modal)]",
   actionArea,
   brandLinkEnabled = true,
 }: ProductDrawerProps) {
@@ -121,12 +123,15 @@ export function ProductDrawer({
   );
 
   const mobileContentRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useFocusTrap<HTMLDivElement>(isOpen, onClose);
+  const reduceMotion = usePrefersReducedMotion();
+  // 与全站滚动锁统一管理；首次挂载即打开时需等 Portal 渲染后再圈定焦点
+  useBodyScrollLock({ enabled: isOpen && Boolean(product), iosSafe: true });
+  const dialogRef = useFocusTrap<HTMLDivElement>(isOpen && mounted && Boolean(product), onClose);
   // 无障碍关联 id（桌面/移动同组件渲染，useId 保证唯一）
   const a11yId = useId();
 
   // 嵌套弹层：返回键/返回手势先关闭本抽屉，再交给下层账户弹层
-  useModalBackClose(isOpen, onClose);
+  useModalBackClose(isOpen && Boolean(product), onClose);
 
   // 切换 Tab 时重置滚动位置
   const handleTabChange = (tab: "description" | "ingredients" | "usage") => {
@@ -140,16 +145,6 @@ export function ProductDrawer({
   const toggleAccordion = (id: string) => {
     setOpenAccordion(openAccordion === id ? null : id);
   };
-
-  // 锁定背景滚动（记录并恢复原值，抽屉关闭后不解除下层弹窗的滚动锁）
-  useEffect(() => {
-    if (!isOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isOpen]);
 
   // 关闭时重置状态（渲染阶段同步，避免 effect 内 setState）
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
@@ -194,19 +189,17 @@ export function ProductDrawer({
   return createPortal(
     <AnimatePresence>
       {isOpen && product && (
-        <>
-          <div
-            className={cn("fixed inset-0 flex items-center justify-center lg:p-6", zIndexClassName)}
-            onClick={onClose}
-          >
-            {/* 遮罩层 */}
-            <m.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="absolute inset-0 bg-card lg:bg-brand-charcoal/25 lg:backdrop-blur-sm"
-            />
+        <m.div
+          key="product-drawer"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.25 }}
+          className={cn("fixed inset-0 flex items-center justify-center lg:p-6", zIndexClassName)}
+          onClick={onClose}
+        >
+            {/* 遮罩层：随外层整体淡入，避免动画带动全屏 backdrop-filter 逐帧重算 */}
+            <div className="absolute inset-0 bg-card lg:bg-brand-charcoal/25 lg:backdrop-blur-sm" />
             <m.div
               ref={dialogRef}
               role="dialog"
@@ -214,10 +207,10 @@ export function ProductDrawer({
               aria-label={product.name}
               tabIndex={-1}
               className="relative flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-t-[28px] bg-transparent shadow-dialog outline-none lg:h-[min(700px,calc(100dvh_-_3rem))] lg:flex-row lg:rounded-[40px] lg:bg-dialog"
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.95, y: 20, pointerEvents: "none" }}
+              transition={{ duration: reduceMotion ? 0 : 0.4, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
             >
               {/* 关闭按钮 */}
@@ -246,7 +239,8 @@ export function ProductDrawer({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="absolute bottom-0 left-0 top-0 flex items-center justify-center px-4 py-[10px]"
+                  aria-label="关闭"
+                  className="absolute bottom-0 left-0 top-0 flex min-w-11 items-center justify-center px-4 py-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   <ChevronLeft className="h-6 w-6 text-foreground" />
                 </button>
@@ -294,14 +288,16 @@ export function ProductDrawer({
                     <button
                       type="button"
                       onClick={handlePrevImage}
-                      className="absolute left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-muted-foreground transition-all hover:text-foreground lg:left-4"
+                      aria-label="上一张图片"
+                      className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:left-4"
                     >
                       <ChevronLeft className="h-6 w-6 lg:h-8 lg:w-8" />
                     </button>
                     <button
                       type="button"
                       onClick={handleNextImage}
-                      className="absolute right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-muted-foreground transition-all hover:text-foreground lg:right-4"
+                      aria-label="下一张图片"
+                      className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:right-4"
                     >
                       <ChevronRight className="h-6 w-6 lg:h-8 lg:w-8" />
                     </button>
@@ -316,11 +312,17 @@ export function ProductDrawer({
                         key={index}
                         type="button"
                         onClick={() => setCurrentImageIndex(index)}
-                        className={cn(
-                          "h-[2px] rounded-full border-none p-0 shadow-[0_1px_3px_rgba(0,38,62,0.4)] transition-all duration-300",
-                          currentImageIndex === index ? "w-5 bg-card" : "w-2 bg-card/60"
-                        )}
-                      />
+                        aria-label={`第 ${index + 1} 张图片`}
+                        aria-current={currentImageIndex === index ? "true" : undefined}
+                        className="group flex h-11 w-6 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
+                        <span
+                          className={cn(
+                            "block h-[2px] rounded-full border-none shadow-[0_1px_3px_rgba(0,38,62,0.4)] transition-[width,background-color] duration-300",
+                            currentImageIndex === index ? "w-5 bg-card" : "w-2 bg-card/60"
+                          )}
+                        />
+                      </button>
                     ))}
                   </div>
                 )}
@@ -379,12 +381,13 @@ export function ProductDrawer({
                               +
                             </span>
                           </button>
-                          <AnimatePresence>
+                          <AnimatePresence initial={false}>
                             {openAccordion === "ingredients" && (
                               <m.div
-                                initial={{ height: 0, opacity: 0 }}
+                                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                                 animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
+                                exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
+                                transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                                 className="overflow-hidden"
                               >
                                 <div
@@ -417,12 +420,13 @@ export function ProductDrawer({
                               +
                             </span>
                           </button>
-                          <AnimatePresence>
+                          <AnimatePresence initial={false}>
                             {openAccordion === "usage" && (
                               <m.div
-                                initial={{ height: 0, opacity: 0 }}
+                                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                                 animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
+                                exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
+                                transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                                 className="overflow-hidden"
                               >
                                 <div
@@ -507,7 +511,7 @@ export function ProductDrawer({
                         aria-controls={`${a11yId}-panel-description`}
                         onClick={() => handleTabChange("description")}
                         className={cn(
-                          "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-all duration-300",
+                          "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-colors duration-300",
                           activeTab === "description"
                             ? "text-foreground"
                             : "text-brand-ink-soft hover:text-brand-charcoal"
@@ -533,7 +537,7 @@ export function ProductDrawer({
                           aria-controls={`${a11yId}-panel-ingredients`}
                           onClick={() => handleTabChange("ingredients")}
                           className={cn(
-                            "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-all duration-300",
+                            "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-colors duration-300",
                             activeTab === "ingredients"
                               ? "text-foreground"
                               : "text-brand-ink-soft hover:text-brand-charcoal"
@@ -560,7 +564,7 @@ export function ProductDrawer({
                           aria-controls={`${a11yId}-panel-usage`}
                           onClick={() => handleTabChange("usage")}
                           className={cn(
-                            "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-all duration-300",
+                            "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-colors duration-300",
                             activeTab === "usage"
                               ? "text-foreground"
                               : "text-brand-ink-soft hover:text-brand-charcoal"
@@ -658,8 +662,7 @@ export function ProductDrawer({
                 </div>
               </div>
             </m.div>
-          </div>
-        </>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body

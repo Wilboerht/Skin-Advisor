@@ -364,11 +364,23 @@
     --section-padding: 6rem;
     --transition-smooth: cubic-bezier(0.16, 1, 0.3, 1);
 
-    /* 全站 z-index 层级规范：模态层必须高于导航，Toast 层由组件内另行定义（最高） */
-    --z-float: 9999;    /* 悬浮入口、全屏加载遮罩 */
-    --z-navbar: 100000; /* 全站顶部导航 */
-    --z-dock: 100000;   /* 全端底部 Dock（与导航同级，低于模态） */
-    --z-modal: 100100;  /* 模态/抽屉层（须高于导航） */
+    /* 全站 z-index 层级规范：所有浮层统一引用 token，避免组件散落魔法数字 */
+    --z-float: 9999;          /* 兼容旧代码的悬浮层 */
+    --z-navbar: 100000;       /* 全站顶部导航 */
+    --z-dock: 100000;         /* 全端底部 Dock（与导航同级，低于模态） */
+    --z-loading: 100050;      /* 全屏加载/登出遮罩：高于导航 Dock、低于模态 */
+    --z-modal: 100100;        /* 模态/抽屉层（须高于导航） */
+    --z-modal-nested: 100110; /* 弹层内再打开的抽屉/子弹层 */
+    --z-popover: 100120;      /* Tooltip / Select 等浮层 */
+    --z-toast: 100200;        /* Toast 提示（高于模态） */
+    --z-skip-link: 100300;    /* 跳转主内容链接（最高可聚焦层） */
+
+    /* 动效时长与缓动统一来源（JS 变体也尽量复用相同数值） */
+    --motion-fast: 160ms;
+    --motion-base: 220ms;
+    --motion-enter: 450ms;
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-swift: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* 底部 Dock 高度：内容页底部留白统一引用，调高度只改这里 */
     --dock-height: 64px;
@@ -634,28 +646,31 @@
     }
   }
 
-@utility delay-100 {
-  animation-delay: 0.1s;
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
-@utility delay-200 {
-  animation-delay: 0.2s;
+.shimmer-skeleton {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
 
-@utility delay-300 {
-  animation-delay: 0.3s;
-}
-
-/* Recharts Aggressive Focus Removal */
+/* Recharts：仅移除点击高亮，保留键盘焦点可见性 */
 .recharts-wrapper,
-.recharts-wrapper *,
-.recharts-wrapper *:focus,
-.recharts-wrapper *:focus-visible,
 .recharts-surface,
 .recharts-layer {
-  outline: none !important;
-  box-shadow: none !important;
-  -webkit-tap-highlight-color: transparent !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.recharts-wrapper *:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* ========== 全屏背景安全区域处理 ========== */
@@ -807,8 +822,10 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 
@@ -939,11 +956,13 @@
 }
 
 /* ========== 底部 Dock：模态框/覆盖层打开时自动收起 ========== */
-/* 触发源：useBodyScrollLock 加锁时在 <body> 上设置 data-scroll-locked */
+/* 触发源：useBodyScrollLock 使用独立 data-app-scroll-locked，避免与 Radix
+   的 data-scroll-locked 计数属性互相覆盖；同时兼容 Radix 弹层直接挂载的场景 */
 .dock-panel {
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s;
 }
 
+body[data-app-scroll-locked] .dock-panel,
 body[data-scroll-locked] .dock-panel {
   transform: translateY(calc(100% + 2rem));
   opacity: 0;
@@ -1092,7 +1111,6 @@ html.hide-page-scrollbar::-webkit-scrollbar {
   transition:
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 320ms ease;
-  will-change: transform;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1110,7 +1128,7 @@ html.hide-page-scrollbar::-webkit-scrollbar {
 }
 
 .hero-card:active {
-  transform: translate(var(--card-hover-x), var(--card-hover-y)) rotate(var(--card-rotate, 0deg)) scale(1.015);
+  transform: rotate(var(--card-rotate, 0deg)) scale(1.015);
 }
 
 @media (prefers-reduced-motion: reduce) {

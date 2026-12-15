@@ -117,6 +117,8 @@ export function DimensionRadarChart({ dimensions, sessionId }: DimensionRadarCha
                             fill="#8B7355"
                             fillOpacity={0.22}
                             isAnimationActive={!reduceMotion}
+                            animationDuration={800}
+                            animationEasing="ease-out"
                         />
                     </RadarChart>
                 </ResponsiveContainer>

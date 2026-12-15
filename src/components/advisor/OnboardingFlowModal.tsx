@@ -50,7 +50,12 @@ export function OnboardingFlowModal({
 }: OnboardingFlowProps) {
     const toast = useToast();
     const { openLegalDoc } = useLegalDocModal();
-    useBodyScrollLock({ enabled: isOpen, iosSafe: true });
+    // 退场动画期间继续锁定滚动/焦点，直到 AnimatePresence 退出完成
+    const [presence, setPresence] = useState(isOpen);
+    useEffect(() => {
+        if (isOpen) setPresence(true);
+    }, [isOpen]);
+    useBodyScrollLock({ enabled: presence, iosSafe: true });
     // Determine which screens to show
     const hasNicknameScreen = !isLoggedIn || !nickname;
     // 登录用户也需要显式同意：换设备/清缓存后本地无同意记录时必须展示 legal 屏。
@@ -75,7 +80,8 @@ export function OnboardingFlowModal({
     const prefersReducedMotion = useReducedMotion();
     const screens = getScreens();
     const totalScreens = screens.length;
-    const currentScreen = screens[activeIndex];
+    const safeActiveIndex = totalScreens > 0 ? Math.min(activeIndex, totalScreens - 1) : 0;
+    const currentScreen = screens[safeActiveIndex];
     const onCloseRef = useRef(onClose);
     const activeIndexRef = useRef(activeIndex);
     const currentScreenRef = useRef(currentScreen);
@@ -85,7 +91,28 @@ export function OnboardingFlowModal({
     const advancingRef = useRef(false);
     const advanceUnlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     // 焦点圈定：Tab 在弹层内循环、关闭后焦点归还触发元素（原实现只 focus 容器，Tab 会跑到背景页）
-    const modalRef = useFocusTrap<HTMLDivElement>(isOpen);
+    const modalRef = useFocusTrap<HTMLDivElement>(presence);
+
+    // 切屏/打开后把焦点移到当前可见 slide，避免键盘焦点停留在上一屏或背景
+    useEffect(() => {
+        if (!presence || !currentScreen) return;
+        const frame = window.requestAnimationFrame(() => {
+            const root = modalRef.current;
+            const activeSlide = root?.querySelector<HTMLElement>('[data-onboarding-slide="true"]');
+            if (!activeSlide) return;
+            const isTouch = window.matchMedia("(hover: none)").matches;
+            const input =
+                currentScreen === "nickname" && !isTouch
+                    ? activeSlide.querySelector<HTMLInputElement>('input[type="text"]')
+                    : null;
+            const heading = activeSlide.querySelector<HTMLElement>("h3");
+            const target = input ?? heading;
+            if (!target) return;
+            if (target === heading) target.setAttribute("tabindex", "-1");
+            target.focus({ preventScroll: true });
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [presence, currentScreen, modalRef]);
 
     // Select 的下拉层挂到弹层内部，避免焦点圈定把 portal 内容视为背景页
     useEffect(() => {
@@ -259,14 +286,14 @@ export function OnboardingFlowModal({
     // Slide transition style (horizontal, vw-based to avoid subpixel jitter)
     const slideContainerStyle: React.CSSProperties = {
         width: `${totalScreens * 100}vw`,
-        transform: `translateX(-${activeIndex * 100}vw)`,
+        transform: `translateX(-${safeActiveIndex * 100}vw)`,
         transition: prefersReducedMotion ? "none" : "transform 0.9s cubic-bezier(0.32, 0.72, 0, 1)",
         willChange: prefersReducedMotion ? undefined : "transform",
         backfaceVisibility: "hidden",
     };
 
     return (
-        <AnimatePresence>
+        <AnimatePresence onExitComplete={() => setPresence(false)}>
             {isOpen && (
                 <m.div
                     ref={modalRef}
@@ -277,8 +304,12 @@ export function OnboardingFlowModal({
                     className="fixed inset-0 z-[100002] overflow-hidden"
                     initial={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
                     animate={{ y: 0, opacity: 1 }}
-                    exit={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
-                    transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.7, ease: [0.65, 0, 0.35, 1] }}
+                    exit={
+                        prefersReducedMotion
+                            ? { opacity: 0, pointerEvents: "none" }
+                            : { y: "100%", pointerEvents: "none" }
+                    }
+                    transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.42, ease: [0.65, 0, 0.35, 1] }}
                 >
                     <div id="onboarding-modal-title" className="sr-only">肌肤测试引导</div>
 
@@ -299,7 +330,7 @@ export function OnboardingFlowModal({
                         </button>
                         <button
                             onClick={onClose}
-                            className="flex items-center gap-2 px-4 py-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-text-primary/5 transition-all cursor-pointer bg-transparent border-none"
+                            className="flex items-center gap-2 px-4 py-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-text-primary/5 transition-colors cursor-pointer bg-transparent border-none"
                             aria-label="退出"
                         >
                             <LogOut className="w-4 h-4" strokeWidth={1.5} />
@@ -312,8 +343,11 @@ export function OnboardingFlowModal({
                         {/* Slide: Nickname */}
                         {screens.includes("nickname") && (
                             <div
+                                data-onboarding-slide={currentScreen === "nickname"}
+                                aria-hidden={currentScreen !== "nickname"}
+                                inert={currentScreen !== "nickname" ? true : undefined}
                                 className="h-full flex flex-col items-center justify-center overflow-y-auto overscroll-contain px-6 relative"
-                                style={{ backgroundColor: getBgColor(), flex: "0 0 100vw", backfaceVisibility: "hidden", willChange: "transform" }}
+                                style={{ backgroundColor: getBgColor(), flex: "0 0 100vw", backfaceVisibility: "hidden" }}
                             >
                                 {/* Subtle texture overlay */}
                                 <div
@@ -326,7 +360,7 @@ export function OnboardingFlowModal({
                                     className="relative z-10 w-full max-w-lg text-center"
                                     variants={contentVariants}
                                     initial="hidden"
-                                    animate={currentScreen === "nickname" ? "visible" : "hidden"}
+                                    animate="visible"
                                 >
                                     <div className="flex justify-center mb-8 text-olive">
                                         <Image
@@ -356,13 +390,12 @@ export function OnboardingFlowModal({
                                         onKeyDown={(e) => {
                                             if (e.key === "Enter") handleNicknameNext();
                                         }}
-                                        autoFocus
                                     />
 
                                     <button
                                         onClick={handleNicknameNext}
                                         disabled={!nickname.trim()}
-                                        className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all duration-500 hover:bg-brand-bronze hover:text-white"
+                                        className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors duration-500 hover:bg-brand-bronze hover:text-white"
                                     >
                                         <span>下一步</span>
                                         <ArrowRight className="w-4 h-4 transition-transform duration-500 group-hover:translate-x-2" />
@@ -374,8 +407,11 @@ export function OnboardingFlowModal({
                         {/* Slide: Location */}
                         {screens.includes("location") && (
                         <div
+                            data-onboarding-slide={currentScreen === "location"}
+                            aria-hidden={currentScreen !== "location"}
+                            inert={currentScreen !== "location" ? true : undefined}
                             className="h-full flex flex-col items-center justify-center overflow-y-auto overscroll-contain px-6 relative"
-                            style={{ backgroundColor: getBgColor(), flex: "0 0 100vw", backfaceVisibility: "hidden", willChange: "transform" }}
+                            style={{ backgroundColor: getBgColor(), flex: "0 0 100vw", backfaceVisibility: "hidden" }}
                         >
                             <div
                                 className="absolute inset-0 opacity-[0.03] pointer-events-none"
@@ -384,15 +420,15 @@ export function OnboardingFlowModal({
                                 }}
                             />
 
-                            <AnimatePresence mode="wait">
+                            <AnimatePresence mode="wait" initial={false}>
                                 {locationView === "main" ? (
                                     <m.div
                                         key="location-main"
                                         className="relative z-10 w-full max-w-lg text-center"
-                                        initial={{ opacity: 0, x: -20 }}
+                                        initial={prefersReducedMotion ? false : { opacity: 0, x: -20 }}
                                         animate={{ opacity: 1, x: 0 }}
-                                        exit={{ opacity: 0, x: -20 }}
-                                        transition={{ duration: 0.3 }}
+                                        exit={prefersReducedMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, x: -20, pointerEvents: "none" }}
+                                        transition={{ duration: prefersReducedMotion ? 0 : 0.3 }}
                                     >
                                         <div className="flex justify-center mb-8 text-brand-bronze">
                                             <MapPin className="h-10 w-10 md:h-12 md:w-12 opacity-90" strokeWidth={1.2} />
@@ -410,7 +446,7 @@ export function OnboardingFlowModal({
                                             <button
                                                 onClick={handleLocationAcceptWrapper}
                                                 disabled={isLocating}
-                                                className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-wait cursor-pointer transition-all duration-500 hover:bg-brand-bronze hover:text-white"
+                                                className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-wait cursor-pointer transition-colors duration-500 hover:bg-brand-bronze hover:text-white"
                                             >
                                                 {isLocating ? (
                                                     <>
@@ -439,10 +475,10 @@ export function OnboardingFlowModal({
                                     <m.div
                                         key="location-region"
                                         className="relative z-10 w-full max-w-lg h-full mx-auto flex flex-col justify-center px-4 sm:px-6"
-                                        initial={{ opacity: 0, x: 40 }}
+                                        initial={prefersReducedMotion ? false : { opacity: 0, x: 40 }}
                                         animate={{ opacity: 1, x: 0 }}
-                                        exit={{ opacity: 0, x: 40 }}
-                                        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                                        exit={prefersReducedMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, x: 40, pointerEvents: "none" }}
+                                        transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
                                     >
                                         {/* Region Select Header */}
                                         <div className="shrink-0 pb-6 md:pb-8 text-center">
@@ -489,8 +525,11 @@ export function OnboardingFlowModal({
                         {/* Slide: Legal */}
                         {hasLegalScreen && (
                             <div
+                                data-onboarding-slide={currentScreen === "legal"}
+                                aria-hidden={currentScreen !== "legal"}
+                                inert={currentScreen !== "legal" ? true : undefined}
                                 className="h-full flex flex-col items-center justify-center overflow-y-auto overscroll-contain px-6 relative"
-                                style={{ backgroundColor: getBgColor(), flex: "0 0 100vw", backfaceVisibility: "hidden", willChange: "transform" }}
+                                style={{ backgroundColor: getBgColor(), flex: "0 0 100vw", backfaceVisibility: "hidden" }}
                             >
                                 <div
                                     className="absolute inset-0 opacity-[0.03] pointer-events-none"
@@ -502,7 +541,7 @@ export function OnboardingFlowModal({
                                     className="relative z-10 w-full max-w-lg text-center"
                                     variants={contentVariants}
                                     initial="hidden"
-                                    animate={currentScreen === "legal" ? "visible" : "hidden"}
+                                    animate="visible"
                                 >
                                     <div className="flex justify-center mb-8 text-brand-bronze">
                                         <ShieldCheck className="h-10 w-10 md:h-12 md:w-12 opacity-90" strokeWidth={1.2} />
@@ -585,7 +624,7 @@ export function OnboardingFlowModal({
                                         <button
                                             onClick={handleLegalSubmit}
                                             disabled={!isAgreed || !isSensitiveAgreed || isFinishing}
-                                            className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all duration-500 hover:bg-brand-bronze hover:text-white"
+                                            className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors duration-500 hover:bg-brand-bronze hover:text-white"
                                         >
                                             {isFinishing ? (
                                                 <>
@@ -616,8 +655,8 @@ export function OnboardingFlowModal({
                     <div className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 z-[110]">
                         <div className="flex items-center gap-3 md:gap-4 text-[11px] md:text-xs tracking-[0.12em]">
                                 {screens.map((screen, index) => {
-                                    const isActive = index === activeIndex;
-                                    const isCompleted = index < activeIndex;
+                                    const isActive = index === safeActiveIndex;
+                                    const isCompleted = index < safeActiveIndex;
                                     const isClickable = index <= maxVisitedIndex;
                                     const label = screen === "nickname" ? "称呼" : screen === "location" ? "定位" : "授权";
 

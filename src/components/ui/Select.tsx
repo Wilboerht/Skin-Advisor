@@ -109,7 +109,7 @@ export function Select({
                         position="popper"
                         sideOffset={4}
                         className={cn(
-                            "relative z-[var(--z-modal)] max-h-[var(--radix-select-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-md border border-border/80 bg-popover text-popover-foreground shadow-card",
+                            "relative z-[var(--z-popover)] max-h-[var(--radix-select-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-md border border-border/80 bg-popover text-popover-foreground shadow-card",
                             "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
                             "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
                         )}

@@ -56,12 +56,12 @@ describe("body-scroll-lock-manager", () => {
 
         acquireLock(false);
         expect(style.overflow).toBe("hidden");
-        expect(attrs.has("data-scroll-locked")).toBe(true);
+        expect(attrs.has("data-app-scroll-locked")).toBe(true);
         expect(style.position).toBe("");
 
         releaseLock(false);
         expect(style.overflow).toBe("");
-        expect(attrs.has("data-scroll-locked")).toBe(false);
+        expect(attrs.has("data-app-scroll-locked")).toBe(false);
         expect(scrollTo).not.toHaveBeenCalled();
     });
 
@@ -80,7 +80,7 @@ describe("body-scroll-lock-manager", () => {
         expect(style.top).toBe("");
         expect(style.width).toBe("");
         expect(style.overflow).toBe("");
-        expect(attrs.has("data-scroll-locked")).toBe(false);
+        expect(attrs.has("data-app-scroll-locked")).toBe(false);
         expect(scrollTo).toHaveBeenCalledWith(0, 300);
     });
 
@@ -96,11 +96,11 @@ describe("body-scroll-lock-manager", () => {
         expect(style.position).toBe("");
         expect(style.top).toBe("");
         expect(style.overflow).toBe("hidden"); // 页面锁仍在，overflow 保持
-        expect(attrs.has("data-scroll-locked")).toBe(true);
+        expect(attrs.has("data-app-scroll-locked")).toBe(true);
 
         releaseLock(false); // 页面锁释放
         expect(style.overflow).toBe("");
-        expect(attrs.has("data-scroll-locked")).toBe(false);
+        expect(attrs.has("data-app-scroll-locked")).toBe(false);
     });
 
     it("两把 iosSafe 锁：第一把释放不移除 fixed，最后一把释放才还原", async () => {

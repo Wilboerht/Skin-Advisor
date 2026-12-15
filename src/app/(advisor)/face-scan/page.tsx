@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FaceCapture, type FaceCaptureImages } from "@/components/advisor/FaceCapture";
 import { m, AnimatePresence } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { Loader2 } from "lucide-react";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
@@ -33,6 +34,7 @@ export default function FaceScanPage() {
     // 预取首页与问卷页路由，避免顶栏/返回入口冷导航"点了没反应"
     const { push: navPush } = useNavPush(["/", "/questions?edit=true"]);
     const toast = useToast();
+    const reduceMotion = usePrefersReducedMotion();
     const { trackFaceScanStart, trackFaceScanComplete } = useAdvisorAnalytics();
     const { user, isInitialized } = useAuth();
 
@@ -272,16 +274,14 @@ export default function FaceScanPage() {
                     />
                 ) : (
                     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center px-6 pb-6 md:px-0 pc:justify-start pc:pt-[clamp(24px,9.9vh,92px)]">
-                        <AnimatePresence>
-                            <m.div
-                                initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                                className="relative z-10 flex aspect-[3/4] max-h-[65dvh] w-full max-w-[420px] flex-col overflow-hidden rounded-[2rem] bg-black shadow-[0_8px_32px_-8px_rgba(0,38,62,0.12),0_24px_60px_-20px_rgba(0,38,62,0.18)] ring-[3px] ring-brand-canvas-soft before:pointer-events-none before:absolute before:inset-0 before:rounded-[2rem] before:ring-1 before:ring-white/10 before:ring-inset md:max-h-[70dvh] md:max-w-[480px] pc:aspect-[51/55] pc:max-h-[min(560px,68dvh)] pc:max-w-[510px] pc:rounded-[32px] pc:before:rounded-[32px]"
-                            >
-                                <FaceCapture onCapture={handleCaptureComplete} />
-                            </m.div>
-                        </AnimatePresence>
+                        <m.div
+                            initial={reduceMotion ? false : { opacity: 0, scale: 0.9, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            transition={{ duration: reduceMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+                            className="relative z-10 flex aspect-[3/4] max-h-[65dvh] w-full max-w-[420px] flex-col overflow-hidden rounded-[2rem] bg-black shadow-[0_8px_32px_-8px_rgba(0,38,62,0.12),0_24px_60px_-20px_rgba(0,38,62,0.18)] ring-[3px] ring-brand-canvas-soft before:pointer-events-none before:absolute before:inset-0 before:rounded-[2rem] before:ring-1 before:ring-white/10 before:ring-inset md:max-h-[70dvh] md:max-w-[480px] pc:aspect-[51/55] pc:max-h-[min(560px,68dvh)] pc:max-w-[510px] pc:rounded-[32px] pc:before:rounded-[32px]"
+                        >
+                            <FaceCapture onCapture={handleCaptureComplete} />
+                        </m.div>
                     </div>
                 )}
             </FlowChrome>
@@ -290,13 +290,15 @@ export default function FaceScanPage() {
             <AnimatePresence>
                 {isPreparing && (
                     <m.div
-                        initial={{ opacity: 0 }}
+                        role="status"
+                        aria-live="polite"
+                        initial={reduceMotion ? false : { opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.4 }}
-                        className="fixed inset-0 z-[9999] bg-brand-canvas flex flex-col items-center justify-center"
+                        exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, pointerEvents: "none" }}
+                        transition={{ duration: reduceMotion ? 0 : 0.25 }}
+                        className="fixed inset-0 z-[var(--z-loading)] bg-brand-canvas flex flex-col items-center justify-center"
                     >
-                        <Loader2 className="mb-8 h-10 w-10 animate-spin text-primary" />
+                        <Loader2 aria-hidden="true" className="mb-8 h-10 w-10 animate-spin text-primary" />
                         <p className="text-xl font-semibold tracking-tight md:text-2xl">正在准备 AI 面部扫描</p>
                         <p className="mt-3 max-w-xs text-center text-sm text-muted-foreground">首次加载模型可能需要 10–30 秒；若加载较慢，可先进入相机使用手动拍照</p>
                         <Button

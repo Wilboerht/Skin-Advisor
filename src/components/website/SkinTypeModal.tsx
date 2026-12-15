@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { createElement } from "react";
+import { createElement, useEffect, useState } from "react";
 import { ArrowRight, MoonStar, Sunrise } from "lucide-react";
 import type { SkinTypeData } from "@/lib/result-content";
 import {
@@ -62,6 +62,12 @@ export function SkinTypeModal({
     onClose,
     hideTestCTA = false,
 }: SkinTypeModalProps) {
+    // 退出动画期间保留最后一次内容快照，避免淡出阶段内容清空
+    const [lastData, setLastData] = useState<SkinTypeData | null>(null);
+    useEffect(() => {
+        if (data) setLastData(data);
+    }, [data]);
+    const renderedData = data ?? lastData;
     return (
         <ResponsiveDialog
             open={Boolean(data)}
@@ -69,13 +75,13 @@ export function SkinTypeModal({
                 if (!open) onClose();
             }}
             title={
-                data ? (
+                renderedData ? (
                     <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
-                        {createElement(getFactionIcon(data.ipKey), {
+                        {createElement(getFactionIcon(renderedData.ipKey), {
                             className: "size-5 shrink-0 text-muted-foreground",
                             strokeWidth: 1.5,
                         })}
-                        {data.typeName}
+                        {renderedData.typeName}
                     </span>
                 ) : undefined
             }
@@ -86,21 +92,21 @@ export function SkinTypeModal({
             footer={<div aria-hidden="true" />}
             footerClassName="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 border-0 bg-gradient-to-t from-brand-dialog via-brand-dialog/85 to-transparent px-0 py-0"
         >
-            {data && (
+            {renderedData && (
                 <div className="flex h-full min-h-0">
                     {/* PC 左栏：形象 + 一句话画像（对齐用户详情弹层侧栏） */}
                     <aside className="hidden w-[340px] shrink-0 flex-col items-center justify-center gap-7 border-r border-border/60 bg-[#F7F2E9]/70 px-8 pc:flex">
                         <FactionPortrait
-                            data={data}
+                            data={renderedData}
                             className="h-[300px] w-full"
                             imageClassName="h-[260px] max-w-full"
                         />
                         <div className="text-center">
                             <p className="text-[20px] font-medium tracking-[0.02em] text-brand-primary">
-                                {data.typeName}
+                                {renderedData.typeName}
                             </p>
                             <p className="mt-3 max-w-[250px] text-[13px] font-light leading-[1.8] text-muted-foreground">
-                                {data.m1.persona}
+                                {renderedData.m1.persona}
                             </p>
                         </div>
                     </aside>
@@ -111,28 +117,28 @@ export function SkinTypeModal({
                             {/* 移动端：顶部形象 + 简介 */}
                             <div className="flex flex-col items-center text-center pc:hidden">
                                 <FactionPortrait
-                                    data={data}
+                            data={renderedData}
                                     className="mb-5 h-56 w-full"
                                     imageClassName="h-56"
                                 />
                                 <p className={`mx-auto max-w-3xl text-center ${MODAL_BODY_TEXT_CLASS}`}>
-                                    {data.m1.intro || data.m1.persona}
+                                    {renderedData.m1.intro || renderedData.m1.persona}
                                 </p>
                             </div>
 
                             {/* PC：简介放正文顶部（形象在左栏） */}
                             <p className={`hidden pc:block ${MODAL_BODY_TEXT_CLASS}`}>
-                                {data.m1.intro || data.m1.persona}
+                                {renderedData.m1.intro || renderedData.m1.persona}
                             </p>
 
-                            {(data.m5?.advantages?.length ?? 0) > 0 && (
+                            {(renderedData.m5?.advantages?.length ?? 0) > 0 && (
                                 <section>
                                     <div className="rounded-[22px] bg-[#F5F1EA] p-6 md:p-7">
                                         <h3 className={`mb-3 ${SECTION_TITLE_CLASS}`}>
-                                            {data.m5?.title || "优势高光"}
+                                            {renderedData.m5?.title || "优势高光"}
                                         </h3>
                                         <div className="divide-y divide-brand-charcoal/[0.08]">
-                                            {data.m5!.advantages.map((advantage, index) => (
+                                            {renderedData.m5!.advantages.map((advantage, index) => (
                                                 <div
                                                     key={index}
                                                     className="flex gap-3.5 py-4"
@@ -155,21 +161,21 @@ export function SkinTypeModal({
                                 </section>
                             )}
 
-                            {(data.m4?.morning || data.m4?.night) && (
+                            {(renderedData.m4?.morning || renderedData.m4?.night) && (
                                 <section>
                                     <h3 className={`mb-4 ${SECTION_TITLE_CLASS}`}>
-                                        {data.m4?.title || "我们建议的护肤日常"}
+                                        {renderedData.m4?.title || "我们建议的护肤日常"}
                                     </h3>
                                     <div className="space-y-4">
                                         {[
                                             {
                                                 key: "morning",
-                                                content: data.m4?.morning,
+                                                content: renderedData.m4?.morning,
                                                 Icon: Sunrise,
                                             },
                                             {
                                                 key: "night",
-                                                content: data.m4?.night,
+                                                content: renderedData.m4?.night,
                                                 Icon: MoonStar,
                                             },
                                         ].map((item) =>
@@ -190,24 +196,24 @@ export function SkinTypeModal({
                                             ) : null,
                                         )}
                                     </div>
-                                    {data.m4?.note && (
+                                    {renderedData.m4?.note && (
                                         <p className={`mt-3 ${MODAL_BODY_TEXT_CLASS}`}>
-                                            {data.m4.note}
+                                            {renderedData.m4.note}
                                         </p>
                                     )}
                                 </section>
                             )}
 
-                            {data.m7 && (
+                            {renderedData.m7 && (
                                 <section>
                                     <div className="rounded-[22px] bg-[#F5F1EA] p-6 md:p-7">
                                         <h3 className={`mb-4 ${SECTION_TITLE_CLASS}`}>
-                                            {data.m7.title ||
-                                                `${data.typeName}的精准护肤公式`}
+                                            {renderedData.m7.title ||
+                                                `${renderedData.typeName}的精准护肤公式`}
                                         </h3>
-                                        {data.m7.formulaCore && (
+                                        {renderedData.m7.formulaCore && (
                                             <div className="mb-3 flex flex-wrap gap-2">
-                                                {data.m7.formulaCore
+                                                {renderedData.m7.formulaCore
                                                     .split(/\s*[·・]\s*/)
                                                     .filter(Boolean)
                                                     .map((keyword) => (
@@ -221,7 +227,7 @@ export function SkinTypeModal({
                                             </div>
                                         )}
                                         <div className="divide-y divide-brand-charcoal/[0.08]">
-                                            {(data.m7.suggestions ?? []).map(
+                                            {(renderedData.m7.suggestions ?? []).map(
                                                 (suggestion, index) => (
                                                     <div
                                                         key={index}
@@ -242,7 +248,7 @@ export function SkinTypeModal({
                                                 ),
                                             )}
                                         </div>
-                                        {data.m7.onlyOneSet && (
+                                        {renderedData.m7.onlyOneSet && (
                                             <div className="mt-3 border-l-2 border-brand-bronze/30 pl-4">
                                                 <Badge
                                                     variant="secondary"
@@ -251,7 +257,7 @@ export function SkinTypeModal({
                                                     参考护理组合
                                                 </Badge>
                                                 <p className={MODAL_BODY_TEXT_CLASS}>
-                                                    {data.m7.onlyOneSet}
+                                                    {renderedData.m7.onlyOneSet}
                                                 </p>
                                             </div>
                                         )}

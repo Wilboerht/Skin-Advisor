@@ -18,7 +18,7 @@ export function XiaohongshuLink({ categoryName, className }: XiaohongshuLinkProp
         href={webUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="group inline-flex h-7 min-h-0 min-w-0 items-center gap-1 text-xs font-light leading-[1.8] tracking-[0.08em] text-foreground !transition-opacity hover:opacity-70 md:tracking-[0.12em]"
+        className="group inline-flex h-7 min-h-0 min-w-0 items-center gap-1 rounded-sm text-xs font-light leading-[1.8] tracking-[0.08em] text-foreground transition-opacity hover:opacity-70 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:tracking-[0.12em]"
       >
         <span>去小红书了解更多</span>
         <svg
@@ -28,7 +28,7 @@ export function XiaohongshuLink({ categoryName, className }: XiaohongshuLinkProp
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-3 w-3 transition-transform group-hover:translate-x-1"
+          className="h-3 w-3 transition-transform group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
         >
           <path d="M5 12h14" />
           <path d="m12 5 7 7-7 7" />

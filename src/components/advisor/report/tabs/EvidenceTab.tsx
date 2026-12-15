@@ -112,9 +112,18 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
         [faceAnalysis]
     );
 
-    const chartData = dimensionRows.filter((row) => typeof row.score === "number");
-    const leftRows = dimensionRows.slice(0, Math.ceil(dimensionRows.length / 2));
-    const rightRows = dimensionRows.slice(Math.ceil(dimensionRows.length / 2));
+    const chartData = useMemo(
+        () => dimensionRows.filter((row) => typeof row.score === "number"),
+        [dimensionRows]
+    );
+    const leftRows = useMemo(
+        () => dimensionRows.slice(0, Math.ceil(dimensionRows.length / 2)),
+        [dimensionRows]
+    );
+    const rightRows = useMemo(
+        () => dimensionRows.slice(Math.ceil(dimensionRows.length / 2)),
+        [dimensionRows]
+    );
 
     const regionScores = useMemo(() => {
         const zones = faceAnalysis?.zoneAnalysis;
@@ -181,6 +190,8 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                                 fill="#D9CBB9"
                                                 fillOpacity={0.42}
                                                 isAnimationActive={!reduceMotion}
+                                                animationDuration={800}
+                                                animationEasing="ease-out"
                                             />
                                         </RadarChart>
                                     </ResponsiveContainer>

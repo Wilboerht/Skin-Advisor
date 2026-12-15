@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { m } from "framer-motion";
 import { ProductCard, ProductCardData } from "./ProductCard";
 import { ProductDetailModal } from "./ProductDetailModal";
@@ -32,7 +32,6 @@ export function ProductRecommendationSection({
     layout = "scroll",
     sessionId,
 }: ProductRecommendationSectionProps) {
-    const [processedProducts, setProcessedProducts] = useState<ProductCardData[]>([]);
     const [selectedProduct, setSelectedProduct] = useState<ProductCardData | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -58,13 +57,10 @@ export function ProductRecommendationSection({
         }
     }, [products]);
 
-    useEffect(() => {
-        if (!products || products.length === 0) {
-            setProcessedProducts([]);
-            return;
-        }
-
-        const processed = products.map(product => {
+    // 同步派生，避免首帧先渲染空态再挂载卡片导致闪动与重复入场动画
+    const processedProducts = useMemo<ProductCardData[]>(() => {
+        if (!products || products.length === 0) return [];
+        return products.map(product => {
             let dimensionLink: ProductCardData['dimensionLink'] = null;
             if (faceAnalysis?.dimensions) {
                 const categoryToDimension: Record<string, string> = {
@@ -86,15 +82,11 @@ export function ProductRecommendationSection({
                     };
                 }
             }
-
             return {
                 ...product,
                 dimensionLink
             } as ProductCardData;
         });
-
-        // 保持后端排序（AI 精选在前，算法补充在后）
-        setProcessedProducts(processed);
     }, [products, faceAnalysis]);
 
     // 初始化滚动位置：让前3个推荐卡片居中显示
@@ -274,7 +266,7 @@ export function ProductRecommendationSection({
 
             {!centered && (
                 <p className="text-xs text-brand-ink-soft text-center mt-6">
-                    💡 左右滑动或点击箭头查看更多产品
+                    左右滑动查看更多产品
                 </p>
             )}
 

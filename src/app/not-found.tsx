@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-brand-canvas text-text-primary px-6 text-center">
+    <div className="flex flex-col items-center justify-center min-h-dvh bg-brand-canvas text-text-primary px-6 text-center">
       <p className="text-[80px] md:text-[120px] font-sans text-brand-bronze/30 leading-none mb-4">
         404
       </p>
@@ -19,7 +19,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="inline-flex items-center gap-2 px-8 py-3 border border-brand-charcoal text-foreground rounded-lg text-[13px] tracking-[0.12em] font-light hover:bg-brand-charcoal hover:text-white focus-visible:outline-none focus-visible:bg-brand-charcoal/[0.08] transition-all duration-500"
+        className="inline-flex items-center gap-2 px-8 py-3 border border-brand-charcoal text-foreground rounded-lg text-[13px] tracking-[0.12em] font-light cursor-pointer hover:bg-brand-charcoal hover:text-white active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 focus-visible:ring-offset-2 transition-colors duration-200 motion-reduce:transition-none"
       >
         回到首页
         <ArrowRight className="w-4 h-4" />

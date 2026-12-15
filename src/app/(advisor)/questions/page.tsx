@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { DEFAULT_QUESTIONS, type Question } from "@/config/questions";
 import { QuestionStep } from "@/components/advisor/QuestionStep";
 import { GenderSelection } from "@/components/advisor/GenderSelection";
@@ -46,23 +47,23 @@ const safeStorage = {
     },
 };
 
-const stepVariants: Variants = {
+const createStepVariants = (reduceMotion: boolean): Variants => ({
     enter: (direction: number) => ({
         opacity: 0,
-        x: direction === 0 ? 0 : direction > 0 ? 24 : -24,
+        x: reduceMotion || direction === 0 ? 0 : direction > 0 ? 24 : -24,
     }),
     center: {
         opacity: 1,
         x: 0,
-        transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+        transition: { duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] },
     },
     exit: (direction: number) => ({
         opacity: 0,
-        x: direction > 0 ? -16 : 16,
+        x: reduceMotion ? 0 : direction > 0 ? -16 : 16,
         pointerEvents: "none",
-        transition: { duration: 0.16, ease: "easeIn" as const },
+        transition: { duration: reduceMotion ? 0 : 0.16, ease: "easeIn" as const },
     }),
-};
+});
 
 export default function QuestionsPage() {
     // 预取首页与扫脸页路由，避免顶栏/提交后的入口冷导航"点了没反应"
@@ -115,6 +116,29 @@ export default function QuestionsPage() {
 
     // 锁定 body 滚动，防止 iPhone 上出现滚动条 / overscroll（与首页一致）
     useBodyScrollLock({ enabled: true });
+    const reduceMotion = usePrefersReducedMotion();
+    const stepVariants = createStepVariants(reduceMotion);
+    const focusFrameRef = useRef<number | null>(null);
+
+    // 步骤退场完成后聚焦新题目标题，避免自动推进后焦点掉到 <body>
+    const focusCurrentQuestion = useCallback(() => {
+        if (focusFrameRef.current !== null) {
+            window.cancelAnimationFrame(focusFrameRef.current);
+        }
+        focusFrameRef.current = window.requestAnimationFrame(() => {
+            focusFrameRef.current = null;
+            const heading = scrollContainerRef.current?.querySelector<HTMLElement>("h2");
+            if (!heading) return;
+            heading.setAttribute("tabindex", "-1");
+            heading.focus({ preventScroll: true });
+        });
+    }, []);
+
+    useEffect(() => () => {
+        if (focusFrameRef.current !== null) {
+            window.cancelAnimationFrame(focusFrameRef.current);
+        }
+    }, []);
 
     // AI 配置校验
     const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
@@ -291,11 +315,13 @@ export default function QuestionsPage() {
         };
 
         resetScroll();
-        requestAnimationFrame(resetScroll);
-        const timers = [50, 150, 300, 600].map((ms) => setTimeout(resetScroll, ms));
+        const frame = requestAnimationFrame(() => {
+            resetScroll();
+            if (html) html.style.scrollBehavior = originalScrollBehavior;
+        });
 
         return () => {
-            timers.forEach(clearTimeout);
+            cancelAnimationFrame(frame);
             if ("scrollRestoration" in history) {
                 history.scrollRestoration = "auto";
             }
@@ -332,10 +358,12 @@ export default function QuestionsPage() {
             };
 
             resetScroll();
-            requestAnimationFrame(resetScroll);
-            const timers = [50, 150, 300, 600].map((ms) => setTimeout(resetScroll, ms));
+            const frame = requestAnimationFrame(() => {
+                resetScroll();
+                if (html) html.style.scrollBehavior = originalScrollBehavior;
+            });
             return () => {
-                timers.forEach(clearTimeout);
+                cancelAnimationFrame(frame);
                 if (html) html.style.scrollBehavior = originalScrollBehavior;
             };
         }
@@ -938,8 +966,11 @@ export default function QuestionsPage() {
                     ref={scrollContainerRef}
                     className="relative z-10 mx-auto w-full max-w-3xl min-h-0 flex-1 overflow-y-auto overscroll-y-contain scrollbar-hide px-4 py-6 pc:max-w-[1060px] pc:px-6"
                 >
+                    <p className="sr-only" aria-live="polite">
+                        第 {currentStepIndex + 1} 题，共 {questions.length} 题：{currentQuestion.question}
+                    </p>
                     <div className="flex min-h-full flex-col justify-start md:justify-center">
-                        <AnimatePresence mode="wait" custom={direction}>
+                        <AnimatePresence mode="wait" custom={direction} onExitComplete={focusCurrentQuestion}>
                             <m.div
                                 key={currentStepIndex}
                                 custom={direction}
@@ -967,12 +998,15 @@ export default function QuestionsPage() {
             <AnimatePresence>
                 {isSubmitting && (
                     <m.div
-                        initial={{ opacity: 0 }}
+                        role="status"
+                        aria-live="polite"
+                        initial={reduceMotion ? false : { opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-background/90 backdrop-blur-sm"
+                        exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, pointerEvents: "none" }}
+                        transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                        className="fixed inset-0 z-[var(--z-loading)] flex flex-col items-center justify-center gap-4 bg-background/90 backdrop-blur-sm"
                     >
-                        <Loader2 className="h-8 w-8 animate-spin text-foreground" />
+                        <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-foreground" />
                         <p className="text-sm font-light tracking-wide text-muted-foreground">
                             正在准备面部扫描...
                         </p>

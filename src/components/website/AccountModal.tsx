@@ -124,6 +124,9 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
   // 二级视图返回栈：面板在子视图时注册 handler，返回键/头部返回先回退子视图
   const accountBackRef = useRef<(() => boolean) | null>(null);
   const [hasSubView, setHasSubView] = useState(false);
+  // 退出确认框状态：global = 勾选「同时退出所有 NIHPLOD 平台」
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [logoutGlobal, setLogoutGlobal] = useState(false);
   const registerAccountBack = useCallback((handler: (() => boolean) | null) => {
     accountBackRef.current = handler;
     setHasSubView(Boolean(handler));
@@ -150,6 +153,8 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
       setVisitedTabs([target]);
       setDiaryHistoryView(false);
       setHasSubView(false);
+      setShowLogoutConfirm(false);
+      setLogoutGlobal(false);
     }
   }, [isOpen]);
   // 账号切换：回到个人信息（跳过首次挂载，避免覆盖 initialTab）
@@ -199,9 +204,11 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
     }
   }, [pathname, isOpen, onClose]);
 
-  // 退出确认框状态：global = 勾选「同时退出所有 NIHPLOD 平台」
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [logoutGlobal, setLogoutGlobal] = useState(false);
+  useModalBackClose(isOpen && mounted && showLogoutConfirm, () => setShowLogoutConfirm(false));
+  const logoutConfirmRef = useFocusTrap<HTMLDivElement>(
+    isOpen && mounted && showLogoutConfirm,
+    () => setShowLogoutConfirm(false)
+  );
 
   // Escape 分层：确认框打开时优先关确认框，否则关闭弹层。
   // 注意必须带上 mounted：首次打开时 Portal 内容尚未渲染（mounted=false → 提前 return null），
@@ -292,13 +299,15 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
 
             {/* 弹窗主体：登录后为主站同款「侧边栏 + 内容」壳；未登录为登录引导卡片 */}
             <m.div
-              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.96, y: 10, pointerEvents: "none" }}
               transition={
-                isMobile
-                  ? { type: "spring", damping: 25, stiffness: 300 }
-                  : { duration: 0.25, ease: "easeOut" }
+                reduceMotion
+                  ? { duration: 0 }
+                  : isMobile
+                    ? { type: "spring", damping: 25, stiffness: 300 }
+                    : { duration: 0.25, ease: "easeOut" }
               }
               drag={isMobile ? "y" : false}
               dragListener={false}
@@ -378,7 +387,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                 type="button"
                                 onClick={() => activateTab(item.key)}
                                 aria-current={isActive ? "page" : undefined}
-                                className={`group relative -mx-2 flex w-[calc(100%_+_1rem)] items-center justify-start gap-5 rounded-2xl px-2 py-3.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 ${
+                                className={`group relative -mx-2 flex w-[calc(100%_+_1rem)] items-center justify-start gap-5 rounded-2xl px-2 py-3.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 ${
                                   isActive
                                     ? "font-medium text-foreground"
                                     : "font-light text-muted-foreground hover:bg-card/30 hover:text-foreground"
@@ -423,7 +432,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                           <button
                             type="button"
                             onClick={handleLogout}
-                            className="group -mx-2 flex w-[calc(100%_+_1rem)] items-center justify-start gap-5 rounded-2xl px-2 py-3.5 text-muted-foreground transition-all hover:bg-card/40 hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
+                            className="group -mx-2 flex w-[calc(100%_+_1rem)] items-center justify-start gap-5 rounded-2xl px-2 py-3.5 text-muted-foreground transition-colors hover:bg-card/40 hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
                           >
                             <LogOut className="h-[18px] w-[18px] transition-colors" strokeWidth={1.5} />
                             <span className="text-[14px] font-medium tracking-wide">退出登录</span>
@@ -441,7 +450,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             if (e.button !== undefined && e.button !== 0) return;
                             dragControls.start(e);
                           }}
-                          className="shrink-0 select-none border-b border-border/40 bg-card md:hidden"
+                          className="shrink-0 touch-none select-none border-b border-border/40 bg-card md:hidden"
                         >
                           <div aria-hidden className="flex justify-center pt-2">
                             <div className="h-1 w-9 rounded-full bg-muted-foreground/40" />
@@ -622,23 +631,26 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
             <AnimatePresence>
               {showLogoutConfirm && (
                 <div
+                  ref={logoutConfirmRef}
                   role="alertdialog"
                   aria-modal="true"
                   aria-labelledby="logout-confirm-title"
-                  className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4"
+                  tabIndex={-1}
+                  className="fixed inset-0 z-[var(--z-modal-nested)] flex items-center justify-center p-4"
                 >
                   <m.div
-                    initial={{ opacity: 0 }}
+                    initial={reduceMotion ? false : { opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
+                    exit={{ opacity: 0, pointerEvents: "none" }}
+                    transition={{ duration: reduceMotion ? 0 : 0.2 }}
                     onClick={() => setShowLogoutConfirm(false)}
                     className="absolute inset-0 bg-brand-charcoal/25 backdrop-blur-md"
                   />
                   <m.div
-                    initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                    initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.96, y: 10 }}
-                    transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                    exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.96, y: 10, pointerEvents: "none" }}
+                    transition={reduceMotion ? { duration: 0 } : { type: "spring", damping: 25, stiffness: 300 }}
                     className="relative z-10 w-full max-w-xs rounded-[28px] bg-card shadow-dialog sm:rounded-[40px] px-6 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
                     onClick={(e) => e.stopPropagation()}
                   >

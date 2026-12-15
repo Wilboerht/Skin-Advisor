@@ -605,7 +605,7 @@ export default function HomeClient() {
         type="button"
         onClick={handleStart}
         disabled={isLoading || isNavigating || isStarting}
-        className="inline-flex h-12 items-center justify-center gap-3 rounded-full border border-brand-charcoal/10 bg-card px-8 text-[17px] font-semibold tracking-[0.08em] text-brand-charcoal shadow-[0_4px_10px_rgba(23,62,85,0.16)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(23,62,85,0.20)] active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 pc:h-[clamp(60px,3.85vw,74px)] pc:min-w-[clamp(250px,17.2vw,330px)] pc:px-[clamp(36px,4vw,64px)] pc:text-[clamp(18px,1.25vw,24px)] 2k:h-[clamp(64px,7vh,80px)] 2k:min-w-[clamp(280px,31.7vh,341px)] 2k:px-[clamp(48px,4.44vh,64px)] 2k:text-[clamp(20px,2.22vh,27px)] cursor-pointer"
+        className="inline-flex h-12 items-center justify-center gap-3 rounded-full border border-brand-charcoal/10 bg-card px-8 text-[17px] font-semibold tracking-[0.08em] text-brand-charcoal shadow-[0_4px_10px_rgba(23,62,85,0.16)] transition-[transform,box-shadow] duration-200 enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_6px_14px_rgba(23,62,85,0.20)] enabled:active:translate-y-0 motion-reduce:transition-none motion-reduce:enabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 pc:h-[clamp(60px,3.85vw,74px)] pc:min-w-[clamp(250px,17.2vw,330px)] pc:px-[clamp(36px,4vw,64px)] pc:text-[clamp(18px,1.25vw,24px)] 2k:h-[clamp(64px,7vh,80px)] 2k:min-w-[clamp(280px,31.7vh,341px)] 2k:px-[clamp(48px,4.44vh,64px)] 2k:text-[clamp(20px,2.22vh,27px)] cursor-pointer"
       >
         {(isLoading || isStarting) && <Loader2 className="h-4 w-4 animate-spin" />}
         <span>{isStarting ? "正在检查" : isLoading ? "正在连接" : "开始测肤"}</span>
@@ -641,12 +641,15 @@ export default function HomeClient() {
       <AnimatePresence>
         {isLoading && (
           <m.div
-            initial={{ opacity: 0 }}
+            role="status"
+            aria-live="polite"
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[9999] bg-brand-canvas flex flex-col items-center justify-center"
+            exit={prefersReducedMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, pointerEvents: "none" }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+            className="fixed inset-0 z-[var(--z-loading)] bg-brand-canvas flex flex-col items-center justify-center"
           >
-            <Loader2 className="w-10 h-10 text-[var(--color-brand-charcoal)] animate-spin mb-6" />
+            <Loader2 aria-hidden="true" className="w-10 h-10 text-[var(--color-brand-charcoal)] animate-spin mb-6" />
             <p className="text-foreground/75 text-[15px] font-medium tracking-wide">即将进入 AI 问卷...</p>
           </m.div>
         )}
@@ -675,7 +678,7 @@ export default function HomeClient() {
               onOpenAdvisor={openAdvisorModal}
             />
             <div className="mx-auto grid w-full max-w-[clamp(1600px,83.33vw,3200px)] flex-1 grid-cols-1 items-center gap-2 px-6 py-8 max-pc:hidden sm:px-10 sm:py-10 pc:max-w-[clamp(1600px,83.33vw,3200px)] pc:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] pc:gap-6 pc:pl-[8%] pc:pr-[1%] pc:py-6 2k:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-              <section className="home-hero-copy relative z-20 flex flex-col items-start text-left opacity-0 animate-fade-in-up">
+              <section className="home-hero-copy relative z-20 flex flex-col items-start text-left motion-safe:animate-fade-in-up">
                 <h1 className="leading-[1.12]">
                   <span className="block text-[56px] font-bold tracking-[0.08em] text-brand-royal sm:text-[68px] pc:text-[clamp(72px,7.5vw,96px)] 2k:text-[clamp(92px,8.52vh,122px)]">觉醒</span>
                   <span className="mt-2 flex items-center text-[33px] font-medium tracking-[0.06em] text-brand-primary sm:text-[39px] pc:mt-[clamp(10px,0.85vw,16px)] pc:text-[clamp(36px,3.6vw,46px)] 2k:text-[clamp(46px,4.3vh,62px)]">
@@ -685,7 +688,7 @@ export default function HomeClient() {
                       onClick={openSkinTypesModal}
                       aria-haspopup="dialog"
                       aria-label="了解肌智派"
-                      className="ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 pc:ml-[clamp(8px,0.94vw,12px)] cursor-pointer"
+                      className="ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 pc:ml-[clamp(8px,0.94vw,12px)] cursor-pointer"
                     >
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-royal text-white pc:h-[clamp(26px,2.5vw,32px)] pc:w-[clamp(26px,2.5vw,32px)] 2k:h-[clamp(32px,2.96vh,43px)] 2k:w-[clamp(32px,2.96vh,43px)]">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] pc:h-[clamp(18px,1.72vw,22px)] pc:w-[clamp(18px,1.72vw,22px)] 2k:h-[clamp(22px,2.04vh,29px)] 2k:w-[clamp(22px,2.04vh,29px)]">

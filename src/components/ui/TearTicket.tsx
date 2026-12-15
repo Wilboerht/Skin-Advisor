@@ -10,7 +10,8 @@ import React, {
   type PointerEvent,
   type ReactNode
 } from 'react';
-import { motion, useMotionTemplate, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionTemplate, useSpring, useTransform } from 'framer-motion';
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 
 export type TearTicketOrientation = 'horizontal' | 'vertical';
 
@@ -244,7 +245,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
   ariaLabel = 'Tear off the stub',
   className = ''
 }) => {
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const controlled = torn !== undefined;
   const [inner, setInner] = useState(defaultTorn);
   const used = controlled ? torn : inner;
@@ -536,6 +537,8 @@ const TearTicket: React.FC<TearTicketProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [used]);
   useEffect(() => {
+    // 已撕裂状态下几何变化不应恢复票根可见性（否则初始 torn/受控 torn 会闪回可交互票根）
+    if (used) return;
     reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo]);
@@ -593,7 +596,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
     tiltX.set(0);
     tiltY.set(0);
     setGrabbing(true);
-    run();
+    if (!cfg.current.reduce) run();
   };
   const onStubMove = (e: PointerEvent<HTMLDivElement>) => {
     const s = sim.current;
@@ -625,8 +628,8 @@ const TearTicket: React.FC<TearTicketProps> = ({
       s.age = 0;
       s.phase = 'drop';
     } else if (s.phase === 'held') {
-      if (!s.moved && e.type === 'pointerup') {
-        // 单击（未拖动）同样触发撕票，避免用户误以为票根不可点。
+      if (cfg.current.reduce || (!s.moved && e.type === 'pointerup')) {
+        // 减弱动效：不播放回弹/撕裂物理动画，抬手直接完成
         tearNow();
         return;
       }
@@ -675,17 +678,26 @@ const TearTicket: React.FC<TearTicketProps> = ({
 
   useEffect(() => {
     if (!tilt || reduce || disabled) return undefined;
+    const el = rootRef.current;
+    if (!el) return undefined;
     const move = (e: globalThis.PointerEvent) => {
-      const el = rootRef.current;
-      if (!el || e.pointerType === 'touch' || sim.current.id !== null) return;
+      if (e.pointerType === 'touch' || sim.current.id !== null) return;
       const r = el.getBoundingClientRect();
       const nx = clamp((e.clientX - (r.left + r.width / 2)) / (r.width / 2 + tiltReach), -1, 1);
       const ny = clamp((e.clientY - (r.top + r.height / 2)) / (r.height / 2 + tiltReach), -1, 1);
       tiltY.set(nx * tiltMax);
       tiltX.set(-ny * tiltMax);
     };
-    window.addEventListener('pointermove', move);
-    return () => window.removeEventListener('pointermove', move);
+    const leave = () => {
+      tiltX.set(0);
+      tiltY.set(0);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerleave', leave);
+    return () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerleave', leave);
+    };
   }, [tilt, reduce, disabled, tiltMax, tiltReach, tiltX, tiltY]);
 
   return (
@@ -721,7 +733,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
     >
       <div
         ref={stageRef}
-        className="absolute top-0 left-0 origin-top-left [width:var(--tt-w)] [height:var(--tt-h)] [transform:scale(var(--tt-fit))] [transition:transform_650ms_cubic-bezier(0.22,1,0.36,1)] group-data-[shift=x]:[transform:translateX(calc(var(--tt-stub)*var(--tt-fit)/2))_scale(var(--tt-fit))] group-data-[shift=y]:[transform:translateY(calc(var(--tt-stub)*var(--tt-fit)/2))_scale(var(--tt-fit))] group-data-[instant]:[transition-duration:0ms] motion-reduce:[transition:none]"
+        className="absolute top-0 left-0 origin-top-left [width:var(--tt-w)] [height:var(--tt-h)] [transform:scale(var(--tt-fit))] [transition:transform_320ms_cubic-bezier(0.22,1,0.36,1)] group-data-[shift=x]:[transform:translateX(calc(var(--tt-stub)*var(--tt-fit)/2))_scale(var(--tt-fit))] group-data-[shift=y]:[transform:translateY(calc(var(--tt-stub)*var(--tt-fit)/2))_scale(var(--tt-fit))] group-data-[instant]:[transition-duration:0ms] motion-reduce:[transition:none]"
       >
         <motion.div className="absolute inset-0" style={{ transform: plane }}>
           <div ref={bodyRef} className="pointer-events-none absolute inset-0">

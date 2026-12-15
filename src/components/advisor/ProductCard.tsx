@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import Image from "next/image";
 import { m } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { ChevronRight, ExternalLink, ShoppingCart, ImageOff } from "lucide-react";
 import { AffiliateLinks, openAffiliateLink } from "@/lib/affiliate-links";
 import {
@@ -114,6 +115,7 @@ function CompactProductCard({
     onViewDetail?: (product: ProductCardData) => void;
 }) {
     const [imageError, setImageError] = useState(false);
+    const reduceMotion = usePrefersReducedMotion();
 
     useEffect(() => {
         setImageError(false);
@@ -126,10 +128,10 @@ function CompactProductCard({
 
     return (
         <m.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.05, duration: 0.3 }}
-            className="group relative overflow-hidden rounded-[20px] bg-card shadow-sm transition-all duration-300 hover:shadow-md"
+            transition={{ delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05, duration: reduceMotion ? 0 : 0.3 }}
+            className="group relative overflow-hidden rounded-[20px] bg-card shadow-sm transition-[box-shadow] duration-300 hover:shadow-md"
             onClick={handleCardClick}
         >
             <div className="flex flex-row lg:block">
@@ -239,6 +241,7 @@ function ReportProductCard({
     onViewDetail?: (product: ProductCardData) => void;
 }) {
     const [imageError, setImageError] = useState(false);
+    const reduceMotion = usePrefersReducedMotion();
 
     useEffect(() => {
         setImageError(false);
@@ -251,9 +254,9 @@ function ReportProductCard({
 
     return (
         <m.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.05, duration: 0.3 }}
+            transition={{ delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05, duration: reduceMotion ? 0 : 0.3 }}
             className="flex h-full min-w-0 flex-col"
         >
             <button
@@ -312,6 +315,7 @@ function DefaultProductCard({
     const [imageError, setImageError] = useState(false);
     const [showPlatforms, setShowPlatforms] = useState(false);
     const platformRef = useRef<HTMLDivElement>(null);
+    const reduceMotion = usePrefersReducedMotion();
 
     useEffect(() => {
         setImageError(false);
@@ -359,10 +363,10 @@ function DefaultProductCard({
 
     return (
         <m.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.05, duration: 0.3 }}
-            className="group relative cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-card/10 backdrop-blur-sm transition-all duration-300 hover:border-white/20 hover:shadow-card"
+            transition={{ delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05, duration: reduceMotion ? 0 : 0.3 }}
+            className="group relative cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-card/10 backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:border-white/20 hover:shadow-card"
             onClick={handleCardClick}
         >
             {/* 图片区域 */}
@@ -501,14 +505,16 @@ function HorizontalProductCard({
     onProductClick?: (productId: string) => void;
 }) {
     const [imageError, setImageError] = useState(false);
+    const reduceMotion = usePrefersReducedMotion();
     // 与产品详情弹窗保持一致：本地 SVG 与外链 https 图均绕过图片优化器
     const isLocalImage = product.image?.startsWith('/') || product.image?.startsWith('https://');
 
     return (
         <m.div
-            initial={{ opacity: 0, x: -20 }}
+            initial={reduceMotion ? false : { opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="group flex cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-card/10 backdrop-blur-sm transition-all duration-300 hover:border-white/20 hover:shadow-card"
+            transition={{ duration: reduceMotion ? 0 : 0.3 }}
+            className="group flex cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-card/10 backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:border-white/20 hover:shadow-card"
             onClick={() => onProductClick?.(product.id)}
         >
             {/* 图片 */}

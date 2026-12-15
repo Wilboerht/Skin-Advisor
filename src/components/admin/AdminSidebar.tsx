@@ -21,6 +21,7 @@ import {
     LayoutDashboard,
     Filter,
 } from "lucide-react";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 
 const BASE_MENU_ITEMS = [
@@ -48,11 +49,21 @@ export default function AdminSidebar() {
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [admin, setAdmin] = useState<AdminMe | null>(null);
+    const isMobile = useIsMobile();
 
     useEffect(() => {
         // 移动端点击导航后自动收起侧栏
         setMobileOpen(false);
     }, [pathname]);
+
+    useEffect(() => {
+        if (!mobileOpen) return;
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setMobileOpen(false);
+        };
+        document.addEventListener("keydown", handleKeyDown);
+        return () => document.removeEventListener("keydown", handleKeyDown);
+    }, [mobileOpen]);
 
     useEffect(() => {
         // 只在挂载时拉取一次：导航不应重复请求 /api/admin/auth/me
@@ -112,20 +123,24 @@ export default function AdminSidebar() {
             </header>
 
             {mobileOpen && (
-                <div
+                <button
+                    type="button"
+                    aria-label="关闭菜单"
                     className="fixed inset-0 z-40 bg-black/50 md:hidden"
                     onClick={() => setMobileOpen(false)}
                 />
             )}
 
             <div
+                aria-hidden={isMobile && !mobileOpen ? true : undefined}
+                inert={isMobile && !mobileOpen ? true : undefined}
                 className={cn(
-                    "z-20 flex h-full flex-col border-r border-border/80 bg-card text-foreground transition-all duration-300 ease-in-out",
+                    "z-20 flex h-full flex-col border-r border-border/80 bg-card text-foreground transition-[width,transform,visibility] duration-300 ease-in-out motion-reduce:transition-none",
                     collapsed ? "w-16" : "w-60",
                     "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:w-60",
                     mobileOpen
-                        ? "max-md:translate-x-0"
-                        : "max-md:-translate-x-full",
+                        ? "max-md:visible max-md:translate-x-0"
+                        : "max-md:invisible max-md:-translate-x-full",
                 )}
             >
                 <div
@@ -180,8 +195,10 @@ export default function AdminSidebar() {
                             <Link
                                 key={item.href}
                                 href={item.href}
+                                aria-current={isActive ? "page" : undefined}
+                                aria-label={collapsed ? item.label : undefined}
                                 className={cn(
-                                    "group flex items-center rounded-lg px-3 py-2 text-sm transition-colors",
+                                    "group flex items-center rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                                     isActive
                                         ? "bg-brand-primary/10 font-medium text-brand-primary"
                                         : "text-foreground/75 hover:bg-brand-charcoal/[0.04] hover:text-foreground",
@@ -206,9 +223,12 @@ export default function AdminSidebar() {
 
                 <div className="px-3 pb-2 pt-2 border-t border-border/80">
                     <button
+                        type="button"
                         onClick={() => setCollapsed(!collapsed)}
+                        aria-label={collapsed ? "展开侧边栏" : "收起侧边栏"}
+                        aria-expanded={!collapsed}
                         className={cn(
-                            "flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground/75 hover:bg-brand-charcoal/[0.05] hover:text-foreground transition-colors",
+                            "flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground/75 hover:bg-brand-charcoal/[0.05] hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                             collapsed ? "justify-center" : "",
                         )}
                         title={collapsed ? "展开" : "收起"}
@@ -246,9 +266,11 @@ export default function AdminSidebar() {
 
                 <div className="p-3">
                     <button
+                        type="button"
                         onClick={handleLogout}
+                        aria-label={collapsed ? "退出登录" : undefined}
                         className={cn(
-                            "flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground/75 hover:bg-brand-charcoal/[0.05] hover:text-brand-danger-strong transition-colors",
+                            "flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground/75 hover:bg-brand-charcoal/[0.05] hover:text-brand-danger-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                             collapsed ? "justify-center" : "",
                         )}
                         title={collapsed ? "退出登录" : undefined}

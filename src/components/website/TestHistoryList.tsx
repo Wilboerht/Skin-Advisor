@@ -152,7 +152,7 @@ export function TestHistoryList({
           <button
             type="button"
             onClick={() => onRequestLogin?.()}
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-all duration-300"
+            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-colors duration-300"
           >
             重新登录
           </button>
@@ -165,7 +165,7 @@ export function TestHistoryList({
             onClick={() => {
               if (!busyRef.current) fetchHistory();
             }}
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-all duration-300"
+            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-colors duration-300"
           >
             重新加载
           </button>
@@ -177,7 +177,7 @@ export function TestHistoryList({
           <p className="text-[13px] text-muted-foreground mb-5">开始第一次 AI 皮肤分析</p>
           <Link
             href="/questions"
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-all duration-300"
+            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-colors duration-300"
           >
             <ScanFace className="w-3.5 h-3.5" />
             立即测肤
@@ -250,7 +250,7 @@ export function TestHistoryList({
                       "—"
                     )}
                   </span>
-                  <ChevronRight className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
+                  <ChevronRight className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-[color,transform] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
                 </Link>
               </div>
             );
