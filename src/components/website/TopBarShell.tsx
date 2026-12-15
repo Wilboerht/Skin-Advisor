@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { CircleUserRound } from "lucide-react";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
+import { useUser } from "@/components/auth/UserProvider";
 import { cn } from "@/lib/utils";
 
 export type TopBarMenuEntry =
@@ -45,8 +46,18 @@ interface TopBarShellProps {
 // 菜单开关图标（汉堡 / 关闭 X）共用同一笔触：同粗细、同长度的圆角条，保证展开前后是一套
 const MENU_BAR_CLASS = "h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11";
 
-const menuItemClass =
-    "group flex w-full cursor-pointer items-center gap-4 rounded-2xl px-6 py-4 text-left text-[19px] font-light tracking-[0.04em] text-foreground transition-colors hover:bg-brand-charcoal/[0.05] focus-visible:bg-brand-charcoal/[0.08] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-[22px] [&_svg]:w-[22px] [&_svg]:transition-transform [&_svg]:duration-200 group-hover:[&_svg]:translate-x-0.5 pc:gap-5 pc:py-5 pc:text-[24px] pc:[&_svg]:h-7 pc:[&_svg]:w-7";
+type NonDividerMenuEntry = Exclude<TopBarMenuEntry, { kind: "divider" }>;
+
+// 气泡菜单药丸按钮（参考 React Bits BubbleMenu）：大圆角胶囊 + 弹性错峰展开 + 轻微旋转 + 悬停品牌色填充
+const pillBaseClass =
+    "group flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-brand-charcoal/[0.08] bg-card px-6 text-center text-[17px] font-light tracking-[0.04em] text-foreground shadow-[0_14px_36px_-24px_rgba(0,38,62,0.45)] transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-[22px] [&_svg]:w-[22px] [&_svg]:text-current pc:min-h-[104px] pc:gap-4 pc:px-10 pc:text-[24px] pc:[&_svg]:h-6 pc:[&_svg]:w-6";
+
+// 悬停填充色循环使用品牌三色（天青蓝 / 古铜 / 炭蓝），避免原版彩虹色过跳
+const PILL_HOVER_PALETTES = [
+    "hover:border-brand-azure hover:bg-brand-azure",
+    "hover:border-brand-bronze hover:bg-brand-bronze",
+    "hover:border-brand-charcoal hover:bg-brand-charcoal",
+];
 
 /**
  * 全站顶部栏外壳（设计稿三套变体）：
@@ -64,6 +75,7 @@ export function TopBarShell({
     rightSlot,
     className,
 }: TopBarShellProps) {
+    const { user, isInitialized } = useUser();
     const [showMenu, setShowMenu] = useState(false);
     // 退场动画期间保持菜单层层级（高于卡片/页脚），避免关闭瞬间层叠回落导致淡出不可见
     const [menuLayerActive, setMenuLayerActive] = useState(false);
@@ -106,16 +118,65 @@ export function TopBarShell({
     };
 
     const menuItemVariants = {
-        hidden: { opacity: 0, y: prefersReducedMotion ? 0 : 14 },
-        show: {
+        hidden: { opacity: 0, scale: prefersReducedMotion ? 1 : 0.4 },
+        show: (custom: { index: number }) => ({
             opacity: 1,
-            y: 0,
+            scale: 1,
+            transition: prefersReducedMotion
+                ? { duration: 0 }
+                : {
+                      type: "spring" as const,
+                      stiffness: 420,
+                      damping: 23,
+                      mass: 0.75,
+                      delay: 0.06 + custom.index * 0.045,
+                  },
+        }),
+        exit: {
+            opacity: 0,
+            scale: prefersReducedMotion ? 1 : 0.4,
             transition: {
-                duration: prefersReducedMotion ? 0 : 0.26,
-                ease: [0.22, 1, 0.36, 1] as const,
+                duration: prefersReducedMotion ? 0 : 0.16,
+                ease: [0.4, 0, 1, 1] as const,
             },
         },
     };
+
+    const menuOverlayVariants = {
+        hidden: { opacity: 0 },
+        show: {
+            opacity: 1,
+            transition: {
+                duration: prefersReducedMotion ? 0 : 0.25,
+                ease: [0.22, 1, 0.36, 1] as const,
+            },
+        },
+        exit: {
+            opacity: 0,
+            transition: {
+                duration: prefersReducedMotion ? 0 : 0.2,
+                ease: [0.4, 0, 1, 1] as const,
+            },
+        },
+    };
+
+    // 按 divider 把菜单项分组：气泡网格中用品组间距替代分隔线
+    const pillGroups: { item: NonDividerMenuEntry; index: number }[][] = [];
+    let pillCount = 0;
+    {
+        let currentGroup: { item: NonDividerMenuEntry; index: number }[] = [];
+        for (const item of menuItems) {
+            if (item.kind === "divider") {
+                if (currentGroup.length > 0) {
+                    pillGroups.push(currentGroup);
+                    currentGroup = [];
+                }
+                continue;
+            }
+            currentGroup.push({ item, index: pillCount++ });
+        }
+        if (currentGroup.length > 0) pillGroups.push(currentGroup);
+    }
 
     // 首页菜单打开时保留底部栏（版权/备案/法务），内容区底部需为底栏预留空间
     const menuBottomPad =
@@ -125,6 +186,36 @@ export function TopBarShell({
 
     const showSecondaryAccount = (variant === "home" || variant === "flow") && Boolean(onOpenAccount);
     const showMobileAccount = (variant === "home" || variant === "flow") && Boolean(onOpenAccount);
+
+    const renderAccountIcon = (iconClass: string, avatarClass: string) => {
+        if (!isInitialized) {
+            return (
+                <span
+                    aria-hidden="true"
+                    className={cn(avatarClass, "block animate-pulse rounded-full bg-brand-charcoal/5")}
+                />
+            );
+        }
+        if (user) {
+            return (
+                <span
+                    className={cn(
+                        avatarClass,
+                        "relative block overflow-hidden rounded-full border border-brand-charcoal/10 bg-card",
+                    )}
+                >
+                    <Image
+                        src={user.avatar || "/images/default-avatar.png"}
+                        alt=""
+                        fill
+                        unoptimized
+                        className="object-cover"
+                    />
+                </span>
+            );
+        }
+        return <CircleUserRound className={iconClass} strokeWidth={1.5} />;
+    };
 
     const centerMark =
         variant === "flow" ? (
@@ -246,7 +337,7 @@ export function TopBarShell({
                             aria-haspopup="dialog"
                             className="relative z-50 hidden h-[100px] w-[120px] cursor-pointer items-center justify-center text-brand-charcoal/75 transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal pc:flex"
                         >
-                            <CircleUserRound className="h-7 w-7" strokeWidth={1.5} />
+                            {renderAccountIcon("h-7 w-7", "h-8 w-8")}
                         </button>
                     )}
                 </div>
@@ -279,7 +370,7 @@ export function TopBarShell({
                         aria-haspopup="dialog"
                         className="absolute right-0 top-0 z-50 flex h-16 w-14 cursor-pointer items-center justify-center text-brand-charcoal/75 transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal pc:hidden"
                     >
-                        <CircleUserRound className="h-6 w-6" strokeWidth={1.5} />
+                        {renderAccountIcon("h-6 w-6", "h-7 w-7")}
                     </button>
                 )}
 
@@ -294,90 +385,87 @@ export function TopBarShell({
                                 "fixed inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto overscroll-contain bg-brand-canvas/95 px-6 pt-[calc(4rem+env(safe-area-inset-top,0px))] backdrop-blur-xl pc:pt-[100px]",
                                 menuBottomPad,
                             )}
-                            initial={{ opacity: 0 }}
-                            animate={{
-                                opacity: 1,
-                                transition: {
-                                    duration: prefersReducedMotion ? 0 : 0.25,
-                                    ease: [0.22, 1, 0.36, 1],
-                                },
-                            }}
-                            exit={{
-                                opacity: 0,
-                                transition: {
-                                    duration: prefersReducedMotion ? 0 : 0.2,
-                                    ease: [0.4, 0, 1, 1],
-                                },
-                            }}
+                            variants={menuOverlayVariants}
+                            initial="hidden"
+                            animate="show"
+                            exit="exit"
                             onClick={closeMenuWithFocus}
                         >
-                            <m.div
-                                className="w-full max-w-[560px]"
-                                initial="hidden"
-                                animate="show"
-                                variants={{
-                                    hidden: {},
-                                    show: {
-                                        transition: {
-                                            staggerChildren: prefersReducedMotion ? 0 : 0.04,
-                                            delayChildren: prefersReducedMotion ? 0 : 0.06,
-                                        },
-                                    },
-                                }}
+                            <div
+                                className="flex w-full max-w-[860px] flex-col gap-3 pc:gap-4"
                                 onClick={(event) => event.stopPropagation()}
                             >
-                                {menuItems.map((item) => {
-                                    if (item.kind === "divider") {
-                                        return (
-                                            <m.div
-                                                key={item.key}
-                                                aria-hidden="true"
-                                                variants={menuItemVariants}
-                                                className="mx-6 my-2.5 border-t border-brand-charcoal/10"
-                                            />
-                                        );
-                                    }
-                                    if (item.kind === "link") {
-                                        return (
-                                            <m.div key={item.key} variants={menuItemVariants}>
-                                                {item.external ? (
-                                                    <a
-                                                        href={item.href}
-                                                        onClick={() => setShowMenu(false)}
-                                                        className={menuItemClass}
-                                                    >
-                                                        {item.icon}
-                                                        {item.label}
-                                                    </a>
-                                                ) : (
-                                                    <Link
-                                                        href={item.href}
-                                                        onClick={() => setShowMenu(false)}
-                                                        className={menuItemClass}
-                                                    >
-                                                        {item.icon}
-                                                        {item.label}
-                                                    </Link>
-                                                )}
-                                            </m.div>
-                                        );
-                                    }
-                                    return (
-                                        <m.div key={item.key} variants={menuItemVariants}>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleMenuAction(item.onClick)}
-                                                disabled={item.disabled}
-                                                aria-haspopup={item.ariaHasPopup ? "dialog" : undefined}
-                                                className={menuItemClass}
-                                            >
-                                                {item.icon}
-                                                {item.label}
-                                            </button>
-                                        </m.div>
-                                    );
-                                })}
-                            </m.div>
+                                {pillGroups.map((group, groupIndex) => (
+                                    <div
+                                        key={groupIndex}
+                                        className="flex w-full flex-wrap justify-center gap-3 pc:gap-4"
+                                    >
+                                        {group.map(({ item, index }) => {
+                                            const palette =
+                                                PILL_HOVER_PALETTES[index % PILL_HOVER_PALETTES.length];
+                                            const pillClass = `${pillBaseClass} ${palette}`;
+                                            return (
+                                                <m.div
+                                                    key={item.key}
+                                                    custom={{ index }}
+                                                    variants={menuItemVariants}
+                                                    whileHover={
+                                                        prefersReducedMotion
+                                                            ? undefined
+                                                            : {
+                                                                  scale: 1.035,
+                                                                  transition: {
+                                                                      type: "spring",
+                                                                      stiffness: 500,
+                                                                      damping: 26,
+                                                                  },
+                                                              }
+                                                    }
+                                                    whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                                                    className={`w-full pc:w-[calc(50%-0.5rem)] ${
+                                                        index % 2 === 0 ? "pc:-rotate-2" : "pc:rotate-2"
+                                                    }`}
+                                                >
+                                                    {item.kind === "link" ? (
+                                                        item.external ? (
+                                                            <a
+                                                                href={item.href}
+                                                                onClick={() => setShowMenu(false)}
+                                                                className={pillClass}
+                                                            >
+                                                                {item.icon}
+                                                                {item.label}
+                                                            </a>
+                                                        ) : (
+                                                            <Link
+                                                                href={item.href}
+                                                                onClick={() => setShowMenu(false)}
+                                                                className={pillClass}
+                                                            >
+                                                                {item.icon}
+                                                                {item.label}
+                                                            </Link>
+                                                        )
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleMenuAction(item.onClick)}
+                                                            disabled={item.disabled}
+                                                            aria-haspopup={
+                                                                item.ariaHasPopup ? "dialog" : undefined
+                                                            }
+                                                            className={pillClass}
+                                                        >
+                                                            {item.icon}
+                                                            {item.label}
+                                                        </button>
+                                                    )}
+                                                </m.div>
+                                            );
+                                        })}
+                                    </div>
+                                ))}
+                            </div>
                         </m.div>
                     )}
                 </AnimatePresence>

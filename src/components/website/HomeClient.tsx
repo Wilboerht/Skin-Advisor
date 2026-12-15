@@ -605,7 +605,7 @@ export default function HomeClient() {
         type="button"
         onClick={handleStart}
         disabled={isLoading || isNavigating || isStarting}
-        className="inline-flex h-12 items-center justify-center gap-3 rounded-full border border-brand-charcoal/10 bg-card px-8 text-[17px] font-semibold tracking-[0.08em] text-brand-charcoal shadow-[0_8px_18px_-2px_rgba(23,62,85,0.20),0_2px_5px_rgba(23,62,85,0.08)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-2px_rgba(23,62,85,0.24),0_3px_7px_rgba(23,62,85,0.10)] active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 pc:h-[clamp(60px,3.85vw,74px)] pc:min-w-[clamp(250px,17.2vw,330px)] pc:px-[clamp(36px,4vw,64px)] pc:text-[clamp(18px,1.2vw,23px)] 2k:h-[clamp(64px,7vh,80px)] 2k:min-w-[clamp(280px,31.7vh,341px)] 2k:px-[clamp(48px,4.44vh,64px)] 2k:text-[clamp(20px,2.18vh,27px)] cursor-pointer"
+        className="inline-flex h-12 items-center justify-center gap-3 rounded-full border border-brand-charcoal/10 bg-card px-8 text-[17px] font-semibold tracking-[0.08em] text-brand-charcoal shadow-[0_4px_10px_rgba(23,62,85,0.16)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(23,62,85,0.20)] active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 pc:h-[clamp(60px,3.85vw,74px)] pc:min-w-[clamp(250px,17.2vw,330px)] pc:px-[clamp(36px,4vw,64px)] pc:text-[clamp(18px,1.2vw,23px)] 2k:h-[clamp(64px,7vh,80px)] 2k:min-w-[clamp(280px,31.7vh,341px)] 2k:px-[clamp(48px,4.44vh,64px)] 2k:text-[clamp(20px,2.18vh,27px)] cursor-pointer"
       >
         {(isLoading || isStarting) && <Loader2 className="h-4 w-4 animate-spin" />}
         <span>{isStarting ? "正在检查" : isLoading ? "正在连接" : "开始测肤"}</span>
@@ -616,7 +616,7 @@ export default function HomeClient() {
         type="button"
         onClick={openGiftModal}
         aria-haspopup="dialog"
-        className="mt-3 inline-flex items-center gap-2 rounded-full py-1.5 pl-0 pr-2 text-[15px] leading-[1.8] tracking-[0.02em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 pc:mt-[clamp(12px,1.25vw,24px)] pc:text-[clamp(15px,1.04vw,20px)] 2k:text-[clamp(17px,1.574vh,22px)] cursor-pointer"
+        className="mt-2 inline-flex items-center gap-2 rounded-full py-1.5 pl-0 pr-2 text-[15px] leading-[1.8] tracking-[0.02em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 pc:mt-[clamp(8px,0.8vw,16px)] pc:text-[clamp(15px,1.04vw,20px)] 2k:text-[clamp(17px,1.574vh,22px)] cursor-pointer"
       >
         <Gift className="h-[18px] w-[18px] 2k:h-[clamp(18px,1.67vh,24px)] 2k:w-[clamp(18px,1.67vh,24px)]" strokeWidth={1.6} />
         <span>测肤分享赢好礼</span>
@@ -662,12 +662,12 @@ export default function HomeClient() {
 
       {/* 顶栏 + 主视觉 + 页脚；窄屏内容超高时允许页面自然滚动 */}
       <m.div
-        className="home-shell relative flex flex-col min-h-dvh"
+        className="home-shell relative flex flex-col min-h-dvh overflow-clip"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.45, ease: [0.65, 0, 0.35, 1] }}
       >
-          <div className="relative flex flex-1 overflow-hidden bg-background">
+          <div className="relative flex flex-1 overflow-hidden bg-background pc:overflow-x-clip pc:overflow-y-visible">
             <HeroDoodles />
             <HomeMobileHero
               onStartTest={handleStart}
@@ -678,7 +678,7 @@ export default function HomeClient() {
               <section className="home-hero-copy relative z-20 flex flex-col items-start text-left opacity-0 animate-fade-in-up">
                 <h1 className="leading-[1.12]">
                   <span className="block text-[56px] font-bold tracking-[0.08em] text-brand-royal sm:text-[68px] pc:text-[clamp(72px,7.5vw,96px)] 2k:text-[clamp(92px,8.52vh,122px)]">觉醒</span>
-                  <span className="mt-2 flex items-center text-[33px] font-medium tracking-[0.06em] text-brand-primary sm:text-[39px] pc:mt-[clamp(14px,1.04vw,20px)] pc:text-[clamp(38px,3.75vw,48px)] 2k:text-[clamp(48px,4.44vh,64px)]">
+                  <span className="mt-2 flex items-center text-[33px] font-medium tracking-[0.06em] text-brand-primary sm:text-[39px] pc:mt-[clamp(10px,0.85vw,16px)] pc:text-[clamp(38px,3.75vw,48px)] 2k:text-[clamp(48px,4.44vh,64px)]">
                     <span>你的肌肤派系</span>
                     <button
                       type="button"
@@ -696,10 +696,10 @@ export default function HomeClient() {
                     </button>
                   </span>
                 </h1>
-                <p className="mt-4 max-w-[470px] text-[15px] leading-[1.8] tracking-[0.02em] text-muted-foreground pc:mt-[clamp(14px,1.25vw,24px)] pc:max-w-none pc:whitespace-nowrap pc:text-[clamp(16px,1.04vw,20px)] 2k:text-[clamp(17px,1.574vh,22px)]">
+                <p className="mt-4 max-w-[470px] text-[15px] leading-[1.8] tracking-[0.02em] text-muted-foreground pc:mt-[clamp(12px,1vw,20px)] pc:max-w-none pc:whitespace-nowrap pc:text-[clamp(16px,1.04vw,20px)] 2k:text-[clamp(17px,1.574vh,22px)]">
                   获得专业的面部分析报告，你口袋里的专属护肤管家
                 </p>
-                <div className="mt-7 flex flex-col items-start pc:mt-[clamp(36px,2.6vw,50px)]">
+                <div className="mt-7 flex flex-col items-start pc:mt-[clamp(28px,2.1vw,40px)]">
                   {heroCta}
                 </div>
               </section>

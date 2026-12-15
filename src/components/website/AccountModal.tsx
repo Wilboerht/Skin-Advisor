@@ -280,7 +280,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               className={`relative z-10 w-full outline-none ${
                 user
                   ? "flex h-[calc(100vh-4rem)] items-stretch overflow-hidden rounded-t-[28px] shadow-dialog md:h-[min(736px,calc(100dvh-3rem))] md:max-w-[1208px] md:rounded-[2.5rem]"
-                  : `${ACCOUNT_SHELL} flex flex-col overflow-hidden sm:max-w-md max-h-[85vh] sm:max-h-[80vh]`
+                  : `${ACCOUNT_SHELL} flex flex-col overflow-hidden sm:max-w-sm max-h-[85vh] sm:max-h-[80vh]`
               }`}
               style={
                 user && isMobile

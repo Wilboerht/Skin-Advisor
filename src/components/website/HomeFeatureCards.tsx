@@ -99,8 +99,8 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
         />
         <span className="mt-5 block pc:mt-[5cqh]">
           <span className="flex flex-col items-start gap-2">
-            <span className="rounded-md bg-[#CCAB9E] px-2.5 py-1.5 text-[11px] tracking-[0.04em] text-[#4A332D] sm:text-[12px] pc:rounded-[1.356cqh] pc:px-[2.034cqh] pc:py-[1.356cqh] pc:text-[clamp(13px,2.8cqh,19px)]"># 派系鉴定</span>
-            <span className="rounded-md bg-[#E5C8B5] px-2.5 py-1.5 text-[11px] tracking-[0.04em] text-[#4A332D] sm:text-[12px] pc:rounded-[1.356cqh] pc:px-[2.034cqh] pc:py-[1.356cqh] pc:text-[clamp(13px,2.8cqh,19px)]"># 专属测肤报告</span>
+            <span className="rounded-md bg-[#CCAB9E] px-2.5 py-1.5 text-[11px] tracking-[0.04em] text-white sm:text-[12px] pc:rounded-[1.356cqh] pc:px-[2.034cqh] pc:py-[1.356cqh] pc:text-[clamp(13px,2.8cqh,19px)]"># 派系鉴定</span>
+            <span className="rounded-md bg-[#E5C8B5] px-2.5 py-1.5 text-[11px] tracking-[0.04em] text-white sm:text-[12px] pc:rounded-[1.356cqh] pc:px-[2.034cqh] pc:py-[1.356cqh] pc:text-[clamp(13px,2.8cqh,19px)]"># 专属测肤报告</span>
           </span>
         </span>
       </button>
@@ -129,7 +129,7 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
           <span className="block">查看肌肤变化</span>
         </span>
         <span className="mt-5 block pc:mt-[5cqh]">
-          <span className="rounded-md bg-[#B5A99D] px-2.5 py-1.5 text-[11px] tracking-[0.04em] text-[#2F2925] sm:text-[12px] pc:rounded-[1.356cqh] pc:px-[2.034cqh] pc:py-[1.356cqh] pc:text-[clamp(13px,2.8cqh,19px)]"># 每日打卡</span>
+          <span className="rounded-md bg-[#B5A99D] px-2.5 py-1.5 text-[11px] tracking-[0.04em] text-white sm:text-[12px] pc:rounded-[1.356cqh] pc:px-[2.034cqh] pc:py-[1.356cqh] pc:text-[clamp(13px,2.8cqh,19px)]"># 每日打卡</span>
         </span>
       </button>
     </div>

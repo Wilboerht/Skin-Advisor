@@ -238,10 +238,10 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
             className="mt-2 h-14 w-auto self-start object-contain"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-[#CCAB9E] px-2 py-1 text-[11px] tracking-[0.02em] text-[#4A332D]">
+            <span className="rounded-md bg-[#CCAB9E] px-2 py-1 text-[11px] tracking-[0.02em] text-white">
               # 派系鉴定
             </span>
-            <span className="rounded-md bg-[#E5C8B5] px-2 py-1 text-[11px] tracking-[0.02em] text-[#4A332D]">
+            <span className="rounded-md bg-[#E5C8B5] px-2 py-1 text-[11px] tracking-[0.02em] text-white">
               # 专属测肤报告
             </span>
           </div>
