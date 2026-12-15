@@ -8,6 +8,7 @@ import type { SkinTypeData } from "@/lib/result-content";
 import { SkinTypeModal } from "@/components/website/SkinTypeModal";
 import { getFactionIcon } from "@/components/website/faction-icons";
 import { getFactionTrait } from "@/config/faction-traits";
+import { MODAL_BODY_TEXT_CLASS, MODAL_HEADING_TEXT_CLASS } from "@/components/ui/modal-styles";
 
 interface SkinTypesClientProps {
   types: SkinTypeData[];
@@ -30,11 +31,11 @@ function offsetOf(i: number, activeIdx: number, total: number): number {
 
 function TraitBar({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex items-center gap-[calc(var(--showcase-card-w)*0.02424)]">
-      <span className="w-[calc(var(--showcase-card-w)*0.1091)] shrink-0 text-[calc(var(--showcase-card-w)*0.02045)] font-light tracking-[0.04em] text-muted-foreground">
+    <div className="flex items-center gap-3">
+      <span className="w-14 shrink-0 text-[12px] font-light leading-[1.7] tracking-[0.04em] text-muted-foreground">
         {label}
       </span>
-      <span className="h-[calc(var(--showcase-card-w)*0.02121)] flex-1 overflow-hidden rounded-full bg-[#DCE8F3]">
+      <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#DCE8F3]">
         <span
           className="block h-full rounded-full bg-[#BFD7EC]"
           style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
@@ -346,18 +347,16 @@ export function SkinTypesClient({
                     >
                       <h2
                         className={cn(
-                          "inline-flex items-center font-sans font-light tracking-[0.02em] text-foreground",
+                          "inline-flex items-center font-sans",
                           isShowcase
-                            ? "gap-[calc(var(--showcase-card-w)*0.01818)] text-[calc(var(--showcase-card-w)*0.04545)]"
-                            : "gap-1.5 text-lg md:text-xl",
+                            ? `gap-2 ${MODAL_HEADING_TEXT_CLASS}`
+                            : "gap-1.5 font-light text-lg tracking-[0.02em] text-foreground md:text-xl",
                         )}
                       >
                         <Icon
                           className={cn(
                             "shrink-0 text-muted-foreground",
-                            isShowcase
-                              ? "h-[calc(var(--showcase-card-w)*0.04242)] w-[calc(var(--showcase-card-w)*0.04242)]"
-                              : "h-4 w-4 md:h-5 md:w-5",
+                            isShowcase ? "h-5 w-5" : "h-4 w-4 md:h-5 md:w-5",
                           )}
                           strokeWidth={1.5}
                         />
@@ -367,7 +366,7 @@ export function SkinTypesClient({
                         className={cn(
                           "transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
                           isShowcase
-                            ? "mt-[calc(var(--showcase-card-w)*0.02424)] line-clamp-3 max-w-[calc(var(--showcase-card-w)*0.42424)] font-light text-[calc(var(--showcase-card-w)*0.02424)] leading-[1.75] tracking-[0.02em] text-muted-foreground"
+                            ? `mt-2 line-clamp-3 max-w-[340px] ${MODAL_BODY_TEXT_CLASS}`
                             : "mt-2 line-clamp-2 font-light text-muted-foreground text-[12px] leading-[1.6] md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
@@ -376,7 +375,7 @@ export function SkinTypesClient({
                       </p>
                       {isShowcase && (
                         <div
-                          className="mt-[calc(var(--showcase-card-w)*0.0303)] max-w-[calc(var(--showcase-card-w)*0.5091)] space-y-[calc(var(--showcase-card-w)*0.03333)] transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                          className="mt-4 max-w-[320px] space-y-2.5 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
                           style={{ opacity: isCenter ? 1 : 0 }}
                         >
                           <TraitBar label="稳定程度" value={trait.stability} />
@@ -387,19 +386,14 @@ export function SkinTypesClient({
                         className={cn(
                           "inline-flex items-center font-light tracking-[0.12em] text-muted-foreground transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
                           isShowcase
-                            ? "mt-[calc(var(--showcase-card-w)*0.0303)] text-[calc(var(--showcase-card-w)*0.02121)]"
+                            ? "mt-4 text-[12px] leading-[1.7]"
                             : "mt-3 text-xs md:text-[13px]",
                         )}
                         style={{ opacity: isCenter ? 1 : 0 }}
                       >
                         查看完整解读
                         <ArrowRight
-                          className={cn(
-                            "ml-1.5 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none",
-                            isShowcase
-                              ? "h-[calc(var(--showcase-card-w)*0.02424)] w-[calc(var(--showcase-card-w)*0.02424)]"
-                              : "h-3.5 w-3.5",
-                          )}
+                          className="ml-1.5 h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
                         />
                       </div>
                     </div>

@@ -605,7 +605,7 @@ export default function HomeClient() {
         type="button"
         onClick={handleStart}
         disabled={isLoading || isNavigating || isStarting}
-        className="inline-flex h-12 items-center justify-center gap-3 rounded-full border border-brand-charcoal/10 bg-card px-8 text-[17px] font-semibold tracking-[0.08em] text-brand-charcoal shadow-[0_4px_10px_rgba(23,62,85,0.16)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(23,62,85,0.20)] active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 pc:h-[clamp(60px,3.85vw,74px)] pc:min-w-[clamp(250px,17.2vw,330px)] pc:px-[clamp(36px,4vw,64px)] pc:text-[clamp(18px,1.2vw,23px)] 2k:h-[clamp(64px,7vh,80px)] 2k:min-w-[clamp(280px,31.7vh,341px)] 2k:px-[clamp(48px,4.44vh,64px)] 2k:text-[clamp(20px,2.18vh,27px)] cursor-pointer"
+        className="inline-flex h-12 items-center justify-center gap-3 rounded-full border border-brand-charcoal/10 bg-card px-8 text-[17px] font-semibold tracking-[0.08em] text-brand-charcoal shadow-[0_4px_10px_rgba(23,62,85,0.16)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(23,62,85,0.20)] active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 pc:h-[clamp(60px,3.85vw,74px)] pc:min-w-[clamp(250px,17.2vw,330px)] pc:px-[clamp(36px,4vw,64px)] pc:text-[clamp(18px,1.25vw,24px)] 2k:h-[clamp(64px,7vh,80px)] 2k:min-w-[clamp(280px,31.7vh,341px)] 2k:px-[clamp(48px,4.44vh,64px)] 2k:text-[clamp(20px,2.22vh,27px)] cursor-pointer"
       >
         {(isLoading || isStarting) && <Loader2 className="h-4 w-4 animate-spin" />}
         <span>{isStarting ? "正在检查" : isLoading ? "正在连接" : "开始测肤"}</span>
@@ -678,7 +678,7 @@ export default function HomeClient() {
               <section className="home-hero-copy relative z-20 flex flex-col items-start text-left opacity-0 animate-fade-in-up">
                 <h1 className="leading-[1.12]">
                   <span className="block text-[56px] font-bold tracking-[0.08em] text-brand-royal sm:text-[68px] pc:text-[clamp(72px,7.5vw,96px)] 2k:text-[clamp(92px,8.52vh,122px)]">觉醒</span>
-                  <span className="mt-2 flex items-center text-[33px] font-medium tracking-[0.06em] text-brand-primary sm:text-[39px] pc:mt-[clamp(10px,0.85vw,16px)] pc:text-[clamp(38px,3.75vw,48px)] 2k:text-[clamp(48px,4.44vh,64px)]">
+                  <span className="mt-2 flex items-center text-[33px] font-medium tracking-[0.06em] text-brand-primary sm:text-[39px] pc:mt-[clamp(10px,0.85vw,16px)] pc:text-[clamp(36px,3.6vw,46px)] 2k:text-[clamp(46px,4.3vh,62px)]">
                     <span>你的肌肤派系</span>
                     <button
                       type="button"

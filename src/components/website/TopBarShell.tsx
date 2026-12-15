@@ -50,7 +50,7 @@ type NonDividerMenuEntry = Exclude<TopBarMenuEntry, { kind: "divider" }>;
 
 // 气泡菜单药丸按钮（参考 React Bits BubbleMenu）：大圆角胶囊 + 弹性错峰展开 + 轻微旋转 + 悬停品牌色填充
 const pillBaseClass =
-    "group flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-brand-charcoal/[0.08] bg-card px-6 text-center text-[17px] font-light tracking-[0.04em] text-foreground shadow-[0_14px_36px_-24px_rgba(0,38,62,0.45)] transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-[22px] [&_svg]:w-[22px] [&_svg]:text-current pc:min-h-[104px] pc:gap-4 pc:px-10 pc:text-[24px] pc:[&_svg]:h-6 pc:[&_svg]:w-6";
+    "group flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-brand-charcoal/[0.08] bg-card px-6 text-center text-[17px] font-light tracking-[0.04em] text-foreground shadow-[0_14px_36px_-24px_rgba(0,38,62,0.45)] transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-[22px] [&_svg]:w-[22px] [&_svg]:text-current pc:min-h-[112px] pc:gap-4 pc:px-10 pc:text-[24px] pc:[&_svg]:h-6 pc:[&_svg]:w-6";
 
 // 悬停填充色循环使用品牌三色（天青蓝 / 古铜 / 炭蓝），避免原版彩虹色过跳
 const PILL_HOVER_PALETTES = [
@@ -126,17 +126,17 @@ export function TopBarShell({
                 ? { duration: 0 }
                 : {
                       type: "spring" as const,
-                      stiffness: 420,
-                      damping: 23,
-                      mass: 0.75,
-                      delay: 0.06 + custom.index * 0.045,
+                      stiffness: 380,
+                      damping: 21,
+                      mass: 0.8,
+                      delay: 0.05 + custom.index * 0.04,
                   },
         }),
         exit: {
             opacity: 0,
-            scale: prefersReducedMotion ? 1 : 0.4,
+            scale: prefersReducedMotion ? 1 : 0.35,
             transition: {
-                duration: prefersReducedMotion ? 0 : 0.16,
+                duration: prefersReducedMotion ? 0 : 0.18,
                 ease: [0.4, 0, 1, 1] as const,
             },
         },
@@ -147,14 +147,14 @@ export function TopBarShell({
         show: {
             opacity: 1,
             transition: {
-                duration: prefersReducedMotion ? 0 : 0.25,
+                duration: prefersReducedMotion ? 0 : 0.22,
                 ease: [0.22, 1, 0.36, 1] as const,
             },
         },
         exit: {
             opacity: 0,
             transition: {
-                duration: prefersReducedMotion ? 0 : 0.2,
+                duration: prefersReducedMotion ? 0 : 0.22,
                 ease: [0.4, 0, 1, 1] as const,
             },
         },
@@ -392,13 +392,13 @@ export function TopBarShell({
                             onClick={closeMenuWithFocus}
                         >
                             <div
-                                className="flex w-full max-w-[860px] flex-col gap-3 pc:gap-4"
+                                className="flex w-full max-w-[1040px] flex-col gap-4 pc:gap-8"
                                 onClick={(event) => event.stopPropagation()}
                             >
                                 {pillGroups.map((group, groupIndex) => (
                                     <div
                                         key={groupIndex}
-                                        className="flex w-full flex-wrap justify-center gap-3 pc:gap-4"
+                                        className="flex w-full flex-wrap justify-center gap-3 pc:gap-x-5 pc:gap-y-7"
                                     >
                                         {group.map(({ item, index }) => {
                                             const palette =
@@ -413,17 +413,17 @@ export function TopBarShell({
                                                         prefersReducedMotion
                                                             ? undefined
                                                             : {
-                                                                  scale: 1.035,
+                                                                  scale: 1.04,
                                                                   transition: {
                                                                       type: "spring",
-                                                                      stiffness: 500,
+                                                                      stiffness: 480,
                                                                       damping: 26,
                                                                   },
                                                               }
                                                     }
-                                                    whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                                                    className={`w-full pc:w-[calc(50%-0.5rem)] ${
-                                                        index % 2 === 0 ? "pc:-rotate-2" : "pc:rotate-2"
+                                                    whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
+                                                    className={`w-full pc:w-[calc(50%-0.625rem)] ${
+                                                        index % 2 === 0 ? "pc:-rotate-[1.5deg]" : "pc:rotate-[1.5deg]"
                                                     }`}
                                                 >
                                                     {item.kind === "link" ? (
