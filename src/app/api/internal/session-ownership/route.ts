@@ -13,22 +13,29 @@ import { logger } from "@/lib/logger";
  */
 
 const PHONE_RE = /^1[3-9]\d{9}$/;
+const USER_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const SESSION_ID_RE = /^[0-9A-Za-z-]{8,128}$/;
 
 export async function GET(request: NextRequest) {
     const auth = await authorizeInternalRequest(request, {
         legacy: "x-internal-key",
+        requireSigned: true,
         allowedProjects: ["advisor", "mall"],
     });
     if (!auth.ok) {
         return NextResponse.json({ error: "Unauthorized" }, { status: auth.status ?? 401 });
     }
 
+    const userIdParam = request.nextUrl.searchParams.get("userId") || "";
     const phone = request.nextUrl.searchParams.get("phone") || "";
     const sessionId = request.nextUrl.searchParams.get("sessionId") || "";
-    if (!PHONE_RE.test(phone) || !SESSION_ID_RE.test(sessionId)) {
+    if (
+        (userIdParam ? !USER_ID_RE.test(userIdParam) : !PHONE_RE.test(phone)) ||
+        !SESSION_ID_RE.test(sessionId)
+    ) {
         return NextResponse.json({ error: "Invalid params" }, { status: 400 });
     }
+    const subjectKey = userIdParam || phone;
 
     // 限流分两层：
     // 1. IP 级严格桶（30/min），防密钥泄漏后被批量扫描 sessionId/手机号；
@@ -39,17 +46,25 @@ export async function GET(request: NextRequest) {
         logger.warn("internal session-ownership ip rate limited", { ip });
         return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
-    const phoneLimitResult = await rateLimit(`internal-session-ownership-phone-${phone}`, "advisor");
+    const phoneLimitResult = await rateLimit(`internal-session-ownership-phone-${subjectKey}`, "advisor");
     if (!phoneLimitResult.success) {
-        logger.warn("internal session-ownership phone rate limited", { phonePrefix: phone.slice(0, 3) });
+        logger.warn("internal session-ownership subject rate limited", {
+            phonePrefix: phone ? phone.slice(0, 3) : undefined,
+            hasUserId: Boolean(userIdParam),
+        });
         return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
 
     try {
-        const user = await prisma.user.findUnique({
-            where: { phoneNumber: phone },
-            select: { id: true, role: true },
-        });
+        const user = userIdParam
+            ? await prisma.user.findUnique({
+                  where: { id: userIdParam },
+                  select: { id: true, role: true },
+              })
+            : await prisma.user.findUnique({
+                  where: { phoneNumber: phone },
+                  select: { id: true, role: true },
+              });
 
         if (!user) {
             return NextResponse.json({ owned: false });

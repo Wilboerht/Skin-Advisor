@@ -406,19 +406,6 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
         };
     }
 
-    // 数据库 advisory lock：多实例下互斥，替代原进程内 syncRunning 标志
-    const lockResult = await prisma.$queryRaw<Array<{ locked: boolean }>>`
-        SELECT pg_try_advisory_lock(${PRODUCT_SYNC_LOCK_ID}) AS locked
-    `;
-    if (!lockResult[0]?.locked) {
-        return {
-            ok: false,
-            code: "SYNC_IN_PROGRESS",
-            message: "产品同步正在进行中，请稍后重试",
-            status: 409,
-        };
-    }
-
     const startedAt = Date.now();
     try {
         const parsed = envelopeSchema.safeParse(input);
@@ -438,6 +425,18 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
         const dryRun = options.dryRun === true;
 
         const summary = await prisma.$transaction(async (tx) => {
+            // 事务级 advisory lock：与连接绑定，随事务提交/回滚自动释放，
+            // 避免连接池下 session 级锁可能落到不同连接导致锁泄漏或并发同步。
+            const lockRows = await tx.$queryRaw<Array<{ locked: boolean }>>`
+                SELECT pg_try_advisory_xact_lock(${PRODUCT_SYNC_LOCK_ID}) AS locked
+            `;
+            if (!lockRows[0]?.locked) {
+                throw new ProductSyncError(
+                    "SYNC_IN_PROGRESS",
+                    "产品同步正在进行中，请稍后重试",
+                    409
+                );
+            }
             const settingsRows = await tx.setting.findMany({
                 where: {
                     key: {
@@ -1016,13 +1015,6 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
             message: "产品同步失败",
             status: 500,
         };
-    } finally {
-        // 释放 advisory lock，允许其他实例/请求进入同步
-        await prisma.$queryRaw`SELECT pg_advisory_unlock(${PRODUCT_SYNC_LOCK_ID})`.catch(
-            (unlockError) => {
-                logger.error("[ProductSync] 释放同步锁失败", { error: String(unlockError) });
-            }
-        );
     }
 }
 

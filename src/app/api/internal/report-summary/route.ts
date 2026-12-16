@@ -12,13 +12,14 @@ const SESSION_ID_RE = /^[0-9A-Za-z-]{8,128}$/;
 
 /**
  * 内部接口：按 sessionId 返回测肤报告摘要。
- * 仅供企业微信 AI 客服服务调用。
- * 鉴权：优先 HMAC 签名，过渡期兼容旧版 x-internal-key；
+ * 仅供主站等受信任内部服务调用。
+ * 鉴权：强制 HMAC 签名（X-Internal-API-*，project=advisor）；
  * 返回字段最小化，不包含人脸图片等敏感数据。
  */
 export async function GET(request: NextRequest) {
     const auth = await authorizeInternalRequest(request, {
         legacy: "x-internal-key",
+        requireSigned: true,
         allowedProjects: ["advisor"],
     });
     if (!auth.ok) {

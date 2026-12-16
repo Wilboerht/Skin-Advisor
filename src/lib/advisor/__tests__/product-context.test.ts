@@ -111,6 +111,31 @@ describe("buildAdvisorProductContext", () => {
     expect(card).not.toHaveProperty("sourceProductId");
   });
 
+  it("保留微信小店与小程序短链，过滤其他协议链接", async () => {
+    mocks.getAdvisorAiProductsCached.mockResolvedValue([
+      product({
+        purchaseLinks: [
+          {
+            platformKey: "wechat-shop",
+            platform: "微信小店",
+            url: "",
+            miniProgramShortLink: "#微信小店://shop/product/abc",
+          },
+          {
+            platformKey: "douyin",
+            platform: "抖音",
+            url: "https://example.com/item",
+            miniProgramShortLink: "javascript:alert(1)",
+          },
+        ],
+      }),
+    ]);
+    const context = await buildAdvisorProductContext({}, null);
+    const links = context?.cardsById.p1.purchaseLinks || [];
+    expect(links.some((link) => link.miniProgramShortLink === "#微信小店://shop/product/abc")).toBe(true);
+    expect(links.find((link) => link.platformKey === "douyin")?.miniProgramShortLink).toBeUndefined();
+  });
+
   it("从商品标签或正文产品名提取卡片，并过滤未知 ID", async () => {
     mocks.getAdvisorAiProductsCached.mockResolvedValue([
       product({ id: "p1", name: "净透温和洁面慕斯" }),

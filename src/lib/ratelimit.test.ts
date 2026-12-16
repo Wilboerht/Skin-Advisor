@@ -36,23 +36,25 @@ describe("getClientIP", () => {
         expect(a).toBe(b);
     });
 
-    it("TRUSTED_PROXY_HOPS=1：优先 X-Real-IP，其次从 XFF 右起排除一跳", async () => {
+    it("TRUSTED_PROXY_HOPS=1：优先 XFF 末跳（与主站口径一致），X-Real-IP 作为回退", async () => {
         vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
         const { getClientIP } = await importRatelimit();
 
-        expect(getClientIP(req({ "x-real-ip": "5.6.7.8", "x-forwarded-for": "1.1.1.1" }))).toBe("5.6.7.8");
-        // XFF = "客户端, 边缘代理(最右)"，排除 1 跳后取客户端
-        expect(getClientIP(req({ "x-forwarded-for": "9.9.9.9, 10.0.0.1" }))).toBe("9.9.9.9");
-        // 伪造者在前端注入的左侧条目不影响结果（hop 数不足时兜底最左）
-        expect(getClientIP(req({ "x-forwarded-for": "6.6.6.6, 9.9.9.9, 10.0.0.1" }))).toBe("9.9.9.9");
+        expect(getClientIP(req({ "x-real-ip": "5.6.7.8", "x-forwarded-for": "1.1.1.1" }))).toBe("1.1.1.1");
+        expect(getClientIP(req({ "x-real-ip": "5.6.7.8" }))).toBe("5.6.7.8");
+        expect(getClientIP(req({ "x-forwarded-for": "9.9.9.9, 10.0.0.1" }))).toBe("10.0.0.1");
+        // 伪造者在前端注入的左侧条目不影响到末跳
+        expect(getClientIP(req({ "x-forwarded-for": "6.6.6.6, 9.9.9.9, 10.0.0.1" }))).toBe("10.0.0.1");
         expect(getClientIP(req({}))).toBe("unknown");
     });
 
-    it("保留 loopback 归一化与空白修剪", async () => {
+    it("保留 loopback/IPv4-mapped 归一化与空白修剪", async () => {
         vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
         const { getClientIP } = await importRatelimit();
 
         expect(getClientIP(req({ "x-real-ip": " 127.0.0.1 " }))).toBe("local_dev_loopback");
-        expect(getClientIP(req({ "x-forwarded-for": "::1, 10.0.0.1" }))).toBe("local_dev_loopback");
+        expect(getClientIP(req({ "x-forwarded-for": "::1" }))).toBe("local_dev_loopback");
+        expect(getClientIP(req({ "x-forwarded-for": "::1, 10.0.0.1" }))).toBe("10.0.0.1");
+        expect(getClientIP(req({ "x-forwarded-for": "::ffff:203.0.113.9" }))).toBe("203.0.113.9");
     });
 });

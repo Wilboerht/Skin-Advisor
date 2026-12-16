@@ -1,6 +1,6 @@
 /**
  * 内部接口：从会话 analysisResult 快照中提取报告摘要
- * 供企业微信 AI 客服（wecom-ai-bot）通过 x-internal-key 调用，
+ * 仅供主站等受信任内部服务通过 HMAC 签名调用，
  * 仅返回护肤档案所需的少量字段，不暴露人脸图片等敏感数据。
  */
 import { normalizeAnalysisResult } from "@/lib/analysis-result";

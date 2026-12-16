@@ -463,6 +463,10 @@ export async function generateText(
                 if (error.name === 'AbortError' || signal?.aborted) {
                     throw new Error("Request cancelled by client.");
                 }
+                // 内部超时属于总时限预算耗尽：不应再切换 provider 发起第二次完整调用
+                if (typeof error?.message === "string" && error.message.startsWith("[Timeout]")) {
+                    throw error;
+                }
                 // 截断自愈：同一 provider 用“精简输出”指令重试一次，仍失败再切换 provider
                 if (typeof error?.message === "string"
                     && error.message.startsWith("[Truncated]")

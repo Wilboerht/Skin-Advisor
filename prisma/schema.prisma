@@ -558,7 +558,7 @@ model StatusWebhookEvent {
   @@index([createdAt])
 }
 
-// ����������� �� �û���ά��/����/���ݱ�����׼ȷ�ȣ��������������� prompt ����
+// 报告反馈（维度 / 问题 / 报告级）
 model ReportFeedback {
   id         String   @id @default(cuid())
   sessionId  String
@@ -579,7 +579,7 @@ model ReportFeedback {
   @@index([createdAt])
 }
 
-// ������ֻ��� �� ����/�ٷ�λ/��̨ͳ�ƵĲ�ѯ�㣨analysisResult ��������������ʵԴ��
+// 皮肤评估结果（摘要表，供历史/趋势/管理端查询）
 model SkinAssessment {
   id               String   @id @default(cuid())
   sessionId        String   @unique
@@ -614,7 +614,7 @@ model SkinAssessment {
   @@index([completedAt])
 }
 
-// ��������ָ�� �� ÿ�� analyze �ɹ�д�룬����̨�����������ع�
+// 报告质量日志（每次分析的质量指标与兜底原因）
 model ReportQualityLog {
   id                    String   @id @default(cuid())
   sessionId             String   @unique

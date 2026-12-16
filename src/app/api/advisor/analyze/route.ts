@@ -16,6 +16,7 @@ import { getSkinTypeLabel, type FaceAnalysisResult } from "@/lib/advisor-utils";
 // import { PRODUCTS_CATALOG } from "@/config/products"; // Deprecated, use DB or matchProducts
 import { determineSkinType, identifyConcerns } from "@/lib/advisor-utils";
 import { AnalyzeRequestSchema } from "@/lib/schemas";
+import { CONSENT_COMPATIBLE_VERSIONS } from "@/lib/consent-constants";
 import { upsertAutoDiaryEntry } from "@/lib/diary";
 import { recommendProducts, getCandidateProducts, type ProductRecommendation } from "@/lib/recommendations";
 import { normalizeImagePath } from "@/types/product";
@@ -45,6 +46,73 @@ import { Prisma } from "@prisma/client";
 const WECHAT_TEMPLATE_CIRCUIT_KEY = "official-wechat-template";
 const WECHAT_TEMPLATE_MAX_RETRIES = 3;
 const WECHAT_TEMPLATE_TIMEOUT_MS = 15000;
+
+const REPORT_JOB_TOKEN_HEADER = "x-report-job-token";
+
+function getReportJobSecret(): string | null {
+    const raw =
+        process.env.REPORT_JOB_SECRET ||
+        process.env.ADVISOR_INTERNAL_SECRET ||
+        process.env.INTERNAL_API_SECRET ||
+        "";
+    return raw.length >= 32 ? raw : null;
+}
+
+function createReportJobToken(sessionId: string, expiresAtMs: number): string | null {
+    const secret = getReportJobSecret();
+    if (!secret) return null;
+    const payload = `${sessionId}.${expiresAtMs}`;
+    const sig = crypto.createHmac("sha256", secret).update(payload).digest("hex");
+    return `${payload}.${sig}`;
+}
+
+function verifyReportJobRequest(request: NextRequest, sessionId: string): boolean {
+    const token = request.headers.get(REPORT_JOB_TOKEN_HEADER) || "";
+    const parts = token.split(".");
+    if (parts.length !== 3 || parts[0] !== sessionId) return false;
+    const expiresAt = Number(parts[1]);
+    if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) return false;
+    const secret = getReportJobSecret();
+    if (!secret) return false;
+    const expected = crypto
+        .createHmac("sha256", secret)
+        .update(`${sessionId}.${expiresAt}`)
+        .digest("hex");
+    const provided = parts[2];
+    if (provided.length !== expected.length) return false;
+    try {
+        return crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
+    } catch {
+        return false;
+    }
+}
+
+async function resolvePrivacyConsentFields(
+    userId: string | undefined,
+    clientConsent: { version: string; consentedAt: string } | null | undefined
+): Promise<{ privacyConsentAt?: Date; privacyConsentVersion?: string }> {
+    if (userId) {
+        const record = await prisma.consentRecord.findFirst({
+            where: { userId, scope: "privacy", revokedAt: null },
+            orderBy: { grantedAt: "desc" },
+            select: { grantedAt: true, version: true },
+        });
+        if (record) {
+            return { privacyConsentAt: record.grantedAt, privacyConsentVersion: record.version };
+        }
+    }
+    if (clientConsent) {
+        const at = new Date(clientConsent.consentedAt);
+        if (
+            (CONSENT_COMPATIBLE_VERSIONS as readonly string[]).includes(clientConsent.version) &&
+            Number.isFinite(at.getTime()) &&
+            at.getTime() <= Date.now() + 60_000
+        ) {
+            return { privacyConsentAt: at, privacyConsentVersion: clientConsent.version };
+        }
+    }
+    return {};
+}
 
 // 服务端最长执行时间：匹配 90s 客户端/服务端超时上限
 export const maxDuration = 90;
@@ -395,8 +463,11 @@ export async function POST(request: NextRequest) {
             return apiError(ErrorCode.VALIDATION_ERROR, "请求参数错误", 400, result.error.flatten().fieldErrors);
         }
 
-        // 内部异步任务标记：用于跳过重复的额度预检（worker 仍会原子预占）
-        const isInternalReportJob = (body as Record<string, unknown>).__reportJob === true;
+        // 内部异步任务标记：必须携带服务端签名 token（绑定 sessionId 且短时有效），
+        // 不能信任客户端请求体中的任意布尔标记。
+        const declaredSessionId = result.data.sessionId || "";
+        const isInternalReportJob =
+            Boolean(declaredSessionId) && verifyReportJobRequest(request, declaredSessionId);
 
         // faceAnalysis 不再从请求体读取：只使用 /face-analyze 服务端持久化的结果
         const { answers, sessionId, nickname, freeRetry, clientDate, privacyConsent, skinState } = result.data;
@@ -565,10 +636,11 @@ export async function POST(request: NextRequest) {
                 select: { completedAt: true, analysisResult: true, archivedAt: true, userId: true, ip: true }
             });
             if (existingSession && isReportCompleted(existingSession.analysisResult)) {
-                // 归属校验：仅会话所有者可读取缓存结果（防止 IDOR 读他人完整报告）
+                // 归属校验：仅会话所有者可读取缓存结果（防止 IDOR 读他人完整报告）：
+                // 游客不能凭 IP 哈希读取属于其他已登录用户的会话。
                 const owned = user?.id
                     ? existingSession.userId === user.id
-                    : existingSession.ip === hashIP(ip);
+                    : existingSession.userId === null && existingSession.ip === hashIP(ip);
                 if (!owned || existingSession.archivedAt) {
                     return apiError(ErrorCode.NOT_FOUND, "报告不存在或无权访问", 404);
                 }
@@ -581,7 +653,9 @@ export async function POST(request: NextRequest) {
         // 报告异步任务（REPORT_ASYNC_ENABLED=true 时启用）：
         // 本请求只做预检并返回 202，真正的生成通过 after() 在本机另起一次正常 analyze 请求，
         // 复用同一套完整流程（不复制生成代码）。__reportJob 防止递归。
+        const jobToken = createReportJobToken(effectiveSessionId, Date.now() + 120_000);
         if (process.env.REPORT_ASYNC_ENABLED === "true"
+            && jobToken
             && !isFreeRetryAllowed
             && !isInternalReportJob
             && effectiveSessionId) {
@@ -594,7 +668,7 @@ export async function POST(request: NextRequest) {
             const forwardedFor = request.headers.get("x-forwarded-for");
             const realIp = request.headers.get("x-real-ip");
             const userAgent = request.headers.get("user-agent");
-            const jobBody = { ...(body as Record<string, unknown>), __reportJob: true, async: false };
+            const jobBody = { ...(body as Record<string, unknown>), sessionId: jobSessionId, async: false };
 
             // 只负责“点火”，不 await 自请求：after 回调不应占用原路由的 maxDuration，
             // 否则自请求可能被原请求的超时截断。fetch 的 open handle 会继续跑完。
@@ -611,6 +685,7 @@ export async function POST(request: NextRequest) {
                 if (forwardedFor) headers.set("x-forwarded-for", forwardedFor);
                 if (realIp) headers.set("x-real-ip", realIp);
                 if (userAgent) headers.set("user-agent", userAgent);
+                headers.set(REPORT_JOB_TOKEN_HEADER, jobToken);
 
                 void fetch(target, {
                     method: "POST",
@@ -740,7 +815,7 @@ export async function POST(request: NextRequest) {
             if (!isFreeRetryAllowed && isReportCompleted(session?.analysisResult)) {
                 const owned = user?.id
                     ? session?.userId === user.id
-                    : session?.ip === hashIP(ip);
+                    : session?.userId === null && session?.ip === hashIP(ip);
                 if (!owned) {
                     return { status: 'forbidden' as const };
                 }
@@ -777,10 +852,7 @@ export async function POST(request: NextRequest) {
                 return { status: 'analyzing' as const, phase: 'text_analyzing' as const };
             }
 
-            const consentFields = privacyConsent ? {
-                privacyConsentAt: new Date(privacyConsent.consentedAt),
-                privacyConsentVersion: privacyConsent.version
-            } : {};
+            const consentFields = await resolvePrivacyConsentFields(user?.id, privacyConsent);
 
             // 原子 claim：只有成功把 analysisStartedAt 从 null 置为当前时间的请求才能跑 AI。
             // 免费重试允许 completedAt 保留（旧报告），用 analysisStartedAt 表示重试进行中。

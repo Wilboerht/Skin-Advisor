@@ -308,7 +308,8 @@ function buildProductCard(
     .map((link) => {
       const shortLink =
         typeof link.miniProgramShortLink === "string" &&
-        link.miniProgramShortLink.startsWith("#小程序://")
+        (link.miniProgramShortLink.startsWith("#小程序://") ||
+          link.miniProgramShortLink.startsWith("#微信小店://"))
           ? link.miniProgramShortLink
           : undefined;
       if (!link.url && !shortLink) return null;

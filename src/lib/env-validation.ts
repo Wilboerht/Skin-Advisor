@@ -143,6 +143,9 @@ export function validateProductionEnv(): EnvValidationResult {
     requireSecret(errors, "SSO_CLIENT_SECRET");
     requireSecret(errors, "SSO_WEBHOOK_SECRET");
     requireSecret(errors, "CRON_SECRET");
+    if (env.ADMIN_SECRET) {
+        requireSecret(errors, "ADMIN_SECRET");
+    }
     if (env.SSO_REVOCATION_ENCRYPTION_KEY) {
         requireSecret(errors, "SSO_REVOCATION_ENCRYPTION_KEY");
     }

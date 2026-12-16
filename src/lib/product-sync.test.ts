@@ -77,6 +77,13 @@ function createFakeDb(initialProducts: FakeProduct[] = []) {
     const products = initialProducts.map((product) => ({ ...product }));
     const settings = new Map<string, unknown>();
     const tx = {
+        $queryRaw: vi.fn(async (strings: TemplateStringsArray) => {
+            const sql = strings.join("");
+            if (sql.includes("pg_try_advisory_xact_lock")) {
+                return [{ locked: true }];
+            }
+            return [];
+        }),
         setting: {
             findMany: vi.fn(async ({ where }: { where: { key: { in: string[] } } }) => {
                 return Array.from(settings.entries())

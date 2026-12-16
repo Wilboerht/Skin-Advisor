@@ -17,6 +17,7 @@ import { logger } from "@/lib/logger";
  */
 
 const PHONE_RE = /^1[3-9]\d{9}$/;
+const USER_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
 interface TrendDimension {
     score?: number;
@@ -38,16 +39,24 @@ const asFaceAnalysis = (result: unknown): TrendFaceAnalysis | undefined =>
 export async function GET(request: NextRequest) {
     const auth = await authorizeInternalRequest(request, {
         legacy: "x-internal-key",
+        requireSigned: true,
         allowedProjects: ["advisor", "mall"],
     });
     if (!auth.ok) {
         return NextResponse.json({ error: "Unauthorized" }, { status: auth.status ?? 401 });
     }
 
+    // 优先按主站 userId 关联（稳定，不受手机号脱敏/换绑影响）；兼容旧调用方 phone
+    const userIdParam = request.nextUrl.searchParams.get("userId") || "";
     const phone = request.nextUrl.searchParams.get("phone") || "";
-    if (!PHONE_RE.test(phone)) {
+    if (userIdParam) {
+        if (!USER_ID_RE.test(userIdParam)) {
+            return NextResponse.json({ error: "Invalid userId" }, { status: 400 });
+        }
+    } else if (!PHONE_RE.test(phone)) {
         return NextResponse.json({ error: "Invalid phone" }, { status: 400 });
     }
+    const subjectKey = userIdParam || phone;
 
     // 限制深分页上界，避免内部密钥泄漏后用超大 page 触发巨量读取
     const page = Math.min(100, Math.max(1, parseInt(request.nextUrl.searchParams.get("page") || "1", 10) || 1));
@@ -63,17 +72,25 @@ export async function GET(request: NextRequest) {
         logger.warn("internal mp-skin ip rate limited", { ip });
         return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
-    const phoneLimitResult = await rateLimit(`internal-mp-skin-phone-${phone}`, "advisor");
+    const phoneLimitResult = await rateLimit(`internal-mp-skin-phone-${subjectKey}`, "advisor");
     if (!phoneLimitResult.success) {
-        logger.warn("internal mp-skin phone rate limited", { phonePrefix: phone.slice(0, 3) });
+        logger.warn("internal mp-skin subject rate limited", {
+            phonePrefix: phone ? phone.slice(0, 3) : undefined,
+            hasUserId: Boolean(userIdParam),
+        });
         return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
 
     try {
-        const user = await prisma.user.findUnique({
-            where: { phoneNumber: phone },
-            select: { id: true, role: true },
-        });
+        const user = userIdParam
+            ? await prisma.user.findUnique({
+                  where: { id: userIdParam },
+                  select: { id: true, role: true },
+              })
+            : await prisma.user.findUnique({
+                  where: { phoneNumber: phone },
+                  select: { id: true, role: true },
+              });
 
         if (!user) {
             return NextResponse.json({ linked: false });

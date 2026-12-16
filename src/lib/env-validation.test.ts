@@ -53,6 +53,15 @@ describe("validateProductionEnv", () => {
         expect(errors.some((error) => error.includes("DISABLE_CSRF"))).toBe(true);
     });
 
+    it("ADMIN_SECRET 若配置则必须满足强度要求", () => {
+        for (const [key, value] of Object.entries(PROD_ENV)) {
+            vi.stubEnv(key, value);
+        }
+        vi.stubEnv("ADMIN_SECRET", "your-admin-cleanup-secret-here");
+        const { errors } = validateProductionEnv();
+        expect(errors.some((error) => error.includes("ADMIN_SECRET"))).toBe(true);
+    });
+
     it("完整生产配置无错误", () => {
         for (const [key, value] of Object.entries(PROD_ENV)) {
             vi.stubEnv(key, value);

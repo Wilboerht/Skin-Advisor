@@ -4,6 +4,7 @@
  * 未配置 Redis 时使用进程内内存，仅供单实例部署。
  */
 
+import { isIP } from "node:net";
 import { FACE_ANALYZE_RATE_LIMIT, COMPREHENSIVE_ANALYZE_RATE_LIMIT } from "@/config/ai";
 import { consumeDistributedRateLimit } from "@/lib/distributed-state";
 import { logger } from "@/lib/logger";
@@ -228,40 +229,63 @@ if (process.env.NODE_ENV === "production" && !process.env.TRUSTED_PROXY_HOPS) {
     );
 }
 
+function normalizeIpEntry(value: string): string | null {
+    let candidate = value.trim();
+    if (!candidate) return null;
+    if (candidate.startsWith("[")) {
+        const end = candidate.indexOf("]");
+        if (end <= 0) return null;
+        candidate = candidate.slice(1, end);
+    } else {
+        const ipv4WithPort = /^(\d{1,3}(?:\.\d{1,3}){3}):(\d+)$/.exec(candidate);
+        if (ipv4WithPort) candidate = ipv4WithPort[1];
+    }
+    return isIP(candidate) === 4 || isIP(candidate) === 6 ? candidate : null;
+}
+
 function normalizeClientIp(ip: string): string {
-    if (ip === '::1' || ip === '127.0.0.1') {
+    const lower = ip.trim().toLowerCase();
+    if (lower === '::1' || lower === '127.0.0.1') {
         return 'local_dev_loopback';
     }
-    return ip;
+    const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(lower);
+    if (mapped && isIP(mapped[1]) === 4) {
+        return mapped[1];
+    }
+    return isIP(lower) ? lower : 'unknown';
 }
 
 /**
- * 获取客户端 IP 地址
+ * 获取客户端 IP 地址（与主站 client-ip.ts 口径对齐）
  * 支持代理环境
  *
  * 优先级（仅当配置了 TRUSTED_PROXY_HOPS 时）：
- * 1. X-Real-IP
- * 2. X-Forwarded-For：按 TRUSTED_PROXY_HOPS 从右向左排除代理跳数后取值
+ * 1. X-Forwarded-For：按 TRUSTED_PROXY_HOPS 取从右往左第 N 个条目（idx = len - hops）
+ * 2. X-Real-IP / CF-Connecting-IP 回退
  *
  * 未配置可信代理时，X-Real-IP / X-Forwarded-For 均可被客户端任意伪造，
  * 一律不信任，退回 "unknown"（Request 上拿不到 socket 直连 IP）；
- * 此时所有客户端共享同一限流桶——这是安全的失败方向（宁可误伤、不可放过），
  * 生产环境必须配置 TRUSTED_PROXY_HOPS 恢复按 IP 区分。
  */
 export function getClientIP(request: Request): string {
     if (TRUSTED_PROXY_HOPS > 0) {
-        const realIp = request.headers.get("x-real-ip");
-        if (realIp) {
-            return normalizeClientIp(realIp.trim());
-        }
-
         const forwardedFor = request.headers.get("x-forwarded-for");
         if (forwardedFor) {
-            const ips = forwardedFor.split(",").map(s => s.trim()).filter(Boolean);
-            if (ips.length > 0) {
-                const idx = Math.max(0, ips.length - TRUSTED_PROXY_HOPS - 1);
-                return normalizeClientIp(ips[idx]);
-            }
+            const ips = forwardedFor
+                .split(",")
+                .map((entry) => normalizeIpEntry(entry))
+                .filter((entry): entry is string => entry !== null);
+            if (ips.length === 0) return "unknown";
+            if (TRUSTED_PROXY_HOPS > ips.length) return "unknown";
+            const idx = ips.length - TRUSTED_PROXY_HOPS;
+            return normalizeClientIp(ips[idx]);
+        }
+
+        for (const header of ["x-real-ip", "cf-connecting-ip"]) {
+            const raw = request.headers.get(header);
+            if (!raw) continue;
+            const parsed = normalizeIpEntry(raw);
+            if (parsed) return normalizeClientIp(parsed);
         }
     }
 

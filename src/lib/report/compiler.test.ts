@@ -146,7 +146,7 @@ describe("buildFallbackConsultantReport + compileReportV3", () => {
 });
 
 describe("narrativeMatchesDiagnosis", () => {
-    it("AI ����δ���ǹ��� findings ʱ���� false", () => {
+        it("AI 输出未覆盖规则 findings 时返回 false", () => {
         const faceAnalysis = makeFaceAnalysis();
         const diagnosis = buildDiagnosis({ faceAnalysis, answers: { primaryConcern: ["spots", "acne"] } });
         const covered = {

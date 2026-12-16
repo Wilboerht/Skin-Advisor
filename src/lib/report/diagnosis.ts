@@ -199,7 +199,7 @@ function buildFindingTitle(key: string): string {
     return titles[key] || `${label}需要关注`;
 }
 
-/** У�� AI �����Ƿ񸲸ǹ�����ϣ���һ��ʱ�� analyze ·�ɽ���Ϊ���򱨸� */
+/** 校验 AI 叙事是否覆盖规则诊断 findings；不一致时 analyze 路由降级为规则报告 */
 export function narrativeMatchesDiagnosis(
     report: { issues: Array<{ relatedDimensions?: string[] }> },
     diagnosis: DiagnosisResult

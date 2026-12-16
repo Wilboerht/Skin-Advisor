@@ -44,11 +44,7 @@ export async function getTestHistory(
     };
 
     const total = await prisma.advisorSession.count({
-        where: {
-            userId,
-            completedAt: { not: null },
-            archivedAt: null,
-        },
+        where: sessionWhere,
     });
     const pagination: TestHistoryPagination = {
         page,
