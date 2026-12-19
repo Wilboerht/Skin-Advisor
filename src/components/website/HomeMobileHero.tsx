@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { ArrowRight, Headset, NotebookPen, ScanFace } from "lucide-react";
+import { ArrowRight, ChevronRight, Headset, NotebookPen, ScanFace, Search, ShieldCheck } from "lucide-react";
 
 import { BookmarkShape } from "@/components/website/HomeFeatureCards";
 
@@ -17,10 +17,6 @@ interface HomeMobileHeroProps {
 
 const titleClass =
   "block text-[30px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary";
-const descClass =
-  "block text-[13px] leading-[1.75] tracking-[0.02em] text-muted-foreground";
-const profileDescClass =
-  "block text-[13px] leading-[1.75] tracking-[0.02em] text-brand-charcoal-light";
 
 function MobileTab({
   className,
@@ -190,19 +186,22 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onOpenAdvisor}
           aria-label="联系专属顾问"
           aria-haspopup="dialog"
-          className="absolute left-[36%] top-[17%] z-10 flex h-[26%] w-[80%] rotate-[16deg] flex-col rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_12px_28px_-16px_rgba(70,64,45,0.12)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[14.5%]"
+          className="absolute left-[36%] top-[17%] z-10 flex h-[26%] w-[80%] rotate-[16deg] flex-col justify-start rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.08),0_6px_14px_-8px_rgba(23,62,85,0.22)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[14.5%]"
         >
-          <MobileTab
-            className="-top-[30px] right-[11%] h-[124px] w-[82px] text-[#5A4440]"
-            icon={<Headset className="h-10 w-10" strokeWidth={2.25} />}
-            fill="#9BA9BE"
-          />
-          <span className={`${descClass} max-w-[62%]`}>
-            获取报告深度解读
-            <br />
-            与一对一护理建议
-          </span>
-          <span className={`${titleClass} mt-3`}>专属顾问</span>
+          <div className="flex flex-col items-start">
+            <div className="flex items-center gap-2.5">
+              <span className={titleClass}>专属顾问</span>
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/45 text-[#4A5A6E]"
+              >
+                <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
+              </span>
+            </div>
+            <span className="mt-2 inline-flex items-center rounded-md bg-[#9BA9BE] px-2 py-1 text-[11px] tracking-[0.02em] text-white">
+              # 专属解析
+            </span>
+          </div>
         </button>
 
         <button
@@ -210,19 +209,22 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onOpenProfile}
           aria-label="查看护肤档案"
           aria-haspopup="dialog"
-          className="absolute left-[36%] top-[57%] z-10 flex h-[26%] w-[80%] -rotate-[16deg] flex-col justify-end rounded-[28px] border border-white/70 bg-[#D4C5B3] p-6 text-left shadow-[0_14px_32px_-18px_rgba(70,64,45,0.13)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[59.5%]"
+          className="absolute left-[36%] top-[57%] z-10 flex h-[26%] w-[80%] -rotate-[16deg] flex-col justify-end rounded-[28px] border border-white/70 bg-[#D4C5B3] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.09),0_7px_16px_-8px_rgba(23,62,85,0.23)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[59.5%]"
         >
-          <MobileTab
-            className="-top-[28px] right-[11%] h-[118px] w-[78px] text-[#4C3A33]"
-            icon={<NotebookPen className="h-10 w-10" strokeWidth={2.25} />}
-            fill="#A49082"
-          />
-          <span className={`${profileDescClass} max-w-[62%]`}>
-            完成每日打卡
-            <br />
-            查看肌肤变化
-          </span>
-          <span className={`${titleClass} mt-3`}>护肤档案</span>
+          <div className="flex flex-col items-start">
+            <span className="inline-flex items-center rounded-md bg-[#A49082] px-2 py-1 text-[11px] tracking-[0.02em] text-white">
+              # 每日打卡
+            </span>
+            <div className="mt-2 flex items-center gap-2.5">
+              <span className={titleClass}>护肤档案</span>
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/45 text-[#4C3A33]"
+              >
+                <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
+              </span>
+            </div>
+          </div>
         </button>
 
         <button
@@ -230,7 +232,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onStartTest}
           aria-label="开始在线测肤"
           aria-haspopup="dialog"
-          className="absolute left-[10%] top-[33%] z-20 flex h-[34%] w-[90%] flex-col justify-between rounded-[28px] border border-white/70 bg-[#F4E9D7] p-6 text-left shadow-[0_16px_36px_-18px_rgba(70,64,45,0.16)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 max-md:rounded-r-none cursor-pointer"
+          className="absolute left-[10%] top-[33%] z-20 flex h-[34%] w-[90%] flex-col justify-between rounded-[28px] border border-white/70 bg-[#F4E9D7] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.1),0_8px_18px_-9px_rgba(23,62,85,0.25)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 max-md:rounded-r-none cursor-pointer"
           style={phoneBleed > 0 ? { width: `calc(90% + ${phoneBleed}px)` } : undefined}
         >
           <MobileTab
@@ -246,20 +248,22 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
             className="mt-2 h-16 w-auto self-start object-contain"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-[#CCAB9E] px-2 py-1 text-[11px] tracking-[0.02em] text-white">
-              # 派系鉴定
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#CCAB9E] px-2.5 py-1.5 text-[12px] tracking-[0.02em] text-white">
+              <Search className="h-3.5 w-3.5" strokeWidth={2.1} />
+              派系鉴定
             </span>
-            <span className="rounded-md bg-[#E5C8B5] px-2 py-1 text-[11px] tracking-[0.02em] text-white">
-              # 专属测肤报告
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5C8B5] px-2.5 py-1.5 text-[12px] tracking-[0.02em] text-white">
+              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.1} />
+              专属测肤报告
             </span>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[30px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary">
+            <span className="text-[32px] font-semibold leading-[1.12] tracking-[0.06em] text-[#1A1A1A]">
               在线测肤
             </span>
-            <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand-primary px-4 py-2.5 text-[13px] font-medium tracking-[0.02em] text-white">
+            <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-brand-border/60 bg-white px-4 py-2.5 text-[13px] font-semibold tracking-[0.02em] text-brand-primary shadow-[0_1px_2px_rgba(23,62,85,0.08),0_3px_6px_-3px_rgba(23,62,85,0.14)]">
               立即开始
-              <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+              <ArrowRight className="h-4 w-4" strokeWidth={2} />
             </span>
           </div>
         </button>
