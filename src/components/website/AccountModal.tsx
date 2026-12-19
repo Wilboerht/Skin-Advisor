@@ -666,11 +666,11 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                   </div>
                 </>
               ) : (
-                <div className="relative flex h-full w-full flex-col items-center overflow-y-auto px-6 pt-[calc(3rem+env(safe-area-inset-top,0px))] pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:px-12 sm:pt-12 sm:pb-10">
+                <div className="relative flex h-full w-full flex-col items-center overflow-y-auto px-6 pt-[calc(1.75rem+env(safe-area-inset-top,0px))] pb-[calc(2.25rem+env(safe-area-inset-bottom,0px))] sm:px-12 sm:pt-12 sm:pb-10">
                   <button
                     onClick={onClose}
                     aria-label="关闭"
-                    className={`absolute top-[calc(0.75rem+env(safe-area-inset-top,0px))] right-3 z-20 max-sm:size-11 sm:hidden ${MODAL_CLOSE_INSIDE_CLASS}`}
+                    className={`absolute top-[calc(0.75rem+env(safe-area-inset-top,0px))] right-4 z-20 max-sm:size-11 sm:hidden ${MODAL_CLOSE_INSIDE_CLASS}`}
                   >
                     <X className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
                   </button>
