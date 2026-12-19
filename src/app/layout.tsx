@@ -110,6 +110,8 @@ import { LegalDocModalGate } from "@/components/website/LegalDocModalGate";
 import { WebsiteLayoutClient } from "@/components/website/WebsiteLayoutClient";
 import { BottomDock } from "@/components/website/BottomDock";
 import { MotionConfigProvider } from "@/components/MotionConfigProvider";
+import { PcGateContent, PcGuide } from "@/components/website/PcGate";
+import { PC_GATE_BOOTSTRAP_SCRIPT } from "@/lib/pc-gate-script";
 
 export default function RootLayout({
   children,
@@ -117,8 +119,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-      <html lang="zh-CN" data-scroll-behavior="smooth">
+      <html lang="zh-CN" data-scroll-behavior="smooth" suppressHydrationWarning>
         <head>
+          <script dangerouslySetInnerHTML={{ __html: PC_GATE_BOOTSTRAP_SCRIPT }} />
           <OrganizationSchema />
           <WebApplicationSchema />
           <WebsiteSearchSchema />
@@ -166,7 +169,7 @@ export default function RootLayout({
                     tabIndex={-1}
                     className="relative z-10 pointer-events-none [&>*]:pointer-events-auto min-h-dvh"
                   >
-                    {children}
+                    <PcGateContent>{children}</PcGateContent>
                   </main>
                 </WebsiteLayoutClient>
                 <Suspense fallback={null}>
@@ -179,6 +182,7 @@ export default function RootLayout({
                 <LegalDocModalGate />
                 {/* 全端底部 Dock：置于 <main> 外，避开 main 的 pointer-events hack；组件内按路由自我排除 */}
                 <BottomDock />
+                <PcGuide />
                 </LegalDocModalProvider>
               </AuthModalProvider>
             </UserProvider>

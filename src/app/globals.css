@@ -374,6 +374,7 @@
     --z-popover: 100120;      /* Tooltip / Select 等浮层 */
     --z-toast: 100200;        /* Toast 提示（高于模态） */
     --z-skip-link: 100300;    /* 跳转主内容链接（最高可聚焦层） */
+    --z-pc-guide: 100400;     /* PC 端访问引导页（覆盖所有业务浮层） */
 
     /* 动效时长与缓动统一来源（JS 变体也尽量复用相同数值） */
     --motion-fast: 160ms;
@@ -1141,4 +1142,64 @@ html.hide-page-scrollbar::-webkit-scrollbar {
   .hero-card:active {
     transform: rotate(var(--card-rotate, 0deg));
   }
+}
+
+.pc-guide-root {
+  display: none;
+}
+
+.pc-falling-layer .falling-text {
+  align-items: flex-start;
+}
+
+.pc-falling-layer .falling-text__text {
+  width: 100%;
+  padding: clamp(48px, 8vh, 92px) 4% 1em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pc-falling-layer .falling-text:not([data-phase]) .falling-text__text {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .pc-guide-root {
+    overflow-y: auto;
+  }
+
+  .pc-falling-layer {
+    display: none;
+  }
+
+  .pc-guide-shell {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .pc-guide-main {
+    flex: none;
+    min-height: auto;
+    padding-top: 40px;
+    padding-bottom: 24px;
+  }
+}
+
+
+html[data-pc-gate="on"] {
+  overflow: hidden;
+}
+
+html[data-pc-gate="on"] body {
+  overflow: hidden;
+}
+
+html[data-pc-gate="on"] .pc-guide-root {
+  display: block;
+}
+
+html[data-pc-gate="on"] #main-content,
+html[data-pc-gate="on"] a[href="#main-content"],
+html[data-pc-gate="on"] nav[aria-label="主导航"] {
+  display: none !important;
 }
