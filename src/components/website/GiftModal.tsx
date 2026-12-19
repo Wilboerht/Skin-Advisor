@@ -1,10 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { m } from "framer-motion";
-import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { ArrowRight } from "lucide-react";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
@@ -14,62 +11,6 @@ import {
     MODAL_HEADING_TEXT_CLASS,
     MODAL_META_TEXT_CLASS,
 } from "@/components/ui/modal-styles";
-
-/** 彩带配色：品牌金/可可/藏蓝 + 派系点缀色 */
-const CONFETTI_COLORS = ["#C9A86C", "#335569", "#00263E", "#E4A6B5", "#A8C6DF", "#E0A75E"];
-
-function seededRandom(seed: number): number {
-    const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
-    return value - Math.floor(value);
-}
-
-function GiftConfetti() {
-    const reduceMotion = usePrefersReducedMotion();
-    const pieces = useMemo(
-        () =>
-            reduceMotion
-                ? []
-                : Array.from({ length: 48 }, (_, index) => ({
-                      id: index,
-                      x: seededRandom(index * 7 + 1) * 100,
-                      delay: seededRandom(index * 13 + 2) * 0.5,
-                      duration: 2.6 + seededRandom(index * 17 + 3) * 1.6,
-                      size: 5 + seededRandom(index * 23 + 5) * 5,
-                      color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
-                      rotate: seededRandom(index * 29 + 7) * 360,
-                      spin: 240 + seededRandom(index * 31 + 11) * 360,
-                      drift: (seededRandom(index * 37 + 13) - 0.5) * 60,
-                      round: seededRandom(index * 41 + 17) > 0.6,
-                  })),
-        [reduceMotion],
-    );
-
-    return (
-        <div aria-hidden className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-            {pieces.map((piece) => (
-                <m.span
-                    key={piece.id}
-                    initial={{ y: "-10vh", x: 0, opacity: 0, rotate: piece.rotate }}
-                    animate={{
-                        y: "110vh",
-                        x: piece.drift,
-                        opacity: [0, 1, 1, 0.9, 0],
-                        rotate: piece.rotate + piece.spin,
-                    }}
-                    transition={{ duration: piece.duration, delay: piece.delay, ease: "easeIn" }}
-                    className="absolute top-0 will-change-transform"
-                    style={{
-                        left: `${piece.x}%`,
-                        width: piece.size,
-                        height: piece.round ? piece.size : piece.size * 1.8,
-                        backgroundColor: piece.color,
-                        borderRadius: piece.round ? "50%" : 1,
-                    }}
-                />
-            ))}
-        </div>
-    );
-}
 
 interface GiftModalProps {
     isOpen: boolean;
@@ -153,7 +94,7 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
 
 function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
     const ctaClassName =
-        "inline-flex h-[50px] w-full max-w-[320px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[15px] font-semibold tracking-[0.04em] text-white shadow-[0_1px_2px_rgba(139,115,85,0.2),0_4px_10px_-6px_rgba(139,115,85,0.32)] transition-[background-color,transform] hover:bg-brand-bronze-dark active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2";
+        "inline-flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[15px] font-semibold tracking-[0.04em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(139,115,85,0.18)] transition-[background-color,transform] hover:bg-brand-bronze-dark active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2";
 
     return (
         <>
@@ -172,13 +113,15 @@ function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
                 />
             </div>
 
-            <ol className="relative mb-6 w-full space-y-4">
-                <span
-                    aria-hidden="true"
-                    className="absolute bottom-3.5 left-[13px] top-3.5 w-px bg-brand-border/70"
-                />
+            <ol className="mb-6 w-full space-y-4">
                 {steps.map((item, index) => (
                     <li key={item.title} className="relative flex gap-3.5">
+                        {index < steps.length - 1 && (
+                            <span
+                                aria-hidden="true"
+                                className="absolute -bottom-4 left-3.5 top-7 w-px -translate-x-1/2 bg-brand-border/70"
+                            />
+                        )}
                         <span className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-bronze/25 bg-brand-surface text-[11.5px] font-medium tabular-nums text-brand-bronze-dark shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
                             {String(index + 1).padStart(2, "0")}
                         </span>
@@ -246,7 +189,6 @@ export function GiftModal({ isOpen, onClose, onStartTest }: GiftModalProps) {
             onOpenChange={(open) => {
                 if (!open) onClose();
             }}
-            overlay={<GiftConfetti />}
             title="肌智派送好礼"
             description="完成测肤并分享形象海报，赢取好礼"
             size="lg"

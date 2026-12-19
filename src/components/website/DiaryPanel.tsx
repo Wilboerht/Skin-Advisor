@@ -1049,8 +1049,8 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                   /* 新用户 hero 空态：跨列居中（价值主张 + 步骤化引导 + 平权双 CTA），
                      步骤列表传达递进：一次测肤 → 生成记录，两次 → 解锁趋势，坚持打卡 → 送积分兑产品；
                      有数据后进入双列布局 */
-                  <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
-                    <p className="mb-7 text-[16px] font-medium tracking-[0.04em] text-[var(--color-brand-charcoal)]">
+                  <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
+                    <p className="mb-6 text-[17px] font-medium tracking-[0.02em] text-brand-charcoal">
                       开始你的护肤档案
                     </p>
                     <ol className="mb-9 flex flex-col items-start gap-2.5">
@@ -1080,20 +1080,20 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                       </li>
                     </ol>
                     {/* 双 CTA 平权并排：微圆角 + 暖调薄底 + 发丝边框，图标弱化仅作功能暗示 */}
-                    <div className="flex items-center justify-center gap-3">
+                    <div className="flex items-center justify-center gap-2.5">
                       <Link
                         href={testEntryHref}
-                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-brand-charcoal/[0.04] px-6 text-[12px] font-light tracking-[0.12em] text-foreground transition-[background-color,border-color,transform] hover:border-brand-charcoal/30 hover:bg-brand-charcoal/[0.07] active:scale-[0.98]"
+                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-brand-border/70 bg-card px-5 text-[13px] font-medium tracking-[0.02em] text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm active:scale-[0.98]"
                       >
                         去测肤
-                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.8} />
+                        <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.8} />
                       </Link>
                       <button
                         type="button"
                         onClick={() => setCheckIn({ open: true, existing: null, dateStr: todayStr })}
-                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-brand-charcoal/[0.04] px-6 text-[12px] font-light tracking-[0.12em] text-foreground transition-[background-color,border-color,transform] hover:border-brand-charcoal/30 hover:bg-brand-charcoal/[0.07] active:scale-[0.98]"
+                        className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-brand-border/70 bg-card px-5 text-[13px] font-medium tracking-[0.02em] text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm active:scale-[0.98]"
                       >
-                        <CalendarCheck className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.8} />
+                        <CalendarCheck className="h-3.5 w-3.5 text-brand-bronze-dark" strokeWidth={1.8} />
                         今日打卡
                       </button>
                     </div>

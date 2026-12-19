@@ -2,72 +2,100 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { createElement, useEffect, useState } from "react";
+import { createElement, useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, MoonStar, Sunrise } from "lucide-react";
 import type { SkinTypeData } from "@/lib/result-content";
 import {
     getFactionAccent,
     getFactionIcon,
+    getFactionPortraitFrame,
 } from "@/components/website/faction-icons";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
-import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
-import { MODAL_BODY_TEXT_CLASS } from "@/components/ui/modal-styles";
 import { cn } from "@/lib/utils";
 
 const SECTION_TITLE_CLASS =
-    "text-[16px] font-medium leading-[1.6] text-brand-charcoal pc:text-[17px]";
-const ITEM_TITLE_CLASS = "text-[14px] font-medium text-brand-charcoal";
+    "text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal sm:text-[16px]";
+const ITEM_TITLE_CLASS = "text-[14.5px] font-medium leading-[1.5] text-brand-charcoal";
+const BODY_CLASS =
+    "text-[13px] font-light leading-[1.8] text-brand-charcoal-light sm:text-[14px] sm:leading-[1.85]";
+const STEP_BADGE_CLASS =
+    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-bronze/25 bg-brand-surface text-[11.5px] font-medium tabular-nums text-brand-bronze-dark";
 
 interface SkinTypeModalProps {
     data: SkinTypeData | null;
     onClose: () => void;
     hideTestCTA?: boolean;
+    onStartTest?: () => void;
 }
 
 function FactionPortrait({
     data,
     className,
-    imageClassName,
+    frameClassName,
 }: {
     data: SkinTypeData;
     className?: string;
-    imageClassName?: string;
+    frameClassName?: string;
 }) {
+    const frame = getFactionPortraitFrame(data.ipKey);
     return (
         <div className={cn("relative flex items-center justify-center", className)}>
+            <div className={cn("relative aspect-[3/4] shrink-0", frameClassName)}>
+                <span
+                    aria-hidden="true"
+                    className="absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20"
+                    style={{
+                        backgroundColor: getFactionAccent(data.ipKey),
+                        ...frame.haloStyle,
+                    }}
+                />
+                <Image
+                    src={`/images/character/${data.ipKey}/${data.ipKey}_female.webp`}
+                    alt={`${data.typeName} 形象`}
+                    width={180}
+                    height={240}
+                    className="absolute h-auto max-w-none object-contain"
+                    style={frame.imageStyle}
+                />
+            </div>
+        </div>
+    );
+}
+
+function SectionTitle({ accent, children }: { accent: string; children: ReactNode }) {
+    return (
+        <div className="mb-3.5 flex items-center gap-2.5">
             <span
                 aria-hidden="true"
-                className="absolute h-[82%] w-[74%] rounded-[999px] opacity-20"
-                style={{ backgroundColor: getFactionAccent(data.ipKey) }}
+                className="h-3.5 w-1 shrink-0 rounded-full"
+                style={{ backgroundColor: accent }}
             />
-            <Image
-                src={`/images/character/${data.ipKey}/${data.ipKey}_female.webp`}
-                alt={`${data.typeName} 形象`}
-                width={180}
-                height={240}
-                className={cn("relative w-auto object-contain", imageClassName)}
-            />
+            <h3 className={SECTION_TITLE_CLASS}>{children}</h3>
         </div>
     );
 }
 
 /**
  * SkinTypeModal — 肌智派类型详情弹窗
- * - PC：对齐「用户详情/护肤档案」弹层尺寸（约 1208×736，左侧形象 + 右侧内容滚动）
- * - 移动端：统一 ResponsiveDialog 单列滚动
+ * - PC：左侧形象 + 右侧内容滚动
+ * - 移动端：ResponsiveDialog 单列滚动 + 固定底部测肤 CTA
  */
 export function SkinTypeModal({
     data,
     onClose,
     hideTestCTA = false,
+    onStartTest,
 }: SkinTypeModalProps) {
-    // 退出动画期间保留最后一次内容快照，避免淡出阶段内容清空
     const [lastData, setLastData] = useState<SkinTypeData | null>(null);
     useEffect(() => {
         if (data) setLastData(data);
     }, [data]);
     const renderedData = data ?? lastData;
+    const accent = renderedData ? getFactionAccent(renderedData.ipKey) : "#C9A86C";
+    const mobileCtaClass =
+        "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 text-[15px] font-medium tracking-[0.04em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.18)] transition-[background-color,transform] hover:bg-brand-primary active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 focus-visible:ring-offset-2";
+
     return (
         <ResponsiveDialog
             open={Boolean(data)}
@@ -78,7 +106,8 @@ export function SkinTypeModal({
                 renderedData ? (
                     <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
                         {createElement(getFactionIcon(renderedData.ipKey), {
-                            className: "size-5 shrink-0 text-muted-foreground",
+                            className: "size-5 shrink-0",
+                            style: { color: accent },
                             strokeWidth: 1.5,
                         })}
                         {renderedData.typeName}
@@ -86,20 +115,42 @@ export function SkinTypeModal({
                 ) : undefined
             }
             size="4xl"
-            className="sm:max-w-[1208px] sm:h-[min(736px,calc(100dvh-3rem))]"
-            headerClassName="px-8 py-5 pr-16 md:px-10 md:py-6 md:pr-20"
+            className="max-sm:h-[85dvh] sm:max-w-[1208px] sm:h-[min(736px,calc(100dvh-3rem))]"
+            headerClassName="px-6 py-4 md:px-8 md:py-5"
             bodyClassName="overflow-hidden p-0"
-            footer={<div aria-hidden="true" />}
-            footerClassName="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 border-0 bg-gradient-to-t from-brand-dialog via-brand-dialog/85 to-transparent px-0 py-0"
+            footer={
+                hideTestCTA ? undefined : (
+                    <div className="sm:hidden">
+                        {onStartTest ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    onClose();
+                                    onStartTest();
+                                }}
+                                className={mobileCtaClass}
+                            >
+                                测一测我的派系
+                                <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
+                            </button>
+                        ) : (
+                            <Link href="/" onClick={onClose} className={mobileCtaClass}>
+                                测一测我的派系
+                                <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
+                            </Link>
+                        )}
+                    </div>
+                )
+            }
+            footerClassName="border-t border-border/60 px-6 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] pt-3.5 sm:hidden"
         >
             {renderedData && (
                 <div className="flex h-full min-h-0">
-                    {/* PC 左栏：形象 + 一句话画像（对齐用户详情弹层侧栏） */}
                     <aside className="hidden w-[340px] shrink-0 flex-col items-center justify-center gap-7 border-r border-border/60 bg-[#F7F2E9]/70 px-8 pc:flex">
                         <FactionPortrait
                             data={renderedData}
-                            className="h-[300px] w-full"
-                            imageClassName="h-[260px] max-w-full"
+                            className="w-full"
+                            frameClassName="h-[260px]"
                         />
                         <div className="text-center">
                             <p className="text-[20px] font-medium tracking-[0.02em] text-brand-primary">
@@ -111,162 +162,155 @@ export function SkinTypeModal({
                         </div>
                     </aside>
 
-                    {/* 右栏：可滚动详情 */}
                     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide">
-                        <div className="mx-auto w-full max-w-[780px] space-y-7 px-6 pt-6 pb-16 pc:px-12 pc:pt-8 pc:pb-20">
-                            {/* 移动端：顶部形象 + 简介 */}
+                        <div className="mx-auto w-full max-w-[780px] px-6 pb-10 pt-5 sm:px-8 sm:pb-20 sm:pt-6 pc:px-12 pc:pt-8">
                             <div className="flex flex-col items-center text-center pc:hidden">
                                 <FactionPortrait
-                            data={renderedData}
-                                    className="mb-5 h-56 w-full"
-                                    imageClassName="h-56"
+                                    data={renderedData}
+                                    className="mb-5"
+                                    frameClassName="h-[190px] sm:h-[210px]"
                                 />
-                                <p className={`mx-auto max-w-3xl text-center ${MODAL_BODY_TEXT_CLASS}`}>
+                                <p className={cn("mx-auto max-w-3xl text-center", BODY_CLASS)}>
                                     {renderedData.m1.intro || renderedData.m1.persona}
                                 </p>
                             </div>
 
-                            {/* PC：简介放正文顶部（形象在左栏） */}
-                            <p className={`hidden pc:block ${MODAL_BODY_TEXT_CLASS}`}>
+                            <p className={cn("hidden pc:block", BODY_CLASS)}>
                                 {renderedData.m1.intro || renderedData.m1.persona}
                             </p>
 
-                            {(renderedData.m5?.advantages?.length ?? 0) > 0 && (
-                                <section>
-                                    <div className="rounded-[22px] bg-[#F5F1EA] p-6 md:p-7">
-                                        <h3 className={`mb-3 ${SECTION_TITLE_CLASS}`}>
+                            <div className="mt-6 space-y-6 pc:mt-7 pc:space-y-7">
+                                {(renderedData.m5?.advantages?.length ?? 0) > 0 && (
+                                    <section>
+                                        <SectionTitle accent={accent}>
                                             {renderedData.m5?.title || "优势高光"}
-                                        </h3>
-                                        <div className="divide-y divide-brand-charcoal/[0.08]">
+                                        </SectionTitle>
+                                        <div className="divide-y divide-border/60">
                                             {renderedData.m5!.advantages.map((advantage, index) => (
                                                 <div
                                                     key={index}
-                                                    className="flex gap-3.5 py-4"
+                                                    className="flex gap-3.5 py-3.5 first:pt-0 last:pb-0"
                                                 >
-                                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-card/70 text-[12px] font-medium text-muted-foreground tabular-nums">
+                                                    <span className={STEP_BADGE_CLASS}>
                                                         {String(index + 1).padStart(2, "0")}
                                                     </span>
-                                                    <div className="min-w-0">
+                                                    <div className="min-w-0 flex-1">
                                                         <h4 className={ITEM_TITLE_CLASS}>
                                                             {advantage.title}
                                                         </h4>
-                                                        <p className={`mt-1 ${MODAL_BODY_TEXT_CLASS}`}>
+                                                        <p className={cn("mt-1", BODY_CLASS)}>
                                                             {advantage.content}
                                                         </p>
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
-                                    </div>
-                                </section>
-                            )}
+                                    </section>
+                                )}
 
-                            {(renderedData.m4?.morning || renderedData.m4?.night) && (
-                                <section>
-                                    <h3 className={`mb-4 ${SECTION_TITLE_CLASS}`}>
-                                        {renderedData.m4?.title || "我们建议的护肤日常"}
-                                    </h3>
-                                    <div className="space-y-4">
-                                        {[
-                                            {
-                                                key: "morning",
-                                                content: renderedData.m4?.morning,
-                                                Icon: Sunrise,
-                                            },
-                                            {
-                                                key: "night",
-                                                content: renderedData.m4?.night,
-                                                Icon: MoonStar,
-                                            },
-                                        ].map((item) =>
-                                            item.content ? (
-                                                <div
-                                                    key={item.key}
-                                                    className="flex gap-3.5"
-                                                >
-                                                    <item.Icon
-                                                        aria-hidden="true"
-                                                        strokeWidth={1.5}
-                                                        className="mt-1 size-5 shrink-0 text-muted-foreground"
-                                                    />
-                                                    <p className={MODAL_BODY_TEXT_CLASS}>
-                                                        {item.content}
-                                                    </p>
-                                                </div>
-                                            ) : null,
+                                {(renderedData.m4?.morning || renderedData.m4?.night) && (
+                                    <section>
+                                        <SectionTitle accent={accent}>
+                                            {renderedData.m4?.title || "我们建议的护肤日常"}
+                                        </SectionTitle>
+                                        <div className="space-y-3.5">
+                                            {[
+                                                {
+                                                    key: "morning",
+                                                    content: renderedData.m4?.morning,
+                                                    Icon: Sunrise,
+                                                },
+                                                {
+                                                    key: "night",
+                                                    content: renderedData.m4?.night,
+                                                    Icon: MoonStar,
+                                                },
+                                            ].map((item) =>
+                                                item.content ? (
+                                                    <div key={item.key} className="flex gap-3.5">
+                                                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-surface-warm text-brand-bronze-dark">
+                                                            <item.Icon
+                                                                aria-hidden="true"
+                                                                strokeWidth={1.7}
+                                                                className="h-4 w-4"
+                                                            />
+                                                        </span>
+                                                        <p className={cn("pt-1", BODY_CLASS)}>
+                                                            {item.content}
+                                                        </p>
+                                                    </div>
+                                                ) : null,
+                                            )}
+                                        </div>
+                                        {renderedData.m4?.note && (
+                                            <p className="mt-3.5 rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/60 px-4 py-3 text-[12.5px] font-light leading-[1.75] text-brand-ink-soft">
+                                                {renderedData.m4.note}
+                                            </p>
                                         )}
-                                    </div>
-                                    {renderedData.m4?.note && (
-                                        <p className={`mt-3 ${MODAL_BODY_TEXT_CLASS}`}>
-                                            {renderedData.m4.note}
-                                        </p>
-                                    )}
-                                </section>
-                            )}
+                                    </section>
+                                )}
 
-                            {renderedData.m7 && (
-                                <section>
-                                    <div className="rounded-[22px] bg-[#F5F1EA] p-6 md:p-7">
-                                        <h3 className={`mb-4 ${SECTION_TITLE_CLASS}`}>
+                                {renderedData.m7 && (
+                                    <section>
+                                        <SectionTitle accent={accent}>
                                             {renderedData.m7.title ||
                                                 `${renderedData.typeName}的精准护肤公式`}
-                                        </h3>
+                                        </SectionTitle>
                                         {renderedData.m7.formulaCore && (
-                                            <div className="mb-3 flex flex-wrap gap-2">
+                                            <div className="mb-4 flex flex-wrap gap-2">
                                                 {renderedData.m7.formulaCore
                                                     .split(/\s*[·・]\s*/)
                                                     .filter(Boolean)
                                                     .map((keyword) => (
-                                                        <Badge
+                                                        <span
                                                             key={keyword}
-                                                            variant="outline"
+                                                            className="inline-flex items-center rounded-full border border-brand-border/70 bg-brand-surface px-3 py-1 text-[12px] font-medium tracking-[0.01em] text-brand-charcoal"
                                                         >
                                                             {keyword}
-                                                        </Badge>
+                                                        </span>
                                                     ))}
                                             </div>
                                         )}
-                                        <div className="divide-y divide-brand-charcoal/[0.08]">
-                                            {(renderedData.m7.suggestions ?? []).map(
-                                                (suggestion, index) => (
-                                                    <div
-                                                        key={index}
-                                                        className="py-4"
-                                                    >
-                                                        <div className="mb-2 flex items-baseline gap-3">
-                                                            <span className="text-[16px] font-light text-muted-foreground/40 tabular-nums">
+                                        {(renderedData.m7.suggestions?.length ?? 0) > 0 && (
+                                            <div className="divide-y divide-border/60">
+                                                {renderedData.m7.suggestions.map(
+                                                    (suggestion, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="flex gap-3.5 py-3.5 first:pt-0 last:pb-0"
+                                                        >
+                                                            <span className={STEP_BADGE_CLASS}>
                                                                 {String(index + 1).padStart(2, "0")}
                                                             </span>
-                                                            <h4 className={ITEM_TITLE_CLASS}>
-                                                                {suggestion.title}
-                                                            </h4>
+                                                            <div className="min-w-0 flex-1">
+                                                                <h4 className={ITEM_TITLE_CLASS}>
+                                                                    {suggestion.title}
+                                                                </h4>
+                                                                <p className={cn("mt-1", BODY_CLASS)}>
+                                                                    {suggestion.content}
+                                                                </p>
+                                                            </div>
                                                         </div>
-                                                        <p className={`pl-9 ${MODAL_BODY_TEXT_CLASS}`}>
-                                                            {suggestion.content}
-                                                        </p>
-                                                    </div>
-                                                ),
-                                            )}
-                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
+                                        )}
                                         {renderedData.m7.onlyOneSet && (
-                                            <div className="mt-3 border-l-2 border-brand-bronze/30 pl-4">
-                                                <Badge
-                                                    variant="secondary"
-                                                    className="mb-2"
-                                                >
+                                            <div className="mt-4 rounded-[16px] border border-brand-border/60 bg-brand-surface/70 px-4 py-3.5">
+                                                <p className="text-[12px] font-medium tracking-[0.04em] text-brand-bronze-dark">
                                                     参考护理组合
-                                                </Badge>
-                                                <p className={MODAL_BODY_TEXT_CLASS}>
+                                                </p>
+                                                <p className={cn("mt-1.5", BODY_CLASS)}>
                                                     {renderedData.m7.onlyOneSet}
                                                 </p>
                                             </div>
                                         )}
-                                    </div>
-                                </section>
-                            )}
+                                    </section>
+                                )}
+                            </div>
 
                             {!hideTestCTA && (
-                                <div className="flex justify-center pb-2">
+                                <div className="hidden justify-center pt-7 sm:flex">
                                     <Link
                                         href="/"
                                         onClick={onClose}

@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowRight, Check, MessageCircleHeart, Smartphone, Sparkles } from "lucide-react";
+import { ArrowRight, Check, MessageCircleHeart } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
 import { AdvisorQr } from "@/components/website/AdvisorQr";
-import { Badge } from "@/components/ui/Badge";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { MODAL_BODY_TEXT_CLASS } from "@/components/ui/modal-styles";
 
@@ -122,7 +121,17 @@ const MOBILE_STEPS = [
     "或在测肤报告页点击「咨询护肤顾问」",
 ];
 
-/** 移动端保持原版式（小程序引导步骤），PC 走设计稿 1.7 / 1.72 */
+function MobileSectionTitle({ children }: { children: string }) {
+    return (
+        <div className="mb-3 flex items-center gap-2.5">
+            <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-brand-bronze/60" />
+            <h3 className="text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
+                {children}
+            </h3>
+        </div>
+    );
+}
+
 function AdvisorMobileBody({
     hasAccess,
     levelLabel,
@@ -132,33 +141,31 @@ function AdvisorMobileBody({
 }) {
     if (hasAccess) {
         return (
-            <div className="flex flex-col items-center text-center">
-                <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
-                    <MessageCircleHeart className="size-6 text-muted-foreground" />
-                </div>
-                <p className="mb-2 text-sm leading-relaxed text-muted-foreground">
-                    您的专属护肤顾问已迁移至微信小程序「肌智派」
-                </p>
-                <p className="mb-5 text-xs text-muted-foreground">
-                    报告解读、护理方案、产品搭配与人工转接均在小程序内完成
+            <div className="flex flex-col gap-5">
+                <p className="text-[13.5px] font-light leading-[1.85] text-brand-charcoal-light">
+                    您的专属护肤顾问已迁移至微信小程序「肌智派」，报告解读、护理方案、产品搭配与人工转接均在小程序内完成。
                 </p>
 
-                <div className="w-full rounded-lg border bg-muted/40 px-5 py-4 text-left">
-                    <div className="mb-3 flex items-center gap-2 text-sm font-medium text-foreground">
-                        <Smartphone className="size-4" />
-                        打开方式
-                    </div>
-                    <ol className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+                <section>
+                    <MobileSectionTitle>打开方式</MobileSectionTitle>
+                    <div className="divide-y divide-border/60">
                         {MOBILE_STEPS.map((step, index) => (
-                            <li key={step} className="flex gap-2">
-                                <span className="shrink-0 text-foreground/50">{index + 1}.</span>
-                                <span>{step}</span>
-                            </li>
+                            <div
+                                key={step}
+                                className="flex gap-3.5 py-3.5 first:pt-0 last:pb-0"
+                            >
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-bronze/25 bg-brand-surface text-[11.5px] font-medium tabular-nums text-brand-bronze-dark">
+                                    {String(index + 1).padStart(2, "0")}
+                                </span>
+                                <p className="pt-0.5 text-[13px] font-light leading-[1.75] text-brand-charcoal-light">
+                                    {step}
+                                </p>
+                            </div>
                         ))}
-                    </ol>
-                </div>
+                    </div>
+                </section>
 
-                <p className="mt-5 text-xs text-muted-foreground">
+                <p className="rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/60 px-4 py-3 text-center text-[12px] font-light leading-[1.6] text-brand-ink-soft">
                     专属服务 · 随时查看历史对话与护肤档案
                 </p>
             </div>
@@ -166,24 +173,30 @@ function AdvisorMobileBody({
     }
 
     return (
-        <div className="flex flex-col items-center text-center">
-            <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
-                <Sparkles className="size-6 text-muted-foreground" />
-            </div>
-            <p className="mb-5 text-sm leading-relaxed text-muted-foreground">
-                银卡及以上会员可使用专属护肤顾问
-                <br />
-                获得报告解读、护理方案与产品搭配的一对一建议
+        <div className="flex flex-col gap-5">
+            <p className="text-[13.5px] font-light leading-[1.85] text-brand-charcoal-light">
+                银卡及以上会员可使用专属护肤顾问，获得报告解读、护理方案与产品搭配的一对一建议。
             </p>
 
-            <Badge variant="outline" className="mb-5">
-                当前等级 · {levelLabel}
-            </Badge>
+            <section>
+                <MobileSectionTitle>专属权益</MobileSectionTitle>
+                <ul className="divide-y divide-border/60">
+                    {ADVISOR_SERVICES.map((service) => (
+                        <li key={service} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-selected text-brand-charcoal">
+                                <Check className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                            </span>
+                            <span className="text-[13.5px] font-light leading-[1.6] text-brand-charcoal-light">
+                                {service}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </section>
 
-            <div className="w-full rounded-lg border bg-muted/40 px-5 py-4">
-                <p className="text-sm leading-relaxed text-foreground">
-                    升级银卡及以上会员即可解锁
-                </p>
+            <div className="flex items-center justify-between rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/60 px-4 py-3">
+                <span className="text-[12.5px] font-light text-brand-ink-soft">当前会员等级</span>
+                <span className="text-[13px] font-medium text-brand-charcoal">{levelLabel}</span>
             </div>
         </div>
     );
@@ -240,8 +253,32 @@ export function AdvisorContactModal({
             onOpenChange={(next) => {
                 if (!next) onClose();
             }}
-            title="专属护肤顾问"
+            title={
+                <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
+                    <MessageCircleHeart
+                        className="size-5 shrink-0 text-brand-bronze-dark"
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                    />
+                    专属护肤顾问
+                </span>
+            }
+            description={hasAccess ? "NIHPLOD 肌智派 · 1 对 1 服务" : "银卡及以上会员专享"}
             size="sm"
+            bodyClassName="px-6 pb-6 pt-3"
+            footer={
+                hasAccess ? undefined : (
+                    <button
+                        type="button"
+                        onClick={handleOpenMembership}
+                        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-bronze px-6 text-[15px] font-semibold tracking-[0.04em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(139,115,85,0.18)] transition-[background-color,transform] hover:bg-brand-bronze-dark active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2"
+                    >
+                        去会员中心
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                    </button>
+                )
+            }
+            footerClassName="border-t border-border/60 px-6 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] pt-3.5"
         >
             <AdvisorMobileBody hasAccess={hasAccess} levelLabel={levelLabel} />
         </ResponsiveDialog>

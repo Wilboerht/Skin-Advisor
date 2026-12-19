@@ -37,22 +37,6 @@ export function SiteHeader({
     const { openLegalDoc } = useLegalDocModal();
 
     const menuItems: TopBarMenuEntry[] = [
-        {
-            kind: "button",
-            key: "faq",
-            label: "常见问题",
-            icon: <CircleHelp className={iconClass} strokeWidth={1.75} />,
-            onClick: onOpenFaq,
-            ariaHasPopup: true,
-        },
-        {
-            kind: "button",
-            key: "skin-types",
-            label: "了解肌智派",
-            icon: <Sparkles className={iconClass} strokeWidth={1.75} />,
-            onClick: onOpenSkinTypes,
-            ariaHasPopup: true,
-        },
         ...(onOpenGift
             ? [
                   {
@@ -65,6 +49,22 @@ export function SiteHeader({
                   },
               ]
             : []),
+        {
+            kind: "button",
+            key: "skin-types",
+            label: "了解肌智派",
+            icon: <Sparkles className={iconClass} strokeWidth={1.75} />,
+            onClick: onOpenSkinTypes,
+            ariaHasPopup: true,
+        },
+        {
+            kind: "button",
+            key: "faq",
+            label: "常见问题",
+            icon: <CircleHelp className={iconClass} strokeWidth={1.75} />,
+            onClick: onOpenFaq,
+            ariaHasPopup: true,
+        },
         ...(onExit
             ? [
                   {

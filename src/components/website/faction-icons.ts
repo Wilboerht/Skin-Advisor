@@ -92,3 +92,28 @@ export const FACTION_PORTRAIT_SPOTS: Record<string, { x: number; y: number; d: n
 export function getFactionPortraitSpot(ipKey: string): { x: number; y: number; d: number } {
     return FACTION_PORTRAIT_SPOTS[ipKey] ?? { x: 50, y: 61.5, d: 72 };
 }
+
+/** 统一后的列表头像视觉基准：人物视觉中心与等效高度 */
+export const FACTION_PORTRAIT_CANONICAL = { x: 50, y: 62, d: 74 } as const;
+
+/**
+ * 按派系实测重心归一化头像：
+ * - 将不同人物统一缩放到相同的视觉高度；
+ * - 将视觉中心对齐到画布同一位置，避免八行头像大小/高低参差。
+ */
+export function getFactionPortraitFrame(ipKey: string) {
+    const spot = getFactionPortraitSpot(ipKey);
+    const scale = FACTION_PORTRAIT_CANONICAL.d / spot.d;
+    return {
+        imageStyle: {
+            width: `${scale * 100}%`,
+            left: `${FACTION_PORTRAIT_CANONICAL.x - spot.x * scale}%`,
+            top: `${FACTION_PORTRAIT_CANONICAL.y - spot.y * scale}%`,
+        },
+        haloStyle: {
+            left: `${FACTION_PORTRAIT_CANONICAL.x}%`,
+            top: `${FACTION_PORTRAIT_CANONICAL.y}%`,
+            width: `${(FACTION_PORTRAIT_CANONICAL.d * 4) / 3}%`,
+        },
+    };
+}

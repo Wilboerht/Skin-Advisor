@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { skinTypes, routeOrder, type SkinTypeData } from "@/lib/result-content";
 import { FACTION_SHOWCASE_ORDER } from "@/config/faction-traits";
 import { SkinTypesClient } from "@/components/website/SkinTypesClient";
@@ -14,6 +16,8 @@ interface SkinTypesModalProps {
     onClose: () => void;
     /** 分析等待期复用时置 true：隐藏测一测 / 开始测肤 CTA */
     hideTestCTA?: boolean;
+    /** 提供时底部 CTA 直接触发测肤流程；否则回退为跳转首页 */
+    onStartTest?: () => void;
 }
 
 const orderedTypes = routeOrder
@@ -34,8 +38,11 @@ export function SkinTypesModal({
     isOpen,
     onClose,
     hideTestCTA = false,
+    onStartTest,
 }: SkinTypesModalProps) {
     const isDesktop = useIsDesktop();
+    const mobileCtaClass =
+        "inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 text-[15px] font-medium tracking-[0.04em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.18)] transition-[background-color,transform] hover:bg-brand-primary active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 focus-visible:ring-offset-2";
 
     const typesForDialog = useMemo(
         () => (isDesktop ? showcaseTypes : orderedTypes),
@@ -78,12 +85,41 @@ export function SkinTypesModal({
             description="肌因觉醒 智成一派"
             size="4xl"
             className="sm:max-w-[1100px]"
-            bodyClassName="px-6 pb-6 pt-2"
+            bodyClassName="px-6 py-3"
+            footer={
+                hideTestCTA ? undefined : onStartTest ? (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onClose();
+                            onStartTest();
+                        }}
+                        className={mobileCtaClass}
+                    >
+                        测一测我的派系
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
+                    </button>
+                ) : (
+                    <Link href="/" onClick={onClose} className={mobileCtaClass}>
+                        测一测我的派系
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
+                    </Link>
+                )
+            }
+            footerClassName="border-t border-border/60 px-6 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] pt-3.5"
         >
             <div className="md:hidden">
                 <SkinTypesMobileList
                     types={orderedTypes}
                     hideTestCTA={hideTestCTA}
+                    onStartTest={
+                        onStartTest
+                            ? () => {
+                                  onClose();
+                                  onStartTest();
+                              }
+                            : undefined
+                    }
                 />
             </div>
             <div className="hidden md:block">

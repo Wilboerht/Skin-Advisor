@@ -9,12 +9,12 @@
 import type { ReactNode, Ref, UIEventHandler } from "react";
 import { ACCOUNT_PANEL_TITLE } from "@/components/website/account-styles";
 
-export const PANEL_ROOT_CLASS = "flex h-full flex-col pt-4 md:pt-10";
+export const PANEL_ROOT_CLASS = "flex h-full flex-col md:pt-10";
 export const PANEL_HEADER_CLASS =
   "hidden flex-shrink-0 border-b border-border/60 px-6 pb-7 md:flex md:px-16";
 export const PANEL_TITLE_CLASS = ACCOUNT_PANEL_TITLE;
 export const PANEL_SCROLL_CLASS =
-  "scrollbar-hide flex-1 overflow-y-auto overscroll-contain px-6 py-6 md:px-16 md:py-8";
+  "scrollbar-hide flex-1 overflow-y-auto overscroll-contain px-6 py-4 md:px-16 md:py-8";
 
 interface PanelShellProps {
   /** 桌面端标题行文字 */

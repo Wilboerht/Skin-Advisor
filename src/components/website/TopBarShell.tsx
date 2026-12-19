@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { CircleUserRound } from "lucide-react";
+import { ChevronRight, CircleUserRound } from "lucide-react";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useUser } from "@/components/auth/UserProvider";
@@ -45,7 +45,7 @@ interface TopBarShellProps {
 }
 
 // 菜单开关图标（汉堡 / 关闭 X）共用同一笔触：同粗细、同长度的圆角条，保证展开前后是一套
-const MENU_BAR_CLASS = "h-0.5 w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11";
+const MENU_BAR_CLASS = "h-[1.75px] w-6 rounded-full bg-current pc:h-[4.5px] pc:w-11";
 
 type NonDividerMenuEntry = Exclude<TopBarMenuEntry, { kind: "divider" }>;
 
@@ -62,14 +62,6 @@ const PILL_HOVER_PALETTES = [
 
 const MOBILE_LEGAL_KEYS = new Set(["privacy", "terms"]);
 const MOBILE_SECONDARY_KEYS = new Set(["home", "back-home"]);
-const MOBILE_BUBBLE_TILTS = [
-    "-rotate-[2.2deg] translate-y-[1.5px]",
-    "rotate-[1.4deg] -translate-y-[1.5px]",
-    "-rotate-[1deg]",
-    "rotate-[2.4deg] translate-y-[1.5px]",
-    "-rotate-[1.6deg] -translate-y-[1.5px]",
-    "rotate-[1.2deg]",
-];
 const MOBILE_ICON_TINTS = [
     "bg-[#DCE4EE] text-[#36588E]",
     "bg-[#EFE4D6] text-[#6F5A41]",
@@ -187,18 +179,17 @@ export function TopBarShell({
         },
     };
 
-    const mobileBubbleVariants = {
-        hidden: { opacity: 0, y: prefersReducedMotion ? 0 : 10, scale: prefersReducedMotion ? 1 : 0.94 },
+    const mobileGroupVariants = {
+        hidden: { opacity: 0, y: prefersReducedMotion ? 0 : 14 },
         show: (custom: { index: number }) => ({
             opacity: 1,
             y: 0,
-            scale: 1,
             transition: prefersReducedMotion
                 ? { duration: 0 }
                 : {
-                      duration: 0.24,
+                      duration: 0.28,
                       ease: [0.22, 1, 0.36, 1] as const,
-                      delay: 0.03 + custom.index * 0.035,
+                      delay: 0.05 + custom.index * 0.06,
                   },
         }),
         exit: {
@@ -248,75 +239,40 @@ export function TopBarShell({
         if (currentGroup.length > 0) pillGroups.push(currentGroup);
     }
 
-    const mobileEntries = menuItems.filter(
-        (item): item is NonDividerMenuEntry => item.kind !== "divider",
-    );
-
-    const renderMobileBubble = (
+    const renderMobileItemControl = (
         item: NonDividerMenuEntry,
-        index: number,
-        extraClass: string,
+        className: string,
+        content: ReactNode,
     ) => {
-        const tone = getMobileTone(item);
-        const bubbleClass =
-            "group flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-brand-charcoal/[0.08] bg-card px-6 text-center text-[17px] font-normal tracking-[0.04em] text-foreground shadow-[0_1px_2px_rgba(23,62,85,0.06),0_6px_14px_-10px_rgba(23,62,85,0.22)] transition-[background-color,border-color] duration-150 active:border-brand-tan active:bg-brand-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 disabled:cursor-not-allowed disabled:opacity-50";
-        const content = (
-            <>
-                <span
-                    className={cn(
-                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5",
-                        tone === "primary"
-                            ? MOBILE_ICON_TINTS[index % MOBILE_ICON_TINTS.length]
-                            : "text-brand-ink-soft/80",
-                    )}
-                >
-                    {item.icon}
-                </span>
-                <span>{item.label}</span>
-                {item.key === "gift" && (
-                    <span className="shrink-0 rounded-full bg-brand-gold/20 px-2 py-0.5 text-[10px] font-medium text-brand-bronze-dark">
-                        有礼
-                    </span>
-                )}
-            </>
-        );
-        const motionProps = {
-            custom: { index },
-            variants: mobileBubbleVariants,
-        };
-        const tapProps = prefersReducedMotion ? {} : { whileTap: { scale: 0.98 } };
-        const tiltClass = cn(
-            MOBILE_BUBBLE_TILTS[index % MOBILE_BUBBLE_TILTS.length],
-            extraClass,
-        );
         if (item.kind === "link") {
-            return (
-                <m.div key={item.key} {...motionProps} {...tapProps} className={tiltClass}>
-                    {item.external ? (
-                        <a href={item.href} onClick={() => setShowMenu(false)} className={bubbleClass}>
-                            {content}
-                        </a>
-                    ) : (
-                        <Link href={item.href} onClick={() => setShowMenu(false)} className={bubbleClass}>
-                            {content}
-                        </Link>
-                    )}
-                </m.div>
+            return item.external ? (
+                <a href={item.href} onClick={() => setShowMenu(false)} className={className}>
+                    {content}
+                </a>
+            ) : (
+                <Link href={item.href} onClick={() => setShowMenu(false)} className={className}>
+                    {content}
+                </Link>
             );
         }
         return (
-            <m.div key={item.key} {...motionProps} {...tapProps} className={tiltClass}>
-                <button
-                    type="button"
-                    onClick={() => handleMenuAction(item.onClick)}
-                    disabled={item.disabled}
-                    aria-haspopup={item.ariaHasPopup ? "dialog" : undefined}
-                    className={bubbleClass}
-                >
-                    {content}
-                </button>
-            </m.div>
+            <button
+                type="button"
+                onClick={() => handleMenuAction(item.onClick)}
+                disabled={item.disabled}
+                aria-haspopup={item.ariaHasPopup ? "dialog" : undefined}
+                className={className}
+            >
+                {content}
+            </button>
         );
+    };
+
+    const getMobileGroupKind = (group: { item: NonDividerMenuEntry; index: number }[]) => {
+        const tones = group.map(({ item }) => getMobileTone(item));
+        if (tones.every((tone) => tone === "legal")) return "legal" as const;
+        if (tones.every((tone) => tone === "secondary")) return "secondary" as const;
+        return "primary" as const;
     };
 
     // 首页菜单打开时保留底部栏（版权/备案/法务），内容区底部需为底栏预留空间
@@ -438,7 +394,7 @@ export function TopBarShell({
                         aria-label={showMenu ? "关闭菜单" : "打开菜单"}
                         aria-expanded={showMenu}
                         aria-controls={menuId}
-                        className="relative z-50 flex h-16 w-14 cursor-pointer touch-manipulation items-center justify-center bg-transparent text-brand-charcoal transition-colors hover:bg-brand-charcoal/[0.04] active:bg-brand-charcoal/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal pc:h-[100px] pc:w-[264px] pc:bg-brand-azure pc:text-white pc:hover:bg-brand-azure/90 pc:active:bg-brand-azure/80 pc:focus-visible:ring-white"
+                        className="relative z-50 flex h-16 w-14 cursor-pointer touch-manipulation items-center justify-center bg-transparent text-brand-charcoal/75 transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal active:bg-brand-charcoal/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal pc:h-[100px] pc:w-[264px] pc:bg-brand-azure pc:text-white pc:hover:bg-brand-azure/90 pc:hover:text-white pc:active:bg-brand-azure/80 pc:focus-visible:ring-white"
                     >
                         <AnimatePresence initial={false}>
                             {showMenu ? (
@@ -456,7 +412,7 @@ export function TopBarShell({
                             ) : (
                                 <m.span
                                     key="menu-icon-bars"
-                                    className="absolute inset-0 flex flex-col items-center justify-center gap-[5px] pc:gap-2"
+                                    className="absolute inset-0 flex flex-col items-center justify-center gap-[6px] pc:gap-2"
                                     initial={{ opacity: 0, rotate: 90, scale: 0.8 }}
                                     animate={{ opacity: 1, rotate: 0, scale: 1 }}
                                     exit={{ opacity: 0, rotate: -90, scale: 0.8 }}
@@ -510,7 +466,7 @@ export function TopBarShell({
                         aria-haspopup="dialog"
                         className="absolute right-0 top-0 z-50 flex h-16 w-14 cursor-pointer items-center justify-center text-brand-charcoal/75 transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal pc:hidden"
                     >
-                        {renderAccountIcon("h-6 w-6", "h-7 w-7")}
+                        {renderAccountIcon("h-[22px] w-[22px]", "h-7 w-7")}
                     </button>
                 )}
 
@@ -559,16 +515,113 @@ export function TopBarShell({
                             </div>
 
                             <div
-                                className="relative z-10 my-auto flex w-full max-w-[430px] flex-col gap-3 pc:hidden"
+                                className="relative z-10 my-auto flex w-full max-w-[380px] flex-col gap-5 pc:hidden"
                                 onClick={(event) => event.stopPropagation()}
                             >
-                                {mobileEntries.map((item, index) => {
-                                    const tone = getMobileTone(item);
-                                    const previousTone =
-                                        index > 0 ? getMobileTone(mobileEntries[index - 1]) : tone;
-                                    const groupGap =
-                                        index > 0 && tone !== previousTone ? "mt-2.5" : "";
-                                    return renderMobileBubble(item, index, groupGap);
+                                {pillGroups.map((group, groupIndex) => {
+                                    const groupKind = getMobileGroupKind(group);
+                                    return (
+                                        <m.div
+                                            key={groupIndex}
+                                            custom={{ index: groupIndex }}
+                                            variants={mobileGroupVariants}
+                                            className="w-full"
+                                        >
+                                            {groupKind === "primary" && (
+                                                <div className="divide-y divide-brand-border/50 overflow-hidden rounded-[24px] border border-brand-charcoal/[0.08] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.05),0_6px_14px_-12px_rgba(23,62,85,0.2)]">
+                                                    {group.map(({ item, index }) => {
+                                                        const rowClass =
+                                                            "group flex min-h-[60px] w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors active:bg-brand-selected/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/30 disabled:cursor-not-allowed disabled:opacity-50";
+                                                        const content = (
+                                                            <>
+                                                                <span
+                                                                    aria-hidden="true"
+                                                                    className={cn(
+                                                                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:text-current",
+                                                                        MOBILE_ICON_TINTS[
+                                                                            index % MOBILE_ICON_TINTS.length
+                                                                        ],
+                                                                    )}
+                                                                >
+                                                                    {item.icon}
+                                                                </span>
+                                                                <span className="min-w-0 flex-1 truncate text-[16px] font-medium tracking-[0.02em] text-brand-charcoal">
+                                                                    {item.label}
+                                                                </span>
+                                                                {item.key === "gift" && (
+                                                                    <span className="shrink-0 rounded-full bg-brand-gold/20 px-2 py-0.5 text-[10px] font-medium text-brand-bronze-dark">
+                                                                        有礼
+                                                                    </span>
+                                                                )}
+                                                                <ChevronRight
+                                                                    aria-hidden="true"
+                                                                    className="h-4 w-4 shrink-0 text-brand-ink-soft/45 transition-transform duration-200 group-hover:translate-x-0.5"
+                                                                    strokeWidth={1.8}
+                                                                />
+                                                            </>
+                                                        );
+                                                        return (
+                                                            <div key={item.key}>
+                                                                {renderMobileItemControl(
+                                                                    item,
+                                                                    rowClass,
+                                                                    content,
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+
+                                            {groupKind === "legal" && (
+                                                <div className="grid grid-cols-2 gap-2.5">
+                                                    {group.map(({ item }) => {
+                                                        const legalClass =
+                                                            "flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-brand-charcoal/[0.06] bg-card/70 px-3 text-[13px] font-light tracking-[0.03em] text-brand-ink-soft transition-colors active:bg-brand-selected/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:text-current";
+                                                        const content = (
+                                                            <>
+                                                                {item.icon}
+                                                                <span>{item.label}</span>
+                                                            </>
+                                                        );
+                                                        return (
+                                                            <div key={item.key}>
+                                                                {renderMobileItemControl(
+                                                                    item,
+                                                                    legalClass,
+                                                                    content,
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+
+                                            {groupKind === "secondary" && (
+                                                <div className="flex flex-col gap-2.5">
+                                                    {group.map(({ item }) => {
+                                                        const secondaryClass =
+                                                            "flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-brand-charcoal/[0.1] px-5 text-[14px] font-medium tracking-[0.03em] text-brand-charcoal-light transition-colors active:bg-brand-charcoal/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-current";
+                                                        const content = (
+                                                            <>
+                                                                {item.icon}
+                                                                <span>{item.label}</span>
+                                                            </>
+                                                        );
+                                                        return (
+                                                            <div key={item.key}>
+                                                                {renderMobileItemControl(
+                                                                    item,
+                                                                    secondaryClass,
+                                                                    content,
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+                                        </m.div>
+                                    );
                                 })}
                             </div>
 

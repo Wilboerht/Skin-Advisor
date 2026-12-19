@@ -75,7 +75,7 @@ function LegalDocContent({ doc, isDesktop }: { doc: LegalDocData; isDesktop?: bo
                             : "text-[12px] font-light leading-[1.7] text-brand-ink-soft"
                     }
                 >
-                    本页为摘要，完整版本以 NIHPLOD 主站为准
+                    本页为摘要，完整版本以 NIHPLOD 中国官网为准
                 </p>
                 <a
                     href={doc.fullUrl}
@@ -95,7 +95,7 @@ function LegalDocContent({ doc, isDesktop }: { doc: LegalDocData; isDesktop?: bo
  * LegalDocModal — 隐私政策/服务条款（摘要）阅读弹层（全站唯一法务弹层）
  * - PC：ShowcaseDialog 沉浸式弹层（外部大标题 + 白卡 + 卡外关闭），与首页其他弹层一致
  * - 移动/平板：统一 ResponsiveDialog（底部 Sheet）
- * 完整版入口在正文末尾链接至 NIHPLOD 主站。
+ * 完整版入口在正文末尾链接至 NIHPLOD 中国官网。
  */
 export function LegalDocModal() {
     const { doc, closeLegalDoc } = useLegalDocModal();

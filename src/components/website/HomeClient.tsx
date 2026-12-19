@@ -777,6 +777,7 @@ export default function HomeClient() {
         <SkinTypesModal
           isOpen={showSkinTypesModal}
           onClose={() => setShowSkinTypesModal(false)}
+          onStartTest={handleStart}
         />
       )}
       {shouldRenderFaq && (

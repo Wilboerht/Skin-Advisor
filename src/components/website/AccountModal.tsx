@@ -505,10 +505,10 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             if (e.button !== undefined && e.button !== 0) return;
                             dragControls.start(e);
                           }}
-                          className="shrink-0 touch-none select-none border-b border-border/40 md:hidden"
+                          className="shrink-0 touch-none select-none border-b border-border/50 md:hidden"
                         >
                           <div aria-hidden className="flex justify-center pt-2">
-                            <div className="h-1 w-9 rounded-full bg-muted-foreground/40" />
+                            <div className="h-1 w-9 rounded-full bg-brand-charcoal/15" />
                           </div>
                           <div className="grid h-14 grid-cols-[3.5rem_1fr_3.5rem] items-center">
                             {/* 左槽：二级视图返回；主视图留空保证标题居中 */}
@@ -518,14 +518,14 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                 onClick={() => accountBackRef.current?.()}
                                 onPointerDown={(e) => e.stopPropagation()}
                                 aria-label="返回上一级"
-                                className="flex h-11 w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground active:opacity-60 cursor-pointer"
+                                className="mx-auto flex h-10 w-10 items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.05] hover:text-brand-charcoal active:bg-brand-charcoal/[0.07] cursor-pointer"
                               >
-                                <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
+                                <ChevronLeft className="h-5 w-5" strokeWidth={1.6} />
                               </button>
                             ) : (
                               <div aria-hidden />
                             )}
-                            <h2 className="truncate text-center text-[16px] font-medium tracking-wide text-foreground">
+                            <h2 className="truncate text-center text-[16px] font-medium tracking-[0.02em] text-brand-charcoal">
                               {activeTab === "diary" && diaryHistoryView
                                 ? "测肤记录"
                                 : MENU_ITEMS.find((i) => i.key === activeTab)?.label || "个人信息"}
@@ -541,9 +541,9 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                 onClick={onClose}
                                 onPointerDown={(e) => e.stopPropagation()}
                                 aria-label="关闭用户中心"
-                                className="flex h-11 w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground active:opacity-60 cursor-pointer"
+                                className="mx-auto flex h-10 w-10 items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.05] hover:text-brand-charcoal active:bg-brand-charcoal/[0.07] cursor-pointer"
                               >
-                                <X className="h-5 w-5" strokeWidth={1.5} />
+                                <X className="h-5 w-5" strokeWidth={1.6} />
                               </button>
                             </div>
                           </div>
@@ -624,10 +624,10 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                       {isMobile && (
                         <nav
                           aria-label="用户中心导航"
-                          className="shrink-0 border-t border-border/40 bg-card/95 backdrop-blur-md md:hidden"
+                          className="shrink-0 border-t border-border/50 bg-card/95 backdrop-blur-md md:hidden"
                           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
                         >
-                          <div className="grid h-16 grid-cols-4">
+                          <div className="grid h-16 grid-cols-4 px-2">
                             {MENU_ITEMS.map(({ key, label, icon: Icon }) => {
                               const isActive = activeTab === key;
                               return (
@@ -636,14 +636,29 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                   type="button"
                                   onClick={() => activateTab(key)}
                                   aria-current={isActive ? "page" : undefined}
-                                  className={`flex flex-col items-center justify-center gap-1 transition-colors active:opacity-60 cursor-pointer ${
+                                  className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl transition-colors active:scale-[0.98] cursor-pointer ${
                                     isActive
-                                      ? "text-foreground"
-                                      : "text-muted-foreground hover:text-foreground"
+                                      ? "text-brand-charcoal"
+                                      : "text-brand-ink-soft hover:text-brand-charcoal"
                                   }`}
                                 >
-                                  <Icon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.5} />
-                                  <span className="text-[12px] leading-none">{label}</span>
+                                  {isActive && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="absolute inset-x-2 inset-y-1.5 rounded-2xl bg-brand-selected/70"
+                                    />
+                                  )}
+                                  <Icon
+                                    className="relative z-10 h-5 w-5"
+                                    strokeWidth={isActive ? 2 : 1.6}
+                                  />
+                                  <span
+                                    className={`relative z-10 text-[11px] leading-none ${
+                                      isActive ? "font-medium" : "font-light"
+                                    }`}
+                                  >
+                                    {label}
+                                  </span>
                                 </button>
                               );
                             })}
@@ -670,7 +685,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                   <button
                     onClick={onClose}
                     aria-label="关闭"
-                    className={`absolute top-[calc(0.75rem+env(safe-area-inset-top,0px))] right-4 z-20 max-sm:size-11 sm:hidden ${MODAL_CLOSE_INSIDE_CLASS}`}
+                    className={`absolute right-4 top-[calc(1.35rem+env(safe-area-inset-top,0px))] z-20 max-sm:size-9 sm:hidden ${MODAL_CLOSE_INSIDE_CLASS}`}
                   >
                     <X className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
                   </button>

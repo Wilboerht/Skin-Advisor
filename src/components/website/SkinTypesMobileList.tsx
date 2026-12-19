@@ -5,12 +5,17 @@ import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import type { SkinTypeData } from "@/lib/result-content";
 import { SkinTypeModal } from "@/components/website/SkinTypeModal";
-import { getFactionIcon } from "@/components/website/faction-icons";
+import {
+  getFactionAccent,
+  getFactionIcon,
+  getFactionPortraitFrame,
+} from "@/components/website/faction-icons";
 
 interface SkinTypesMobileListProps {
   types: SkinTypeData[];
   /** 透传给详情弹窗：分析等待期复用时隐藏"开始测肤"CTA */
   hideTestCTA?: boolean;
+  onStartTest?: () => void;
 }
 
 /**
@@ -21,7 +26,11 @@ interface SkinTypesMobileListProps {
  * 纵向节奏规范：行间隙 12、卡内「名称→简介」8、简介行高 1.6（与桌面轮播卡一致）。
  * 桌面端仍由 SkinTypesClient 轮播承载。
  */
-export function SkinTypesMobileList({ types, hideTestCTA = false }: SkinTypesMobileListProps) {
+export function SkinTypesMobileList({
+  types,
+  hideTestCTA = false,
+  onStartTest,
+}: SkinTypesMobileListProps) {
   const [selected, setSelected] = useState<SkinTypeData | null>(null);
 
   // 视口放大到桌面端时自动关闭详情：本组件被 display:none 隐藏后，
@@ -43,27 +52,38 @@ export function SkinTypesMobileList({ types, hideTestCTA = false }: SkinTypesMob
       <ul className="divide-y divide-border/60">
         {types.map((type) => {
           const Icon = getFactionIcon(type.ipKey);
+          const accent = getFactionAccent(type.ipKey);
+          const frame = getFactionPortraitFrame(type.ipKey);
           return (
             <li key={type.route} className="min-w-0">
               <button
                 type="button"
                 onClick={() => setSelected(type)}
                 aria-label={`${type.typeName}（查看详情）`}
-                className="group flex w-full items-center gap-3.5 py-3.5 text-left transition-colors active:text-brand-primary focus-visible:text-brand-primary focus-visible:outline-none"
+                className="group -mx-2 flex w-[calc(100%+1rem)] items-center gap-3.5 rounded-2xl px-2 py-3.5 text-left transition-colors active:bg-brand-selected/40 focus-visible:bg-brand-selected/40 focus-visible:outline-none"
               >
-                <Image
-                  src={`/images/character/${type.ipKey}/${type.ipKey}_female.webp`}
-                  alt=""
-                  width={180}
-                  height={240}
-                  sizes="64px"
-                  className="h-auto w-16 shrink-0 object-contain pointer-events-none"
-                />
+                <span className="relative block aspect-[3/4] w-16 shrink-0">
+                  <span
+                    aria-hidden="true"
+                    className="absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20"
+                    style={{ backgroundColor: accent, ...frame.haloStyle }}
+                  />
+                  <Image
+                    src={`/images/character/${type.ipKey}/${type.ipKey}_female.webp`}
+                    alt=""
+                    width={180}
+                    height={240}
+                    sizes="64px"
+                    className="absolute h-auto max-w-none object-contain pointer-events-none"
+                    style={frame.imageStyle}
+                  />
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 text-[15px] font-medium tracking-[0.02em] text-brand-charcoal">
                     <Icon
                       aria-hidden="true"
-                      className="h-4 w-4 shrink-0 text-brand-bronze-dark"
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: accent }}
                       strokeWidth={1.75}
                     />
                     {type.typeName}
@@ -82,7 +102,12 @@ export function SkinTypesMobileList({ types, hideTestCTA = false }: SkinTypesMob
         })}
       </ul>
 
-      <SkinTypeModal data={selected} onClose={closeDetail} hideTestCTA={hideTestCTA} />
+      <SkinTypeModal
+        data={selected}
+        onClose={closeDetail}
+        hideTestCTA={hideTestCTA}
+        onStartTest={onStartTest}
+      />
     </>
   );
 }

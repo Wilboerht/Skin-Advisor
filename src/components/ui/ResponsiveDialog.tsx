@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { X } from "lucide-react";
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -12,6 +14,7 @@ import {
 import { useModalBackClose } from "@/hooks/use-modal-back-close";
 import { cn } from "@/lib/utils";
 import { BottomSheetSurface } from "./BottomSheetSurface";
+import { MODAL_CLOSE_ICON_CLASS, MODAL_CLOSE_INSIDE_CLASS } from "./modal-styles";
 
 type ResponsiveDialogSize = "sm" | "md" | "lg" | "xl" | "2xl" | "4xl";
 
@@ -90,7 +93,7 @@ export function ResponsiveDialog({
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
-                showCloseButton={showCloseButton}
+                showCloseButton={showCloseButton && !hasHeader}
                 onPointerDownOutside={(event) => {
                     // 仅对遮罩/外部点击做双击防穿透；Esc、关闭按钮保持即时可用
                     if (!dismissible || Date.now() - openedAtRef.current < 350) {
@@ -120,13 +123,30 @@ export function ResponsiveDialog({
                 {hasHeader ? (
                     <DialogHeader
                         className={cn(
-                            "shrink-0 border-b border-border/70 px-6 py-4 pr-14 text-left",
+                            "shrink-0 gap-0 border-b border-border/70 px-6 py-4 text-left",
                             headerClassName,
                         )}
                     >
-                        <DialogTitle>{title}</DialogTitle>
+                        <div className="flex items-center justify-between gap-3">
+                            <DialogTitle className="min-w-0 flex-1 leading-[1.4]">
+                                {title}
+                            </DialogTitle>
+                            {showCloseButton && (
+                                <DialogClose asChild>
+                                    <button
+                                        type="button"
+                                        aria-label="关闭"
+                                        className={cn("-mr-2 shrink-0", MODAL_CLOSE_INSIDE_CLASS)}
+                                    >
+                                        <X className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
+                                    </button>
+                                </DialogClose>
+                            )}
+                        </div>
                         {description ? (
-                            <DialogDescription>{description}</DialogDescription>
+                            <DialogDescription className="mt-1.5">
+                                {description}
+                            </DialogDescription>
                         ) : (
                             <DialogDescription className="sr-only">
                                 对话框内容
@@ -142,7 +162,7 @@ export function ResponsiveDialog({
 
                 <div
                     className={cn(
-                        "flex-1 overflow-y-auto overscroll-y-contain px-6 py-4",
+                        "min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-6 py-4",
                         bodyClassName,
                     )}
                 >
