@@ -11,7 +11,7 @@ import {
 } from "./dialog";
 import { useModalBackClose } from "@/hooks/use-modal-back-close";
 import { cn } from "@/lib/utils";
-import { MODAL_BOTTOM_SHEET_RADIUS } from "./modal-styles";
+import { BottomSheetSurface } from "./BottomSheetSurface";
 
 type ResponsiveDialogSize = "sm" | "md" | "lg" | "xl" | "2xl" | "4xl";
 
@@ -103,11 +103,14 @@ export function ResponsiveDialog({
                 className={cn(
                     "flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-h-[calc(100dvh-3rem)]",
                     mobileSheet &&
-                        `max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 ${MODAL_BOTTOM_SHEET_RADIUS}`,
+                        "max-sm:isolate max-sm:overflow-visible max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0",
                     sizeClasses[size],
                     className,
                 )}
             >
+                {mobileSheet && (
+                    <BottomSheetSurface className="sm:hidden" fill="var(--dialog)" />
+                )}
                 {overlay && (
                     <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
                         {overlay}

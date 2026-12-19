@@ -4,7 +4,7 @@ import { Component, useCallback, useEffect, useRef, useState, type ReactNode } f
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, LazyMotion, domMax, m, useDragControls, useReducedMotion } from "framer-motion";
+import { AnimatePresence, LazyMotion, animate, domMax, m, useDragControls, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import Image from "next/image";
 import { ChevronLeft, Crown, Gift, LogOut, NotebookPen, User, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,7 +12,7 @@ import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useModalBackClose } from "@/hooks/use-modal-back-close";
-import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useIsMobile, useMediaQuery } from "@/hooks/useMediaQuery";
 import { AccountBackProvider } from "@/components/website/AccountBackContext";
 import { LoginGuide } from "@/components/website/LoginGuide";
 import { ACCOUNT_SHELL } from "@/components/website/account-styles";
@@ -21,6 +21,8 @@ import {
   MODAL_CLOSE_INSIDE_CLASS,
   MODAL_CLOSE_OUTSIDE_CLASS,
 } from "@/components/ui/modal-styles";
+import { BottomSheetSurface } from "@/components/ui/BottomSheetSurface";
+import { MOBILE_SHEET_DRAG_TRANSITION, MOBILE_SHEET_SPRING, releaseVelocity, type SwipeSample } from "@/lib/sheet-motion";
 import { AccountRootView } from "@/components/website/AccountRootView";
 import { PointsMallPanel } from "@/components/website/user-center/PointsMallPanel";
 import { VipPanel } from "@/components/website/user-center/VipPanel";
@@ -60,6 +62,13 @@ class AccountPanelErrorBoundary extends Component<{ children: ReactNode }, { has
 }
 
 export type AccountTab = "profile" | "diary" | "vip" | "mall";
+
+/** 读取拖拽元素当前实际的 translateY（含边界阻尼），避免遮罩按指针位移过快淡出 */
+function readTranslateY(element: HTMLElement | EventTarget | null) {
+  if (!(element instanceof HTMLElement) || typeof DOMMatrixReadOnly === "undefined") return 0;
+  const transform = getComputedStyle(element).transform;
+  return transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
+}
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -111,9 +120,17 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
   const { user, logout } = useAuth();
   const { openAuthModal } = useAuthModal();
   const isMobile = useIsMobile();
+  // 未登录态弹层在 <640 为底部 Sheet，640–767 已是居中卡片；登录态 <768 都是底部 Sheet
+  const isCompactMobile = useMediaQuery("(max-width: 639.98px)");
+  const isBottomSheet = isMobile && (Boolean(user) || isCompactMobile);
   const reduceMotion = useReducedMotion();
   // 移动端 sheet 下滑关闭：手势只在头部触发（内容滚动不受影响）
   const dragControls = useDragControls();
+  // 拖拽进度 → 遮罩淡出（与原生抽屉一致），松手按采样速度决定关闭或回弹
+  const dragOffset = useMotionValue(0);
+  const scrimOpacity = useTransform(dragOffset, [0, 160], [1, 0]);
+  const dragSamplesRef = useRef<SwipeSample[]>([]);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   // 一级菜单状态：首次进入后保持挂载（仅隐藏），iframe/会员数据不重载
   const [activeTab, setActiveTab] = useState<AccountTab>(initialTab ?? "profile");
@@ -155,8 +172,10 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
       setHasSubView(false);
       setShowLogoutConfirm(false);
       setLogoutGlobal(false);
+      dragOffset.set(0);
+      dragSamplesRef.current = [];
     }
-  }, [isOpen]);
+  }, [isOpen, dragOffset]);
   // 账号切换：回到个人信息（跳过首次挂载，避免覆盖 initialTab）
   const prevUserIdRef = useRef(user?.id);
   useEffect(() => {
@@ -259,18 +278,23 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               user ? "md:justify-center md:p-4" : "sm:justify-center sm:gap-8 sm:p-4"
             }`}
           >
-            {/* 背景遮罩：未登录 PC 走沉浸式弹层遮罩（与 ShowcaseDialog 一致） */}
+            {/* 背景遮罩：未登录 PC 走沉浸式弹层遮罩（与 ShowcaseDialog 一致）；移动端下滑时随拖拽进度淡出 */}
             <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={handleBackdropClick}
-              className={`absolute inset-0 ${
-                user
-                  ? "bg-brand-charcoal/25 backdrop-blur-md"
-                  : "bg-brand-charcoal/25 backdrop-blur-md sm:bg-[#1F2A33]/45 sm:backdrop-blur-[10px]"
-              }`}
-            />
+              className="absolute inset-0"
+            >
+              <m.div
+                className={`absolute inset-0 ${
+                  user
+                    ? "bg-brand-charcoal/25 backdrop-blur-md"
+                    : "bg-brand-charcoal/25 backdrop-blur-md sm:bg-[#1F2A33]/45 sm:backdrop-blur-[10px]"
+                }`}
+                style={{ opacity: scrimOpacity }}
+              />
+            </m.div>
 
             {/* 未登录（PC/平板）：卡外大标题 + 卡外右上角关闭，与首页其他沉浸式弹层统一 */}
             {!user && (
@@ -299,14 +323,21 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
 
             {/* 弹窗主体：登录后为主站同款「侧边栏 + 内容」壳；未登录为登录引导卡片 */}
             <m.div
+              ref={panelRef}
               initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.96, y: 10, pointerEvents: "none" }}
+              exit={
+                reduceMotion
+                  ? { opacity: 0, pointerEvents: "none" }
+                  : isBottomSheet
+                    ? { opacity: 0, y: "100%", pointerEvents: "none" }
+                    : { opacity: 0, scale: 0.96, y: 10, pointerEvents: "none" }
+              }
               transition={
                 reduceMotion
                   ? { duration: 0 }
                   : isMobile
-                    ? { type: "spring", damping: 25, stiffness: 300 }
+                    ? MOBILE_SHEET_SPRING
                     : { duration: 0.25, ease: "easeOut" }
               }
               drag={isMobile ? "y" : false}
@@ -314,15 +345,38 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               dragControls={dragControls}
               dragConstraints={{ top: 0, bottom: 0 }}
               dragElastic={{ top: 0, bottom: 0.35 }}
-              onDragEnd={(_, info) => {
-                if (isMobile && (info.offset.y > 120 || info.velocity.y > 700)) {
-                  onClose();
-                }
+              dragTransition={MOBILE_SHEET_DRAG_TRANSITION}
+              onDragStart={() => {
+                dragSamplesRef.current = [];
+                dragOffset.set(0);
               }}
-              className={`relative z-10 w-full outline-none ${
+              onDrag={(_, info) => {
+                const time = performance.now();
+                dragOffset.set(Math.max(0, readTranslateY(panelRef.current)));
+                const samples = dragSamplesRef.current;
+                if (samples.at(-1)?.time === time) return;
+                dragSamplesRef.current = [...samples, { time, y: info.offset.y }].filter(
+                  (sample) => time - sample.time <= 100
+                );
+              }}
+              onDragEnd={(_, info) => {
+                if (!isMobile) return;
+                const velocityY = releaseVelocity(dragSamplesRef.current, performance.now());
+                dragSamplesRef.current = [];
+                if (info.offset.y > 120 || velocityY > 700) {
+                  onClose();
+                  return;
+                }
+                if (reduceMotion) {
+                  dragOffset.set(0);
+                  return;
+                }
+                animate(dragOffset, 0, { ...MOBILE_SHEET_SPRING, velocity: velocityY });
+              }}
+              className={`relative z-10 w-full outline-none isolate ${
                 user
-                  ? "flex h-[calc(100vh-4rem)] items-stretch overflow-hidden rounded-t-[28px] shadow-dialog md:h-[min(736px,calc(100dvh-3rem))] md:max-w-[1208px] md:rounded-[2.5rem]"
-                  : `${ACCOUNT_SHELL} flex flex-col overflow-hidden max-h-[85vh] sm:max-h-[calc(100dvh-140px)] sm:max-w-[520px] md:max-w-[560px]`
+                  ? "flex h-[calc(100vh-4rem)] items-stretch overflow-visible rounded-none shadow-none md:h-[min(736px,calc(100dvh-3rem))] md:max-w-[1208px] md:overflow-hidden md:rounded-[2.5rem] md:shadow-dialog"
+                  : `${ACCOUNT_SHELL} flex flex-col overflow-hidden max-h-[85vh] max-sm:overflow-visible max-sm:rounded-none max-sm:bg-transparent max-sm:shadow-none sm:max-h-[calc(100dvh-140px)] sm:max-w-[520px] md:max-w-[560px]`
               }`}
               style={
                 user && isMobile
@@ -335,10 +389,11 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               }
               onClick={(e) => e.stopPropagation()}
             >
+              <BottomSheetSurface className={user ? "md:hidden" : "sm:hidden"} fill="var(--card)" />
               {user ? (
                 <>
-                  {/* 底层基础色（设计稿 1.9 为纯色卡面） */}
-                  <div className="absolute inset-0 z-0 bg-card" />
+                  {/* 底层基础色（设计稿 1.9 为纯色卡面）：移动端由 BottomSheetSurface 绘制连续圆角 */}
+                  <div className="absolute inset-0 z-0 hidden bg-card md:block" />
 
                   {/* 内容区域容器：桌面 flex-row（侧边栏 + 内容），移动 flex-col（头 + 内容 + 底部 Tab） */}
                   <div className="relative z-30 flex h-full w-full flex-col items-stretch md:flex-row">
@@ -450,7 +505,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             if (e.button !== undefined && e.button !== 0) return;
                             dragControls.start(e);
                           }}
-                          className="shrink-0 touch-none select-none border-b border-border/40 bg-card md:hidden"
+                          className="shrink-0 touch-none select-none border-b border-border/40 md:hidden"
                         >
                           <div aria-hidden className="flex justify-center pt-2">
                             <div className="h-1 w-9 rounded-full bg-muted-foreground/40" />

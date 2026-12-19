@@ -1209,3 +1209,35 @@ html[data-pc-gate="on"] a[href="#main-content"],
 html[data-pc-gate="on"] nav[aria-label="主导航"] {
   display: none !important;
 }
+
+/* ========== 弹层降级动效 ========== */
+/* prefers-reduced-motion 时去掉位移/缩放，仅保留 200ms 淡入淡出 */
+@keyframes modal-reduced-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-reduced-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="dialog-overlay"][data-state="open"],
+  [data-slot="dialog-content"][data-state="open"],
+  [data-slot="sheet-overlay"][data-state="open"],
+  [data-slot="sheet-content"][data-state="open"],
+  [data-slot="alert-dialog-overlay"][data-state="open"],
+  [data-slot="alert-dialog-content"][data-state="open"] {
+    animation: modal-reduced-fade-in 200ms ease-out both !important;
+  }
+
+  [data-slot="dialog-overlay"][data-state="closed"],
+  [data-slot="dialog-content"][data-state="closed"],
+  [data-slot="sheet-overlay"][data-state="closed"],
+  [data-slot="sheet-content"][data-state="closed"],
+  [data-slot="alert-dialog-overlay"][data-state="closed"],
+  [data-slot="alert-dialog-content"][data-state="closed"] {
+    animation: modal-reduced-fade-out 200ms ease-out both !important;
+  }
+}
