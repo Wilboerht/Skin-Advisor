@@ -60,6 +60,30 @@ const PILL_HOVER_PALETTES = [
     "hover:border-brand-charcoal hover:bg-brand-charcoal",
 ];
 
+const MOBILE_LEGAL_KEYS = new Set(["privacy", "terms"]);
+const MOBILE_SECONDARY_KEYS = new Set(["home", "back-home"]);
+const MOBILE_BUBBLE_TILTS = [
+    "-rotate-[2.2deg] translate-y-[1.5px]",
+    "rotate-[1.4deg] -translate-y-[1.5px]",
+    "-rotate-[1deg]",
+    "rotate-[2.4deg] translate-y-[1.5px]",
+    "-rotate-[1.6deg] -translate-y-[1.5px]",
+    "rotate-[1.2deg]",
+];
+const MOBILE_ICON_TINTS = [
+    "bg-[#DCE4EE] text-[#36588E]",
+    "bg-[#EFE4D6] text-[#6F5A41]",
+    "bg-[#F4E0D5] text-[#8A532F]",
+];
+
+function getMobileTone(item: NonDividerMenuEntry): "primary" | "legal" | "secondary" {
+    if (MOBILE_LEGAL_KEYS.has(item.key)) return "legal";
+    if (MOBILE_SECONDARY_KEYS.has(item.key) || (item.kind === "link" && item.external)) {
+        return "secondary";
+    }
+    return "primary";
+}
+
 /**
  * 全站顶部栏外壳（设计稿三套变体）：
  * - home：PC 居中 NIHPLOD，无右侧 logo；
@@ -88,9 +112,28 @@ export function TopBarShell({
     const menuRef = useFocusTrap<HTMLDivElement>(showMenu);
 
     useEffect(() => {
+        const root = document.documentElement;
+        if (showMenu) root.setAttribute("data-mobile-menu-open", "");
+        else root.removeAttribute("data-mobile-menu-open");
+        return () => {
+            root.removeAttribute("data-mobile-menu-open");
+        };
+    }, [showMenu]);
+
+    useEffect(() => {
         if (!showMenu) return;
         const frame = window.requestAnimationFrame(() => {
-            menuRef.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
+            const menu = menuRef.current;
+            if (!menu) return;
+            const isTouch = window.matchMedia?.("(hover: none)").matches ?? false;
+            if (isTouch) {
+                menu.focus({ preventScroll: true });
+                return;
+            }
+            const firstFocusable = Array.from(
+                menu.querySelectorAll<HTMLElement>("button, a") ?? [],
+            ).find((element) => element.offsetParent !== null);
+            firstFocusable?.focus({ preventScroll: true });
         });
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key !== "Escape") return;
@@ -144,6 +187,30 @@ export function TopBarShell({
         },
     };
 
+    const mobileBubbleVariants = {
+        hidden: { opacity: 0, y: prefersReducedMotion ? 0 : 10, scale: prefersReducedMotion ? 1 : 0.94 },
+        show: (custom: { index: number }) => ({
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            transition: prefersReducedMotion
+                ? { duration: 0 }
+                : {
+                      duration: 0.24,
+                      ease: [0.22, 1, 0.36, 1] as const,
+                      delay: 0.03 + custom.index * 0.035,
+                  },
+        }),
+        exit: {
+            opacity: 0,
+            y: prefersReducedMotion ? 0 : 6,
+            transition: {
+                duration: prefersReducedMotion ? 0 : 0.14,
+                ease: [0.4, 0, 1, 1] as const,
+            },
+        },
+    };
+
     const menuOverlayVariants = {
         hidden: { opacity: 0 },
         show: {
@@ -180,6 +247,77 @@ export function TopBarShell({
         }
         if (currentGroup.length > 0) pillGroups.push(currentGroup);
     }
+
+    const mobileEntries = menuItems.filter(
+        (item): item is NonDividerMenuEntry => item.kind !== "divider",
+    );
+
+    const renderMobileBubble = (
+        item: NonDividerMenuEntry,
+        index: number,
+        extraClass: string,
+    ) => {
+        const tone = getMobileTone(item);
+        const bubbleClass =
+            "group flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-brand-charcoal/[0.08] bg-card px-6 text-center text-[17px] font-normal tracking-[0.04em] text-foreground shadow-[0_1px_2px_rgba(23,62,85,0.06),0_6px_14px_-10px_rgba(23,62,85,0.22)] transition-[background-color,border-color] duration-150 active:border-brand-tan active:bg-brand-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 disabled:cursor-not-allowed disabled:opacity-50";
+        const content = (
+            <>
+                <span
+                    className={cn(
+                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5",
+                        tone === "primary"
+                            ? MOBILE_ICON_TINTS[index % MOBILE_ICON_TINTS.length]
+                            : "text-brand-ink-soft/80",
+                    )}
+                >
+                    {item.icon}
+                </span>
+                <span>{item.label}</span>
+                {item.key === "gift" && (
+                    <span className="shrink-0 rounded-full bg-brand-gold/20 px-2 py-0.5 text-[10px] font-medium text-brand-bronze-dark">
+                        有礼
+                    </span>
+                )}
+            </>
+        );
+        const motionProps = {
+            custom: { index },
+            variants: mobileBubbleVariants,
+        };
+        const tapProps = prefersReducedMotion ? {} : { whileTap: { scale: 0.98 } };
+        const tiltClass = cn(
+            MOBILE_BUBBLE_TILTS[index % MOBILE_BUBBLE_TILTS.length],
+            extraClass,
+        );
+        if (item.kind === "link") {
+            return (
+                <m.div key={item.key} {...motionProps} {...tapProps} className={tiltClass}>
+                    {item.external ? (
+                        <a href={item.href} onClick={() => setShowMenu(false)} className={bubbleClass}>
+                            {content}
+                        </a>
+                    ) : (
+                        <Link href={item.href} onClick={() => setShowMenu(false)} className={bubbleClass}>
+                            {content}
+                        </Link>
+                    )}
+                </m.div>
+            );
+        }
+        return (
+            <m.div key={item.key} {...motionProps} {...tapProps} className={tiltClass}>
+                <button
+                    type="button"
+                    onClick={() => handleMenuAction(item.onClick)}
+                    disabled={item.disabled}
+                    aria-haspopup={item.ariaHasPopup ? "dialog" : undefined}
+                    className={bubbleClass}
+                >
+                    {content}
+                </button>
+            </m.div>
+        );
+    };
 
     // 首页菜单打开时保留底部栏（版权/备案/法务），内容区底部需为底栏预留空间
     const menuBottomPad =
@@ -387,8 +525,9 @@ export function TopBarShell({
                             role="dialog"
                             aria-modal="true"
                             aria-label={menuAriaLabel}
+                            tabIndex={-1}
                             className={cn(
-                                "fixed inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto overscroll-contain bg-brand-canvas/95 px-6 pt-[calc(4rem+env(safe-area-inset-top,0px))] pc:pt-[100px]",
+                                "fixed inset-0 z-30 flex flex-col items-center justify-start overflow-y-auto overscroll-contain bg-brand-canvas px-6 pt-[calc(4rem+env(safe-area-inset-top,0px))] outline-none pc:justify-center pc:pt-[100px]",
                                 menuBottomPad,
                             )}
                             variants={menuOverlayVariants}
@@ -398,7 +537,43 @@ export function TopBarShell({
                             onClick={closeMenuWithFocus}
                         >
                             <div
-                                className="flex w-full max-w-[1040px] flex-col gap-4 pc:gap-8"
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-x-0 top-0 h-[46%] overflow-hidden pc:hidden"
+                                style={{
+                                    opacity: 0.5,
+                                    filter: "blur(5px)",
+                                    maskImage:
+                                        "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.45) 20%, rgba(0,0,0,0.12) 34%, transparent 52%)",
+                                    WebkitMaskImage:
+                                        "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.45) 20%, rgba(0,0,0,0.12) 34%, transparent 52%)",
+                                }}
+                            >
+                                <Image
+                                    src="/images/N-mobile.svg"
+                                    alt=""
+                                    fill
+                                    unoptimized
+                                    sizes="100vw"
+                                    className="object-cover object-top"
+                                />
+                            </div>
+
+                            <div
+                                className="relative z-10 my-auto flex w-full max-w-[430px] flex-col gap-3 pc:hidden"
+                                onClick={(event) => event.stopPropagation()}
+                            >
+                                {mobileEntries.map((item, index) => {
+                                    const tone = getMobileTone(item);
+                                    const previousTone =
+                                        index > 0 ? getMobileTone(mobileEntries[index - 1]) : tone;
+                                    const groupGap =
+                                        index > 0 && tone !== previousTone ? "mt-2.5" : "";
+                                    return renderMobileBubble(item, index, groupGap);
+                                })}
+                            </div>
+
+                            <div
+                                className="relative z-10 hidden w-full max-w-[1040px] flex-col gap-4 pc:flex pc:gap-8"
                                 onClick={(event) => event.stopPropagation()}
                             >
                                 {pillGroups.map((group, groupIndex) => (

@@ -1148,6 +1148,12 @@ html.hide-page-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
+@media (max-width: 1023.98px) {
+  html[data-mobile-menu-open] nav[aria-label="主导航"] {
+    display: none !important;
+  }
+}
+
 .pc-falling-layer .falling-text {
   align-items: flex-start;
 }

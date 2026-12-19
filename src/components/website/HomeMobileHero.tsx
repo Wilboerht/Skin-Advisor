@@ -198,7 +198,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
                 <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
               </span>
             </div>
-            <span className="mt-2 inline-flex items-center rounded-md bg-[#9BA9BE] px-2 py-1 text-[11px] tracking-[0.02em] text-white">
+            <span className="mt-2 inline-flex items-center rounded-md bg-[#9BA9BE] px-2.5 py-1 text-[12px] font-medium tracking-[0.02em] text-white">
               # 专属解析
             </span>
           </div>
@@ -212,7 +212,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           className="absolute left-[36%] top-[57%] z-10 flex h-[26%] w-[80%] -rotate-[16deg] flex-col justify-end rounded-[28px] border border-white/70 bg-[#D4C5B3] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.09),0_7px_16px_-8px_rgba(23,62,85,0.23)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[59.5%]"
         >
           <div className="flex flex-col items-start">
-            <span className="inline-flex items-center rounded-md bg-[#A49082] px-2 py-1 text-[11px] tracking-[0.02em] text-white">
+            <span className="inline-flex items-center rounded-md bg-[#A49082] px-2.5 py-1 text-[12px] font-medium tracking-[0.02em] text-white">
               # 每日打卡
             </span>
             <div className="mt-2 flex items-center gap-2.5">
@@ -248,11 +248,11 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
             className="mt-2 h-16 w-auto self-start object-contain"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#CCAB9E] px-2.5 py-1.5 text-[12px] tracking-[0.02em] text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#CCAB9E] px-2.5 py-1 text-[12px] font-medium tracking-[0.02em] text-white">
               <Search className="h-3.5 w-3.5" strokeWidth={2.1} />
               派系鉴定
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5C8B5] px-2.5 py-1.5 text-[12px] tracking-[0.02em] text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5C8B5] px-2.5 py-1 text-[12px] font-medium tracking-[0.02em] text-white">
               <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.1} />
               专属测肤报告
             </span>
