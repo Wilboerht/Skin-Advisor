@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, Suspense, useRef } from "react";
+import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import { LazyMotion, domAnimation, AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { ArrowRight, Loader2, Gift } from "lucide-react";
@@ -671,6 +672,16 @@ export default function HomeClient() {
         transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.45, ease: [0.65, 0, 0.35, 1] }}
       >
           <div className="relative flex flex-1 overflow-hidden bg-background pc:overflow-x-clip pc:overflow-y-visible">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden pc:hidden">
+              <Image
+                src="/images/N-mobile.svg"
+                alt=""
+                fill
+                unoptimized
+                sizes="100vw"
+                className="object-cover object-center"
+              />
+            </div>
             <HeroDoodles />
             <HomeMobileHero
               onStartTest={handleStart}

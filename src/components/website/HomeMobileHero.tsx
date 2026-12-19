@@ -5,7 +5,6 @@ import Image from "next/image";
 import { ArrowRight, Headset, NotebookPen, ScanFace } from "lucide-react";
 
 import { BookmarkShape } from "@/components/website/HomeFeatureCards";
-import { MobileHeroDoodles } from "@/components/website/HeroDoodles";
 
 const DESIGN_WIDTH = 430;
 const DESIGN_HEIGHT = 716;
@@ -35,7 +34,7 @@ function MobileTab({
   return (
     <span aria-hidden="true" className={`absolute flex items-center justify-center ${className}`}>
       <BookmarkShape fill={fill} />
-      <span className="relative z-10 flex items-center justify-center">{icon}</span>
+      <span className="relative z-10 flex -translate-y-[8px] items-center justify-center">{icon}</span>
     </span>
   );
 }
@@ -102,8 +101,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
 
   if (isCompactLandscape) {
     return (
-      <div className="relative flex flex-1 overflow-hidden bg-background pc:hidden">
-        <MobileHeroDoodles />
+      <div className="relative flex flex-1 overflow-hidden pc:hidden">
         <div ref={viewportRef} className="relative z-10 mx-auto flex h-full w-full max-w-[980px] items-center gap-8 px-8">
           <div className="min-w-0 flex-1">
             <h1 className="text-[clamp(28px,4vw,38px)] font-bold leading-[1.16] tracking-[0.08em] text-brand-royal-soft">
@@ -166,8 +164,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
   }
 
   return (
-    <div className="relative flex flex-1 overflow-hidden bg-background pc:hidden">
-      <MobileHeroDoodles />
+    <div className="relative flex flex-1 overflow-hidden pc:hidden">
       <h1 className="sr-only">觉醒你的肌肤派系</h1>
       <div ref={viewportRef} className="relative z-10 flex h-full w-full flex-1 items-center justify-center">
         <div
@@ -193,11 +190,11 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onOpenAdvisor}
           aria-label="联系专属顾问"
           aria-haspopup="dialog"
-          className="absolute left-[26%] top-[15.25%] z-10 flex h-[26%] w-[80%] rotate-[14deg] flex-col rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_12px_28px_-16px_rgba(70,64,45,0.12)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[12.75%]"
+          className="absolute left-[36%] top-[17%] z-10 flex h-[26%] w-[80%] rotate-[16deg] flex-col rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_12px_28px_-16px_rgba(70,64,45,0.12)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[14.5%]"
         >
           <MobileTab
-            className="-top-[26px] right-[12%] h-[108px] w-[72px] text-[#5A4440]"
-            icon={<Headset className="h-9 w-9" strokeWidth={2.25} />}
+            className="-top-[30px] right-[11%] h-[124px] w-[82px] text-[#5A4440]"
+            icon={<Headset className="h-10 w-10" strokeWidth={2.25} />}
             fill="#9BA9BE"
           />
           <span className={`${descClass} max-w-[62%]`}>
@@ -213,11 +210,11 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onOpenProfile}
           aria-label="查看护肤档案"
           aria-haspopup="dialog"
-          className="absolute left-[26%] top-[58.75%] z-10 flex h-[26%] w-[80%] -rotate-[14deg] flex-col justify-end rounded-[28px] border border-white/70 bg-[#D4C5B3] p-6 text-left shadow-[0_14px_32px_-18px_rgba(70,64,45,0.13)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[61.25%]"
+          className="absolute left-[36%] top-[57%] z-10 flex h-[26%] w-[80%] -rotate-[16deg] flex-col justify-end rounded-[28px] border border-white/70 bg-[#D4C5B3] p-6 text-left shadow-[0_14px_32px_-18px_rgba(70,64,45,0.13)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[59.5%]"
         >
           <MobileTab
-            className="-top-[24px] right-[12%] h-[104px] w-[70px] text-[#4C3A33]"
-            icon={<NotebookPen className="h-9 w-9" strokeWidth={2.25} />}
+            className="-top-[28px] right-[11%] h-[118px] w-[78px] text-[#4C3A33]"
+            icon={<NotebookPen className="h-10 w-10" strokeWidth={2.25} />}
             fill="#A49082"
           />
           <span className={`${profileDescClass} max-w-[62%]`}>
@@ -233,12 +230,12 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onStartTest}
           aria-label="开始在线测肤"
           aria-haspopup="dialog"
-          className="absolute left-[14%] top-[35%] z-20 flex h-[30%] w-[86%] flex-col justify-between rounded-[28px] border border-white/70 bg-[#F4E9D7] p-5 text-left shadow-[0_16px_36px_-18px_rgba(70,64,45,0.16)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 max-md:rounded-r-none max-md:pr-10 cursor-pointer"
-          style={phoneBleed > 0 ? { width: `calc(86% + ${phoneBleed}px)` } : undefined}
+          className="absolute left-[10%] top-[33%] z-20 flex h-[34%] w-[90%] flex-col justify-between rounded-[28px] border border-white/70 bg-[#F4E9D7] p-6 text-left shadow-[0_16px_36px_-18px_rgba(70,64,45,0.16)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 max-md:rounded-r-none cursor-pointer"
+          style={phoneBleed > 0 ? { width: `calc(90% + ${phoneBleed}px)` } : undefined}
         >
           <MobileTab
-            className="-top-[28px] right-[10%] h-[112px] w-[76px] text-[#6B4A33]"
-            icon={<ScanFace className="h-10 w-10" strokeWidth={2.25} />}
+            className="-top-[32px] right-[9%] h-[130px] w-[86px] text-[#6B4A33]"
+            icon={<ScanFace className="h-11 w-11" strokeWidth={2.25} />}
             fill="#E5C8B5"
           />
           <Image
@@ -246,7 +243,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
             alt="肌智派"
             width={256}
             height={156}
-            className="mt-2 h-14 w-auto self-start object-contain"
+            className="mt-2 h-16 w-auto self-start object-contain"
           />
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-[#CCAB9E] px-2 py-1 text-[11px] tracking-[0.02em] text-white">
