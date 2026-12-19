@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowRight, CircleUserRound, Crown, NotebookPen, ScanFace } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { ArrowRight, CircleUserRound, Crown, Loader2, NotebookPen, ScanFace } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/components/ui/Toast";
 
 /** 登录引导（panel 版）权益列表 */
 const PANEL_BENEFITS = [
@@ -17,26 +18,49 @@ const PANEL_BENEFITS = [
  * - variant="panel"：沉浸式大卡版（用户中心未登录态使用，标题由父级在卡外展示时卡内自动隐藏）
  */
 export function LoginGuide({
-    onNavigateLogin,
     onLoginIntent,
     variant = "default",
 }: {
-    onNavigateLogin?: () => void;
     onLoginIntent?: () => void;
     variant?: "default" | "panel";
 }) {
     const { login } = useAuth();
-    const toast = useToast();
+    const [isRedirecting, setIsRedirecting] = useState(false);
+    const [redirectError, setRedirectError] = useState<string | null>(null);
+    const redirectTimerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        const resetRedirect = () => {
+            setIsRedirecting(false);
+            setRedirectError(null);
+            if (redirectTimerRef.current !== null) {
+                window.clearTimeout(redirectTimerRef.current);
+                redirectTimerRef.current = null;
+            }
+        };
+        window.addEventListener("pageshow", resetRedirect);
+        return () => {
+            window.removeEventListener("pageshow", resetRedirect);
+            if (redirectTimerRef.current !== null) {
+                window.clearTimeout(redirectTimerRef.current);
+            }
+        };
+    }, []);
 
     const handleLogin = () => {
-        toast.info("正在前往 NIHPLOD 账号中心…");
+        if (isRedirecting) return;
+        setRedirectError(null);
+        setIsRedirecting(true);
         onLoginIntent?.();
-        onNavigateLogin?.();
+        redirectTimerRef.current = window.setTimeout(() => {
+            setIsRedirecting(false);
+            setRedirectError("跳转超时，请检查网络后重试");
+            redirectTimerRef.current = null;
+        }, 10000);
         login();
     };
 
-    if (variant === "panel") {
-        return (
+    const panelContent = (
             <div className="flex w-full flex-col py-1 text-left sm:items-center sm:py-2 sm:text-center">
                 <div className="flex w-full items-center gap-3.5 pr-10 sm:hidden">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F1EDE6]">
@@ -83,19 +107,23 @@ export function LoginGuide({
                 <button
                     type="button"
                     onClick={handleLogin}
-                    className="mt-5 inline-flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-royal px-8 text-[15px] font-semibold tracking-[0.04em] text-white shadow-[0_1px_2px_rgba(46,77,158,0.2),0_4px_10px_-6px_rgba(46,77,158,0.35)] transition-[background-color,transform] hover:bg-brand-primary active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/40 focus-visible:ring-offset-2 sm:mt-8 sm:h-[52px] sm:w-auto sm:min-w-[260px]"
+                    className="mt-5 inline-flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-charcoal px-8 text-[15px] font-semibold tracking-[0.04em] text-white shadow-[0_1px_2px_rgba(23,62,85,0.16),0_4px_10px_-6px_rgba(23,62,85,0.28)] transition-[background-color,transform] hover:bg-brand-primary active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 focus-visible:ring-offset-2 sm:mt-8 sm:h-[52px] sm:w-auto sm:min-w-[260px]"
                 >
                     登录 / 注册
                     <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
                 </button>
+                {redirectError && (
+                    <p className="mt-2 w-full text-center text-[12px] text-brand-danger-strong" role="alert">
+                        {redirectError}
+                    </p>
+                )}
                 <p className="mt-3.5 w-full text-center text-[11.5px] font-light leading-[1.6] text-brand-ink-soft/80 sm:mt-4 sm:text-[12px]">
                     首次登录将自动创建账号 · 注册即享 10 次免费测肤
                 </p>
             </div>
-        );
-    }
+    );
 
-    return (
+    const defaultContent = (
         <div className="flex w-full flex-col items-center py-2 text-center">
             <span className="mb-5 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#F1EDE6]">
                 <CircleUserRound
@@ -118,9 +146,53 @@ export function LoginGuide({
                 登录 / 注册
                 <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
             </button>
+            {redirectError && (
+                <p className="mt-2 text-[12px] text-brand-danger-strong" role="alert">
+                    {redirectError}
+                </p>
+            )}
             <p className="mt-3 text-[12px] font-light text-muted-foreground">
                 首次登录将自动创建账号
             </p>
+        </div>
+    );
+
+    return (
+        <div className="relative w-full">
+            <div
+                className={isRedirecting ? "pointer-events-none invisible select-none" : undefined}
+                aria-hidden={isRedirecting || undefined}
+            >
+                {variant === "panel" ? panelContent : defaultContent}
+            </div>
+            {isRedirecting && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center bg-brand-surface px-6 text-center">
+                    <Image
+                        src="/NIHPLOD-logo.svg"
+                        alt="NIHPLOD"
+                        width={128}
+                        height={36}
+                        className="mt-8 h-7 w-auto"
+                    />
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="flex flex-1 flex-col items-center justify-center pb-8"
+                    >
+                        <Loader2
+                            className="h-8 w-8 animate-spin text-brand-charcoal"
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                        />
+                        <h3 className="mt-4 text-[18px] font-medium leading-[1.4] tracking-[0.02em] text-foreground">
+                            正在前往登录…
+                        </h3>
+                        <p className="mt-2 text-[13px] font-light leading-[1.7] text-muted-foreground">
+                            即将跳转至 NIHPLOD 账号中心，请稍候
+                        </p>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

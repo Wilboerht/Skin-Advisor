@@ -78,16 +78,7 @@ export function SkinTypesModal({
             description="肌因觉醒 智成一派"
             size="4xl"
             className="sm:max-w-[1100px]"
-            footer={
-                <p
-                    suppressHydrationWarning
-                    className="w-full text-center text-xs text-muted-foreground"
-                >
-                    &copy; {new Date().getFullYear()} NIHPLOD. All Rights
-                    Reserved.
-                </p>
-            }
-            footerClassName="justify-center"
+            bodyClassName="px-6 pb-6 pt-2"
         >
             <div className="md:hidden">
                 <SkinTypesMobileList

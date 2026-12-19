@@ -40,6 +40,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
   const [scale, setScale] = useState(1);
   const [isScaled, setIsScaled] = useState(false);
   const [phoneBleed, setPhoneBleed] = useState(0);
+  const [isPhoneLayout, setIsPhoneLayout] = useState(true);
   const [isCompactLandscape, setIsCompactLandscape] = useState(false);
 
   // 768–1023 半屏：以 430×716 手机设计稿为基准整体等比缩放，
@@ -55,6 +56,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
       const height = window.innerHeight;
       const compactLandscape = width >= 640 && width < 1024 && width > height && height < 560;
       setIsCompactLandscape(compactLandscape);
+      setIsPhoneLayout(width < 768);
       if (width >= 1024 || compactLandscape) {
         setIsScaled(false);
         setScale(1);
@@ -94,6 +96,19 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
       window.removeEventListener("resize", scheduleUpdate);
     };
   }, []);
+
+  // 中间卡片左缘对齐顶部栏菜单图标右缘（16px 左边距 + 24px 图标宽 = 40px 视口坐标），右缘延伸至屏幕右缘。
+  // 设计稿容器居中 + mx-auto 偏移（scale > 1 时）一并计入，保证各尺寸下都落在 40px 线上。
+  const menuIconRight = 40;
+  const designScale = scale > 0 ? scale : 1;
+  const autoMargin = Math.max(0, (DESIGN_WIDTH * designScale - DESIGN_WIDTH) / 2);
+  const boxLeft = phoneBleed * designScale + autoMargin;
+  const centerLeft = isPhoneLayout
+    ? (menuIconRight - boxLeft) / designScale
+    : menuIconRight / designScale - phoneBleed;
+  const centerWidth = isPhoneLayout
+    ? DESIGN_WIDTH + phoneBleed - autoMargin / designScale - centerLeft
+    : DESIGN_WIDTH + phoneBleed - centerLeft;
 
   if (isCompactLandscape) {
     return (
@@ -186,7 +201,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onOpenAdvisor}
           aria-label="联系专属顾问"
           aria-haspopup="dialog"
-          className="absolute left-[36%] top-[17%] z-10 flex h-[26%] w-[80%] rotate-[16deg] flex-col justify-start rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.08),0_6px_14px_-8px_rgba(23,62,85,0.22)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[14.5%]"
+          className="absolute left-[36%] top-[17%] z-10 flex h-[28%] w-[85%] rotate-[16deg] flex-col justify-start rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.08),0_6px_14px_-8px_rgba(23,62,85,0.22)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[14.5%]"
         >
           <div className="flex flex-col items-start">
             <div className="flex items-center gap-2.5">
@@ -198,7 +213,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
                 <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
               </span>
             </div>
-            <span className="mt-2 inline-flex items-center rounded-md bg-[#9BA9BE] px-2.5 py-1 text-[12px] font-medium tracking-[0.02em] text-white">
+            <span className="mt-2 inline-flex items-center rounded-md bg-[#9BA9BE] px-2.5 py-1 text-[13px] font-medium tracking-[0.02em] text-white">
               # 专属解析
             </span>
           </div>
@@ -209,10 +224,10 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onOpenProfile}
           aria-label="查看护肤档案"
           aria-haspopup="dialog"
-          className="absolute left-[36%] top-[57%] z-10 flex h-[26%] w-[80%] -rotate-[16deg] flex-col justify-end rounded-[28px] border border-white/70 bg-[#D4C5B3] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.09),0_7px_16px_-8px_rgba(23,62,85,0.23)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[59.5%]"
+          className="absolute left-[36%] top-[57%] z-10 flex h-[28%] w-[85%] -rotate-[16deg] flex-col justify-end rounded-[28px] border border-white/70 bg-[#D4C5B3] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.09),0_7px_16px_-8px_rgba(23,62,85,0.23)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[59.5%]"
         >
           <div className="flex flex-col items-start">
-            <span className="inline-flex items-center rounded-md bg-[#A49082] px-2.5 py-1 text-[12px] font-medium tracking-[0.02em] text-white">
+            <span className="inline-flex items-center rounded-md bg-[#A49082] px-2.5 py-1 text-[13px] font-medium tracking-[0.02em] text-white">
               # 每日打卡
             </span>
             <div className="mt-2 flex items-center gap-2.5">
@@ -232,8 +247,8 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
           onClick={onStartTest}
           aria-label="开始在线测肤"
           aria-haspopup="dialog"
-          className="absolute left-[10%] top-[33%] z-20 flex h-[34%] w-[90%] flex-col justify-between rounded-[28px] border border-white/70 bg-[#F4E9D7] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.1),0_8px_18px_-9px_rgba(23,62,85,0.25)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 max-md:rounded-r-none cursor-pointer"
-          style={phoneBleed > 0 ? { width: `calc(90% + ${phoneBleed}px)` } : undefined}
+          className="group absolute top-[33%] z-20 flex h-[36%] flex-col justify-between rounded-[28px] border border-white/70 bg-[#F4E9D7] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.1),0_8px_18px_-9px_rgba(23,62,85,0.25)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 max-md:rounded-r-none cursor-pointer"
+          style={{ left: `${centerLeft}px`, width: `${centerWidth}px` }}
         >
           <MobileTab
             className="-top-[32px] right-[9%] h-[130px] w-[86px] text-[#6B4A33]"
@@ -248,12 +263,12 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
             className="mt-2 h-16 w-auto self-start object-contain"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#CCAB9E] px-2.5 py-1 text-[12px] font-medium tracking-[0.02em] text-white">
-              <Search className="h-3.5 w-3.5" strokeWidth={2.1} />
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#CCAB9E] px-2.5 py-1 text-[14px] font-medium tracking-[0.02em] text-brand-primary">
+              <Search className="h-4 w-4" strokeWidth={2.1} />
               派系鉴定
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5C8B5] px-2.5 py-1 text-[12px] font-medium tracking-[0.02em] text-white">
-              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.1} />
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5C8B5] px-2.5 py-1 text-[14px] font-medium tracking-[0.02em] text-brand-primary">
+              <ShieldCheck className="h-4 w-4" strokeWidth={2.1} />
               专属测肤报告
             </span>
           </div>
@@ -261,9 +276,12 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
             <span className="text-[32px] font-semibold leading-[1.12] tracking-[0.06em] text-[#1A1A1A]">
               在线测肤
             </span>
-            <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-brand-border/60 bg-white px-4 py-2.5 text-[13px] font-semibold tracking-[0.02em] text-brand-primary shadow-[0_1px_2px_rgba(23,62,85,0.08),0_3px_6px_-3px_rgba(23,62,85,0.14)]">
+            <span
+              aria-hidden="true"
+              className="inline-flex min-h-[46px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-brand-charcoal/10 bg-white px-5 py-2.5 text-[14px] font-semibold tracking-[0.04em] text-brand-primary shadow-[0_4px_10px_rgba(23,62,85,0.16)]"
+            >
               立即开始
-              <ArrowRight className="h-4 w-4" strokeWidth={2} />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-active:translate-x-0 motion-reduce:transition-none" strokeWidth={2} />
             </span>
           </div>
         </button>

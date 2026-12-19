@@ -218,7 +218,7 @@ export function AuthModal() {
                     )}
 
                     {isSsoView && (
-                        <LoginGuide onNavigateLogin={closeAuthModal} />
+                        <LoginGuide />
                     )}
 
                     {view === "wechat_bind" && (

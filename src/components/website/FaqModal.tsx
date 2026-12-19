@@ -14,41 +14,70 @@ interface FaqModalProps {
     onClose: () => void;
 }
 
-function FaqList({ compact = false }: { compact?: boolean }) {
+function MobileFaqList() {
+    const [openIndex, setOpenIndex] = useState<number | null>(null);
+    const reduceMotion = usePrefersReducedMotion();
+
     return (
-        <div className={compact ? "divide-y" : "divide-y divide-brand-charcoal/10"}>
-            {faqs.map((faq, index) => (
-                <details key={index} className="group">
-                    <summary
-                        className={
-                            compact
-                                ? "flex cursor-pointer list-none items-center justify-between gap-4 rounded-md py-4 text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/30 [&::-webkit-details-marker]:hidden"
-                                : `flex cursor-pointer list-none items-center justify-between gap-6 py-[19px] transition-colors hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/30 [&::-webkit-details-marker]:hidden ${MODAL_HEADING_TEXT_CLASS}`
-                        }
-                    >
-                        <span>{faq.question}</span>
-                        <span
-                            aria-hidden="true"
-                            className={
-                                compact
-                                    ? "shrink-0 text-lg leading-none text-muted-foreground transition-transform group-open:rotate-45 motion-reduce:transition-none"
-                                    : "shrink-0 text-[26px] font-light leading-none text-brand-charcoal-light transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
-                            }
+        <div className="divide-y divide-border/60">
+            {faqs.map((faq, index) => {
+                const open = openIndex === index;
+                const panelId = `faq-mobile-panel-${index}`;
+                return (
+                    <div key={index}>
+                        <button
+                            type="button"
+                            aria-expanded={open}
+                            aria-controls={panelId}
+                            onClick={() => setOpenIndex(open ? null : index)}
+                            className="flex w-full cursor-pointer items-start justify-between gap-3 py-3.5 text-left text-[14px] font-medium leading-[1.55] tracking-[0.01em] text-brand-charcoal transition-colors active:text-brand-primary focus-visible:text-brand-primary focus-visible:outline-none"
                         >
-                            +
-                        </span>
-                    </summary>
-                    <p
-                        className={
-                            compact
-                                ? "pb-4 text-sm leading-relaxed text-muted-foreground"
-                                : `pb-5 pr-10 ${MODAL_BODY_TEXT_CLASS}`
-                        }
-                    >
-                        {faq.answer}
-                    </p>
-                </details>
-            ))}
+                            <span className="min-w-0 flex-1">{faq.question}</span>
+                            <span
+                                aria-hidden="true"
+                                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[15px] font-light leading-none transition-colors duration-200 ${
+                                    open
+                                        ? "bg-brand-bronze/15 text-brand-bronze-dark"
+                                        : "bg-brand-selected text-brand-charcoal"
+                                }`}
+                            >
+                                <span
+                                    className={`transition-transform duration-200 motion-reduce:transition-none ${
+                                        open ? "rotate-45" : ""
+                                    }`}
+                                >
+                                    +
+                                </span>
+                            </span>
+                        </button>
+                        <AnimatePresence initial={false}>
+                            {open && (
+                                <m.div
+                                    key="answer"
+                                    id={panelId}
+                                    role="region"
+                                    initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                                    animate={{ height: "auto", opacity: 1 }}
+                                    exit={
+                                        reduceMotion
+                                            ? { opacity: 0, pointerEvents: "none" }
+                                            : { height: 0, opacity: 0, pointerEvents: "none" }
+                                    }
+                                    transition={{
+                                        duration: reduceMotion ? 0 : 0.24,
+                                        ease: [0.22, 1, 0.36, 1],
+                                    }}
+                                    className="overflow-hidden"
+                                >
+                                    <p className="pb-4 pr-9 text-[13px] font-light leading-[1.8] text-brand-charcoal-light">
+                                        {faq.answer}
+                                    </p>
+                                </m.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+                );
+            })}
         </div>
     );
 }
@@ -141,9 +170,12 @@ export function FaqModal({ isOpen, onClose }: FaqModalProps) {
                 if (!open) onClose();
             }}
             title="常见问题"
+            description="关于测肤、照片隐私与会员权益的常见疑问"
             size="lg"
+            className="h-[min(82dvh,680px)]"
+            bodyClassName="px-6 pb-6 pt-2"
         >
-            <FaqList compact />
+            <MobileFaqList />
         </ResponsiveDialog>
     );
 }

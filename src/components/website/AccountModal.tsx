@@ -677,7 +677,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                   <h2 id="account-modal-title" className="sr-only">
                     我的账户
                   </h2>
-                  <LoginGuide variant="panel" onLoginIntent={onLoginIntent} onNavigateLogin={onClose} />
+                  <LoginGuide variant="panel" onLoginIntent={onLoginIntent} />
                 </div>
               )}
             </m.div>

@@ -8,9 +8,7 @@ import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { ArrowRight } from "lucide-react";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
-import { Button, buttonVariants } from "@/components/ui/Button";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
-import { cn } from "@/lib/utils";
 import {
     MODAL_BODY_TEXT_CLASS,
     MODAL_HEADING_TEXT_CLASS,
@@ -153,26 +151,13 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
     );
 }
 
-/** 移动端保持原版式：logo + 礼盒 + 边框步骤卡 + 主按钮 + 规则说明 */
 function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
-    const ctaClassName = cn(
-        buttonVariants({ variant: "default", size: "lg" }),
-        "w-full max-w-xs",
-    );
+    const ctaClassName =
+        "inline-flex h-[50px] w-full max-w-[320px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[15px] font-semibold tracking-[0.04em] text-white shadow-[0_1px_2px_rgba(139,115,85,0.2),0_4px_10px_-6px_rgba(139,115,85,0.32)] transition-[background-color,transform] hover:bg-brand-bronze-dark active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2";
 
     return (
         <>
-            <div className="mb-4 flex justify-center">
-                <Image
-                    src="/NIHPLOD-logo.svg"
-                    alt="NIHPLOD"
-                    width={136}
-                    height={34}
-                    className="h-[34px] w-auto object-contain"
-                />
-            </div>
-
-            <div className="relative mb-8 flex justify-center">
+            <div className="relative mb-6 flex justify-center">
                 <div
                     aria-hidden
                     className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-gold/15 blur-3xl sm:h-28 sm:w-44"
@@ -183,51 +168,47 @@ function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
                     aria-hidden="true"
                     width={1195}
                     height={1002}
-                    className="relative h-20 w-auto object-contain sm:h-24"
+                    className="relative h-24 w-auto object-contain sm:h-28"
                 />
             </div>
 
-            <div className="mx-auto mb-8 w-full max-w-sm rounded-lg border bg-muted/30 p-4">
-                <div className="divide-y">
-                    {steps.map((item, index) => (
-                        <div
-                            key={item.title}
-                            className="flex gap-3.5 py-4 first:pt-0 last:pb-0"
-                        >
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-medium text-muted-foreground">
-                                {String(index + 1).padStart(2, "0")}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                                <h3 className="text-sm font-medium">{item.title}</h3>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    {item.desc}
-                                </p>
-                            </div>
+            <ol className="relative mb-6 w-full space-y-4">
+                <span
+                    aria-hidden="true"
+                    className="absolute bottom-3.5 left-[13px] top-3.5 w-px bg-brand-border/70"
+                />
+                {steps.map((item, index) => (
+                    <li key={item.title} className="relative flex gap-3.5">
+                        <span className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-bronze/25 bg-brand-surface text-[11.5px] font-medium tabular-nums text-brand-bronze-dark shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+                            {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <div className="min-w-0 flex-1 pt-0.5">
+                            <h3 className="text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
+                                {item.title}
+                            </h3>
+                            <p className="mt-1 text-[12.5px] font-light leading-[1.75] text-brand-charcoal-light">
+                                {item.desc}
+                            </p>
                         </div>
-                    ))}
-                </div>
-            </div>
+                    </li>
+                ))}
+            </ol>
 
-            <div className="mx-auto mb-6 flex w-full max-w-xs justify-center">
+            <div className="flex w-full justify-center">
                 {onStartTest ? (
-                    <Button
-                        type="button"
-                        size="lg"
-                        onClick={onStartTest}
-                        rightIcon={<ArrowRight />}
-                        className="w-full max-w-xs"
-                    >
+                    <button type="button" onClick={onStartTest} className={ctaClassName}>
                         开始测肤
-                    </Button>
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                    </button>
                 ) : (
                     <Link href="/" className={ctaClassName}>
                         开始测肤
-                        <ArrowRight />
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
                     </Link>
                 )}
             </div>
 
-            <p className="border-t pt-5 text-center text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-3.5 w-full text-center text-[11.5px] font-light leading-[1.6] text-brand-ink-soft/80">
                 具体活动时间、奖品与规则以 NIHPLOD 官方媒体账号发布的实际活动内容为准
             </p>
         </>
@@ -267,7 +248,9 @@ export function GiftModal({ isOpen, onClose, onStartTest }: GiftModalProps) {
             }}
             overlay={<GiftConfetti />}
             title="肌智派送好礼"
+            description="完成测肤并分享形象海报，赢取好礼"
             size="lg"
+            bodyClassName="px-6 pb-6 pt-4"
         >
             <GiftMobileBody onStartTest={onStartTest} />
         </ResponsiveDialog>

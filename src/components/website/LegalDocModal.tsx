@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import {
     PRIVACY_DOC,
     TERMS_DOC,
@@ -21,50 +22,71 @@ const DOCS: Record<LegalDoc, LegalDocData> = {
 function LegalDocContent({ doc, isDesktop }: { doc: LegalDocData; isDesktop?: boolean }) {
     return (
         <>
-            <div className="space-y-6">
-                {doc.sections.map((section) => (
-                    <section key={section.heading}>
+            <div className={isDesktop ? "space-y-7" : "space-y-5"}>
+                {doc.sections.map((section, sectionIndex) => (
+                    <section
+                        key={section.heading}
+                        className={
+                            sectionIndex > 0
+                                ? isDesktop
+                                    ? "border-t border-brand-border/50 pt-7"
+                                    : "border-t border-border/60 pt-5"
+                                : undefined
+                        }
+                    >
                         <h3
                             className={
                                 isDesktop
-                                    ? `mb-2 ${MODAL_HEADING_TEXT_CLASS}`
-                                    : "mb-2 text-sm font-medium text-foreground"
+                                    ? `mb-3 ${MODAL_HEADING_TEXT_CLASS}`
+                                    : "mb-2.5 text-[15px] font-medium leading-[1.5] tracking-[0.02em] text-brand-charcoal"
                             }
                         >
                             {section.heading}
                         </h3>
-                        {section.paragraphs.map((paragraph, index) => (
-                            <p
-                                key={index}
-                                className={
-                                    isDesktop
-                                        ? `mt-2 ${MODAL_BODY_TEXT_CLASS} first:mt-0`
-                                        : "mt-2 text-sm leading-relaxed text-muted-foreground first:mt-0"
-                                }
-                            >
-                                {paragraph}
-                            </p>
-                        ))}
+                        <div className="space-y-2">
+                            {section.paragraphs.map((paragraph, index) => (
+                                <p
+                                    key={index}
+                                    className={
+                                        isDesktop
+                                            ? MODAL_BODY_TEXT_CLASS
+                                            : "text-[13.5px] font-light leading-[1.85] tracking-[0.01em] text-brand-charcoal-light"
+                                    }
+                                >
+                                    {paragraph}
+                                </p>
+                            ))}
+                        </div>
                     </section>
                 ))}
             </div>
 
-            <p
-                className={`mt-8 border-t pt-5 text-center leading-relaxed text-muted-foreground ${
-                    isDesktop ? "text-[14px]" : "text-xs"
-                }`}
+            <div
+                className={
+                    isDesktop
+                        ? "mt-9 flex flex-col gap-3 rounded-[22px] border border-brand-border/70 bg-brand-surface-warm/70 px-5 py-4 text-left sm:flex-row sm:items-center sm:justify-between"
+                        : "mt-6 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/70 px-4 py-3.5 text-left"
+                }
             >
-                本页为摘要，完整版本以 NIHPLOD 主站为准：
+                <p
+                    className={
+                        isDesktop
+                            ? "text-[13px] leading-[1.7] text-brand-ink-soft"
+                            : "text-[12px] font-light leading-[1.7] text-brand-ink-soft"
+                    }
+                >
+                    本页为摘要，完整版本以 NIHPLOD 主站为准
+                </p>
                 <a
                     href={doc.fullUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary underline underline-offset-4"
+                    className="mt-1.5 inline-flex w-fit items-center gap-1 text-[12.5px] font-medium text-brand-charcoal underline decoration-brand-bronze/50 underline-offset-4 transition-colors hover:text-brand-primary sm:mt-0"
                 >
                     查看完整版
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.8} />
                 </a>
-                。
-            </p>
+            </div>
         </>
     );
 }
@@ -113,6 +135,7 @@ export function LegalDocModal() {
             }}
             title={content?.title}
             size="lg"
+            bodyClassName="px-6 pb-6 pt-4"
         >
             {content && <LegalDocContent doc={content} />}
         </ResponsiveDialog>
