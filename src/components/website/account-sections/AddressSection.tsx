@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Loader2, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { Input } from "@/components/ui/Input";
@@ -345,9 +345,15 @@ export function AddressSection({ onSessionExpired, onCountChange }: AddressSecti
             className="space-y-2.5"
           >
             {addresses.length === 0 ? (
-              <p className="py-8 text-center text-[13px] font-light leading-relaxed text-brand-ink-soft">
-                暂无收货地址，积分兑礼寄送前请先添加
-              </p>
+              <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 px-4 py-7 text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/65">
+                  <MapPin className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                </span>
+                <p className="text-[13px] font-medium text-brand-charcoal">暂无收货地址</p>
+                <p className="text-[12px] font-light leading-relaxed text-brand-ink-soft">
+                  添加地址后，积分兑礼时可快速选择寄送地址
+                </p>
+              </div>
             ) : (
               <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
                 {addresses.map((address) => (

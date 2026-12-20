@@ -174,12 +174,23 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const [skinTestUsage, setSkinTestUsage] = useState<SkinTestUsage | null>(null);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<VipView>("main");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pendingScrollResetRef = useRef(false);
   const changeView = useCallback(
     (next: VipView) => {
+      if (next !== view) {
+        // 补录面板不走主视图的退出动画（直接 hidden），返回时立即复位滚动；
+        // 主视图/等级对比切换则等退出动画完成再复位，避免退场时画面跳动
+        if (view === "spent-form" || view === "spent-history") {
+          scrollRef.current?.scrollTo?.({ top: 0 });
+        } else {
+          pendingScrollResetRef.current = true;
+        }
+      }
       setView(next);
       onTitleChange?.(vipViewTitle(next));
     },
-    [onTitleChange],
+    [view, onTitleChange],
   );
   const handleSubViewBack = useCallback(() => {
     if (view === "main") return false;
@@ -196,7 +207,6 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const [spentRevealed, setSpentRevealed] = useState(false);
   // 权益卡内部滚动状态：溢出且未滚到底时显示底部渐隐遮罩
   const [benefitsScroll, setBenefitsScroll] = useState({ overflowing: false, atBottom: false });
-  const scrollRef = useRef<HTMLDivElement>(null);
   const benefitsScrollRef = useRef<HTMLDivElement>(null);
   const { error: showError } = useToast();
   const { user, refresh } = useAuth();
@@ -336,11 +346,6 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
     void loadPointsData();
   }, [loadVIPData, loadPointsData]);
 
-  // 视图切换时回到顶部：整版内容淡入淡出后高度变化，避免停留在旧滚动位置
-  useEffect(() => {
-    scrollRef.current?.scrollTo?.({ top: 0 });
-  }, [view]);
-
   // 测肤用量不可用时的手动刷新
   const refreshSkinTestUsage = useCallback(async () => {
     setRefreshingUsage(true);
@@ -459,6 +464,10 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
           mode="wait"
           initial={false}
           onExitComplete={() => {
+            if (pendingScrollResetRef.current) {
+              scrollRef.current?.scrollTo?.({ top: 0 });
+              pendingScrollResetRef.current = false;
+            }
             // 回调取自最新一次渲染，闭包内 spentActive 即当前视图状态
             if (spentActive) setSpentRevealed(true);
           }}

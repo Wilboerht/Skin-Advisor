@@ -659,8 +659,22 @@ export function SpentAdjustmentPanel({
                 </button>
               </div>
             ) : applications.length === 0 ? (
-              <div className="flex min-h-[160px] items-center justify-center rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center text-[13px] font-light text-brand-ink-soft">
-                暂无录入提交
+              <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/65">
+                  <Clock className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                </span>
+                <p className="text-[13px] font-medium text-brand-charcoal">暂无录入记录</p>
+                <p className="text-[12px] font-light leading-relaxed text-brand-ink-soft">
+                  提交订单号与消费凭证后，可在这里查看审核进度与入账结果
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onViewChange("form")}
+                  className="mt-1.5 inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                >
+                  <Send className="h-3 w-3 text-brand-ink-soft/75" strokeWidth={1.7} />
+                  录入消费
+                </button>
               </div>
             ) : (
               applications.map((a) => {

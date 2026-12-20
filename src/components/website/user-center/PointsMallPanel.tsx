@@ -415,12 +415,14 @@ export function PointsMallPanel({
   const [creatingAddress, setCreatingAddress] = useState(false);
   // 面板视图：主视图 / 全部兑换记录 / 兑换详情 / 确认兑换（整版淡入淡出）
   const [view, setView] = useState<MallView>("main");
+  const [pendingScrollReset, setPendingScrollReset] = useState(false);
   const changeView = useCallback(
     (next: MallView) => {
+      if (next !== view) setPendingScrollReset(true);
       setView(next);
       onTitleChange?.(mallViewTitle(next));
     },
-    [onTitleChange],
+    [view, onTitleChange],
   );
   // 兑换详情返回目标（从主视图或全部记录进入）
   const [detailFrom, setDetailFrom] = useState<"main" | "records">("main");
@@ -710,11 +712,6 @@ export function PointsMallPanel({
     return () => window.removeEventListener(POINTS_CHANGED_EVENT, onPointsChanged);
   }, [loadPointsData, loadGiftsData]);
 
-  // 视图切换时回到顶部：整版内容淡入淡出后高度变化，避免停留在旧滚动位置
-  useEffect(() => {
-    scrollRef.current?.scrollTo?.({ top: 0 });
-  }, [view]);
-
   // 兑换成功提示 5 秒后自动消失
   useEffect(() => {
     if (!redeemSuccess) return;
@@ -809,7 +806,16 @@ export function PointsMallPanel({
         scrollRef={scrollRef}
         onScroll={handleScroll}
       >
-        <AnimatePresence mode="wait" initial={false}>
+        <AnimatePresence
+          mode="wait"
+          initial={false}
+          onExitComplete={() => {
+            if (pendingScrollReset) {
+              scrollRef.current?.scrollTo?.({ top: 0 });
+              setPendingScrollReset(false);
+            }
+          }}
+        >
           {view === "main" ? (
             <m.div
               key="main"
@@ -903,9 +909,12 @@ export function PointsMallPanel({
                       <Loader2 className="h-3.5 w-3.5 animate-spin" /> 明细加载中...
                     </div>
                   ) : pointsData.recent.length === 0 ? (
-                    <p className="py-5 text-center text-[12.5px] font-light text-brand-ink-soft">
-                      暂无积分明细
-                    </p>
+                    <div className="flex flex-col items-center gap-1.5 py-5 text-center">
+                      <Clock className="h-4 w-4 text-brand-ink-soft/45" strokeWidth={1.6} />
+                      <p className="text-[12px] font-light text-brand-ink-soft">
+                        暂无积分明细
+                      </p>
+                    </div>
                   ) : (
                     pointsData.recent.map((r) => (
                       <div
@@ -970,24 +979,31 @@ export function PointsMallPanel({
               </button>
             </div>
           ) : giftsData.redeemRate === null ? (
-            <div className="flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 px-4 py-6 text-center">
-              <p className="flex items-center gap-1.5 text-[12.5px] font-light text-brand-ink-soft">
-                <Lock className="h-3.5 w-3.5" strokeWidth={1.6} />
-                升级银卡会员解锁积分兑换
+            <div className="flex min-h-[170px] flex-col items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 px-4 py-7 text-center">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/65">
+                <Lock className="h-[18px] w-[18px]" strokeWidth={1.6} />
+              </span>
+              <p className="text-[13px] font-medium text-brand-charcoal">升级银卡会员解锁积分兑换</p>
+              <p className="text-[12px] font-light leading-relaxed text-brand-ink-soft">
+                银卡及以上会员可使用积分兑换好礼
               </p>
               {onNavigateVip && (
                 <button
                   type="button"
                   onClick={onNavigateVip}
-                  className="inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/65 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                  className="mt-1.5 inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/65 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
                 >
                   去会员中心
                 </button>
               )}
             </div>
           ) : giftsData.gifts.length === 0 ? (
-            <div className="flex min-h-[120px] items-center justify-center rounded-[18px] bg-brand-surface-warm/50 text-[12.5px] font-light text-brand-ink-soft">
-              暂无上架礼品
+            <div className="flex min-h-[150px] flex-col items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 px-4 py-7 text-center">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/65">
+                <Gift className="h-[18px] w-[18px]" strokeWidth={1.6} />
+              </span>
+              <p className="text-[13px] font-medium text-brand-charcoal">暂无上架礼品</p>
+              <p className="text-[12px] font-light text-brand-ink-soft">礼品正在准备中，敬请期待</p>
             </div>
           ) : (
             <>
@@ -1108,9 +1124,10 @@ export function PointsMallPanel({
                 </button>
               </div>
             ) : redemptions.length === 0 ? (
-              <p className="py-5 text-center text-[12.5px] font-light text-brand-ink-soft">
-                暂无兑换记录
-              </p>
+              <div className="flex flex-col items-center gap-1.5 py-5 text-center">
+                <Clock className="h-4 w-4 text-brand-ink-soft/45" strokeWidth={1.6} />
+                <p className="text-[12px] font-light text-brand-ink-soft">暂无兑换记录</p>
+              </div>
             ) : (
               renderRedemptionList(previewRedemptions, "main")
             )}
@@ -1344,9 +1361,23 @@ export function PointsMallPanel({
                     </button>
                   </div>
                 ) : redemptions.length === 0 ? (
-                  <p className="flex min-h-[120px] items-center justify-center text-center text-[13px] font-light text-brand-ink-soft">
-                    暂无兑换记录
-                  </p>
+                  <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 px-4 py-7 text-center">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/65">
+                      <Clock className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                    </span>
+                    <p className="text-[13px] font-medium text-brand-charcoal">暂无兑换记录</p>
+                    <p className="text-[12px] font-light leading-relaxed text-brand-ink-soft">
+                      还没有兑换过礼品，去兑换好礼看看吧
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => changeView("main")}
+                      className="mt-1.5 inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                    >
+                      <Gift className="h-3 w-3 text-brand-ink-soft/75" strokeWidth={1.7} />
+                      去兑换好礼
+                    </button>
+                  </div>
                 ) : (
                   <>
                     {renderRedemptionList(redemptions, "records")}
@@ -1654,22 +1685,17 @@ export function PointsMallPanel({
         hidePrice
         actionArea={
           detailGift ? (
-            <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
-              <div className="flex items-baseline justify-between gap-3">
-                <div>
-                  <p className="text-[11.5px] font-light tracking-[0.03em] text-brand-ink-soft">
-                    积分兑换
-                  </p>
-                  <p className="mt-1.5 flex items-baseline gap-1.5">
-                    <span className="text-[26px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
-                      {detailGift.cost?.toLocaleString()}
-                    </span>
-                    <span className="text-[12px] font-light text-brand-ink-soft">积分</span>
-                  </p>
-                </div>
-                <span className="shrink-0 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="flex items-baseline gap-1">
+                  <span className="text-[24px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                    {detailGift.cost?.toLocaleString()}
+                  </span>
+                  <span className="text-[12px] font-light text-brand-ink-soft">积分</span>
+                </p>
+                <p className="mt-1 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
                   参考价 ¥{detailGift.priceYuan.toLocaleString()}
-                </span>
+                </p>
               </div>
               <button
                 type="button"
@@ -1679,7 +1705,7 @@ export function PointsMallPanel({
                   setDetailGift(null);
                   openRedeem(gift);
                 }}
-                className={`mt-4 inline-flex h-11 w-full items-center justify-center rounded-full text-[14px] font-medium tracking-[0.01em] transition-all active:scale-[0.99] ${
+                className={`inline-flex h-11 shrink-0 items-center justify-center rounded-full px-7 text-[14px] font-medium tracking-[0.01em] transition-all active:scale-[0.99] ${
                   detailGift.affordable
                     ? "bg-brand-charcoal text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.16)] hover:bg-brand-primary cursor-pointer"
                     : "cursor-not-allowed bg-brand-surface-warm/80 text-brand-ink-soft/65"
@@ -1687,9 +1713,6 @@ export function PointsMallPanel({
               >
                 {detailGift.affordable ? "立即兑换" : "积分不足"}
               </button>
-              <p className="mt-2.5 text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
-                兑换后可在「我的兑换记录」中查看发货进度
-              </p>
             </div>
           ) : null
         }

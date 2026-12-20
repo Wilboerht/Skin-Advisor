@@ -130,9 +130,13 @@ export function TestHistoryList({
   return (
     <div>
       {title && (
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-[15px] font-medium text-foreground">{title}</h3>
-          {total > 0 && <span className="text-[12px] text-muted-foreground">共 {total} 条</span>}
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-[15px] font-medium text-brand-charcoal">{title}</h3>
+          {total > 0 && (
+            <span className="text-[12px] font-light tabular-nums text-brand-ink-soft">
+              共 {total} 条
+            </span>
+          )}
         </div>
       )}
 
@@ -147,39 +151,47 @@ export function TestHistoryList({
           ))}
         </div>
       ) : authExpired ? (
-        <div className="h-48 flex flex-col items-center justify-center gap-4">
-          <p className="text-[13px] text-muted-foreground">登录状态已过期，请重新登录后查看</p>
+        <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center">
+          <p className="text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
+            登录状态已过期，请重新登录后查看
+          </p>
           <button
             type="button"
             onClick={() => onRequestLogin?.()}
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-colors duration-300"
+            className="inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
           >
             重新登录
           </button>
         </div>
       ) : error ? (
-        <div className="h-48 flex flex-col items-center justify-center gap-4">
-          <p className="text-[13px] text-muted-foreground">测肤记录加载失败，请检查网络后重试</p>
+        <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center">
+          <p className="text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
+            测肤记录加载失败，请检查网络后重试
+          </p>
           <button
             type="button"
             onClick={() => {
               if (!busyRef.current) fetchHistory();
             }}
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-colors duration-300"
+            className="inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
           >
             重新加载
           </button>
         </div>
       ) : history.length === 0 ? (
-        <div className="text-center py-14 md:py-20">
-          <Clock className="w-7 h-7 mx-auto mb-3 text-muted-foreground" strokeWidth={1.5} />
-          <h3 className="text-[15px] font-medium text-foreground mb-1.5">暂无测肤记录</h3>
-          <p className="text-[13px] text-muted-foreground mb-5">开始第一次 AI 皮肤分析</p>
+        <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/65">
+            <Clock className="h-[18px] w-[18px]" strokeWidth={1.6} />
+          </span>
+          <h3 className="text-[13px] font-medium text-brand-charcoal">暂无测肤记录</h3>
+          <p className="text-[12px] font-light leading-relaxed text-brand-ink-soft">
+            开始第一次 AI 皮肤分析
+          </p>
           <Link
             href="/questions"
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-full text-[12px] tracking-[0.05em] text-[var(--color-brand-charcoal-light)] border border-brand-charcoal/20 hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04] transition-colors duration-300"
+            className="mt-1.5 inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98]"
           >
-            <ScanFace className="w-3.5 h-3.5" />
+            <ScanFace className="h-3.5 w-3.5 text-brand-ink-soft/75" strokeWidth={1.7} />
             立即测肤
           </Link>
         </div>
@@ -267,13 +279,13 @@ export function TestHistoryList({
               setPage((p) => Math.max(1, p - 1));
             }}
             disabled={page <= 1 || loading}
-            className="inline-flex items-center gap-1 h-10 px-3.5 rounded-full border border-brand-charcoal/20 text-[12px] text-muted-foreground transition-colors hover:border-brand-charcoal/50 hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex h-9 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
           >
-            <ChevronLeft className="w-3.5 h-3.5" />
+            <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
             上一页
           </button>
 
-          <span className="text-[12px] text-muted-foreground tabular-nums">
+          <span className="text-[12px] font-light tabular-nums text-brand-ink-soft">
             {page} / {totalPages}
           </span>
 
@@ -284,7 +296,7 @@ export function TestHistoryList({
               setPage((p) => Math.min(totalPages, p + 1));
             }}
             disabled={page >= totalPages || loading}
-            className="inline-flex items-center gap-1 h-10 px-3.5 rounded-full border border-brand-charcoal/20 text-[12px] text-muted-foreground transition-colors hover:border-brand-charcoal/50 hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex h-9 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
           >
             下一页
             <ChevronRight className="w-3.5 h-3.5" />

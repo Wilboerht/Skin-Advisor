@@ -110,8 +110,10 @@ interface DiaryPanelProps {
  */
 export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewChange }: DiaryPanelProps) {
   const { user } = useAuth();
+  const pendingScrollResetRef = useRef(false);
   const handleSubViewBack = useCallback(() => {
     if (!historyView) return false;
+    pendingScrollResetRef.current = true;
     onHistoryViewChange(false);
     return true;
   }, [historyView, onHistoryViewChange]);
@@ -265,11 +267,6 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
       ? { dates: points.map((point) => point.date), scores: points.map((point) => point.score) }
       : null;
   }, [aggregatedTrends, rangeCutoff, selectedTrendMetric]);
-
-  // 切换视图时内容区回到顶部
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [historyView]);
 
   // 聚合首屏响应落库：条目 + 分页信息 + 里程碑统计（含游标复位）
   const applyBootstrap = useCallback((data: {
@@ -703,7 +700,10 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
           {testsLoaded && testsTotal > 0 ? (
             <button
               type="button"
-              onClick={() => onHistoryViewChange(true)}
+              onClick={() => {
+            pendingScrollResetRef.current = true;
+            onHistoryViewChange(true);
+          }}
               className="inline-flex cursor-pointer items-center gap-0.5 text-[12px] font-light tracking-[0.04em] text-brand-ink-soft transition-colors hover:text-brand-charcoal"
             >
               查看全部测肤记录
@@ -791,7 +791,10 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
         <div className="mt-2.5 flex justify-end">
           <button
             type="button"
-            onClick={() => onHistoryViewChange(true)}
+            onClick={() => {
+            pendingScrollResetRef.current = true;
+            onHistoryViewChange(true);
+          }}
             className="inline-flex items-center gap-0.5 text-[12px] font-light tracking-[0.04em] text-brand-ink-soft transition-colors hover:text-brand-charcoal cursor-pointer"
           >
             全部测肤记录
@@ -972,7 +975,16 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                   </div>
                 )}
 
-                <AnimatePresence mode="wait" initial={false}>
+                <AnimatePresence
+                  mode="wait"
+                  initial={false}
+                  onExitComplete={() => {
+                    if (pendingScrollResetRef.current) {
+                      scrollRef.current?.scrollTo?.({ top: 0 });
+                      pendingScrollResetRef.current = false;
+                    }
+                  }}
+                >
                   {historyView ? (
                     <m.div
                       key="history"
@@ -984,7 +996,10 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                       <div className="mb-4 hidden items-center md:flex">
                         <button
                           type="button"
-                          onClick={() => onHistoryViewChange(false)}
+                          onClick={() => {
+                            pendingScrollResetRef.current = true;
+                            onHistoryViewChange(false);
+                          }}
                           className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm cursor-pointer"
                         >
                           <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
