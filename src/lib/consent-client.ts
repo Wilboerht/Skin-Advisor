@@ -17,6 +17,9 @@ export interface ConsentApiState {
     contentHashes: LocalConsentHashes;
 }
 
+/** 授权检查结果：区分“确实未同意”和“服务端暂时不可用”，避免把网络错误误报成未同意 */
+export type ConsentCheckResult = "granted" | "required" | "unavailable";
+
 export async function fetchConsentState(): Promise<ConsentApiState | null> {
     // 旧 Safari/WebView 不支持 AbortSignal.timeout，用 AbortController 做兼容降级
     const controller = new AbortController();
@@ -62,34 +65,40 @@ export async function recordClientConsent(
 }
 
 /**
- * 确保服务端已有同意记录。
+ * 确保服务端已有当前版本完整授权。
  *
- * 只在本地存在显式同意记录时做一次迁移写入；没有本地同意时返回 false，
+ * - granted：服务端已授予全部 scope
+ * - required：服务端明确缺少授权，且本地记录无法迁移（需重新展示同意页）
+ * - unavailable：服务端/网络异常，不能判定用户未同意
+ *
+ * 只在本地存在显式同意记录时做一次迁移写入；没有本地同意时返回 required（或 unavailable），
  * 由调用方引导用户重新阅读并同意，不能在分析流程里静默 `agreed: true`。
  */
 export async function ensureClientConsent(
     scopes: ConsentScope[] = ALL_CONSENT_SCOPES
-): Promise<boolean> {
+): Promise<ConsentCheckResult> {
     const state = await fetchConsentState();
-    if (state && scopes.every((scope) => state.granted.includes(scope))) return true;
+    if (!state) return "unavailable";
+    if (scopes.every((scope) => state.granted.includes(scope))) return "granted";
 
     const local = getPrivacyConsentPayload();
     if (!local?.consentedAt || !local.contentHashes || local.version !== CONSENT_VERSION) {
-        return false;
+        return "required";
     }
 
     // 本地同意必须和服务器当前发布内容 hash 一致，才允许迁移写入；
     // 否则说明政策内容已变化，必须重新展示同意页，不能静默补写。
-    const current = state?.contentHashes;
+    const current = state.contentHashes;
     if (
         !current?.privacy ||
         !current?.terms ||
         local.contentHashes.privacy !== current.privacy ||
         local.contentHashes.terms !== current.terms
     ) {
-        return false;
+        return "required";
     }
 
     const recorded = await recordClientConsent(scopes);
-    return !!recorded && scopes.every((scope) => recorded.granted.includes(scope));
+    if (!recorded) return "unavailable";
+    return scopes.every((scope) => recorded.granted.includes(scope)) ? "granted" : "required";
 }

@@ -301,9 +301,12 @@ export function useAsyncAnalysis() {
             }
 
             if (user?.id) {
-                const consentOk = await ensureClientConsent();
-                if (!consentOk) {
+                const consent = await ensureClientConsent();
+                if (consent === 'required') {
                     throw new AnalysisError('CONSENT_REQUIRED', "测肤授权未完成，请重新阅读并同意隐私政策后再试。");
+                }
+                if (consent === 'unavailable') {
+                    throw new AnalysisError('NETWORK', "授权状态校验失败，请检查网络后重试。");
                 }
             }
 
