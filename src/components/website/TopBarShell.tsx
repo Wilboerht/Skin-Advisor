@@ -578,7 +578,7 @@ export function TopBarShell({
                                                 <div className="grid grid-cols-2 gap-2.5">
                                                     {group.map(({ item }) => {
                                                         const legalClass =
-                                                            "flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-brand-charcoal/[0.06] bg-card/70 px-3 text-[13px] font-light tracking-[0.03em] text-brand-ink-soft transition-colors active:bg-brand-selected/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:text-current";
+                                                            "flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-brand-border/70 bg-brand-surface-warm/70 px-3 text-[13px] font-light tracking-[0.03em] text-brand-charcoal/80 shadow-[0_1px_2px_rgba(23,62,85,0.05)] transition-colors active:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:text-current";
                                                         const content = (
                                                             <>
                                                                 {item.icon}
@@ -602,7 +602,7 @@ export function TopBarShell({
                                                 <div className="flex flex-col gap-2.5">
                                                     {group.map(({ item }) => {
                                                         const secondaryClass =
-                                                            "flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-brand-charcoal/[0.1] px-5 text-[14px] font-medium tracking-[0.03em] text-brand-charcoal-light transition-colors active:bg-brand-charcoal/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-current";
+                                                            "flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-brand-border/70 bg-brand-surface-warm/70 px-5 text-[14px] font-medium tracking-[0.03em] text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.05)] transition-colors active:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-current";
                                                         const content = (
                                                             <>
                                                                 {item.icon}

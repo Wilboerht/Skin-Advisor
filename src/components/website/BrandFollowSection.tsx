@@ -98,7 +98,7 @@ function BrandQrTile({ account }: { account: BrandAccount }) {
 /** 移动端菜单底部关注入口：微信服务号 / 小红书官号 / 抖音官号二维码（上、左、右边距一致） */
 export function BrandFollowSection() {
     return (
-        <section className="grid w-full grid-cols-3 gap-3 rounded-[20px] border border-brand-charcoal/[0.06] bg-brand-surface-warm/45 px-4 pb-3.5 pt-4">
+        <section className="grid w-full grid-cols-3 gap-3 rounded-[20px] border border-brand-border/70 bg-brand-surface-warm/60 px-4 pb-3.5 pt-4">
             {BRAND_ACCOUNTS.map((account) => (
                 <div key={account.key} className="flex flex-col items-center">
                     <BrandQrTile account={account} />
