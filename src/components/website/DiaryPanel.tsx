@@ -640,7 +640,7 @@ export function DiaryPanel({
 
   const rangeTabs = aggregatedTrends ? (
     <div
-      className="flex items-center gap-0.5 rounded-full bg-brand-surface-warm/85 p-1"
+      className="flex items-center gap-0.5 rounded-full bg-white/65 p-1"
       role="group"
       aria-label="趋势时间范围"
     >
@@ -652,8 +652,8 @@ export function DiaryPanel({
           aria-pressed={trendRange === r}
           className={`inline-flex items-center rounded-full px-2.5 py-1.5 text-[12px] transition-all cursor-pointer ${
             trendRange === r
-              ? "bg-white font-medium text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.12)]"
-              : "font-light text-brand-ink-soft hover:text-brand-charcoal"
+              ? "bg-brand-charcoal font-medium text-white shadow-[0_1px_2px_rgba(23,62,85,0.14)]"
+              : "font-light text-brand-ink-soft hover:bg-white/60 hover:text-brand-charcoal"
           }`}
         >
           {r} 天
@@ -668,7 +668,7 @@ export function DiaryPanel({
         aria-label="趋势指标"
         value={selectedTrendMetric?.key ?? ""}
         onChange={(e) => setTrendMetric(e.target.value)}
-        className="h-8 cursor-pointer appearance-none rounded-full border border-brand-border/70 bg-white/75 pl-3.5 pr-8 text-[12px] font-normal text-brand-charcoal outline-none transition-colors hover:border-brand-charcoal/25 hover:bg-white focus-visible:ring-2 focus-visible:ring-brand-charcoal/15"
+        className="h-8 cursor-pointer appearance-none rounded-full border border-brand-border/70 bg-white/70 pl-3.5 pr-8 text-[12px] font-normal text-brand-charcoal outline-none transition-colors hover:border-brand-charcoal/25 hover:bg-white focus-visible:ring-2 focus-visible:ring-brand-charcoal/15"
       >
         {trendMetricOptions.map((metric) => (
           <option key={metric.key} value={metric.key}>
@@ -743,7 +743,7 @@ export function DiaryPanel({
         </div>
       )}
 
-      <div className="rounded-[20px] border border-brand-border/70 bg-white/80 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+      <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
         {aggregatedTrends && rangeTabs && (
           <div className="mb-4 flex items-center justify-between gap-2">
             {rangeTabs}
@@ -754,12 +754,12 @@ export function DiaryPanel({
           <div className="animate-pulse">
             <div className="mb-3 flex items-end justify-between">
               <div>
-                <div className="mb-2.5 h-3 w-28 rounded-full bg-brand-charcoal/[0.06]" />
-                <div className="h-9 w-28 rounded-lg bg-brand-charcoal/[0.08]" />
+                <div className="mb-2.5 h-3 w-28 rounded-full bg-white/70" />
+                <div className="h-9 w-28 rounded-lg bg-white/75" />
               </div>
-              <div className="h-6 w-16 rounded-full bg-brand-charcoal/[0.06]" />
+              <div className="h-6 w-16 rounded-full bg-white/70" />
             </div>
-            <div className="h-28 rounded-[14px] bg-brand-surface-warm/65" />
+            <div className="h-28 rounded-[14px] bg-white/45" />
           </div>
         ) : trendsError ? (
           <div className="flex items-center justify-between gap-3 rounded-[16px] bg-brand-warning/10 px-4 py-3">
