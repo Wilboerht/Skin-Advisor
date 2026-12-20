@@ -843,7 +843,10 @@ export default function QuestionsPage() {
 
     if (!genderConfirmed) {
         return (
-            <FlowChrome onExit={handleGenderExit}>
+            <FlowChrome
+                onExit={handleGenderExit}
+                back={{ label: "退出测试", onClick: handleGenderExit }}
+            >
                 <div
                     ref={genderScrollRef}
                     className="w-full min-h-0 flex-1 overflow-y-auto overscroll-y-contain"

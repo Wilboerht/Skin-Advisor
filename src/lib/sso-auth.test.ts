@@ -62,7 +62,9 @@ import {
     isSubsiteAccountDisabled,
     verifyMpBearerToken,
     markAccessTokenRevoked,
+    normalizeSsoAvatarUrl,
     resetProfileSyncBackoffForTests,
+    upsertLocalUser,
     MP_CLIENT_ID,
 } from "./sso-auth";
 
@@ -322,6 +324,52 @@ describe("getSessionUser Bearer 通道", () => {
         mocks.isDisabledUser.mockReturnValue(true);
         const user = await getSessionUser(bearerReq("valid-mp-token-3"));
         expect(user).toBeNull();
+    });
+});
+
+describe("头像三态同步与地址归一化", () => {
+    it("相对路径/协议相对地址归一化为绝对地址", () => {
+        expect(normalizeSsoAvatarUrl("/uploads/a.png")).toBe("https://nihplod.cn/uploads/a.png");
+        expect(normalizeSsoAvatarUrl("//cdn.example.com/a.png")).toBe("https://cdn.example.com/a.png");
+        expect(normalizeSsoAvatarUrl(" https://thirdwx.qlogo.cn/a.png ")).toBe("https://thirdwx.qlogo.cn/a.png");
+        expect(normalizeSsoAvatarUrl("")).toBeUndefined();
+        expect(normalizeSsoAvatarUrl(null)).toBeUndefined();
+    });
+
+    it("主站明确返回 null/空串时清除本地头像", async () => {
+        await upsertLocalUser({ sub: "user_mp_1" } as Parameters<typeof upsertLocalUser>[0], { avatar: null });
+        expect(mocks.upsert.mock.calls[0][0].update).toMatchObject({ avatarUrl: null });
+
+        mocks.upsert.mockClear();
+        await upsertLocalUser({ sub: "user_mp_1" } as Parameters<typeof upsertLocalUser>[0], { avatar: "" });
+        expect(mocks.upsert.mock.calls[0][0].update).toMatchObject({ avatarUrl: null });
+    });
+
+    it("未携带 avatar 字段时不触碰本地头像", async () => {
+        await upsertLocalUser({ sub: "user_mp_1" } as Parameters<typeof upsertLocalUser>[0], { nickname: "新昵称" });
+        expect(mocks.upsert.mock.calls[0][0].update).not.toHaveProperty("avatarUrl");
+    });
+
+    it("回源 userinfo 返回 avatar: null 时清除本地旧头像", async () => {
+        mocks.mpVerify.mockResolvedValue({ sub: "user_mp_1" });
+        mocks.upsert
+            .mockResolvedValueOnce({
+                ...dbUser,
+                avatarUrl: "https://nihplod.cn/uploads/old.png",
+                profileSyncedAt: new Date(0),
+            })
+            .mockResolvedValueOnce({ ...dbUser, avatarUrl: null, profileSyncedAt: new Date() });
+        mocks.fetch.mockResolvedValue({
+            ok: true,
+            json: async () => ({ avatar: null }),
+        });
+
+        const user = await getSessionUser(bearerReq("stale-avatar-token"));
+
+        expect(mocks.fetch).toHaveBeenCalledTimes(1);
+        expect(mocks.upsert).toHaveBeenCalledTimes(2);
+        expect(mocks.upsert.mock.calls[1][0].update).toMatchObject({ avatarUrl: null });
+        expect(user?.avatar).toBeNull();
     });
 });
 

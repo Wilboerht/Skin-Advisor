@@ -8,19 +8,27 @@ const mocks = vi.hoisted(() => ({
     refreshSessionFromCookie: vi.fn(),
     verify: vi.fn(),
     findUnique: vi.fn(),
+    update: vi.fn(),
     fetch: vi.fn(),
 }));
 
 vi.mock("@/lib/sso-auth", () => ({
     getSessionUser: mocks.getSessionUser,
     upsertLocalUser: mocks.upsertLocalUser,
+    normalizeSsoAvatarUrl: (avatar?: string | null) => {
+        const trimmed = typeof avatar === "string" ? avatar.trim() : "";
+        if (!trimmed) return undefined;
+        if (trimmed.startsWith("//")) return `https:${trimmed}`;
+        if (trimmed.startsWith("/")) return `https://nihplod.cn${trimmed}`;
+        return trimmed;
+    },
     getAccessToken: mocks.getAccessToken,
     refreshSessionFromCookie: mocks.refreshSessionFromCookie,
     ssoVerifier: { verify: mocks.verify },
 }));
 
 vi.mock("@/lib/prisma", () => ({
-    default: { user: { findUnique: mocks.findUnique } },
+    default: { user: { findUnique: mocks.findUnique, update: mocks.update } },
 }));
 
 vi.mock("@/lib/logger", () => ({
@@ -129,6 +137,99 @@ describe("GET /api/account/profile", () => {
         const body = await res.json();
         expect(body.hasPassword).toBe(true);
     });
+
+    it("官网返回新头像时同步本地副本并返回归一化地址", async () => {
+        mocks.findUnique.mockResolvedValue({
+            name: "小红",
+            avatarUrl: "https://nihplod.cn/uploads/old.png",
+            gender: "female",
+            phoneNumber: "13812341234",
+            membershipLevel: "GOLD",
+            createdAt: null,
+        });
+        mocks.fetch.mockResolvedValue(jsonResponse(200, { avatar: "/uploads/new.png" }));
+        mocks.update.mockResolvedValue({
+            name: "小红",
+            avatarUrl: "https://nihplod.cn/uploads/new.png",
+            gender: "female",
+            phoneNumber: "13812341234",
+            membershipLevel: "GOLD",
+            createdAt: null,
+        });
+
+        const res = await GET(fakeReq());
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.avatar).toBe("https://nihplod.cn/uploads/new.png");
+        expect(mocks.update).toHaveBeenCalledWith({
+            where: { id: "u1" },
+            data: { avatarUrl: "https://nihplod.cn/uploads/new.png" },
+            select: expect.any(Object),
+        });
+    });
+
+    it("官网明确返回 avatar: null 时清除本地旧头像", async () => {
+        mocks.findUnique.mockResolvedValue({
+            name: "小红",
+            avatarUrl: "https://nihplod.cn/uploads/old.png",
+            gender: "female",
+            phoneNumber: "13812341234",
+            membershipLevel: "GOLD",
+            createdAt: null,
+        });
+        mocks.fetch.mockResolvedValue(jsonResponse(200, { avatar: null }));
+        mocks.update.mockResolvedValue({
+            name: "小红",
+            avatarUrl: null,
+            gender: "female",
+            phoneNumber: "13812341234",
+            membershipLevel: "GOLD",
+            createdAt: null,
+        });
+
+        const res = await GET(fakeReq());
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.avatar).toBeNull();
+        expect(mocks.update).toHaveBeenCalledWith({
+            where: { id: "u1" },
+            data: { avatarUrl: null },
+            select: expect.any(Object),
+        });
+    });
+
+    it("官网页未下发 avatar 字段时不覆盖本地头像", async () => {
+        mocks.findUnique.mockResolvedValue({
+            name: "小红",
+            avatarUrl: "https://nihplod.cn/uploads/keep.png",
+            gender: "female",
+            phoneNumber: "13812341234",
+            membershipLevel: "GOLD",
+            createdAt: null,
+        });
+        mocks.fetch.mockResolvedValue(jsonResponse(200, { birthday: "1995-06-01" }));
+
+        const res = await GET(fakeReq());
+        const body = await res.json();
+        expect(body.avatar).toBe("https://nihplod.cn/uploads/keep.png");
+        expect(mocks.update).not.toHaveBeenCalled();
+    });
+
+    it("官网不可达时本地历史相对头像地址也被归一化", async () => {
+        mocks.findUnique.mockResolvedValue({
+            name: "小红",
+            avatarUrl: "/uploads/legacy.png",
+            gender: null,
+            phoneNumber: null,
+            membershipLevel: null,
+            createdAt: null,
+        });
+        mocks.fetch.mockRejectedValue(new Error("fetch failed"));
+
+        const res = await GET(fakeReq());
+        const body = await res.json();
+        expect(body.avatar).toBe("https://nihplod.cn/uploads/legacy.png");
+    });
 });
 
 describe("PATCH /api/account/profile", () => {
@@ -186,6 +287,32 @@ describe("PATCH /api/account/profile", () => {
         expect(mocks.upsertLocalUser).toHaveBeenCalledWith(
             { sub: "u1" },
             expect.objectContaining({ nickname: "新昵称", gender: "male" })
+        );
+    });
+
+    it("PATCH 返回相对头像地址时归一化为绝对地址", async () => {
+        mocks.fetch.mockResolvedValue(jsonResponse(200, { success: true, avatar: "/uploads/b.png" }));
+
+        const res = await PATCH(fakeReq({ avatar: "https://smart.nihplod.cn/uploads/b.png" }));
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.avatar).toBe("https://nihplod.cn/uploads/b.png");
+        expect(mocks.upsertLocalUser).toHaveBeenCalledWith(
+            { sub: "u1" },
+            expect.objectContaining({ avatar: "/uploads/b.png" })
+        );
+    });
+
+    it("PATCH 官网返回 avatar: null 时返回 null 并透传清除本地头像", async () => {
+        mocks.fetch.mockResolvedValue(jsonResponse(200, { success: true, nickname: "n", avatar: null }));
+
+        const res = await PATCH(fakeReq({ nickname: "n" }));
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.avatar).toBeNull();
+        expect(mocks.upsertLocalUser).toHaveBeenCalledWith(
+            { sub: "u1" },
+            expect.objectContaining({ avatar: null })
         );
     });
 

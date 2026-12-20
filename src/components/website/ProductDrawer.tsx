@@ -162,7 +162,7 @@ export function ProductDrawer({
           )}
           onClick={onClose}
         >
-          <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-[#F4F1E7]/70 backdrop-blur-md lg:bg-black/20 lg:backdrop-blur-sm" />
 
           <m.div
             ref={dialogRef}

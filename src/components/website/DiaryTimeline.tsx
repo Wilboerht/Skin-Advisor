@@ -11,6 +11,7 @@ import {
   Loader2,
   Meh,
   Pencil,
+  ScanFace,
   Smile,
   Trash2,
 } from "lucide-react";
@@ -242,24 +243,34 @@ export function DiaryTimeline({
         return (
           <div key={group.dateStr}>
             {monthDivider && (
-              <div className="mb-4 mt-2 first:mt-0">
-                <span className="text-[12px] tracking-[0.2em] text-foreground/75">
+              <div className="mb-3 mt-4 first:mt-0">
+                <span className="px-1 text-[12px] font-light tracking-[0.06em] text-brand-ink-soft">
                   {monthDivider}
                 </span>
               </div>
             )}
             <div className="flex gap-3 md:gap-4">
               {/* 左轴：日号（极简，无星期）；今天以「今日」字面标注 */}
-              <div className="w-10 shrink-0 pt-0.5 text-center">
-                <div className={`text-base font-sans leading-tight ${isToday ? "text-foreground font-medium" : "text-foreground/75"}`}>
+              <div className={`w-10 shrink-0 text-center ${testsOnly ? "pt-3" : "pt-0.5"}`}>
+                <div
+                  className={`font-sans leading-tight ${
+                    testsOnly ? "text-[14px]" : "text-base"
+                  } ${isToday ? "font-medium text-brand-charcoal" : "font-normal text-brand-ink-soft"}`}
+                >
                   {isToday ? "今日" : `${dayOf(group.dateStr)}日`}
                 </div>
               </div>
 
-              {/* 右侧事件列：细竖线串联，事件直接平铺（无卡片） */}
-              <div className="relative flex-1 border-l border-brand-charcoal/[0.14] pl-5 pb-6 space-y-4">
+              {/* 右侧事件列：测肤记录用卡片承载；混合时间线保持细竖线串联 */}
+              <div
+                className={
+                  testsOnly
+                    ? "relative min-w-0 flex-1 space-y-2.5 pb-5"
+                    : "relative flex-1 border-l border-brand-charcoal/[0.14] pl-5 pb-6 space-y-4"
+                }
+              >
                 {/* 今日打卡引导：今天没有任何事件时展示完整引导盒；有测肤等事件但无日记时补一条打卡入口 */}
-                {isToday && !visibleEvents.some((e) => e.kind === "diary") && (
+                {!testsOnly && isToday && !visibleEvents.some((e) => e.kind === "diary") && (
                   visibleEvents.length === 0 ? (
                     <div className="relative">
                       <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-dashed border-brand-charcoal/25 bg-card" />
@@ -321,7 +332,8 @@ export function DiaryTimeline({
 
                 {/* 补打卡：过去的空日期（写入窗口内）提供补录入口，错过不再永久断档。
                     当日已有被隐藏的测肤自动条目时改为编辑入口，避免 upsert 静默覆盖 */}
-                {!isToday &&
+                {!testsOnly &&
+                  !isToday &&
                   !visibleEvents.some((e) => e.kind === "diary") &&
                   onCheckIn &&
                   canBackfill(group.dateStr) && (
@@ -458,10 +470,52 @@ export function DiaryTimeline({
                     );
                   }
 
-                  // 测肤里程碑：同样去卡片化，实心圆点 + 单行文本链接
+                  // 测肤里程碑：测肤模式用卡片 + 大分数建立视觉重心；混合时间线保持去卡片化
                   const result = ev.test.analysisResult;
                   const score = result?.faceAnalysis?.overallScore;
                   const skinType = result?.skinProfile?.typeLabel || result?.skinType?.typeLabel;
+                  if (testsOnly) {
+                    const hasScore = score != null && score > 0;
+                    const scoreTone = !hasScore
+                      ? "bg-white/75 text-brand-charcoal/70"
+                      : score >= 80
+                        ? "bg-brand-success/15 text-brand-success"
+                        : score >= 60
+                          ? "bg-brand-warning/20 text-brand-bronze-dark"
+                          : "bg-brand-danger/10 text-brand-danger";
+                    return (
+                      <Link
+                        key={`t-${ev.test.sessionId}-${i}`}
+                        href={`/reports/${ev.test.sessionId}?skipCover=1`}
+                        className="group flex items-center justify-between gap-3 rounded-[16px] bg-brand-surface-warm/55 px-3.5 py-3 transition-colors hover:bg-brand-surface-warm/80"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${scoreTone}`}
+                          >
+                            <ScanFace className="h-4 w-4" strokeWidth={1.7} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-light text-brand-ink-soft">
+                              <span className="font-normal text-brand-charcoal">完成测肤</span>
+                              {skinType && <span className="truncate">{skinType}</span>}
+                            </p>
+                            {hasScore && (
+                              <p className="mt-1 flex items-baseline gap-1">
+                                <span className="text-[22px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                                  {score}
+                                </span>
+                                <span className="text-[11.5px] font-light text-brand-ink-soft">分</span>
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
+                          <ChevronRight className="h-4 w-4" strokeWidth={1.7} />
+                        </span>
+                      </Link>
+                    );
+                  }
                   return (
                     <div key={`t-${ev.test.sessionId}-${i}`} className="relative">
                       <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-card bg-[var(--color-brand-charcoal-light)]" />

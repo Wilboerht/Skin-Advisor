@@ -10,6 +10,7 @@ import {
     DEV_PREVIEW_USER_ID,
     isDevPreviewEnabled,
 } from "@/lib/dev-preview";
+import { seedDevSkinRecords } from "@/lib/dev-skin-seed";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +56,8 @@ async function seedDevPreviewData(userId: string) {
             skipDuplicates: true,
         });
     }
+
+    await seedDevSkinRecords(userId);
 }
 
 export async function GET(req: NextRequest) {

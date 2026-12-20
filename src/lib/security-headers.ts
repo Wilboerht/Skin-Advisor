@@ -18,6 +18,8 @@ const IMG_SRC = [
     "https://*.alicdn.com",
     "https://*.aliyuncs.com",
     "https://*.qpic.cn",
+    // 微信头像 CDN（thirdwx.qlogo.cn / wx.qlogo.cn），主站可能透传此类头像地址
+    "https://*.qlogo.cn",
     "https://*.myqcloud.com",
     "https://*.jd.com",
     "https://*.tmall.com",

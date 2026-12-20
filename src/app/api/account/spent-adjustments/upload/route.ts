@@ -62,7 +62,12 @@ export async function POST(req: NextRequest) {
         const data = await res.json().catch(() => null);
         if (!res.ok) {
             logger.warn("[account/spent-adjustments/upload] 官网响应异常", { status: res.status });
-            return NextResponse.json(normalizeUpstreamError(data, res.status), { status: res.status });
+            return NextResponse.json(
+                normalizeUpstreamError(data, res.status, {
+                    wwwAuthenticate: res.headers.get("www-authenticate"),
+                }),
+                { status: res.status }
+            );
         }
         return NextResponse.json(data);
     } catch (err) {

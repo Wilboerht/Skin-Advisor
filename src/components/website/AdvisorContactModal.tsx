@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, MessageCircleHeart } from "lucide-react";
+import { ArrowRight, Check, MessageCircleHeart, QrCode } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
@@ -116,9 +116,9 @@ function AdvisorContactBody({
 }
 
 const MOBILE_STEPS = [
-    "打开微信「扫一扫」",
-    "扫码添加专属顾问",
-    "获取顾问一对一服务",
+    "微信扫一扫",
+    "添加专属顾问",
+    "开始一对一咨询",
 ];
 
 function MobileSectionTitle({ children }: { children: string }) {
@@ -141,44 +141,52 @@ function AdvisorMobileBody({
 }) {
     if (hasAccess) {
         return (
-            <div className="flex flex-col gap-5">
-                <p className="text-[13.5px] font-light leading-[1.85] text-brand-charcoal-light">
-                    添加专属护肤顾问，获取报告深度解读、护理方案与产品搭配的一对一建议。
+            <div className="flex flex-col gap-4">
+                <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">
+                    添加专属顾问，获取报告解读与一对一护肤建议。
                 </p>
 
-                <section className="rounded-[20px] border border-brand-border/60 bg-brand-surface-warm/50 p-4">
-                    <div className="mb-3 flex items-center gap-2.5">
-                        <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-brand-bronze/60" />
-                        <h3 className="text-[14px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
-                            打开方式
-                        </h3>
+                <section className="relative overflow-hidden rounded-[22px] border border-brand-bronze/20 bg-[linear-gradient(135deg,#F4EBDD_0%,#FBF7F0_55%,#EEE1CE_100%)] p-4 shadow-[0_2px_10px_rgba(139,115,85,0.10)]">
+                    <div className="mb-3.5 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-brand-bronze-dark shadow-[0_1px_2px_rgba(139,115,85,0.12)]">
+                                <QrCode className="h-3.5 w-3.5" strokeWidth={1.8} />
+                            </span>
+                            <h3 className="text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
+                                打开方式
+                            </h3>
+                        </div>
+                        <span className="inline-flex h-5 items-center rounded-full bg-brand-bronze-dark px-2.5 text-[10.5px] font-medium tracking-[0.04em] text-white">
+                            微信扫码
+                        </span>
                     </div>
+
                     <div className="flex items-center gap-4">
-                        <AdvisorQr
-                            variant="placeholder"
-                            size={112}
-                            caption=""
-                            showPlaceholderLabel={false}
-                            className="shrink-0"
-                        />
-                        <ol className="min-w-0 flex-1 space-y-2.5">
+                        <div className="shrink-0 rounded-[20px] bg-white/90 p-2 shadow-[0_2px_8px_rgba(23,62,85,0.09)] ring-1 ring-white/80">
+                            <AdvisorQr
+                                variant="placeholder"
+                                size={112}
+                                caption=""
+                                showPlaceholderLabel={false}
+                            />
+                        </div>
+                        <ol className="min-w-0 flex-1 space-y-3">
                             {MOBILE_STEPS.map((step, index) => (
-                                <li
-                                    key={step}
-                                    className="flex gap-2.5 text-[12.5px] font-light leading-[1.6] text-brand-charcoal-light"
-                                >
-                                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-brand-bronze/25 bg-brand-surface text-[10px] font-medium tabular-nums text-brand-bronze-dark">
+                                <li key={step} className="flex items-center gap-2.5">
+                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-bronze-dark text-[10px] font-medium tabular-nums text-white shadow-[0_1px_2px_rgba(139,115,85,0.18)]">
                                         {index + 1}
                                     </span>
-                                    <span>{step}</span>
+                                    <span className="text-[13px] font-normal leading-[1.5] text-brand-charcoal">
+                                        {step}
+                                    </span>
                                 </li>
                             ))}
                         </ol>
                     </div>
                 </section>
 
-                <p className="rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/60 px-4 py-3 text-center text-[12px] font-light leading-[1.6] text-brand-ink-soft">
-                    专属服务 · 随时查看历史对话与护肤档案
+                <p className="text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
+                    添加后可随时查看历史对话与护肤档案
                 </p>
             </div>
         );

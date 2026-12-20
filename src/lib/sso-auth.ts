@@ -65,7 +65,8 @@ export const ID_TOKEN_COOKIE = ssoCookieName("__Host-nihplod_sso_id");
  */
 export interface SsoProfileClaims {
     nickname?: string;
-    avatar?: string;
+    /** undefined=本次未携带（不动本地值）；null/空串=主站明确清除头像 */
+    avatar?: string | null;
     phone?: string;
     membershipLevel?: string;
     /** 主站累计消费金额（元，membership scope 的 total_spent claim） */
@@ -96,18 +97,23 @@ export async function getIdTokenProfileClaims(): Promise<SsoProfileClaims | null
         const payload = JSON.parse(json) as Record<string, unknown>;
         return {
             nickname: typeof payload.nickname === "string" ? payload.nickname : undefined,
-            avatar: typeof payload.avatar === "string" ? payload.avatar : undefined,
+            // 键存在才视为主站明确下发（含 null/空串=清除）；缺省键不动本地值
+            avatar: "avatar" in payload
+                ? (typeof payload.avatar === "string" && payload.avatar.trim() ? payload.avatar : null)
+                : undefined,
         };
     } catch {
         return null;
     }
 }
 
-/** 主站头像可能是站内相对路径（/uploads/...），统一补全为主站绝对地址 */
+/** 主站头像可能是站内相对路径（/uploads/...）或协议相对地址（//cdn/...），统一补全为绝对地址 */
 export function normalizeSsoAvatarUrl(avatar?: string | null): string | undefined {
-    if (!avatar) return undefined;
-    if (avatar.startsWith("/")) return `${SSO_BASE_URL}${avatar}`;
-    return avatar;
+    const trimmed = typeof avatar === "string" ? avatar.trim() : "";
+    if (!trimmed) return undefined;
+    if (trimmed.startsWith("//")) return `https:${trimmed}`;
+    if (trimmed.startsWith("/")) return `${SSO_BASE_URL}${trimmed}`;
+    return trimmed;
 }
 
 /**
@@ -128,7 +134,10 @@ export async function fetchSsoUserinfo(accessToken: string): Promise<SsoProfileC
         const data = (await res.json()) as Record<string, unknown>;
         return {
             nickname: typeof data.nickname === "string" ? data.nickname : undefined,
-            avatar: typeof data.avatar === "string" ? data.avatar : undefined,
+            // 键存在才视为"主站明确下发"（含 null/空串=清除），旧版主站无此字段时不动本地值
+            avatar: "avatar" in data
+                ? (typeof data.avatar === "string" && data.avatar.trim() ? data.avatar : null)
+                : undefined,
             phone: typeof data.phone === "string" ? data.phone : undefined,
             membershipLevel: typeof data.membership_level === "string" ? data.membership_level : undefined,
             totalSpent: typeof data.total_spent === "number" && Number.isFinite(data.total_spent) ? data.total_spent : undefined,
@@ -581,6 +590,8 @@ export async function upsertLocalUser(
     const claimsPhone = profile?.phone && !profile.phone.includes("*") ? profile.phone : undefined;
     const tokenPhone = payload.phone && !payload.phone.includes("*") ? payload.phone : undefined;
     const phone = tokenPhone || claimsPhone || undefined;
+    // 头像三态：undefined=本次未携带（不动）；null/空串=主站明确清除（回写 null）
+    const avatarProvided = profile?.avatar !== undefined;
     const avatarUrl = normalizeSsoAvatarUrl(profile?.avatar);
     // membershipLevel 仅来自服务端验证过的 userinfo（见 SsoProfileClaims 注释）
     const membershipLevel = profile?.membershipLevel || undefined;
@@ -609,7 +620,7 @@ export async function upsertLocalUser(
         phoneNumber: phone,
         // 仅在本次拿到昵称时覆盖，避免无 profile 的调用（getSessionUser）洗掉已有昵称
         ...(nickname ? { name: nickname } : {}),
-        ...(avatarUrl ? { avatarUrl } : {}),
+        ...(avatarProvided ? { avatarUrl: avatarUrl ?? null } : {}),
         ...(membershipLevel ? { membershipLevel } : {}),
         ...(totalSpent !== undefined ? { totalSpent } : {}),
         // gender 三态：undefined 不动；null 清除；male/female 设定（见 SsoProfileClaims）
@@ -797,8 +808,8 @@ async function getLocalSessionDbUserFromRefreshToken() {
     }
 }
 
-/** 本地用户资料回源间隔：与 Cookie 会话 /api/auth/me 的 6 小时刷新口径一致 */
-const PROFILE_SYNC_TTL_MS = 6 * 60 * 60 * 1000;
+/** 本地用户资料回源间隔：与 Cookie 会话 /api/auth/me 的 30 分钟刷新口径一致 */
+const PROFILE_SYNC_TTL_MS = 30 * 60 * 1000;
 /** userinfo 回源失败后的全局退避：主站故障时避免每个 Bearer 请求都等 3 秒 */
 const PROFILE_SYNC_BACKOFF_MS = 60_000;
 let profileSyncBackoffUntil = 0;
@@ -868,6 +879,7 @@ async function sessionUserFromVerifiedPayload(
         email: dbUser.email,
         phone: dbUser.phoneNumber || undefined,
         name: dbUser.name || undefined,
+        avatar: normalizeSsoAvatarUrl(dbUser.avatarUrl) ?? null,
         role: dbUser.role,
         tokenVersion: dbUser.tokenVersion,
         dailyTestLimit: dbUser.dailyTestLimit,
@@ -913,7 +925,7 @@ export async function getSessionUser(req?: NextRequest): Promise<SessionUser | n
             email: localUser.email,
             phone: localUser.phoneNumber || undefined,
             name: localUser.name || undefined,
-            avatar: localUser.avatarUrl,
+            avatar: normalizeSsoAvatarUrl(localUser.avatarUrl) ?? null,
             gender: localUser.gender === "male" || localUser.gender === "female" ? localUser.gender : null,
             role: localUser.role,
             tokenVersion: localUser.tokenVersion,

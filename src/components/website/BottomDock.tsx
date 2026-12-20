@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import Image from "next/image";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { ScanFace, NotebookPen, MessageCircleHeart, CircleUserRound } from "lucide-react";
 import { useUser } from "@/components/auth/UserProvider";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
+import { UserAvatarImage } from "@/components/website/UserAvatarImage";
 import type { AccountTab } from "@/components/website/AccountModal";
 
 // 账户弹层懒加载：挂在全站 Dock 上，但只有用户点「我的」才需要
@@ -153,13 +153,7 @@ export function BottomDock() {
       ) : tab.panel === "account" && user ? (
         /* 已登录：自定义头像，未自定义则用默认头像（SSO claim 已按此口径下发） */
         <span className="relative block w-[22px] h-[22px] rounded-full overflow-hidden">
-          <Image
-            src={user.avatar || "/images/default-avatar.png"}
-            alt=""
-            fill
-            unoptimized
-            className="object-cover"
-          />
+          <UserAvatarImage src={user.avatar} alt="" className="object-cover" />
         </span>
       ) : (
         <tab.icon

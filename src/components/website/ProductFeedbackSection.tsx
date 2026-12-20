@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Star } from "lucide-react";
+import { ChevronRight, Loader2, Star } from "lucide-react";
 import { fetchWithCsrf, fetchWithTimeout } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
@@ -35,8 +35,77 @@ const SKIN_FEEL_OPTIONS = [
     { value: "irritating", label: "有刺激" },
 ];
 
+/** 首页入口卡：默认收起，仅展示待反馈数量，点击进入独立反馈页 */
+export function ProductFeedbackEntry({
+    onClick,
+    className,
+}: {
+    onClick: () => void;
+    className?: string;
+}) {
+    const [count, setCount] = useState<number | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const res = await fetchWithTimeout(
+                    "/api/user/product-feedback/pending",
+                    {},
+                    8000,
+                );
+                if (!res.ok) throw new Error("load failed");
+                const data = (await res.json()) as { items?: PendingItem[] };
+                if (!cancelled) {
+                    setCount(Array.isArray(data.items) ? data.items.length : 0);
+                }
+            } catch {
+                if (!cancelled) setCount(null);
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const subtitle =
+        count === null
+            ? "查看待反馈产品"
+            : count > 0
+              ? `${count} 款产品待反馈`
+              : "暂无待反馈产品";
+
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={cn(
+                "flex w-full items-center justify-between gap-3 rounded-[18px] bg-brand-surface-warm/55 px-4 py-3.5 text-left transition-colors hover:bg-brand-surface-warm/80 active:scale-[0.99] cursor-pointer",
+                className,
+            )}
+        >
+            <span className="flex min-w-0 items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/75">
+                    <Star className="h-4 w-4" strokeWidth={1.6} />
+                </span>
+                <span className="min-w-0">
+                    <span className="block text-[14px] font-medium tracking-[0.01em] text-brand-charcoal">
+                        产品使用反馈
+                    </span>
+                    <span className="mt-0.5 block text-[11.5px] font-light text-brand-ink-soft">
+                        {subtitle}
+                    </span>
+                </span>
+            </span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors">
+                <ChevronRight className="h-4 w-4" strokeWidth={1.7} />
+            </span>
+        </button>
+    );
+}
+
 /**
- * 站内产品反馈：进入护肤档案时加载「已完成 28 天以上、尚未反馈」的推荐产品
+ * 站内产品反馈：进入护肤档案后加载「已完成 28 天以上、尚未反馈」的推荐产品
  */
 export function ProductFeedbackSection({ className }: { className?: string }) {
     const toast = useToast();
@@ -148,57 +217,78 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
         }
     };
 
-    if (loading || error || items.length === 0) return null;
-
     return (
-        <section className={cn("mb-8", className)} aria-labelledby="product-feedback-title">
-            <div className="mb-3 flex items-center justify-between">
-                <h3
-                    id="product-feedback-title"
-                    className="flex items-center gap-2 text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)]"
-                >
-                    <Star className="h-4 w-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
-                    产品使用反馈
-                </h3>
-                <span className="text-[12px] font-light text-brand-ink-soft">
-                    {items.length} 款待反馈
-                </span>
-            </div>
-            <div className="space-y-2">
-                {items.map((item) => (
-                    <div
-                        key={`${item.sessionId}-${item.productId}`}
-                        className="flex items-center gap-3 rounded-[18px] border border-brand-charcoal/[0.08] bg-card p-3"
+        <section className={cn("mb-0", className)} aria-label="产品使用反馈">
+            {loading ? (
+                <div className="flex min-h-[180px] items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 text-[12.5px] font-light text-brand-ink-soft">
+                    <Loader2 className="h-4 w-4 animate-spin text-brand-bronze-dark/70" />
+                    正在查询待反馈产品...
+                </div>
+            ) : error ? (
+                <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 px-4 text-center text-[12.5px] font-light text-brand-ink-soft">
+                    待反馈产品加载失败，请稍后重试
+                    <button
+                        type="button"
+                        onClick={() => void load()}
+                        className="inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/65 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
                     >
-                        {item.image && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                                src={item.image}
-                                alt=""
-                                className="size-12 shrink-0 rounded-xl object-cover"
-                            />
-                        )}
-                        <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13px] font-medium text-foreground">
-                                {item.productName}
-                            </p>
-                            <p className="mt-0.5 text-[12px] font-light text-muted-foreground">
-                                已使用 {item.daysSince} 天
-                                {item.category ? ` · ${item.category}` : ""}
-                            </p>
-                        </div>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openForm(item)}
-                            className="shrink-0 rounded-full"
-                        >
-                            填写反馈
-                        </Button>
+                        重新加载
+                    </button>
+                </div>
+            ) : items.length === 0 ? (
+                <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/65">
+                        <Star className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                    </span>
+                    <p className="text-[13px] font-medium text-brand-charcoal">暂无待反馈产品</p>
+                    <p className="text-[12px] font-light leading-relaxed text-brand-ink-soft">
+                        使用满 28 天的推荐产品会出现在这里
+                    </p>
+                </div>
+            ) : (
+                <>
+                    <p className="mb-3 text-[12px] font-light leading-relaxed text-brand-ink-soft">
+                        共 {items.length} 款产品已完成 28 天使用，等待你的真实反馈
+                    </p>
+                    <div className="space-y-2.5">
+                        {items.map((item) => (
+                            <div
+                                key={`${item.sessionId}-${item.productId}`}
+                                className="flex items-center gap-3 rounded-[18px] bg-brand-surface-warm/55 p-3.5"
+                            >
+                                {item.image ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                        src={item.image}
+                                        alt=""
+                                        className="h-14 w-14 shrink-0 rounded-[14px] border border-white/70 object-cover"
+                                    />
+                                ) : (
+                                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] border border-white/70 bg-white/65 text-brand-ink-soft/55">
+                                        <Star className="h-5 w-5" strokeWidth={1.5} />
+                                    </span>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[14px] font-medium tracking-[0.01em] text-brand-charcoal">
+                                        {item.productName}
+                                    </p>
+                                    <p className="mt-0.5 text-[12px] font-light text-brand-ink-soft">
+                                        已使用 {item.daysSince} 天
+                                        {item.category ? ` · ${item.category}` : ""}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => openForm(item)}
+                                    className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand-border/70 bg-white/70 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                                >
+                                    填写反馈
+                                </button>
+                            </div>
+                        ))}
                     </div>
-                ))}
-            </div>
+                </>
+            )}
 
             <ResponsiveDialog
                 open={!!selected}

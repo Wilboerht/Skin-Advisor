@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, LazyMotion, animate, domMax, m, useDragControls, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import Image from "next/image";
+import { UserAvatarImage } from "@/components/website/UserAvatarImage";
 import { ChevronLeft, Crown, Gift, LogOut, NotebookPen, User, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
@@ -138,6 +138,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
   // 「全部测肤记录」子视图（受控）：DiaryPanel 内部视图状态上抛，
   // 移动端头部据此切换标题（测肤记录）并显示返回按钮；主视图头部则显示入口
   const [diaryHistoryView, setDiaryHistoryView] = useState(false);
+  const [diaryFeedbackView, setDiaryFeedbackView] = useState(false);
   // 个人信息子视图（受控）：整个个人信息面板淡出切换为地址/手机号/密码独立页
   const [profileSubView, setProfileSubView] = useState<
     "main" | "nickname" | "gender" | "birthday" | "address" | "phone" | "password"
@@ -177,6 +178,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
       setActiveTab(target);
       setVisitedTabs([target]);
       setDiaryHistoryView(false);
+      setDiaryFeedbackView(false);
       setProfileSubView("main");
       setVipSubTitle(null);
       setMallSubTitle(null);
@@ -195,6 +197,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
     setActiveTab("profile");
     setVisitedTabs(["profile"]);
     setDiaryHistoryView(false);
+    setDiaryFeedbackView(false);
     setProfileSubView("main");
     setVipSubTitle(null);
     setMallSubTitle(null);
@@ -203,7 +206,10 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
 
   const activateTab = (tab: AccountTab) => {
     // 进入/切回「护肤档案」时回到主视图：避免头部停留在子视图，也作为点当前 tab 的复位手势
-    if (tab === "diary") setDiaryHistoryView(false);
+    if (tab === "diary") {
+      setDiaryHistoryView(false);
+      setDiaryFeedbackView(false);
+    }
     if (tab === "profile") setProfileSubView("main");
     setActiveTab(tab);
     setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
@@ -297,7 +303,9 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
       ? profileSubTitle
       : activeTab === "diary" && diaryHistoryView
         ? "测肤记录"
-        : activeTab === "vip" && vipSubTitle
+        : activeTab === "diary" && diaryFeedbackView
+          ? "产品使用反馈"
+          : activeTab === "vip" && vipSubTitle
           ? vipSubTitle
           : activeTab === "mall" && mallSubTitle
             ? mallSubTitle
@@ -307,7 +315,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
     activeTab === "profile"
       ? profileSubView !== "main"
       : activeTab === "diary"
-        ? diaryHistoryView
+        ? diaryHistoryView || diaryFeedbackView
         : activeTab === "vip"
           ? vipSubTitle !== null
           : activeTab === "mall"
@@ -341,8 +349,8 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               <m.div
                 className={`absolute inset-0 ${
                   user
-                    ? "bg-black/20 backdrop-blur-md"
-                    : "bg-black/20 backdrop-blur-md sm:bg-[#1F2A33]/45 sm:backdrop-blur-[10px]"
+                    ? "bg-[#F4F1E7]/70 backdrop-blur-md md:bg-black/20"
+                    : "bg-[#F4F1E7]/70 backdrop-blur-md sm:bg-[#1F2A33]/45 sm:backdrop-blur-[10px]"
                 }`}
                 style={{ opacity: scrimOpacity }}
               />
@@ -465,14 +473,8 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                         <div className="px-12 pb-4 pt-10">
                           <div className="flex flex-col items-start gap-4 text-left">
                             <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-card/40">
-                              {/* 未自定义头像的新用户使用默认头像 */}
-                              <Image
-                                src={user.avatar || "/images/default-avatar.png"}
-                                alt="Avatar"
-                                fill
-                                unoptimized
-                                className="h-full w-full object-cover"
-                              />
+                              {/* 未自定义头像或头像加载失败统一使用默认头像 */}
+                              <UserAvatarImage src={user.avatar} alt="Avatar" className="h-full w-full object-cover" />
                             </div>
                             <div className="flex flex-col justify-center">
                               <p className="truncate text-[15px] font-medium text-foreground">
@@ -654,6 +656,8 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                 onRequestLogin={requestLogin}
                                 historyView={diaryHistoryView}
                                 onHistoryViewChange={setDiaryHistoryView}
+                                feedbackView={diaryFeedbackView}
+                                onFeedbackViewChange={setDiaryFeedbackView}
                               />
                             </div>
                           )}
@@ -795,7 +799,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                     exit={{ opacity: 0, pointerEvents: "none" }}
                     transition={{ duration: reduceMotion ? 0 : 0.2 }}
                     onClick={() => setShowLogoutConfirm(false)}
-                    className="absolute inset-0 bg-black/20 backdrop-blur-md"
+                    className="absolute inset-0 bg-[#F4F1E7]/70 backdrop-blur-md sm:bg-black/20"
                   />
                   <m.div
                     initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}

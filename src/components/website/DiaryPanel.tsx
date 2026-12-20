@@ -5,6 +5,7 @@ import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import {
   CalendarCheck,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Flame,
@@ -23,7 +24,10 @@ import { DiaryTimeline, STATE_META, type DiaryEntry } from "@/components/website
 import { TrendChart, type TrendsData, type TrendMetric } from "@/components/website/TrendChart";
 import { CheckInTrend } from "@/components/website/CheckInTrend";
 import { CheckInModal } from "@/components/website/CheckInModal";
-import { ProductFeedbackSection } from "@/components/website/ProductFeedbackSection";
+import {
+  ProductFeedbackEntry,
+  ProductFeedbackSection,
+} from "@/components/website/ProductFeedbackSection";
 import { PanelShell } from "@/components/website/user-center/PanelShell";
 import { useAccountBackHandler } from "@/components/website/AccountBackContext";
 import { useToast } from "@/components/ui/Toast";
@@ -101,6 +105,9 @@ interface DiaryPanelProps {
   /** 「全部测肤记录」子视图（受控）：移动端头部标题/返回由账户弹层承载，故状态上抛 */
   historyView: boolean;
   onHistoryViewChange: (view: boolean) => void;
+  /** 「产品使用反馈」子视图（受控）：点击主页面入口卡后整面淡入 */
+  feedbackView: boolean;
+  onFeedbackViewChange: (view: boolean) => void;
 }
 
 /**
@@ -108,16 +115,30 @@ interface DiaryPanelProps {
  * 肌肤变化 + 护肤历程时间线；「全部记录」为面板内视图切换（原内容淡出 → 记录淡入），
  * 打卡保持二级弹层。弹层外壳/滚动锁/Escape/未登录引导由 AccountModal 统一负责；标题与滚动区走 PanelShell 共享外壳。
  */
-export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewChange }: DiaryPanelProps) {
+export function DiaryPanel({
+  active,
+  onRequestLogin,
+  historyView,
+  onHistoryViewChange,
+  feedbackView,
+  onFeedbackViewChange,
+}: DiaryPanelProps) {
   const { user } = useAuth();
   const pendingScrollResetRef = useRef(false);
   const handleSubViewBack = useCallback(() => {
-    if (!historyView) return false;
-    pendingScrollResetRef.current = true;
-    onHistoryViewChange(false);
-    return true;
-  }, [historyView, onHistoryViewChange]);
-  useAccountBackHandler(active && historyView ? handleSubViewBack : null, active);
+    if (historyView) {
+      pendingScrollResetRef.current = true;
+      onHistoryViewChange(false);
+      return true;
+    }
+    if (feedbackView) {
+      pendingScrollResetRef.current = true;
+      onFeedbackViewChange(false);
+      return true;
+    }
+    return false;
+  }, [historyView, feedbackView, onHistoryViewChange, onFeedbackViewChange]);
+  useAccountBackHandler(active && (historyView || feedbackView) ? handleSubViewBack : null, active);
   // 短缓存/请求的用户隔离标识：依赖 user?.id 而非 user 引用（定时续期返回同内容新对象不应触发重置）
   const userId = user?.id;
   const toast = useToast();
@@ -423,6 +444,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
     setTestsLoadingMore(false);
     loadedTestIdsRef.current = new Set();
     onHistoryViewChange(false);
+    onFeedbackViewChange(false);
     testsCursorRef.current = null;
     setLastHistoryPage(1);
     setDeletingId(null);
@@ -453,7 +475,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
     return () => {
       cancelled = true;
     };
-  }, [active, userId, fetchBootstrap, applyBootstrap, loadTests, onHistoryViewChange]);
+  }, [active, userId, fetchBootstrap, applyBootstrap, loadTests, onHistoryViewChange, onFeedbackViewChange]);
 
   // 趋势加载独立成 effect（带 60s 短缓存，重复开关弹层不重复请求）：
   // 失败可单独重试，不牵连条目/测肤列表；错误态与"测肤不足 2 次"的解锁引导区分开
@@ -627,23 +649,25 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
     </div>
   ) : null;
 
-  const metricChips = aggregatedTrends && trendMetricOptions.length > 1 ? (
-    <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="趋势指标">
-      {trendMetricOptions.map((metric) => (
-        <button
-          key={metric.key}
-          type="button"
-          onClick={() => setTrendMetric(metric.key)}
-          aria-pressed={selectedTrendMetric?.key === metric.key}
-          className={`inline-flex h-7 items-center rounded-full px-3 text-[12px] transition-colors cursor-pointer ${
-            selectedTrendMetric?.key === metric.key
-              ? "bg-white/85 font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
-              : "bg-brand-surface-warm/50 font-light text-brand-ink-soft hover:bg-brand-surface-warm/80 hover:text-brand-charcoal"
-          }`}
-        >
-          {metric.label}
-        </button>
-      ))}
+  const metricSelect = aggregatedTrends && trendMetricOptions.length > 1 ? (
+    <div className="relative shrink-0">
+      <select
+        aria-label="趋势指标"
+        value={selectedTrendMetric?.key ?? ""}
+        onChange={(e) => setTrendMetric(e.target.value)}
+        className="h-8 cursor-pointer appearance-none rounded-full border border-brand-border/70 bg-brand-surface-warm/55 pl-3.5 pr-8 text-[12px] font-normal text-brand-charcoal outline-none transition-colors hover:border-brand-charcoal/20 focus-visible:ring-2 focus-visible:ring-brand-charcoal/15"
+      >
+        {trendMetricOptions.map((metric) => (
+          <option key={metric.key} value={metric.key}>
+            {metric.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-ink-soft/70"
+        strokeWidth={1.7}
+      />
     </div>
   ) : null;
 
@@ -692,7 +716,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
           <TrendingUp className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           肌肤变化
         </h3>
-        {rangeTabs}
+        {metricSelect}
       </div>
 
       {isDesktop && (
@@ -701,9 +725,9 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
             <button
               type="button"
               onClick={() => {
-            pendingScrollResetRef.current = true;
-            onHistoryViewChange(true);
-          }}
+                pendingScrollResetRef.current = true;
+                onHistoryViewChange(true);
+              }}
               className="inline-flex cursor-pointer items-center gap-0.5 text-[12px] font-light tracking-[0.04em] text-brand-ink-soft transition-colors hover:text-brand-charcoal"
             >
               查看全部测肤记录
@@ -713,9 +737,9 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
             <span />
           )}
           {typeof latestOverallScore === "number" && (
-            <p className="inline-flex items-baseline gap-1 rounded-full bg-white/70 px-3 py-1 text-[12px] font-light text-brand-ink-soft">
+            <p className="inline-flex items-baseline gap-1 text-[12px] font-light text-brand-ink-soft">
               最新综合评分
-              <span className="text-[16px] font-medium tabular-nums text-brand-charcoal">
+              <span className="text-[18px] font-medium tabular-nums text-brand-charcoal">
                 {latestOverallScore}
               </span>
               分
@@ -725,24 +749,26 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
       )}
 
       <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
-        {metricChips}
+        {aggregatedTrends && rangeTabs && (
+          <div className="mb-4 flex items-center justify-between gap-3">
+            {rangeTabs}
+          </div>
+        )}
         {!trendsLoaded || !entriesLoaded ? (
           <div className="animate-pulse">
-            {/* 摘要骨架：与 TrendChart 真实布局一致（左：标签+大字+日期，右：差值胶囊），避免加载完成瞬间跳动 */}
-            <div className="mb-4 flex items-end justify-between">
+            <div className="mb-3 flex items-end justify-between">
               <div>
-                <div className="mb-2.5 h-3 w-24 rounded-full bg-white/70" />
-                <div className="mb-2.5 h-9 w-32 rounded-lg bg-white/75" />
-                <div className="h-3 w-20 rounded-full bg-white/70" />
+                <div className="mb-2.5 h-3 w-28 rounded-full bg-white/70" />
+                <div className="h-9 w-28 rounded-lg bg-white/75" />
               </div>
               <div className="h-6 w-16 rounded-full bg-white/70" />
             </div>
-            <div className="h-40 rounded-[14px] bg-white/55" />
+            <div className="h-28 rounded-[14px] bg-white/45" />
           </div>
         ) : trendsError ? (
           <div className="flex items-center justify-between gap-3 rounded-[16px] bg-brand-warning/10 px-4 py-3">
             <span className="text-[13px] font-light leading-relaxed text-brand-ink-soft">
-              肌肤变化加载失败，可能是网络波动或登录状态过期
+              肌肤变化加载失败，请稍后重试
             </span>
             <button
               type="button"
@@ -758,16 +784,13 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
             {rangeCutoff === null ? (
               <div className="h-32" />
             ) : rangeTrends ? (
-              <div className="rounded-[14px] bg-white/50 px-3 pb-2 pt-3">
-                <TrendChart
-                  trends={rangeTrends}
-                  totalTests={summary?.testCount}
-                  label={trendMetricLabel}
-                  hideSummary={isDesktop}
-                />
-              </div>
+              <TrendChart
+                trends={rangeTrends}
+                label={trendMetricLabel}
+                hideSummary={isDesktop}
+              />
             ) : (
-              <div className="flex aspect-[640/216] w-full items-center justify-center text-center">
+              <div className="flex min-h-[150px] w-full items-center justify-center text-center">
                 <p className="text-[13px] font-light text-brand-ink-soft">
                   近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
                 </p>
@@ -858,7 +881,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
         {todayCheckInCta}
       </div>
 
-      {recentCheckInCount >= 2 ? (
+      {recentCheckInCount > 0 ? (
         <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
           <CheckInTrend entries={entries} todayStr={todayStr} />
         </div>
@@ -867,9 +890,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
           <p className="text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
             {summary.totalCheckins === 0
               ? "还没有手动打卡记录，测肤记录不计入打卡"
-              : recentCheckInCount === 0
-                ? "近 30 天暂无手动打卡记录"
-                : `近 30 天打卡 ${recentCheckInCount} 天，满 2 天后可查看状态色格`}
+              : "近 30 天暂无手动打卡记录"}
           </p>
         </div>
       )}
@@ -946,15 +967,20 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
     </section>
   );
 
+  const openFeedbackView = () => {
+    pendingScrollResetRef.current = true;
+    onFeedbackViewChange(true);
+  };
+
   return (
     <LazyMotion features={domAnimation}>
       {/* 桌面端标题栏（移动端标题由账户弹层头部显示）：视图切换时标题随视图变化；
           标题右侧承载操作区「去测肤 + 打卡」（常驻可见；仅有过打卡记录时显示，新用户由时间线空态引导）。
           「全部测肤记录」入口在趋势图下方（承接图表摘要 → 明细记录的阅读顺序）。
-          内容区可滚动：两视图淡出/淡入切换，同一面板内完成 */}
+          内容区可滚动：各视图淡出/淡入切换，同一面板内完成 */}
       <PanelShell
-        title={historyView ? "测肤记录" : "护肤档案"}
-        headerExtra={!isDesktop && !historyView && showCheckInSection ? panelActions : undefined}
+        title={historyView ? "测肤记录" : feedbackView ? "产品使用反馈" : "护肤档案"}
+        headerExtra={!isDesktop && !historyView && !feedbackView && showCheckInSection ? panelActions : undefined}
         scrollRef={scrollRef}
         scrollClassName="min-h-0"
       >
@@ -1019,6 +1045,28 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                         onPageChange={handleHistoryPageChange}
                         onRequestLogin={onRequestLogin}
                       />
+                    </m.div>
+                  ) : feedbackView ? (
+                    <m.div
+                      key="feedback"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1, transition: { duration: 0.18, ease: "easeOut" } }}
+                      exit={{ opacity: 0, transition: { duration: 0.1, ease: "easeIn" } }}
+                    >
+                      <div className="mb-4 hidden items-center md:flex">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            pendingScrollResetRef.current = true;
+                            onFeedbackViewChange(false);
+                          }}
+                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm cursor-pointer"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+                          返回护肤档案
+                        </button>
+                      </div>
+                      <ProductFeedbackSection />
                     </m.div>
                   ) : (
                     <m.div
@@ -1092,7 +1140,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                     <div className="min-w-0">
                       {timelineSection}
                       <div className="mt-6">
-                        <ProductFeedbackSection className="mb-0" />
+                        <ProductFeedbackEntry onClick={openFeedbackView} />
                       </div>
                     </div>
                   </div>
@@ -1105,7 +1153,7 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                     <div className="mt-7 min-w-0 lg:mt-0">
                       {timelineSection}
                       <div className="mt-6">
-                        <ProductFeedbackSection className="mb-0" />
+                        <ProductFeedbackEntry onClick={openFeedbackView} />
                       </div>
                     </div>
                   </div>

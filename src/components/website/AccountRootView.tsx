@@ -315,9 +315,10 @@ export function AccountRootView({
 
   // 空串（历史脏数据/无昵称）同样回退，避免面板标题显示空白
   const displayName = profile?.nickname || user.name || "朋友";
-  const displayAvatar = profile?.avatar ?? user.avatar;
+  // 空串同样回退到会话字段（?? 不跳过 ""，主站清除头像时避免展示破图）
+  const displayAvatar = profile?.avatar || user.avatar || null;
   // 头像 URL 失效（历史文件被清理/远端 404）时回退默认图，避免展示破图
-  const avatarSrc = avatarLoadError || !displayAvatar ? "/images/default-avatar.png" : displayAvatar;
+  const avatarSrc = displayAvatar || "/images/default-avatar.png";
   const hasCustomAvatar = Boolean(displayAvatar) && !avatarLoadError;
   const avatarInitial = Array.from(displayName.trim())[0] ?? "友";
   useEffect(() => {

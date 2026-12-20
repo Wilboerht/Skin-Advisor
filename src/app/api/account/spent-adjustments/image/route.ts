@@ -59,7 +59,12 @@ export async function GET(req: NextRequest) {
         }
 
         const data = await res.json().catch(() => null);
-        return NextResponse.json(normalizeUpstreamError(data, res.status), { status: res.status });
+        return NextResponse.json(
+            normalizeUpstreamError(data, res.status, {
+                wwwAuthenticate: res.headers.get("www-authenticate"),
+            }),
+            { status: res.status }
+        );
     } catch (err) {
         logger.warn("[account/spent-adjustments/image] 官网不可达", { error: String(err) });
         return bffError("UPSTREAM_ERROR", "图片服务暂时不可用", 502);

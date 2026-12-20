@@ -138,7 +138,8 @@ export async function GET(req: NextRequest) {
         const userinfo = await fetchSsoUserinfo(accessToken);
         const dbUser = await upsertLocalUser(payload, {
             nickname: profileClaims?.nickname ?? userinfo?.nickname,
-            avatar: profileClaims?.avatar ?? userinfo?.avatar,
+            // 头像优先采用服务端回源的 userinfo（含显式 null=主站已清除），缺失时才回退 id_token 展示字段
+            avatar: userinfo?.avatar !== undefined ? userinfo.avatar : profileClaims?.avatar,
             // 手机号只信已验证 access token 或服务端 userinfo，id_token 不验签不可用于授权
             phone: userinfo?.phone,
             membershipLevel: userinfo?.membershipLevel,

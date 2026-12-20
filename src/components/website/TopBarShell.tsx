@@ -9,6 +9,7 @@ import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useUser } from "@/components/auth/UserProvider";
 import { BrandFollowSection } from "@/components/website/BrandFollowSection";
+import { UserAvatarImage } from "@/components/website/UserAvatarImage";
 import { cn } from "@/lib/utils";
 
 export type TopBarMenuEntry =
@@ -302,13 +303,7 @@ export function TopBarShell({
                         "relative block overflow-hidden rounded-full border border-brand-charcoal/10 bg-card",
                     )}
                 >
-                    <Image
-                        src={user.avatar || "/images/default-avatar.png"}
-                        alt=""
-                        fill
-                        unoptimized
-                        className="object-cover"
-                    />
+                    <UserAvatarImage src={user.avatar} alt="" className="object-cover" />
                 </span>
             );
         }

@@ -14,10 +14,11 @@ export interface TrendsData {
   metrics?: TrendMetric[];
 }
 
-/** 肌肤变化图（纯 SVG，无图表库依赖）：平滑曲线 + 渐变面积 + 网格刻度 + 最新评分摘要 */
+const TREND_LINE_COLOR = "#2F5064";
+
+/** 肌肤变化图（纯 SVG，无图表库依赖）：平滑曲线 + 渐变面积 + 最新评分摘要 */
 export function TrendChart({
   trends,
-  totalTests,
   label = "综合评分",
   hideSummary = false,
 }: {
@@ -36,13 +37,11 @@ export function TrendChart({
     setActiveIndex(null);
   }, [trends]);
   const W = 640;
-  // 高度含放大的轴字号：绘图区 = H - PAD_TOP - PAD_BOTTOM，需保持 144 左右不显扁
-  const H = 216;
-  // 左内边距需容纳放大的 Y 轴刻度"100 分"；底部留出与 X 轴日期的行距（避免两行文字相撞）
-  const PAD_L = 104;
-  const PAD_R = 24;
-  const PAD_TOP = 24;
-  const PAD_BOTTOM = 48;
+  const H = 190;
+  const PAD_L = 10;
+  const PAD_R = 10;
+  const PAD_TOP = 16;
+  const PAD_BOTTOM = 34;
 
   const scores = trends.scores;
   const n = scores.length;
@@ -54,7 +53,6 @@ export function TrendChart({
   if (hi - lo < 20) hi = Math.min(100, lo + 20);
   if (hi - lo < 20) lo = Math.max(0, hi - 20);
 
-  const gridValues = [lo, Math.round((lo + hi) / 2 / 10) * 10, hi];
   const yOf = (v: number) => PAD_TOP + ((hi - v) / (hi - lo)) * (H - PAD_TOP - PAD_BOTTOM);
 
   // X 轴按真实时间距离映射：点间距 ∝ 天数差（"隔了 30 天"与"昨天测的"视觉间距不同）
@@ -110,112 +108,69 @@ export function TrendChart({
   const firstYear = new Date(trends.dates[0]).getFullYear();
   const crossYear = firstYear !== new Date(trends.dates[n - 1]).getFullYear();
 
-  // 起点分数：绘图区水平基准线，直观表达"相对第一次测肤是改善还是回落"
-  const baselineY = yOf(scores[0]);
-
   // 少于 2 个点无法构成趋势（曲线/面积无意义），不渲染（置于所有 hooks 之后，保证 hooks 调用顺序一致）
   if (n < 2) return null;
 
   return (
     <div>
-      {/* 摘要：最新评分 + 测评日期 + 与上次差值（PC 档案由面板摘要行承载时可隐藏） */}
+      {/* 摘要：只保留最新指标、大号分数与较上次变化；点选数据点后就地显示当日分数 */}
       {!hideSummary && (
-      <>
-      <div className="flex items-end justify-between mb-3">
-        <div>
-          <p className="text-[12px] tracking-[0.15em] text-muted-foreground font-light mb-1">
-            最新{label}
-          </p>
-          <p className="text-3xl md:text-4xl font-sans font-light text-foreground leading-none">
-            {latest}
-            <span className="text-sm text-muted-foreground ml-1.5">分</span>
-          </p>
-          <p className="mt-1.5 text-[12px] text-muted-foreground font-light tracking-[0.08em]">
-            {latestDate} 测
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-1.5">
-          {delta !== 0 && (
+        <div className="mb-2 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p
+              className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft"
+              aria-live="polite"
+            >
+              {activePoint
+                ? `${fmtDay(activePoint.date)} 测`
+                : `最新${label} · ${latestDate} 测`}
+            </p>
+            <p className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-[36px] font-medium leading-none tabular-nums tracking-[-0.02em] text-brand-charcoal">
+                {activePoint ? activePoint.score : latest}
+              </span>
+              <span className="text-[13px] font-light text-brand-ink-soft">分</span>
+            </p>
+          </div>
+          {!activePoint && delta !== 0 && (
             <span
-              className={`text-[12px] font-light px-2.5 py-1 rounded-full ${
+              className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[12px] font-medium tabular-nums ${
                 Math.abs(delta) <= 2
-                  ? "bg-brand-charcoal/[0.06] text-muted-foreground"
+                  ? "bg-brand-charcoal/[0.06] text-brand-ink-soft"
                   : delta > 0
-                    ? "bg-brand-success/10 text-brand-success"
+                    ? "bg-brand-success/15 text-brand-success"
                     : "bg-brand-danger/10 text-brand-danger"
               }`}
             >
               较上次 {delta > 0 ? `+${delta}` : delta}
             </span>
           )}
-          {typeof totalTests === "number" && totalTests > 0 && (
-            <p className="text-[12px] text-muted-foreground font-light tracking-[0.08em]">
-              累计测肤 {totalTests} 次
-            </p>
-          )}
         </div>
-      </div>
-
-      <p className="mb-2 min-h-5 text-[12px] font-light text-muted-foreground" aria-live="polite">
-        {activePoint
-          ? `${fmtDay(activePoint.date)} · ${activePoint.score} 分`
-          : <span className="sm:hidden">点按数据点查看当日分数</span>}
-      </p>
-      </>
       )}
 
-      {hideSummary && (
-        <p className="mb-2 min-h-5 text-right text-[12px] font-light text-muted-foreground" aria-live="polite">
-          {activePoint ? `${fmtDay(activePoint.date)} · ${activePoint.score} 分` : "点选数据点查看当日分数"}
+      {hideSummary && activePoint && (
+        <p
+          className="mb-1 text-right text-[12px] font-light text-brand-ink-soft"
+          aria-live="polite"
+        >
+          {fmtDay(activePoint.date)} · {activePoint.score} 分
         </p>
       )}
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="group" aria-label={`近几次测肤${label}趋势`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#335569" stopOpacity="0.12" />
-            <stop offset="100%" stopColor="#335569" stopOpacity="0" />
+            <stop offset="0%" stopColor={TREND_LINE_COLOR} stopOpacity="0.20" />
+            <stop offset="100%" stopColor={TREND_LINE_COLOR} stopOpacity="0" />
           </linearGradient>
         </defs>
-
-        {/* 横向网格线 + 左侧刻度（最高刻度标注单位"分"，刻度自解释） */}
-        {gridValues.map((v, idx) => (
-          <g key={v}>
-            <line
-              x1={PAD_L}
-              y1={yOf(v)}
-              x2={W - PAD_R}
-              y2={yOf(v)}
-              stroke="#335569"
-              strokeOpacity="0.08"
-              strokeDasharray="3 5"
-            />
-            <text x={PAD_L - 10} y={yOf(v) + 9} textAnchor="end" fill="#4F6B7A" className="trend-chart-scale">
-              {v}{idx === gridValues.length - 1 ? " 分" : ""}
-            </text>
-          </g>
-        ))}
-
-        {/* 起点基准线：相对首次测肤的参照，线上=改善、线下=回落（无文字标签，hover 提示） */}
-        <line
-          x1={PAD_L}
-          y1={baselineY}
-          x2={W - PAD_R}
-          y2={baselineY}
-          stroke="#335569"
-          strokeOpacity="0.22"
-          strokeDasharray="2 6"
-          strokeWidth="1"
-        >
-          <title>起点 {scores[0]} 分</title>
-        </line>
 
         {/* 面积 + 曲线 */}
         <path d={areaPath} fill={`url(#${gradientId})`} />
         <path
           d={linePath}
           fill="none"
-          stroke="#335569"
-          strokeWidth="2"
+          stroke={TREND_LINE_COLOR}
+          strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -275,21 +230,29 @@ export function TrendChart({
                   y1={PAD_TOP}
                   x2={p.x}
                   y2={H - PAD_BOTTOM}
-                  stroke="#335569"
+                  stroke={TREND_LINE_COLOR}
                   strokeOpacity="0.25"
                   strokeDasharray="2 4"
                   pointerEvents="none"
                 />
               )}
               {(isActive || isLatest) && (
-                <circle cx={p.x} cy={p.y} r={isActive ? 11 : 9} fill="none" stroke="#335569" strokeOpacity={isActive ? 0.45 : 0.25} strokeWidth="1.5" />
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={isActive ? 11 : 9}
+                  fill="none"
+                  stroke={TREND_LINE_COLOR}
+                  strokeOpacity={isActive ? 0.45 : 0.25}
+                  strokeWidth="1.5"
+                />
               )}
               <circle
                 cx={p.x}
                 cy={p.y}
-                r={isLatest || isActive ? 4.5 : 3}
-                fill={isLatest || isActive ? "#335569" : "#FBF8F1"}
-                stroke="#335569"
+                r={isLatest || isActive ? 4.5 : 2.5}
+                fill={isLatest || isActive ? TREND_LINE_COLOR : "#FBF8F1"}
+                stroke={TREND_LINE_COLOR}
                 strokeWidth="2"
                 className="pointer-events-none"
               />
@@ -299,7 +262,7 @@ export function TrendChart({
                   y={H - 8}
                   textAnchor={isLatest ? "end" : "start"}
                   fontWeight={isLatest ? 600 : 400}
-                  fill={isLatest ? "#335569" : "#4F6B7A"}
+                  fill={isLatest ? TREND_LINE_COLOR : "var(--color-brand-ink-soft)"}
                   className="trend-chart-date"
                 >
                   {crossYear && isFirst ? `${firstYear}.${fmtDay(p.date)}` : fmtDay(p.date)}

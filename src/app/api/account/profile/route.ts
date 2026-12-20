@@ -1,16 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
-import { getSessionUser, upsertLocalUser } from "@/lib/sso-auth";
+import { getSessionUser, normalizeSsoAvatarUrl, upsertLocalUser } from "@/lib/sso-auth";
 import { maskPhone, resolveOfficialAccessToken, OFFICIAL_BASE_URL } from "@/lib/account-bff";
 import { rateLimit } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
 
 const OFFICIAL_USERINFO_TIMEOUT_MS = 8000;
 
+const LOCAL_PROFILE_SELECT = {
+    name: true,
+    avatarUrl: true,
+    gender: true,
+    phoneNumber: true,
+    membershipLevel: true,
+    createdAt: true,
+} as const;
+
 // GET: 读本地 DB 用户副本返回资料（phone 打码展示）。
 // birthday/hasPassword 本地 DB 无字段，回源官网 userinfo 获取（需 token 含 birthday scope / profile scope）；
-// 官网不可达或 scope 未授权时降级为 null，不影响其他字段。
+// 头像以官网回源结果为准同步本地副本（主站改/删头像后打开面板即可拿到最新值）；
+// 官网不可达或 scope 未授权时降级为本地副本，不影响其他字段。
 export async function GET(req: NextRequest) {
     const user = await getSessionUser(req);
     if (!user) {
@@ -25,17 +35,37 @@ export async function GET(req: NextRequest) {
 
     try {
         // 本地 DB 查询与官网回源并行（回源最坏 8s 超时，串行会拖慢整个 GET）
-        const [local, official] = await Promise.all([
+        const [localRow, official] = await Promise.all([
             prisma.user.findUnique({
                 where: { id: user.id },
-                select: { name: true, avatarUrl: true, gender: true, phoneNumber: true, membershipLevel: true, createdAt: true },
+                select: LOCAL_PROFILE_SELECT,
             }),
             fetchOfficialProfile(req, user.id),
         ]);
 
+        // 主站头像可能在主站侧被修改/删除：GET 回源后把最新头像同步回本地副本，
+        // 显式 null/空串会清除本地旧图，避免个人信息面板一直展示过期头像
+        let local = localRow;
+        if (local && official.avatar !== undefined) {
+            const syncedAvatarUrl = normalizeSsoAvatarUrl(official.avatar) ?? null;
+            if ((local.avatarUrl ?? null) !== syncedAvatarUrl) {
+                try {
+                    local = await prisma.user.update({
+                        where: { id: user.id },
+                        data: { avatarUrl: syncedAvatarUrl },
+                        select: LOCAL_PROFILE_SELECT,
+                    });
+                } catch (err) {
+                    // 本地同步失败不影响本次展示：直接用官网最新值
+                    logger.warn("[account/profile] 头像同步到本地失败", { userId: user.id, error: String(err) });
+                    local = { ...local, avatarUrl: syncedAvatarUrl };
+                }
+            }
+        }
+
         return NextResponse.json({
             nickname: local?.name ?? null,
-            avatar: local?.avatarUrl ?? null,
+            avatar: normalizeSsoAvatarUrl(local?.avatarUrl) ?? null,
             gender: local?.gender ?? null,
             phone: maskPhone(local?.phoneNumber),
             membershipLevel: local?.membershipLevel ?? null,
@@ -49,11 +79,18 @@ export async function GET(req: NextRequest) {
     }
 }
 
-/** 回源官网 userinfo 取生日与「是否已设置密码」；任何失败都降级为 null（不阻断资料主流程） */
+interface OfficialProfileSync {
+    birthday: string | null;
+    hasPassword: boolean | null;
+    /** undefined=官网未回源或未下发该字段（不动本地值）；null/空串=主站明确无头像 */
+    avatar?: string | null;
+}
+
+/** 回源官网 userinfo 取生日/密码状态/头像；任何失败都降级（不阻断资料主流程） */
 async function fetchOfficialProfile(
     req: NextRequest,
     userId: string
-): Promise<{ birthday: string | null; hasPassword: boolean | null }> {
+): Promise<OfficialProfileSync> {
     const token = await resolveOfficialAccessToken(req, userId);
     if (!token) return { birthday: null, hasPassword: null };
     try {
@@ -64,11 +101,16 @@ async function fetchOfficialProfile(
         if (!res.ok) return { birthday: null, hasPassword: null };
         const data = (await res.json().catch(() => null)) as {
             birthday?: string | null;
-            has_password?: boolean;
+            has_password?: boolean | null;
+            avatar?: string | null;
         } | null;
+        if (!data) return { birthday: null, hasPassword: null };
         return {
-            birthday: typeof data?.birthday === "string" ? data.birthday : null,
-            hasPassword: typeof data?.has_password === "boolean" ? data.has_password : null,
+            birthday: typeof data.birthday === "string" ? data.birthday : null,
+            hasPassword: typeof data.has_password === "boolean" ? data.has_password : null,
+            ...("avatar" in data
+                ? { avatar: typeof data.avatar === "string" && data.avatar.trim() ? data.avatar : null }
+                : {}),
         };
     } catch {
         return { birthday: null, hasPassword: null };
@@ -153,8 +195,8 @@ export async function PATCH(req: NextRequest) {
 
     const data = (await res.json().catch(() => null)) as {
         success?: boolean;
-        nickname?: string;
-        avatar?: string;
+        nickname?: string | null;
+        avatar?: string | null;
         gender?: "male" | "female" | null;
         birthday?: string | null;
         error?: string;
@@ -189,12 +231,16 @@ export async function PATCH(req: NextRequest) {
         );
     }
 
+    // 头像响应统一归一化（主站可能返回 /uploads/... 相对路径，直接给前端会解析到子站域名导致破图）
+    const normalizedAvatar = normalizeSsoAvatarUrl(data.avatar) ?? null;
+
     // 同步本地副本（birthday 本地无字段，仅回传给前端展示）
     try {
         await upsertLocalUser(
             { sub: user.id } as Parameters<typeof upsertLocalUser>[0],
             {
-                nickname: data.nickname,
+                nickname: typeof data.nickname === "string" ? data.nickname : undefined,
+                // 三态透传：未下发不动本地；null/空串清除本地头像
                 avatar: data.avatar,
                 ...(data.gender !== undefined ? { gender: data.gender } : {}),
             }
@@ -206,7 +252,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({
         nickname: data.nickname ?? null,
-        avatar: data.avatar ?? null,
+        avatar: normalizedAvatar,
         gender: data.gender ?? null,
         birthday: data.birthday ?? null,
     });

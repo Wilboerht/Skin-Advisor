@@ -67,12 +67,27 @@ export async function authorizeAccountBff(
  * - 已是子站契约（{ success: false, error }）时原样透传；
  * - OAuth 鉴权层错误（{ error, error_description }）映射为契约结构。
  */
-export function normalizeUpstreamError(data: unknown, status: number) {
+export function normalizeUpstreamError(
+    data: unknown,
+    status: number,
+    options?: { wwwAuthenticate?: string | null }
+) {
     if (data && typeof data === "object" && (data as { success?: unknown }).success === false) {
         return data;
     }
     const obj = (data ?? {}) as { error?: string; error_description?: string };
-    const code = status === 401 ? "UNAUTHORIZED" : obj.error ? obj.error.toUpperCase() : "UPSTREAM_ERROR";
+    let code = status === 401 ? "UNAUTHORIZED" : obj.error ? obj.error.toUpperCase() : "UPSTREAM_ERROR";
+    // 官网对「客户端不在白名单」也返回 403 insufficient_scope，但不会附带
+    // WWW-Authenticate scope challenge（真正的 scope 缺失会带 header 且描述含 scope）。
+    // 这类是权限配置错误而非登录态失效，映射为独立错误码，避免前端误判为需要重新登录。
+    if (
+        status === 403 &&
+        code === "INSUFFICIENT_SCOPE" &&
+        !(options?.wwwAuthenticate ?? "").toLowerCase().includes("insufficient_scope") &&
+        !/scope/i.test(obj.error_description ?? "")
+    ) {
+        code = "CLIENT_NOT_ALLOWED";
+    }
     return {
         success: false,
         error: { code, message: obj.error_description || "官网服务暂时不可用，请稍后再试" },
@@ -103,7 +118,12 @@ export async function proxyOfficialJson(options: {
         const data = await res.json().catch(() => null);
         if (!res.ok) {
             logger.warn("[account-bff] 官网响应异常", { path: options.path, status: res.status });
-            return NextResponse.json(normalizeUpstreamError(data, res.status), { status: res.status });
+            return NextResponse.json(
+                normalizeUpstreamError(data, res.status, {
+                    wwwAuthenticate: res.headers.get("www-authenticate"),
+                }),
+                { status: res.status }
+            );
         }
         return NextResponse.json(data);
     } catch (err) {

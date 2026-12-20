@@ -29,6 +29,31 @@ let savedScrollY = 0;
 /** 本轮锁周期内是否应用过 fixed 定位（决定解锁时是否需要恢复滚动位置） */
 let fixedApplied = false;
 
+/** 抽屉/弹层打开时让浏览器工具栏（theme-color）与弹层底色保持一致，关闭后恢复 */
+const MODAL_THEME_COLOR = "#FBF8F1";
+let savedThemeColor: string | null = null;
+
+function findThemeColorMeta(): HTMLMetaElement | null {
+    if (typeof document === "undefined" || typeof document.querySelector !== "function") {
+        return null;
+    }
+    return document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+}
+
+function applyModalThemeColor() {
+    const meta = findThemeColorMeta();
+    if (!meta) return;
+    savedThemeColor = meta.content;
+    meta.content = MODAL_THEME_COLOR;
+}
+
+function restoreThemeColor() {
+    if (savedThemeColor === null) return;
+    const meta = findThemeColorMeta();
+    if (meta) meta.content = savedThemeColor;
+    savedThemeColor = null;
+}
+
 function removeFixedPositioning() {
     if (!saved) return;
     document.body.style.position = saved.position;
@@ -60,8 +85,9 @@ export function acquireLock(useIos: boolean) {
         savedScrollY = window.scrollY;
         fixedApplied = false;
         document.body.style.overflow = "hidden";
-        // 使用独立属性，避免把 Radix/react-remove-scroll-bar 的
-        // data-scroll-locked 数字计数覆盖为空值，导致嵌套弹层提前解锁
+        applyModalThemeColor();
+        // 使用自定义属性，避免与 Radix/react-remove-scroll-bar 的
+        // data-scroll-locked 样式冲突（该值为数值，便于嵌套弹层判断）
         document.body.setAttribute("data-app-scroll-locked", "");
     }
     lockCount++;
@@ -100,6 +126,7 @@ export function releaseLock(useIos: boolean) {
         }
         document.body.style.overflow = saved.overflow;
         document.body.removeAttribute("data-app-scroll-locked");
+        restoreThemeColor();
         // 应用过 fixed 定位时，body 曾脱离文档流，需恢复加锁前的滚动位置，
         // 否则 iOS 解锁后页面会跳回顶部
         if (fixedApplied) {

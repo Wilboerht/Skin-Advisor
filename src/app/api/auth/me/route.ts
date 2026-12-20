@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { verifySsoAccessToken, getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, upsertLocalUser, getLocalSessionDbUser, isAccessTokenRevoked, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, refreshSsoTokensSingleFlight, assertSsoRotationCurrent } from "@/lib/sso-auth";
+import { verifySsoAccessToken, getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, upsertLocalUser, getLocalSessionDbUser, isAccessTokenRevoked, normalizeSsoAvatarUrl, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, refreshSsoTokensSingleFlight, assertSsoRotationCurrent } from "@/lib/sso-auth";
 import { rotateLocalSession, assertLocalRotationCurrent, applyLocalSessionCookies, AUTH_REFRESH_COOKIE_NAME } from "@/lib/auth";
 import { SSO_INSECURE_LOCAL_DEV } from "@/lib/sso-config";
 import { apiError } from "@/lib/api-response";
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
                             id: rotated.user.id,
                             phone: rotated.user.phone || null,
                             name: rotated.user.name || "",
-                            avatar: rotated.user.avatar || null,
+                            avatar: normalizeSsoAvatarUrl(rotated.user.avatar) ?? null,
                             membershipLevel: rotated.user.membershipLevel || null,
                             totalSpent: rotated.user.totalSpent ?? null,
                             gender: rotated.user.gender ?? null,
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
                 id: localUser.id,
                 phone: localUser.phoneNumber || null,
                 name: localUser.name || "",
-                avatar: localUser.avatarUrl || null,
+                avatar: normalizeSsoAvatarUrl(localUser.avatarUrl) ?? null,
                 membershipLevel: localUser.membershipLevel || null,
                 totalSpent: localUser.totalSpent ?? null,
                 gender: localUser.gender ?? null,
@@ -91,9 +91,9 @@ export async function GET(req: NextRequest) {
     // 本地缺头像/手机号/会员等级时兜底：向主站 userinfo 拉一次并落库（仅缺失时触发，避免每次请求都回源）
     // userinfo 的 phone 是掩码格式（不落库），但弹层展示本来就要打码，可直接用于显示；
     // membershipLevel 只信 userinfo（服务端验证），不读 id_token Cookie。
-    // 额外：profileSyncedAt 超过 6 小时未刷新也强制回源——老用户三项齐全后 totalSpent 不再更新，
-    // 银卡消费加赠会在两次登录（session-init）之间失效。
-    const PROFILE_SYNC_TTL_MS = 6 * 60 * 60 * 1000;
+    // 额外：profileSyncedAt 超过 30 分钟未刷新也强制回源——老用户三项齐全后 totalSpent/头像不再更新，
+    // 银卡消费加赠会在两次登录（session-init）之间失效，主站改/删头像也需要及时同步到本地。
+    const PROFILE_SYNC_TTL_MS = 30 * 60 * 1000;
     let maskedPhone: string | null = null;
     const profileStale =
         !localUser?.profileSyncedAt ||
@@ -105,7 +105,9 @@ export async function GET(req: NextRequest) {
             maskedPhone = info.phone ?? null;
             localUser = await upsertLocalUser(payload, {
                 nickname: info.nickname ?? profileClaims?.nickname,
-                avatar: info.avatar ?? profileClaims?.avatar,
+                // 三态：userinfo 明确返回 null/空串表示主站已删头像，必须回写清除；
+                // 只有 userinfo 缺省该字段时才回退 id_token 展示字段
+                avatar: info.avatar !== undefined ? info.avatar : profileClaims?.avatar,
                 // 手机号只接受已验证 access token（payload.phone）或服务端 userinfo；
                 // id_token 未验签，不能用于落库/授权。
                 phone: info.phone,
@@ -127,7 +129,7 @@ export async function GET(req: NextRequest) {
             phone: localUser?.phoneNumber || payload.phone || maskedPhone,
             // 不再回退手机号：手机号只用于 phone 字段，昵称缺失时前端自行展示默认文案
             name: localUser?.name || "",
-            avatar: localUser?.avatarUrl || null,
+            avatar: normalizeSsoAvatarUrl(localUser?.avatarUrl) ?? null,
             membershipLevel: localUser?.membershipLevel || null,
             totalSpent: localUser?.totalSpent ?? null,
             gender: localUser?.gender ?? null,
