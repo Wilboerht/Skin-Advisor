@@ -127,6 +127,31 @@ export function TestHistoryList({
     onPageChange?.(page);
   }, [page, onPageChange]);
 
+  const latestYear = history.length > 0 ? new Date(history[0].completedAt).getFullYear() : 0;
+  const dayGroups: Array<{
+    key: string;
+    day: string;
+    year: number;
+    weekday: string;
+    sessions: HistorySession[];
+  }> = [];
+  for (const session of history) {
+    const date = new Date(session.completedAt);
+    const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+    const last = dayGroups[dayGroups.length - 1];
+    if (last && last.key === key) {
+      last.sessions.push(session);
+    } else {
+      dayGroups.push({
+        key,
+        day: formatDay(session.completedAt),
+        year: date.getFullYear(),
+        weekday: date.toLocaleDateString("zh-CN", { weekday: "short" }),
+        sessions: [session],
+      });
+    }
+  }
+
   return (
     <div>
       {title && (
@@ -141,12 +166,18 @@ export function TestHistoryList({
       )}
 
       {loading ? (
-        <div className="animate-pulse space-y-3 pt-1">
+        <div className="animate-pulse space-y-2.5 pt-1">
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center gap-3 pl-1 py-2.5">
-              <div className="h-3 w-12 rounded-full bg-brand-charcoal/[0.06]" />
-              <div className="h-3 flex-1 rounded-full bg-brand-charcoal/[0.06]" />
-              <div className="h-3 w-14 rounded-full bg-brand-charcoal/[0.06]" />
+            <div
+              key={i}
+              className="flex items-center gap-3 rounded-[16px] border border-brand-border/50 bg-brand-surface-warm/45 px-3.5 py-3.5"
+            >
+              <div className="h-9 w-9 shrink-0 rounded-full bg-white/70" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="h-3 w-1/3 rounded-full bg-brand-charcoal/[0.07]" />
+                <div className="h-2.5 w-1/2 rounded-full bg-brand-charcoal/[0.05]" />
+              </div>
+              <div className="h-6 w-10 rounded-full bg-brand-charcoal/[0.06]" />
             </div>
           ))}
         </div>
@@ -196,77 +227,94 @@ export function TestHistoryList({
           </Link>
         </div>
       ) : (
-        <div>
-          {history.map((session, i) => {
-            const result = session.analysisResult;
-            const score = result?.faceAnalysis?.overallScore;
-            const skinType = result?.skinProfile?.typeLabel || result?.skinType?.typeLabel;
-            // 按天分组：新日期渲染分组头（日期 + 细线），行内日期改测肤时间，消除同天多条重复日期噪音
-            const day = formatDay(session.completedAt);
-            const prevDay = i > 0 ? formatDay(history[i - 1].completedAt) : null;
-            const isNewDay = day !== prevDay;
-            // 跨年分组头补年份：与列表最新条目年份不同时显示"2025.9.8"
-            const year = new Date(session.completedAt).getFullYear();
-            const latestYear = new Date(history[0].completedAt).getFullYear();
-            const showYear = year !== latestYear;
-            const time = new Date(session.completedAt).toLocaleTimeString("zh-CN", {
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: false,
-            });
-            const weekday = new Date(session.completedAt).toLocaleDateString("zh-CN", {
-              weekday: "short",
-            });
-            // 分数颜色分级：与时间线状态点同一套语义色（great/good/normal/bad/terrible），扫读口径一致
-            const scoreState =
-              typeof score === "number" && score > 0 ? scoreToSkinState(score) : null;
-            const isExpired =
-              !!session.expiresAt && now !== null && new Date(session.expiresAt).getTime() < now;
-
-            return (
-              <div key={session.sessionId}>
-                {isNewDay && (
-                  <div className="pt-4 pb-1.5 first:pt-0 flex items-center gap-2.5">
-                    <span className="shrink-0 text-[12px] font-medium text-foreground/75 tabular-nums">
-                      {showYear ? `${year}.${day}` : day}
-                      <span className="ml-1 font-normal text-muted-foreground">{weekday}</span>
-                    </span>
-                    <span className="flex-1 h-px bg-brand-charcoal/[0.05]" />
-                  </div>
-                )}
-                <Link
-                  href={`/reports/${session.sessionId}?skipCover=1`}
-                  className="group flex items-center gap-3 pl-1 py-2.5 rounded-md hover:bg-brand-charcoal/[0.03] transition-colors"
-                >
-                  <span className="shrink-0 w-12 text-[12px] text-muted-foreground font-light tabular-nums">
-                    {time}
-                  </span>
-                  <span className="flex-1 min-w-0 truncate text-[13px] text-foreground/85">
-                    {skinType || "肌肤分析"}
-                    {isExpired && (
-                      <span className="ml-2 inline-flex items-center rounded-full bg-brand-warning/10 px-1.5 py-0.5 text-[10px] font-normal text-brand-bronze-dark">
-                        已过期
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    className="shrink-0 inline-flex items-baseline text-[13px] font-medium tabular-nums"
-                    style={scoreState ? { color: STATE_META[scoreState].color } : undefined}
-                  >
-                    {score != null && score > 0 ? (
-                      <>
-                        {score}
-                        <span className="ml-0.5 text-[12px] font-normal opacity-70">分</span>
-                      </>
-                    ) : (
-                      "—"
-                    )}
-                  </span>
-                  <ChevronRight className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-[color,transform] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
-                </Link>
+        <div className="flex flex-col gap-5">
+          {dayGroups.map((group) => (
+            <section key={group.key}>
+              <div className="mb-2.5 flex items-baseline gap-2 px-1">
+                <p className="text-[13px] font-medium tabular-nums tracking-[0.01em] text-brand-charcoal">
+                  {group.year !== latestYear ? `${group.year}.${group.day}` : group.day}
+                </p>
+                <span className="text-[11.5px] font-light text-brand-ink-soft">
+                  {group.weekday}
+                </span>
               </div>
-            );
-          })}
+              <div className="space-y-2.5">
+                {group.sessions.map((session) => {
+                  const result = session.analysisResult;
+                  const score = result?.faceAnalysis?.overallScore;
+                  const skinType =
+                    result?.skinProfile?.typeLabel || result?.skinType?.typeLabel;
+                  const time = new Date(session.completedAt).toLocaleTimeString("zh-CN", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  });
+                  const scoreState =
+                    typeof score === "number" && score > 0 ? scoreToSkinState(score) : null;
+                  const hasScore = typeof score === "number" && score > 0;
+                  const scoreTone = !hasScore
+                    ? "bg-white/75 text-brand-ink-soft/65"
+                    : score >= 80
+                      ? "bg-brand-success/15 text-brand-success"
+                      : score >= 60
+                        ? "bg-brand-warning/20 text-brand-bronze-dark"
+                        : "bg-brand-danger/10 text-brand-danger";
+                  const isExpired =
+                    !!session.expiresAt && now !== null && new Date(session.expiresAt).getTime() < now;
+
+                  return (
+                    <Link
+                      key={session.sessionId}
+                      href={`/reports/${session.sessionId}?skipCover=1`}
+                      className="group flex items-center gap-3 rounded-[16px] border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 py-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80"
+                    >
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${scoreTone}`}
+                      >
+                        <ScanFace className="h-4 w-4" strokeWidth={1.7} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <p className="truncate text-[14px] font-medium tracking-[0.01em] text-brand-charcoal">
+                            {skinType || "肌肤分析"}
+                          </p>
+                          {isExpired && (
+                            <span className="inline-flex items-center rounded-full bg-brand-warning/15 px-2 py-0.5 text-[10.5px] font-normal tracking-[0.02em] text-brand-bronze-dark">
+                              已过期
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 flex items-center gap-1.5 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
+                          <Clock className="h-3 w-3 text-brand-ink-soft/65" strokeWidth={1.6} />
+                          {time} 完成测肤
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-baseline gap-0.5">
+                        {hasScore ? (
+                          <>
+                            <span
+                              className="text-[22px] font-medium leading-none tabular-nums tracking-[-0.01em]"
+                              style={
+                                scoreState ? { color: STATE_META[scoreState].color } : undefined
+                              }
+                            >
+                              {score}
+                            </span>
+                            <span className="text-[11px] font-light text-brand-ink-soft">分</span>
+                          </>
+                        ) : (
+                          <span className="text-[14px] font-light text-brand-ink-soft">—</span>
+                        )}
+                      </div>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
+                        <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.7} />
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
