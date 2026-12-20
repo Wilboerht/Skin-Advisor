@@ -24,7 +24,6 @@ import {
   Bot,
   Cake,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleHelp,

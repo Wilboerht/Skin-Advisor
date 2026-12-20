@@ -190,6 +190,10 @@ describe("VipPanel 消费补录视图切换", () => {
     it("返回主视图后再进表单，草稿保留且不重复拉取申请列表", async () => {
         await renderVip();
         await waitFor(() => {
+            expect(container.textContent).toContain("升级进度");
+        });
+        await click(buttonByText("升级进度"));
+        await waitFor(() => {
             expect(container.textContent).toContain("录入消费");
         });
         expect(spentFetchCount()).toBe(0);
