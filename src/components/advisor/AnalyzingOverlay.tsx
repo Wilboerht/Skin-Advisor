@@ -4,7 +4,6 @@ import { createElement, memo, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import { getSkinTypeByIpKey } from "@/lib/result-content";
 import { getFactionIcon } from "@/components/website/faction-icons";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
@@ -17,57 +16,84 @@ import { cn } from "@/lib/utils";
  * - 底部左对齐：了解 8 大肌肤派系入口 + 进度条 + 状态文案
  * - 全站统一顶栏 / 页脚
  */
+type PersonaKey =
+    | "desert"
+    | "oily"
+    | "guardian"
+    | "sensitive"
+    | "minimalist"
+    | "luxury"
+    | "ageless"
+    | "combination";
+
 interface AnalysisPersona {
-    key: "desert" | "oily" | "guardian" | "sensitive" | "minimalist" | "luxury" | "ageless" | "combination";
+    key: PersonaKey;
     name: string;
     desc: string;
     icon: ReturnType<typeof getFactionIcon>;
 }
 
-const PERSONA_KEYS: AnalysisPersona["key"][] = [
-    "desert",
-    "oily",
-    "guardian",
-    "sensitive",
-    "minimalist",
-    "luxury",
-    "ageless",
-    "combination",
-];
-
-const FALLBACK_NAMES: Record<AnalysisPersona["key"], string> = {
-    desert: "沙漠派",
-    oily: "油条派",
-    guardian: "守护派",
-    sensitive: "敏敏派",
-    minimalist: "极简派",
-    luxury: "奢华派",
-    ageless: "冻龄派",
-    combination: "混合派",
+const PERSONAS: Record<PersonaKey, AnalysisPersona> = {
+    desert: {
+        key: "desert",
+        name: "沙漠派",
+        desc: "锁水能力偏弱，肌肤容易紧绷干燥。",
+        icon: getFactionIcon("desert"),
+    },
+    oily: {
+        key: "oily",
+        name: "油条派",
+        desc: "皮脂腺活跃，肌肤容易出油泛光。",
+        icon: getFactionIcon("oily"),
+    },
+    guardian: {
+        key: "guardian",
+        name: "守护派",
+        desc: "肌肤底子整体稳定，状态在线。",
+        icon: getFactionIcon("guardian"),
+    },
+    sensitive: {
+        key: "sensitive",
+        name: "敏敏派",
+        desc: "阶段性应激，容易泛红、刺痛。",
+        icon: getFactionIcon("sensitive"),
+    },
+    minimalist: {
+        key: "minimalist",
+        name: "极简派",
+        desc: "偏爱精简护肤，少即是多。",
+        icon: getFactionIcon("minimalist"),
+    },
+    luxury: {
+        key: "luxury",
+        name: "奢华派",
+        desc: "追求高标准护肤体验与仪式感。",
+        icon: getFactionIcon("luxury"),
+    },
+    ageless: {
+        key: "ageless",
+        name: "冻龄派",
+        desc: "重视长期抗初老护理。",
+        icon: getFactionIcon("ageless"),
+    },
+    combination: {
+        key: "combination",
+        name: "混合派",
+        desc: "T 区偏油、两颊偏干。",
+        icon: getFactionIcon("combination"),
+    },
 };
-
-const PERSONAS: AnalysisPersona[] = PERSONA_KEYS.map((key) => {
-    const data = getSkinTypeByIpKey(key);
-    return {
-        key,
-        name: data?.typeName || FALLBACK_NAMES[key],
-        desc: data?.m1?.persona || "",
-        icon: getFactionIcon(key),
-    };
-});
-
-const getPersona = (key: AnalysisPersona["key"]) =>
-    PERSONAS.find((persona) => persona.key === key) ?? PERSONAS[0];
 
 /** 每组两人：首屏与设计稿一致（沙漠派 / 油条派） */
 const ANALYSIS_PAIRS: [AnalysisPersona, AnalysisPersona][] = [
-    [getPersona("desert"), getPersona("oily")],
-    [getPersona("guardian"), getPersona("sensitive")],
-    [getPersona("minimalist"), getPersona("luxury")],
-    [getPersona("ageless"), getPersona("combination")],
+    [PERSONAS.desert, PERSONAS.oily],
+    [PERSONAS.guardian, PERSONAS.sensitive],
+    [PERSONAS.minimalist, PERSONAS.luxury],
+    [PERSONAS.ageless, PERSONAS.combination],
 ];
 
 const PERSONA_ROTATE_MS = 6500;
+const ELAPSED_REVEAL_MS = 8000;
 
 interface AnalyzingOverlayProps {
     progress: number;
@@ -84,7 +110,6 @@ interface AnalyzingOverlayProps {
 
 export function AnalyzingOverlay({
     progress,
-    status,
     onCancel,
     queuePosition,
     queueWaitSeconds,
@@ -100,12 +125,19 @@ export function AnalyzingOverlay({
     const prefersReducedMotion = usePrefersReducedMotion();
     const overlayRef = useFocusTrap<HTMLDivElement>(focusTrapEnabled && !showLeaveConfirm);
 
+    // 等待 8 秒后才开始计时与每秒更新，避免前 8 秒无意义的整树重渲染
     useEffect(() => {
         const startedAt = Date.now();
-        const timer = setInterval(() => {
-            setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
-        }, 1000);
-        return () => clearInterval(timer);
+        let interval: ReturnType<typeof setInterval> | undefined;
+        const tick = () => setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+        const timeout = setTimeout(() => {
+            tick();
+            interval = setInterval(tick, 1000);
+        }, ELAPSED_REVEAL_MS);
+        return () => {
+            clearTimeout(timeout);
+            if (interval) clearInterval(interval);
+        };
     }, []);
 
     useEffect(() => {
@@ -187,13 +219,15 @@ export function AnalyzingOverlay({
                         {/* 派系错落展示：左图右文 / 左文右图 */}
                         <div
                             key={pairIndex}
-                            className="flex flex-1 flex-col justify-center py-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500 md:py-8"
+                            role="group"
                             aria-label="肌肤派系角色"
+                            className="flex flex-1 flex-col justify-center py-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500 md:py-8"
                         >
                             <div className="flex items-center justify-between gap-3 md:gap-5">
                                 <PersonaFigure
                                     persona={firstPersona}
                                     gender={gender}
+                                    priority={pairIndex === 0}
                                     className="w-[43%] max-w-[190px]"
                                 />
                                 <PersonaCopy persona={firstPersona} />
@@ -203,6 +237,7 @@ export function AnalyzingOverlay({
                                 <PersonaFigure
                                     persona={secondPersona}
                                     gender={gender}
+                                    priority={pairIndex === 0}
                                     className="w-[43%] max-w-[190px]"
                                 />
                             </div>
@@ -235,9 +270,12 @@ export function AnalyzingOverlay({
                                 />
                             </div>
 
-                            <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1" aria-live="polite">
-                                <p className="text-[16px] font-normal leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[17px]">
-                                    {getStatusText(status === "completed" ? 100 : progress)}
+                            <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                <p
+                                    aria-live="polite"
+                                    className="text-[16px] font-normal leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[17px]"
+                                >
+                                    {getStatusText(progress)}
                                 </p>
                                 {elapsedSeconds >= 8 && (
                                     <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -254,8 +292,7 @@ export function AnalyzingOverlay({
                             )}
 
                             <p className="mt-3 text-[11px] font-light leading-[1.65] tracking-[0.01em] text-muted-foreground/80">
-                                您的面部图像数据仅用于本次分析，不会被用于展示或提供给第三方。
-                                <span className="block">分析成功后立即删除；异常中断时最长保留 6 小时。</span>
+                                面部图像仅用于本次分析，成功后立即删除；异常中断最长保留 6 小时。
                             </p>
                             {showExitHint && onCancel && (
                                 <button
@@ -294,18 +331,24 @@ export function AnalyzingOverlay({
 const PersonaFigure = memo(function PersonaFigure({
     persona,
     gender,
+    priority,
     className,
 }: {
     persona: AnalysisPersona;
     gender: "female" | "male";
+    priority?: boolean;
     className?: string;
 }) {
     return (
-        <figure className={cn("relative h-[176px] shrink-0 md:h-[230px]", className)}>
+        <figure
+            aria-hidden="true"
+            className={cn("relative h-[176px] shrink-0 md:h-[230px]", className)}
+        >
             <Image
                 src={`/images/character/${persona.key}/${persona.key}_${gender}.webp`}
-                alt={persona.name}
+                alt=""
                 fill
+                priority={priority}
                 sizes="(min-width: 768px) 190px, 160px"
                 className="object-contain object-bottom drop-shadow-[0_12px_22px_rgba(0,38,62,0.08)]"
             />
@@ -326,7 +369,7 @@ function PersonaCopy({ persona }: { persona: AnalysisPersona }) {
                     {persona.name}
                 </h2>
             </div>
-            <p className="mt-2.5 text-[12.5px] font-light leading-[1.8] tracking-[0.01em] text-muted-foreground md:text-[14px]">
+            <p className="mt-2.5 line-clamp-2 min-h-[3.6em] text-[12.5px] font-light leading-[1.8] tracking-[0.01em] text-muted-foreground md:text-[14px]">
                 {persona.desc}
             </p>
         </div>
