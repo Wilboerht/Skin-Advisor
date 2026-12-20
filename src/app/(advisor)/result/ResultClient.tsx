@@ -1489,7 +1489,8 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     证书面使用纯色背景；页脚含 AI 声明与报告元信息。 */}
                                 {expired && <ExpiredReportBanner />}
                                 <div className="flex min-h-full flex-col">
-                                    <div className="flex-1 px-4 pb-8 pt-8 sm:px-6 lg:px-10 lg:pb-12 lg:pt-[100px]">
+                                    {/* 左右留白跟随顶栏左侧菜单按钮宽度（--result-rail-w），票面左缘与按钮右缘同垂线且左右对称 */}
+                                    <div className="flex-1 px-[var(--result-rail-w)] pb-8 pt-8 lg:pb-12 lg:pt-[100px]">
                                         <section aria-label="肌智派证书（第一面）">
                                             <ShareCardPage
                                                 nickname={userNickname}

@@ -10,8 +10,7 @@ import { FlowChrome } from "@/components/advisor/FlowChrome";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { useToast } from "@/components/ui/Toast";
 import { FaceScanIntro } from "@/components/advisor/FaceScanIntro";
-import { hasPrivacyConsent } from "@/lib/consent-storage";
-import { fetchConsentState } from "@/lib/consent-client";
+import { ensureClientConsent } from "@/lib/consent-client";
 import { useAuth } from "@/hooks/useAuth";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
@@ -84,14 +83,18 @@ export default function FaceScanPage() {
                 return;
             }
 
-            // 本地无同意记录时，再查一次服务端（支持换设备/清缓存后的老用户）
-            if (!hasPrivacyConsent()) {
-                const state = await fetchConsentState().catch(() => null);
+            // 扫脸前先向服务端确认当前版本完整授权（不能只看本地旧记录）：
+            // 否则会拍完脸、进入分析后才被服务端以 CONSENT_REQUIRED 打断
+            if (user) {
+                const consent = await ensureClientConsent();
                 if (cancelled) return;
-                // 网络异常（state=null）时对已登录用户放行，由后续服务端校验兜底；
-                // 服务端明确返回缺失 scope 时才拦截。
-                if (state && state.missing.length > 0) {
+                if (consent === "required") {
                     toast.warning("请先完成隐私授权");
+                    router.replace("/?start=1");
+                    return;
+                }
+                if (consent === "unavailable") {
+                    toast.warning("授权状态校验失败，请检查网络后重试");
                     router.replace("/");
                     return;
                 }

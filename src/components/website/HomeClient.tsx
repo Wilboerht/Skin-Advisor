@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { hasPrivacyConsent, savePrivacyConsent } from "@/lib/consent-storage";
-import { fetchConsentState, recordClientConsent } from "@/lib/consent-client";
+import { ensureClientConsent, fetchConsentState, recordClientConsent } from "@/lib/consent-client";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
@@ -553,6 +553,14 @@ export default function HomeClient() {
       if (latestUser?.name) {
         setNickname(latestUser.name);
         safeStorage.set(STORAGE_KEYS.ADVISOR_NICKNAME, latestUser.name);
+      }
+      // 登录用户开测前先确认服务端授权完整：本地旧记录可能已过期/缺 scope，
+      // 若只凭本地判定跳过 legal 屏，会在分析阶段才被服务端打回
+      if (latestUser) {
+        const consent = await ensureClientConsent();
+        if (startCancelledRef.current) return;
+        if (consent === "granted") setPrivacyConsentPresent(true);
+        else if (consent === "required") setPrivacyConsentPresent(false);
       }
       if (!showOnboardingModal) {
         setOnboardingOpenCount(prev => prev + 1);

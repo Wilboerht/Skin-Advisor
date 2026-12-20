@@ -15,6 +15,7 @@ import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { useUser } from "@/components/auth/UserProvider";
 import { scheduleFaceModelPreload } from "@/lib/face-models";
 import { hasPrivacyConsent } from "@/lib/consent-storage";
+import { ensureClientConsent } from "@/lib/consent-client";
 import {
     getOrCreateAnalyticsSessionId,
     rotateAnalyticsSessionId,
@@ -219,20 +220,41 @@ export default function QuestionsPage() {
     const allQuestions: Question[] = DEFAULT_QUESTIONS;
     const isLoadingQuestions = false;
 
-    // 入口守卫：必须通过首页引导弹窗（同意隐私协议）后才能进入问卷
-    // 登录用户放宽：面板/档案里的「去测肤」直达本页，换设备或清缓存后本地无同意记录，
-    // 只要 /api/auth/me 确认有登录态就允许进入
+    // 入口守卫：必须完成当前版本隐私授权后才能进入问卷
+    // 登录用户不能只凭本地旧同意记录放行：服务端授权可能缺 scope 或法务内容已更新，
+    // 若拖到分析阶段才由服务端拒绝会出现“分析中突然要求重新授权”。
     // null = 尚未检查（避免首帧闪出性别选择页；登录态未决时也保持 null，避免误拦登录用户）
     const [accessDenied, setAccessDenied] = useState<boolean | null>(null);
+    const [accessDeniedMessage, setAccessDeniedMessage] = useState(
+        "请从首页同意隐私协议后开始测评。"
+    );
     useEffect(() => {
-        // 已登录用户即使本地无同意记录（换设备/清缓存）也允许进入；
-        // 同意记录由后续问卷提交时的服务端校验兜底
-        if (hasPrivacyConsent() || user) {
-            setAccessDenied(false);
-            return;
-        }
-        if (!isUserInitialized) return;
-        setAccessDenied(true);
+        let cancelled = false;
+        void (async () => {
+            if (!isUserInitialized) return;
+            if (!user) {
+                if (cancelled) return;
+                setAccessDeniedMessage("请从首页同意隐私协议后开始测评。");
+                setAccessDenied(!hasPrivacyConsent());
+                return;
+            }
+            // 已登录：向服务端确认全部授权 scope 有效（必要时用本地同版本同意迁移）
+            const consent = await ensureClientConsent();
+            if (cancelled) return;
+            if (consent === "granted") {
+                setAccessDenied(false);
+                return;
+            }
+            if (consent === "unavailable") {
+                setAccessDeniedMessage("授权状态校验失败，请检查网络后重试。");
+            } else {
+                setAccessDeniedMessage("请先阅读并同意隐私政策与服务条款后再开始测评。");
+            }
+            setAccessDenied(true);
+        })();
+        return () => {
+            cancelled = true;
+        };
     }, [user, isUserInitialized]);
 
     const getFilteredQuestions = (currentAnswers: Record<string, unknown>, currentGender: typeof gender) => {
@@ -819,12 +841,12 @@ export default function QuestionsPage() {
     if (accessDenied) {
         return (
             <div className="fixed top-0 left-0 w-full h-dvh z-0 flex flex-col items-center justify-center bg-brand-canvas-warm gap-4 px-4">
-                <p className="text-sm text-muted-foreground font-light tracking-wide text-center leading-relaxed">请从首页同意隐私协议后开始测评。</p>
+                <p className="text-sm text-muted-foreground font-light tracking-wide text-center leading-relaxed">{accessDeniedMessage}</p>
                 <button
-                    onClick={() => navPush("/")}
+                    onClick={() => navPush("/?start=1")}
                     className="px-6 h-10 rounded-lg border border-brand-charcoal text-foreground hover:bg-brand-charcoal hover:text-white text-[13px] font-medium tracking-[0.1em] transition-all duration-300"
                 >
-                    返回首页
+                    返回首页授权
                 </button>
             </div>
         );

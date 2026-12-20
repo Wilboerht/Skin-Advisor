@@ -24,6 +24,7 @@ import {
   Bot,
   Cake,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
@@ -147,10 +148,20 @@ interface PointsData {
   available: number;
 }
 
-// 内容整版视图：主视图 / 等级对比 / 消费补录表单 · 录入历史，互斥整版切换（淡入淡出）
-type VipView = "main" | "levels" | "spent-form" | "spent-history";
+// 内容整版视图：主视图 / 升级进度 / 会员权益 / AI 测肤 / 等级对比 / 消费补录，互斥整版切换（淡入淡出）
+type VipView =
+  | "main"
+  | "upgrade"
+  | "benefits"
+  | "ai"
+  | "levels"
+  | "spent-form"
+  | "spent-history";
 
 function vipViewTitle(view: VipView): string | null {
+  if (view === "upgrade") return "升级进度";
+  if (view === "benefits") return "会员权益";
+  if (view === "ai") return "AI 测肤";
   if (view === "levels") return "等级权益对比";
   if (view === "spent-form") return "录入消费";
   if (view === "spent-history") return "录入历史";
@@ -174,6 +185,10 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const [skinTestUsage, setSkinTestUsage] = useState<SkinTestUsage | null>(null);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<VipView>("main");
+  // 等级对比页返回来源（会员权益 / AI 测肤 / 主视图）
+  const [levelsFrom, setLevelsFrom] = useState<VipView>("main");
+  // 消费补录返回来源（通常为「升级进度」页）
+  const spentReturnViewRef = useRef<VipView>("upgrade");
   const scrollRef = useRef<HTMLDivElement>(null);
   const pendingScrollResetRef = useRef(false);
   const changeView = useCallback(
@@ -194,9 +209,13 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   );
   const handleSubViewBack = useCallback(() => {
     if (view === "main") return false;
+    if (view === "levels") {
+      changeView(levelsFrom === "main" ? "main" : levelsFrom);
+      return true;
+    }
     changeView("main");
     return true;
-  }, [view, changeView]);
+  }, [view, levelsFrom, changeView]);
   useAccountBackHandler(active && view !== "main" ? handleSubViewBack : null, active);
   const [refreshingUsage, setRefreshingUsage] = useState(false);
   const [showChannelTip, setShowChannelTip] = useState(false);
@@ -205,36 +224,16 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const [spentMounted, setSpentMounted] = useState(false);
   // 主视图退出动画完成后才显示补录面板，保持「先出后进」、避免两版叠加
   const [spentRevealed, setSpentRevealed] = useState(false);
-  // 权益卡内部滚动状态：溢出且未滚到底时显示底部渐隐遮罩
-  const [benefitsScroll, setBenefitsScroll] = useState({ overflowing: false, atBottom: false });
-  const benefitsScrollRef = useRef<HTMLDivElement>(null);
   const { error: showError } = useToast();
   const { user, refresh } = useAuth();
 
-  const updateBenefitsScroll = useCallback(() => {
-    const el = benefitsScrollRef.current;
-    if (!el) return;
-    const overflowing = el.scrollHeight - el.clientHeight > 1;
-    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
-    setBenefitsScroll((prev) =>
-      prev.overflowing === overflowing && prev.atBottom === atBottom
-        ? prev
-        : { overflowing, atBottom }
-    );
-  }, []);
-
-  // 尺寸变化来源：右栏高度变化 / 视口缩放 / 字体加载（ResizeObserver），数据到达后重测
-  useEffect(() => {
-    updateBenefitsScroll();
-    const measure = () => updateBenefitsScroll();
-    window.addEventListener("resize", measure);
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    if (benefitsScrollRef.current) observer?.observe(benefitsScrollRef.current);
-    return () => {
-      window.removeEventListener("resize", measure);
-      observer?.disconnect();
-    };
-  }, [updateBenefitsScroll, vipData, loading]);
+  const openLevels = useCallback(
+    (from: VipView) => {
+      setLevelsFrom(from);
+      changeView("levels");
+    },
+    [changeView],
+  );
 
   const loadVIPData = useCallback(async () => {
     setLoading(true);
@@ -421,6 +420,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
 
   /** 进入补录视图：从主视图/等级对比进入时需等退出动画完成再显示（onExitComplete 揭示） */
   const enterSpentView = (target: "spent-form" | "spent-history") => {
+    if (!spentActive) spentReturnViewRef.current = view;
     setSpentMounted(true);
     if (!spentActive) setSpentRevealed(false);
     changeView(target);
@@ -435,8 +435,21 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const handleSpentViewChange = (v: SpentPanelView) => {
     if (v === "form") enterSpentView("spent-form");
     else if (v === "history") enterSpentView("spent-history");
-    else changeView("main");
+    else changeView(spentReturnViewRef.current);
   };
+
+  const renderBackRow = (label = "返回会员中心") => (
+    <div className="mb-4 hidden items-center md:flex">
+      <button
+        type="button"
+        onClick={handleSubViewBack}
+        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
+      >
+        <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+        {label}
+      </button>
+    </div>
+  );
 
   return (
     <PanelShell title={vipViewTitle(view) ?? "会员中心"} testId="panel-vip" scrollRef={scrollRef}>
@@ -480,9 +493,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              {/* 两栏排版：左栏会员卡 + 会员权益，右栏提升引导卡（纵跨两行，含 AI 测肤）。
-                  移动端按 会员卡 → 提升引导 → 会员权益 → AI 测肤 顺序堆叠（AI 卡 order-last）。 */}
-              <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-6">
+              <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
                 {/* 当前等级会员卡（标准卡片比例 85.6:53.98 ≈ 1.586:1，背景图按卡面铺满） */}
                 <div
                   className={`relative flex aspect-[1.586/1] w-full flex-col overflow-hidden rounded-xl border lg:col-start-1 lg:row-start-1 ${tierStyle.card}`}
@@ -532,301 +543,389 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   </div>
                 </div>
 
-                {/* 右栏：提升引导卡（进度 + 如何提升 + 录入入口）与 AI 测肤用量卡 */}
-                <div className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-6">
-                  <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                      <div className="flex items-center gap-1">
-                        <h4 className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-charcoal">
-                          <TrendingUp className="h-[18px] w-[18px] text-brand-ink-soft/80" strokeWidth={1.6} />
-                          升级进度
-                        </h4>
-                        <button
-                          type="button"
-                          onClick={() => setShowUpgradeSteps((value) => !value)}
-                          aria-label={showUpgradeSteps ? "收起如何提升说明" : "查看如何提升说明"}
-                          aria-expanded={showUpgradeSteps}
-                          title="如何提升"
-                          className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                            showUpgradeSteps
-                              ? "bg-white/70 text-brand-charcoal"
-                              : "text-brand-ink-soft/70 hover:bg-white/60 hover:text-brand-charcoal"
-                          }`}
-                        >
-                          <CircleHelp className="h-3.5 w-3.5" strokeWidth={1.7} />
-                        </button>
-                      </div>
-                      {nextLevel && (
-                        <p className="shrink-0 text-[11.5px] font-light text-brand-ink-soft">
-                          距{nextLevel.name}还差{" "}
-                          <span className="font-medium tabular-nums text-brand-charcoal">
-                            ¥{nextLevel.spentNeeded.toLocaleString()}
-                          </span>
-                        </p>
-                      )}
-                    </div>
+                {/* 三个入口：点击进入独立子页面 */}
+                <div className="grid grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => changeView("upgrade")}
+                    className="group flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-2 py-4 text-center shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80 active:scale-[0.98] cursor-pointer"
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/75 text-brand-ink-soft/80 transition-colors group-hover:text-brand-charcoal">
+                      <TrendingUp className="h-4 w-4" strokeWidth={1.7} />
+                    </span>
+                    <span className="text-[13px] font-medium leading-[1.4] text-brand-charcoal">
+                      升级进度
+                    </span>
+                    <span className="text-[10.5px] font-light leading-none text-brand-ink-soft">
+                      {nextLevel ? `${nextLevel.progress}%` : "已达最高"}
+                    </span>
+                  </button>
 
-                    {nextLevel ? (
-                      <div className="mt-3 flex items-center gap-2.5">
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/65">
-                          <div
-                            className="h-full w-full origin-left rounded-full bg-brand-charcoal/75 transition-transform duration-500 motion-reduce:transition-none"
-                            style={{ transform: `scaleX(${Math.max(0, Math.min(100, nextLevel.progress)) / 100})` }}
-                          />
-                        </div>
-                        <span className="shrink-0 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
-                          {nextLevel.progress}%
+                  <button
+                    type="button"
+                    onClick={() => changeView("benefits")}
+                    className="group flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-2 py-4 text-center shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80 active:scale-[0.98] cursor-pointer"
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/75 text-brand-ink-soft/80 transition-colors group-hover:text-brand-charcoal">
+                      <Crown className="h-4 w-4" strokeWidth={1.7} />
+                    </span>
+                    <span className="text-[13px] font-medium leading-[1.4] text-brand-charcoal">
+                      会员权益
+                    </span>
+                    <span className="text-[10.5px] font-light leading-none text-brand-ink-soft">
+                      {currentLevel.benefits.length} 项权益
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => changeView("ai")}
+                    className="group flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-2 py-4 text-center shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80 active:scale-[0.98] cursor-pointer"
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/75 text-brand-ink-soft/80 transition-colors group-hover:text-brand-charcoal">
+                      <ScanFace className="h-4 w-4" strokeWidth={1.7} />
+                    </span>
+                    <span className="text-[13px] font-medium leading-[1.4] text-brand-charcoal">
+                      AI 测肤
+                    </span>
+                    <span className="text-[10.5px] font-light leading-none text-brand-ink-soft">
+                      {!skinTestUsage
+                        ? "暂不可用"
+                        : skinTestUsage.quota.unlimited
+                          ? "不限次"
+                          : skinTestUsage.remaining != null
+                            ? skinTestUsage.remaining <= 0
+                              ? "已用完"
+                              : `剩余 ${skinTestUsage.remaining} 次`
+                            : "—"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </m.div>
+          )}
+
+          {view === "upgrade" && (
+            <m.div
+              key="upgrade"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              {renderBackRow()}
+              <div className="mx-auto max-w-xl">
+                <section className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <div className="flex items-center gap-1">
+                      <h4 className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-charcoal">
+                        <TrendingUp className="h-[18px] w-[18px] text-brand-ink-soft/80" strokeWidth={1.6} />
+                        升级进度
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => setShowUpgradeSteps((value) => !value)}
+                        aria-label={showUpgradeSteps ? "收起如何提升说明" : "查看如何提升说明"}
+                        aria-expanded={showUpgradeSteps}
+                        title="如何提升"
+                        className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                          showUpgradeSteps
+                            ? "bg-white/70 text-brand-charcoal"
+                            : "text-brand-ink-soft/70 hover:bg-white/60 hover:text-brand-charcoal"
+                        }`}
+                      >
+                        <CircleHelp className="h-3.5 w-3.5" strokeWidth={1.7} />
+                      </button>
+                    </div>
+                    {nextLevel && (
+                      <p className="shrink-0 text-[11.5px] font-light text-brand-ink-soft">
+                        距{nextLevel.name}还差{" "}
+                        <span className="font-medium tabular-nums text-brand-charcoal">
+                          ¥{nextLevel.spentNeeded.toLocaleString()}
                         </span>
-                      </div>
-                    ) : (
-                      <p className="mt-2 text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
-                        已达最高等级，全渠道消费记录仍可随时补录留存。
                       </p>
                     )}
-
-                    <AnimatePresence initial={false}>
-                      {showUpgradeSteps && (
-                        <m.div
-                          key="upgrade-steps"
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2, ease: "easeOut" }}
-                          className="overflow-hidden"
-                        >
-                          <div className="mt-3 rounded-[14px] bg-white/45 p-3">
-                            {/* 步骤列表与官方渠道说明互斥交叉淡入淡出（问号图标切换，带点击防抖） */}
-                            <AnimatePresence mode="wait" initial={false}>
-                              {showChannelTip ? (
-                                <m.div
-                                  key="channel-tip"
-                                  initial={{ opacity: 0 }}
-                                  animate={{ opacity: 1 }}
-                                  exit={{ opacity: 0 }}
-                                  transition={{ duration: 0.16 }}
-                                >
-                                  <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">
-                                    <button
-                                      type="button"
-                                      onClick={toggleChannelTip}
-                                      aria-label="返回步骤说明"
-                                      className="mr-1 inline-flex translate-y-[2px] text-brand-charcoal transition-opacity hover:opacity-70 cursor-pointer"
-                                    >
-                                      <ChevronLeft className="h-3.5 w-3.5" />
-                                    </button>
-                                    {CHANNEL_TIP_TEXT}
-                                  </p>
-                                </m.div>
-                              ) : (
-                                <m.div
-                                  key="steps"
-                                  initial={{ opacity: 0 }}
-                                  animate={{ opacity: 1 }}
-                                  exit={{ opacity: 0 }}
-                                  transition={{ duration: 0.16 }}
-                                  className="space-y-2"
-                                >
-                                  {[
-                                    "在官方渠道下单消费",
-                                    "签收成功后，复制订单编号",
-                                    "登录中国官网 > 会员中心录入消费 > 提交订单编号与凭证",
-                                  ].map((step, i) => (
-                                    <div key={i} className="flex items-start gap-2.5">
-                                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/80 text-[10px] font-medium tabular-nums text-brand-charcoal">
-                                        {i + 1}
-                                      </span>
-                                      <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">
-                                        {step}
-                                        {i === 0 && (
-                                          <button
-                                            type="button"
-                                            onClick={toggleChannelTip}
-                                            aria-label="查看官方渠道说明"
-                                            aria-expanded={showChannelTip}
-                                            className="relative ml-1 inline-flex translate-y-[2px] text-brand-ink-soft transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-brand-charcoal active:opacity-60 cursor-pointer"
-                                          >
-                                            <CircleHelp className="h-3.5 w-3.5" />
-                                          </button>
-                                        )}
-                                      </p>
-                                    </div>
-                                  ))}
-                                </m.div>
-                              )}
-                            </AnimatePresence>
-                          </div>
-                        </m.div>
-                      )}
-                    </AnimatePresence>
-
-                    <div className="mt-4 grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={focusSpentForm}
-                        className="inline-flex h-9 items-center justify-center gap-1 rounded-full border border-brand-border/70 bg-white/70 px-3 text-[12px] font-normal text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)] transition-all hover:border-brand-charcoal/20 hover:bg-white hover:shadow-[0_2px_4px_rgba(23,62,85,0.10)] active:scale-[0.98] cursor-pointer"
-                      >
-                        录入消费
-                        <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={openSpentHistory}
-                        className="inline-flex h-9 items-center justify-center rounded-full border border-brand-border/60 bg-white/55 px-3 text-[12px] font-light text-brand-ink-soft transition-colors hover:border-brand-charcoal/20 hover:bg-white/80 hover:text-brand-charcoal active:scale-[0.98] cursor-pointer"
-                      >
-                        查看录入历史
-                      </button>
-                    </div>
                   </div>
 
-                  {/* AI 测肤用量卡：不可用时弱提示 + 手动刷新 */}
-                  <div className="order-last rounded-[18px] bg-brand-surface-warm/55 p-4 lg:order-none">
-                    <div className="flex items-center justify-between gap-2">
-                      <h5 className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-charcoal">
-                        <ScanFace className="h-[18px] w-[18px] text-brand-ink-soft/80" strokeWidth={1.6} />
-                        AI 测肤
-                      </h5>
-                      {skinTestUsage && (
-                        <span
-                          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-normal ${
-                            !skinTestUsage.quota.unlimited &&
-                            skinTestUsage.remaining != null &&
-                            skinTestUsage.remaining <= 0
-                              ? "bg-brand-warning/15 text-brand-bronze-dark"
-                              : "bg-white/65 text-brand-ink-soft"
-                          }`}
-                        >
-                          {skinTestUsage.quota.unlimited
-                            ? "不限次"
-                            : skinTestUsage.remaining != null
-                              ? skinTestUsage.remaining <= 0
-                                ? "已用完"
-                                : `剩余 ${skinTestUsage.remaining} 次`
-                              : "—"}
-                        </span>
-                      )}
-                    </div>
-                    {!skinTestUsage ? (
-                      <div className="mt-3 flex items-center justify-between gap-3 rounded-[14px] bg-white/45 px-3.5 py-2.5">
-                        <p className="text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
-                          测肤用量暂时无法获取
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => void refreshSkinTestUsage()}
-                          disabled={refreshingUsage}
-                          aria-label="刷新测肤用量"
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-border/60 bg-white/75 text-brand-ink-soft transition-colors hover:border-brand-charcoal/20 hover:bg-white hover:text-brand-charcoal disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                        >
-                          <RefreshCw
-                            className={`h-3.5 w-3.5 ${refreshingUsage ? "animate-spin" : ""}`}
-                          />
-                        </button>
+                  {nextLevel ? (
+                    <div className="mt-3 flex items-center gap-2.5">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/65">
+                        <div
+                          className="h-full w-full origin-left rounded-full bg-brand-charcoal/75 transition-transform duration-500 motion-reduce:transition-none"
+                          style={{ transform: `scaleX(${Math.max(0, Math.min(100, nextLevel.progress)) / 100})` }}
+                        />
                       </div>
-                    ) : (
-                      <div className="mt-3 space-y-2">
-                        {skinTestUsage.quota.unlimited ? (
-                          <p className="text-[13px] font-light text-brand-ink-soft">
-                            当前等级可享 <span className="font-medium text-brand-charcoal">不限次</span> AI 测肤
-                          </p>
-                        ) : (
-                          <p className="text-[13px] font-light text-brand-ink-soft">
-                            已用{" "}
-                            <span className="font-medium tabular-nums text-brand-charcoal">
-                              {skinTestUsage.totalUsed}
-                            </span>
-                            {" / 共 "}
-                            <span className="tabular-nums">{skinTestUsage.quota.lifetimeLimit}</span> 次
-                          </p>
-                        )}
-                        {skinTestUsage.quota.dailyLimit != null && (
-                          <p className="text-[12px] font-light text-brand-ink-soft/80">
-                            今日已用 {skinTestUsage.todayUsed}/{skinTestUsage.quota.dailyLimit}
-                          </p>
-                        )}
-                        {!skinTestUsage.quota.unlimited &&
-                          skinTestUsage.remaining != null &&
-                          skinTestUsage.remaining <= 0 && (
-                            <div className="pt-1">
-                              <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">
-                                {vipData.membershipLevel === "SILVER"
-                                  ? "测肤次数已用完，升级金卡会员可享不限次 AI 测肤"
-                                  : "测肤次数已用完，升级银卡会员可获更多测肤次数"}
-                              </p>
-                              <button
-                                type="button"
-                                onClick={() => changeView("levels")}
-                                className="mt-3 inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                      <span className="shrink-0 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
+                        {nextLevel.progress}%
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
+                      已达最高等级，全渠道消费记录仍可随时补录留存。
+                    </p>
+                  )}
+
+                  <AnimatePresence initial={false}>
+                    {showUpgradeSteps && (
+                      <m.div
+                        key="upgrade-steps"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2, ease: "easeOut" }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-3 rounded-[14px] bg-white/45 p-3">
+                          <AnimatePresence mode="wait" initial={false}>
+                            {showChannelTip ? (
+                              <m.div
+                                key="channel-tip"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.16 }}
                               >
-                                了解会员升级
-                              </button>
-                            </div>
-                          )}
-                      </div>
+                                <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">
+                                  <button
+                                    type="button"
+                                    onClick={toggleChannelTip}
+                                    aria-label="返回步骤说明"
+                                    className="mr-1 inline-flex translate-y-[2px] text-brand-charcoal transition-opacity hover:opacity-70 cursor-pointer"
+                                  >
+                                    <ChevronLeft className="h-3.5 w-3.5" />
+                                  </button>
+                                  {CHANNEL_TIP_TEXT}
+                                </p>
+                              </m.div>
+                            ) : (
+                              <m.div
+                                key="steps"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.16 }}
+                                className="space-y-2"
+                              >
+                                {[
+                                  "在官方渠道下单消费",
+                                  "签收成功后，复制订单编号",
+                                  "登录中国官网 > 会员中心录入消费 > 提交订单编号与凭证",
+                                ].map((step, i) => (
+                                  <div key={i} className="flex items-start gap-2.5">
+                                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/80 text-[10px] font-medium tabular-nums text-brand-charcoal">
+                                      {i + 1}
+                                    </span>
+                                    <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">
+                                      {step}
+                                      {i === 0 && (
+                                        <button
+                                          type="button"
+                                          onClick={toggleChannelTip}
+                                          aria-label="查看官方渠道说明"
+                                          aria-expanded={showChannelTip}
+                                          className="relative ml-1 inline-flex translate-y-[2px] text-brand-ink-soft transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-brand-charcoal active:opacity-60 cursor-pointer"
+                                        >
+                                          <CircleHelp className="h-3.5 w-3.5" />
+                                        </button>
+                                      )}
+                                    </p>
+                                  </div>
+                                ))}
+                              </m.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      </m.div>
                     )}
-                    <div className="mt-3.5 flex justify-end">
-                      <Link
-                        href="/questions"
-                        className="inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98]"
-                      >
-                        去测肤
-                        <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
-                      </Link>
-                    </div>
-                  </div>
-                </div>
+                  </AnimatePresence>
 
-                {/* 会员权益 - 直接展示当前等级权益；「全部等级」入口进入四档对比 */}
-                <div className="flex flex-col lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:self-stretch lg:overflow-hidden lg:[contain:size]">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <h4 className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-charcoal">
-                      <Crown className="h-[18px] w-[18px] text-brand-ink-soft/80" strokeWidth={1.6} />
-                      会员权益
-                    </h4>
+                  <div className="mt-4 grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => changeView("levels")}
-                      className="inline-flex h-8 items-center gap-0.5 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
+                      onClick={focusSpentForm}
+                      className="inline-flex h-9 items-center justify-center gap-1 rounded-full border border-brand-border/70 bg-white/70 px-3 text-[12px] font-normal text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)] transition-all hover:border-brand-charcoal/20 hover:bg-white hover:shadow-[0_2px_4px_rgba(23,62,85,0.10)] active:scale-[0.98] cursor-pointer"
                     >
-                      全部等级
+                      录入消费
                       <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
                     </button>
-                  </div>
-                  <div className="relative flex min-h-0 flex-1 flex-col">
-                    <div
-                      ref={benefitsScrollRef}
-                      onScroll={updateBenefitsScroll}
-                      className="scrollbar-hide grid min-h-0 flex-1 grid-cols-1 content-start gap-x-5 gap-y-2.5 overflow-y-auto rounded-[18px] bg-brand-surface-warm/55 p-4 md:grid-cols-2"
+                    <button
+                      type="button"
+                      onClick={openSpentHistory}
+                      className="inline-flex h-9 items-center justify-center rounded-full border border-brand-border/60 bg-white/55 px-3 text-[12px] font-light text-brand-ink-soft transition-colors hover:border-brand-charcoal/20 hover:bg-white/80 hover:text-brand-charcoal active:scale-[0.98] cursor-pointer"
                     >
-                      {currentLevel.benefits.map((b, i) => {
-                        const BenefitIcon = benefitIcon(b.title);
-                        return (
-                          <div key={i} className="flex items-start gap-2">
-                            <BenefitIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-ink-soft/75" strokeWidth={1.6} />
-                            <div className="min-w-0">
-                              <p className="text-[13.5px] font-medium leading-[1.5] text-brand-charcoal">{b.title}</p>
-                              <p className="mt-0.5 text-[12.5px] font-light leading-[1.7] text-brand-ink-soft">
-                                {b.desc}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {/* 内容溢出且未滚到底：底部由实到虚的渐隐遮罩 */}
-                    <AnimatePresence>
-                      {benefitsScroll.overflowing && !benefitsScroll.atBottom && (
-                        <m.div
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.25 }}
-                          aria-hidden
-                          data-testid="benefits-fade"
-                          className="pointer-events-none absolute inset-x-px bottom-px h-8 rounded-b-[14px] bg-gradient-to-t from-[var(--color-brand-surface-warm)] to-transparent"
-                        />
-                      )}
-                    </AnimatePresence>
+                      查看录入历史
+                    </button>
                   </div>
+                </section>
+              </div>
+            </m.div>
+          )}
+
+          {view === "benefits" && (
+            <m.div
+              key="benefits"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              {renderBackRow()}
+              <div className="mx-auto max-w-2xl">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="text-[12px] font-light text-brand-ink-soft">
+                    当前等级 · {currentLevel.name}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openLevels("benefits")}
+                    className="inline-flex h-8 items-center gap-0.5 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
+                  >
+                    全部等级
+                    <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-x-5 gap-y-3 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)] md:grid-cols-2">
+                  {currentLevel.benefits.length === 0 ? (
+                    <p className="col-span-full py-4 text-center text-[12.5px] font-light text-brand-ink-soft">
+                      暂无权益信息
+                    </p>
+                  ) : (
+                    currentLevel.benefits.map((b, i) => {
+                      const BenefitIcon = benefitIcon(b.title);
+                      return (
+                        <div key={i} className="flex items-start gap-2.5">
+                          <BenefitIcon
+                            className="mt-0.5 h-4 w-4 shrink-0 text-brand-ink-soft/80"
+                            strokeWidth={1.6}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[14px] font-medium leading-[1.5] text-brand-charcoal">
+                              {b.title}
+                            </p>
+                            <p className="mt-0.5 text-[13px] font-light leading-[1.8] text-brand-ink-soft">
+                              {b.desc}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </m.div>
+          )}
+
+          {view === "ai" && (
+            <m.div
+              key="ai"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              {renderBackRow()}
+              <div className="mx-auto max-w-xl space-y-4">
+                <section className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-charcoal">
+                      <ScanFace className="h-[18px] w-[18px] text-brand-ink-soft/80" strokeWidth={1.6} />
+                      AI 测肤
+                    </h4>
+                    {skinTestUsage && (
+                      <span
+                        className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-normal ${
+                          !skinTestUsage.quota.unlimited &&
+                          skinTestUsage.remaining != null &&
+                          skinTestUsage.remaining <= 0
+                            ? "bg-brand-warning/15 text-brand-bronze-dark"
+                            : "bg-white/65 text-brand-ink-soft"
+                        }`}
+                      >
+                        {skinTestUsage.quota.unlimited
+                          ? "不限次"
+                          : skinTestUsage.remaining != null
+                            ? skinTestUsage.remaining <= 0
+                              ? "已用完"
+                              : `剩余 ${skinTestUsage.remaining} 次`
+                            : "—"}
+                      </span>
+                    )}
+                  </div>
+
+                  {!skinTestUsage ? (
+                    <div className="mt-3 flex items-center justify-between gap-3 rounded-[14px] bg-white/55 px-3.5 py-3">
+                      <p className="text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
+                        测肤用量暂时无法获取
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void refreshSkinTestUsage()}
+                        disabled={refreshingUsage}
+                        aria-label="刷新测肤用量"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-border/60 bg-white/75 text-brand-ink-soft transition-colors hover:border-brand-charcoal/20 hover:bg-white hover:text-brand-charcoal disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                      >
+                        <RefreshCw
+                          className={`h-3.5 w-3.5 ${refreshingUsage ? "animate-spin" : ""}`}
+                        />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-4">
+                      <p className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
+                        当前可用
+                      </p>
+                      {skinTestUsage.quota.unlimited ? (
+                        <p className="mt-1.5 text-[26px] font-medium leading-none text-brand-charcoal">
+                          不限次
+                        </p>
+                      ) : (
+                        <p className="mt-1.5 flex items-baseline gap-1.5">
+                          <span className="text-[34px] font-medium leading-none tabular-nums tracking-[-0.02em] text-brand-charcoal">
+                            {Math.max(0, skinTestUsage.remaining ?? 0)}
+                          </span>
+                          <span className="text-[13px] font-light text-brand-ink-soft">次</span>
+                        </p>
+                      )}
+                      <p className="mt-2.5 text-[12px] font-light leading-relaxed text-brand-ink-soft">
+                        {skinTestUsage.quota.unlimited
+                          ? "当前等级可享不限次 AI 测肤，随时开始分析。"
+                          : `已用 ${skinTestUsage.totalUsed} / 共 ${skinTestUsage.quota.lifetimeLimit} 次${
+                              skinTestUsage.quota.dailyLimit != null
+                                ? ` · 今日已用 ${skinTestUsage.todayUsed}/${skinTestUsage.quota.dailyLimit}`
+                                : ""
+                            }`}
+                      </p>
+
+                      {!skinTestUsage.quota.unlimited &&
+                        skinTestUsage.remaining != null &&
+                        skinTestUsage.remaining <= 0 && (
+                          <div className="mt-4 rounded-[14px] bg-white/55 p-3.5">
+                            <p className="text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
+                              {vipData.membershipLevel === "SILVER"
+                                ? "测肤次数已用完，升级金卡会员可享不限次 AI 测肤"
+                                : "测肤次数已用完，升级银卡会员可获更多测肤次数"}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => openLevels("ai")}
+                              className="mt-2.5 inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-white/70 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                            >
+                              了解会员升级
+                            </button>
+                          </div>
+                        )}
+                    </div>
+                  )}
+                </section>
+
+                <div className="flex justify-end">
+                  <Link
+                    href="/questions"
+                    className="inline-flex h-10 items-center gap-1 rounded-full border border-brand-border/70 bg-white/70 px-4 text-[13px] font-normal text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)] transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98]"
+                  >
+                    去测肤
+                    <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
+                  </Link>
                 </div>
               </div>
             </m.div>
@@ -840,17 +939,13 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              {/* 桌面端返回入口（移动端返回按钮与标题由账户弹层头部承载） */}
-              <div className="mb-4 hidden items-center md:flex">
-                <button
-                  type="button"
-                  onClick={() => changeView("main")}
-                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
-                  返回会员中心
-                </button>
-              </div>
+              {renderBackRow(
+                levelsFrom === "benefits"
+                  ? "返回会员权益"
+                  : levelsFrom === "ai"
+                    ? "返回 AI 测肤"
+                    : "返回会员中心",
+              )}
               <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">
                 会员等级按官方店铺累计消费实时判定，可升可降；当前权益以当前等级为准。
               </p>

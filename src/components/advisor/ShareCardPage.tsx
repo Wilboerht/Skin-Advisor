@@ -645,29 +645,34 @@ export function CertificateFooter({
         .join(" · ");
     return (
         <footer className="mt-auto w-full">
-            <div className={`mx-auto max-w-[1600px] px-6 pb-5 pt-8 text-left leading-[1.7] text-[#173E59]/75 lg:px-0 ${FOOTER_TYPE_CLASS}`}>
-                *AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方
-                {meta ? ` · ${meta}` : ""}
+            {/* 与证书票面共用同一套左右留白 + 内容最大宽度，页脚说明左缘/法律链接右缘与票面对齐 */}
+            <div className="px-[var(--result-rail-w)]">
+                <div className={`mx-auto max-w-[1530px] pb-5 pt-8 text-left leading-[1.7] text-[#173E59]/75 ${FOOTER_TYPE_CLASS}`}>
+                    *AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方
+                    {meta ? ` · ${meta}` : ""}
+                </div>
             </div>
             <div className="w-full bg-[#FFFDF8]">
-                <nav
-                    aria-label="法律信息"
-                    className={`mx-auto flex max-w-[1600px] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-6 pt-4 pb-[var(--chrome-edge-gutter)] text-[#173E59]/75 lg:justify-end lg:px-0 ${FOOTER_TYPE_CLASS}`}
-                >
-                    <a href="https://nihplod.cn/privacy" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#173E59]">
-                        隐私政策
-                    </a>
-                    <span aria-hidden="true" className="text-[#173E59]/25">|</span>
-                    <a href="https://nihplod.cn/terms" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#173E59]">
-                        服务条款
-                    </a>
-                    <span aria-hidden="true" className="text-[#173E59]/25">|</span>
-                    <a href="/faq" className="transition-colors hover:text-[#173E59]">
-                        常见问题
-                    </a>
-                    <span aria-hidden="true" className="text-[#173E59]/25">|</span>
-                    <span suppressHydrationWarning>© {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</span>
-                </nav>
+                <div className="px-[var(--result-rail-w)]">
+                    <nav
+                        aria-label="法律信息"
+                        className={`mx-auto flex max-w-[1530px] flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-4 pb-[var(--chrome-edge-gutter)] text-[#173E59]/75 lg:justify-end ${FOOTER_TYPE_CLASS}`}
+                    >
+                        <a href="https://nihplod.cn/privacy" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#173E59]">
+                            隐私政策
+                        </a>
+                        <span aria-hidden="true" className="text-[#173E59]/25">|</span>
+                        <a href="https://nihplod.cn/terms" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#173E59]">
+                            服务条款
+                        </a>
+                        <span aria-hidden="true" className="text-[#173E59]/25">|</span>
+                        <a href="/faq" className="transition-colors hover:text-[#173E59]">
+                            常见问题
+                        </a>
+                        <span aria-hidden="true" className="text-[#173E59]/25">|</span>
+                        <span suppressHydrationWarning>© {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</span>
+                    </nav>
+                </div>
             </div>
         </footer>
     );
