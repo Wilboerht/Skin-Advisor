@@ -289,9 +289,9 @@ export function ProductDrawer({
                     </p>
                   )}
 
-                  {/* 产品信息：直接纵向排布，不再使用标签切换 */}
-                  <div className="mt-4 space-y-4">
-                    <section>
+                  {/* 产品信息：直接纵向排布，每段配浅暖色卡片底 */}
+                  <div className="mt-4 space-y-3">
+                    <section className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
                       <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
                         产品简介
                       </h4>
@@ -306,7 +306,7 @@ export function ProductDrawer({
                       </div>
                     </section>
                     {product.ingredients && (
-                      <section>
+                      <section className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
                         <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
                           主要成分
                         </h4>
@@ -319,7 +319,7 @@ export function ProductDrawer({
                       </section>
                     )}
                     {product.usage && (
-                      <section>
+                      <section className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
                         <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
                           使用方法
                         </h4>

@@ -126,8 +126,8 @@ export function TrendChart({
                 ? `${fmtDay(activePoint.date)} 测`
                 : `最新${label} · ${latestDate} 测`}
             </p>
-            <p className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-[36px] font-medium leading-none tabular-nums tracking-[-0.02em] text-brand-charcoal">
+            <p className="mt-1.5 flex items-baseline gap-1.5">
+              <span className="text-[40px] font-medium leading-none tabular-nums tracking-[-0.02em] text-brand-charcoal">
                 {activePoint ? activePoint.score : latest}
               </span>
               <span className="text-[13px] font-light text-brand-ink-soft">分</span>
@@ -135,7 +135,7 @@ export function TrendChart({
           </div>
           {!activePoint && delta !== 0 && (
             <span
-              className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[12px] font-medium tabular-nums ${
+              className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-[12px] font-medium tabular-nums ${
                 Math.abs(delta) <= 2
                   ? "bg-brand-charcoal/[0.06] text-brand-ink-soft"
                   : delta > 0

@@ -862,13 +862,9 @@ export function PointsMallPanel({
               type="button"
               onClick={toggleLedger}
               aria-expanded={showLedger}
-              className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+              className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
             >
               {showLedger ? "收起" : "明细"}
-              <ChevronRight
-                className={`h-3.5 w-3.5 text-brand-ink-soft/70 transition-transform duration-200 ${showLedger ? "rotate-90" : ""}`}
-                strokeWidth={1.7}
-              />
             </button>
           </div>
 
@@ -1637,7 +1633,7 @@ export function PointsMallPanel({
                           className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border px-6 text-[14px] font-medium tracking-[0.01em] transition-all active:scale-[0.99] disabled:cursor-not-allowed cursor-pointer ${
                             missingAddress
                               ? "border-brand-border/50 bg-brand-surface-warm/70 text-brand-ink-soft/75"
-                              : "border-brand-charcoal/15 bg-white/85 text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.08)] hover:border-brand-charcoal/25 hover:bg-white hover:shadow-[0_2px_5px_rgba(23,62,85,0.10)] disabled:opacity-70"
+                              : "border-transparent bg-brand-bronze text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(139,115,85,0.20)] hover:bg-brand-bronze-dark disabled:opacity-70"
                           }`}
                         >
                           {busy ? (
@@ -1649,7 +1645,7 @@ export function PointsMallPanel({
                             <>
                               确认兑换
                               {!missingAddress && confirmGift.cost != null && (
-                                <span className="inline-flex h-5 items-center rounded-full bg-brand-surface-warm/80 px-2 text-[11.5px] font-normal tabular-nums text-brand-ink-soft">
+                                <span className="inline-flex h-5 items-center rounded-full bg-white/18 px-2 text-[11.5px] font-normal tabular-nums text-white/90">
                                   {confirmGift.cost.toLocaleString()} 积分
                                 </span>
                               )}

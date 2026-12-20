@@ -723,7 +723,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                       <m.span
                                         aria-hidden="true"
                                         layoutId="activeBottomTab"
-                                        className="absolute inset-0 rounded-[18px] border border-brand-border/60 bg-white shadow-[0_1px_3px_rgba(23,62,85,0.10)]"
+                                        className="absolute inset-0 rounded-[18px] bg-brand-selected/90"
                                         transition={
                                           reduceMotion
                                             ? { duration: 0 }

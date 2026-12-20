@@ -650,13 +650,13 @@ export function DiaryPanel({
           type="button"
           onClick={() => switchTrendRange(r)}
           aria-pressed={trendRange === r}
-          className={`inline-flex items-center rounded-full px-3 py-1.5 text-[12px] transition-all cursor-pointer ${
+          className={`inline-flex items-center rounded-full px-2.5 py-1.5 text-[12px] transition-all cursor-pointer ${
             trendRange === r
               ? "bg-white font-medium text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.12)]"
               : "font-light text-brand-ink-soft hover:text-brand-charcoal"
           }`}
         >
-          近 {r} 天
+          {r} 天
         </button>
       ))}
     </div>
@@ -729,7 +729,6 @@ export function DiaryPanel({
           <TrendingUp className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           肌肤变化
         </h3>
-        {metricSelect}
       </div>
 
       {isDesktop && typeof latestOverallScore === "number" && (
@@ -746,8 +745,9 @@ export function DiaryPanel({
 
       <div className="rounded-[20px] border border-brand-border/70 bg-white/80 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
         {aggregatedTrends && rangeTabs && (
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="mb-4 flex items-center justify-between gap-2">
             {rangeTabs}
+            {metricSelect}
           </div>
         )}
         {!trendsLoaded || !entriesLoaded ? (
