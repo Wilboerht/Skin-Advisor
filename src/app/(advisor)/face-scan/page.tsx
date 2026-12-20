@@ -296,19 +296,30 @@ export default function FaceScanPage() {
                         animate={{ opacity: 1 }}
                         exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, pointerEvents: "none" }}
                         transition={{ duration: reduceMotion ? 0 : 0.25 }}
-                        className="fixed inset-0 z-[var(--z-loading)] bg-brand-canvas flex flex-col items-center justify-center"
+                        className="fixed inset-0 z-[var(--z-loading)] flex flex-col items-center justify-center bg-brand-canvas px-6"
                     >
-                        <Loader2 aria-hidden="true" className="mb-8 h-10 w-10 animate-spin text-primary" />
-                        <p className="text-xl font-semibold tracking-tight md:text-2xl">正在准备 AI 面部扫描</p>
-                        <p className="mt-3 max-w-xs text-center text-sm text-muted-foreground">首次加载模型可能需要 10–30 秒；若加载较慢，可先进入相机使用手动拍照</p>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setIsPreparing(false)}
-                            className="mt-6"
-                        >
-                            先进入相机
-                        </Button>
+                        <div className="flex w-full max-w-[300px] flex-col items-center text-center">
+                            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/75 shadow-[0_1px_3px_rgba(23,62,85,0.08)]">
+                                <Loader2
+                                    aria-hidden="true"
+                                    className="h-6 w-6 animate-spin text-brand-bronze-dark/80"
+                                    strokeWidth={1.8}
+                                />
+                            </span>
+                            <p className="mt-4 text-[17px] font-medium leading-snug tracking-[0.01em] text-brand-charcoal">
+                                正在准备面部扫描
+                            </p>
+                            <p className="mt-1.5 text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
+                                首次加载模型可能需要 10–30 秒
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => setIsPreparing(false)}
+                                className="mt-5 inline-flex h-9 items-center justify-center rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                            >
+                                先进入相机
+                            </button>
+                        </div>
                     </m.div>
                 )}
             </AnimatePresence>
