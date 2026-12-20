@@ -11,6 +11,7 @@ import type { SessionUser } from "@/lib/auth";
 import { resolveOfficialAccessToken, OFFICIAL_BASE_URL } from "@/lib/account-bff";
 import { rateLimit } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
+import { isDevPreviewUser } from "@/lib/dev-preview";
 
 const DEFAULT_TIMEOUT_MS = 8000;
 
@@ -19,8 +20,8 @@ export function bffError(code: string, message: string, status: number) {
 }
 
 export type AccountBffAuthorizeResult =
-    | { error: NextResponse; token?: undefined; user?: undefined }
-    | { error?: undefined; token: string; user: SessionUser };
+    | { error: NextResponse; token?: undefined; user?: undefined; devPreview?: undefined }
+    | { error?: undefined; token: string; user: SessionUser; devPreview?: boolean };
 
 /** 会话 + 限流 + 官网 token 统一前置；失败时返回可直接响应的 error */
 export async function authorizeAccountBff(
@@ -41,6 +42,11 @@ export async function authorizeAccountBff(
     });
     if (!limit.success) {
         return { error: bffError("RATE_LIMITED", "请求过于频繁，请稍后再试", 429) };
+    }
+
+    // 本地开发预览账号：无主站 OAuth token，由各路由返回演示数据
+    if (isDevPreviewUser(user)) {
+        return { token: "dev-preview-token", user, devPreview: true };
     }
 
     const token = await resolveOfficialAccessToken(req, user.id);

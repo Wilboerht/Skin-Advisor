@@ -3,8 +3,16 @@
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { fetchWithCsrf } from "@/lib/fetch-client";
+import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
+import {
+    ACCOUNT_FORM_CODE_BUTTON_CLASS,
+    ACCOUNT_FORM_HINT_CLASS,
+    ACCOUNT_FORM_INPUT_CLASS,
+    ACCOUNT_FORM_LABEL_CLASS,
+    ACCOUNT_FORM_PRIMARY_BUTTON_CLASS,
+    ACCOUNT_FORM_SECONDARY_BUTTON_CLASS,
+} from "@/components/website/account-styles";
 
 interface PhoneSectionProps {
     hasRealPhone: boolean;
@@ -127,99 +135,123 @@ export function PhoneSection({
     };
 
     return (
-        <div className="max-w-md space-y-4">
-            <h3 className="text-[15px] font-medium leading-[1.6] text-foreground">换绑手机号</h3>
-            <p className="text-[12px] font-light leading-[1.8] text-muted-foreground">
+        <div className="max-w-md space-y-3.5">
+            <p className={ACCOUNT_FORM_HINT_CLASS}>
                 {hasRealPhone
                     ? "为保障账户安全，需验证当前手机号和新手机号各一次；换绑成功后需重新登录。"
                     : "当前账号未绑定手机号，验证新手机号后即可完成换绑；换绑成功后需重新登录。"}
             </p>
 
-            <Input
-                id="acct-new-phone"
-                label="新手机号"
-                type="text"
-                inputMode="numeric"
-                maxLength={11}
-                value={newPhone}
-                onChange={(event) =>
-                    setNewPhone(event.target.value.replace(/\D/g, ""))
-                }
-                placeholder="输入新手机号"
-            />
+            <div>
+                <label htmlFor="acct-new-phone" className={ACCOUNT_FORM_LABEL_CLASS}>
+                    新手机号<span className="ml-0.5 text-destructive">*</span>
+                </label>
+                <Input
+                    id="acct-new-phone"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={11}
+                    value={newPhone}
+                    onChange={(event) =>
+                        setNewPhone(event.target.value.replace(/\D/g, ""))
+                    }
+                    placeholder="输入新手机号"
+                    className={ACCOUNT_FORM_INPUT_CLASS}
+                />
+            </div>
 
             {hasRealPhone && (
                 <div className="flex items-end gap-2">
-                    <Input
-                        id="acct-current-code"
-                        label="当前手机验证码"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={currentCode}
-                        onChange={(event) =>
-                            setCurrentCode(
-                                event.target.value.replace(/\D/g, ""),
-                            )
-                        }
-                        placeholder="6 位验证码"
-                        className="flex-1"
-                    />
-                    <Button
+                    <div className="min-w-0 flex-1">
+                        <label htmlFor="acct-current-code" className={ACCOUNT_FORM_LABEL_CLASS}>
+                            当前手机验证码<span className="ml-0.5 text-destructive">*</span>
+                        </label>
+                        <Input
+                            id="acct-current-code"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={currentCode}
+                            onChange={(event) =>
+                                setCurrentCode(
+                                    event.target.value.replace(/\D/g, ""),
+                                )
+                            }
+                            placeholder="6 位验证码"
+                            className={ACCOUNT_FORM_INPUT_CLASS}
+                        />
+                    </div>
+                    <button
                         type="button"
-                        variant="outline"
-                        onClick={() => sendCode("current")}
+                        onClick={() => void sendCode("current")}
                         disabled={
                             countdowns.current > 0 || sending === "current"
                         }
-                        className="shrink-0"
+                        className={ACCOUNT_FORM_CODE_BUTTON_CLASS}
                     >
-                        {countdowns.current > 0
-                            ? `${countdowns.current}s 后重发`
-                            : "发送验证码"}
-                    </Button>
+                        {sending === "current" ? (
+                            <Loader2 className="size-4 animate-spin" />
+                        ) : countdowns.current > 0 ? (
+                            `${countdowns.current}s 后重发`
+                        ) : (
+                            "发送验证码"
+                        )}
+                    </button>
                 </div>
             )}
 
             <div className="flex items-end gap-2">
-                <Input
-                    id="acct-new-code"
-                    label="新手机验证码"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={newCode}
-                    onChange={(event) =>
-                        setNewCode(event.target.value.replace(/\D/g, ""))
-                    }
-                    placeholder="6 位验证码"
-                    className="flex-1"
-                />
-                <Button
+                <div className="min-w-0 flex-1">
+                    <label htmlFor="acct-new-code" className={ACCOUNT_FORM_LABEL_CLASS}>
+                        新手机验证码<span className="ml-0.5 text-destructive">*</span>
+                    </label>
+                    <Input
+                        id="acct-new-code"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={newCode}
+                        onChange={(event) =>
+                            setNewCode(event.target.value.replace(/\D/g, ""))
+                        }
+                        placeholder="6 位验证码"
+                        className={ACCOUNT_FORM_INPUT_CLASS}
+                    />
+                </div>
+                <button
                     type="button"
-                    variant="outline"
-                    onClick={() => sendCode("new")}
+                    onClick={() => void sendCode("new")}
                     disabled={countdowns.new > 0 || sending === "new"}
-                    className="shrink-0"
+                    className={ACCOUNT_FORM_CODE_BUTTON_CLASS}
                 >
-                    {countdowns.new > 0
-                        ? `${countdowns.new}s 后重发`
-                        : "发送验证码"}
-                </Button>
+                    {sending === "new" ? (
+                        <Loader2 className="size-4 animate-spin" />
+                    ) : countdowns.new > 0 ? (
+                        `${countdowns.new}s 后重发`
+                    ) : (
+                        "发送验证码"
+                    )}
+                </button>
             </div>
 
-            <div className="flex gap-3 pt-1">
-                <Button type="button" onClick={handleSubmit} loading={saving}>
-                    确认换绑
-                </Button>
-                <Button
+            <div className="flex items-center gap-2.5 pt-1">
+                <button
                     type="button"
-                    variant="outline"
                     onClick={onCancel}
                     disabled={saving}
+                    className={ACCOUNT_FORM_SECONDARY_BUTTON_CLASS}
                 >
                     取消
-                </Button>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => void handleSubmit()}
+                    disabled={saving}
+                    className={ACCOUNT_FORM_PRIMARY_BUTTON_CLASS}
+                >
+                    {saving && <Loader2 className="size-4 animate-spin" />}
+                    {saving ? "提交中..." : "确认换绑"}
+                </button>
             </div>
         </div>
     );

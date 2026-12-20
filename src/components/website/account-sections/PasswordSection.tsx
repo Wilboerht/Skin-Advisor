@@ -4,13 +4,22 @@ import { useEffect, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { validatePasswordStrength } from "@/lib/password";
+import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
+import {
+    ACCOUNT_FORM_CODE_BUTTON_CLASS,
+    ACCOUNT_FORM_HINT_CLASS,
+    ACCOUNT_FORM_INPUT_CLASS,
+    ACCOUNT_FORM_LABEL_CLASS,
+    ACCOUNT_FORM_PRIMARY_BUTTON_CLASS,
+    ACCOUNT_FORM_SECONDARY_BUTTON_CLASS,
+} from "@/components/website/account-styles";
 
 interface PasswordSectionProps {
     hasPassword: boolean | null | undefined;
     onUpdated: () => void;
     onSessionExpired: () => void;
+    onCancel: () => void;
 }
 
 type ApiResult =
@@ -21,6 +30,7 @@ export function PasswordSection({
     hasPassword,
     onUpdated,
     onSessionExpired,
+    onCancel,
 }: PasswordSectionProps) {
     const toast = useToast();
     const [mode, setMode] = useState<"change" | "set">(
@@ -144,82 +154,110 @@ export function PasswordSection({
     };
 
     return (
-        <div className="max-w-md space-y-4">
-            <h3 className="text-[15px] font-medium leading-[1.6] text-foreground">
-                {mode === "change" ? "修改密码" : "设置密码（短信验证）"}
-            </h3>
-            {mode === "set" && (
-                <p className="text-[12px] font-light leading-[1.8] text-muted-foreground">
-                    您的账号尚未设置密码，请通过手机验证码设置。
-                </p>
-            )}
+        <div className="max-w-md space-y-3.5">
+            <p className={ACCOUNT_FORM_HINT_CLASS}>
+                {mode === "change"
+                    ? "修改成功后需使用新密码重新登录，请妥善保管新密码。"
+                    : "当前账号尚未设置密码，请通过手机验证码设置；设置后需重新登录。"}
+            </p>
 
             {mode === "change" && (
-                <Input
-                    id="acct-old-password"
-                    label="旧密码"
-                    type="password"
-                    autoComplete="current-password"
-                    value={oldPassword}
-                    onChange={(event) => setOldPassword(event.target.value)}
-                />
+                <div>
+                    <label htmlFor="acct-old-password" className={ACCOUNT_FORM_LABEL_CLASS}>
+                        旧密码<span className="ml-0.5 text-destructive">*</span>
+                    </label>
+                    <Input
+                        id="acct-old-password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={oldPassword}
+                        onChange={(event) => setOldPassword(event.target.value)}
+                        className={ACCOUNT_FORM_INPUT_CLASS}
+                    />
+                </div>
             )}
 
             {mode === "set" && (
                 <div className="flex items-end gap-2">
-                    <Input
-                        id="acct-set-code"
-                        label="短信验证码"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={setCode}
-                        onChange={(event) =>
-                            setSetCode(event.target.value.replace(/\D/g, ""))
-                        }
-                        placeholder="6 位验证码"
-                        className="flex-1"
-                    />
-                    <Button
+                    <div className="min-w-0 flex-1">
+                        <label htmlFor="acct-set-code" className={ACCOUNT_FORM_LABEL_CLASS}>
+                            短信验证码<span className="ml-0.5 text-destructive">*</span>
+                        </label>
+                        <Input
+                            id="acct-set-code"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={setCode}
+                            onChange={(event) =>
+                                setSetCode(event.target.value.replace(/\D/g, ""))
+                            }
+                            placeholder="6 位验证码"
+                            className={ACCOUNT_FORM_INPUT_CLASS}
+                        />
+                    </div>
+                    <button
                         type="button"
-                        variant="outline"
-                        onClick={handleSendSetCode}
+                        onClick={() => void handleSendSetCode()}
                         disabled={countdown > 0}
-                        className="shrink-0"
+                        className={ACCOUNT_FORM_CODE_BUTTON_CLASS}
                     >
                         {countdown > 0
                             ? `${countdown}s 后重发`
                             : "发送验证码"}
-                    </Button>
+                    </button>
                 </div>
             )}
 
-            <Input
-                id="acct-new-password"
-                label={mode === "change" ? "新密码" : "密码"}
-                type="password"
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-            />
+            <div>
+                <label htmlFor="acct-new-password" className={ACCOUNT_FORM_LABEL_CLASS}>
+                    {mode === "change" ? "新密码" : "密码"}
+                    <span className="ml-0.5 text-destructive">*</span>
+                </label>
+                <Input
+                    id="acct-new-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    className={ACCOUNT_FORM_INPUT_CLASS}
+                />
+            </div>
 
-            <Input
-                id="acct-confirm-password"
-                label={mode === "change" ? "确认新密码" : "确认密码"}
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-            />
+            <div>
+                <label htmlFor="acct-confirm-password" className={ACCOUNT_FORM_LABEL_CLASS}>
+                    {mode === "change" ? "确认新密码" : "确认密码"}
+                    <span className="ml-0.5 text-destructive">*</span>
+                </label>
+                <Input
+                    id="acct-confirm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    className={ACCOUNT_FORM_INPUT_CLASS}
+                />
+            </div>
 
-            <Button
-                type="button"
-                onClick={handleSubmit}
-                loading={saving}
-                className="w-full sm:w-auto"
-            >
-                {mode === "change" ? "修改密码" : "设置密码"}
-            </Button>
+            <div className="flex items-center gap-2.5 pt-1">
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    disabled={saving}
+                    className={ACCOUNT_FORM_SECONDARY_BUTTON_CLASS}
+                >
+                    取消
+                </button>
+                <button
+                    type="button"
+                    onClick={() => void handleSubmit()}
+                    disabled={saving}
+                    className={ACCOUNT_FORM_PRIMARY_BUTTON_CLASS}
+                >
+                    {saving && <Loader2 className="size-4 animate-spin" />}
+                    {saving ? "提交中..." : mode === "change" ? "修改密码" : "设置密码"}
+                </button>
+            </div>
         </div>
     );
 }

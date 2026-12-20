@@ -4,6 +4,7 @@ import { createSignedInternalApiHeaders } from "@/lib/internal-api";
 import { OFFICIAL_BASE_URL } from "@/lib/account-bff";
 import { rateLimit } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
+import { isDevPreviewUser } from "@/lib/dev-preview";
 
 const BALANCE_PATH = "/api/v1/internal/points/balance";
 const BALANCE_TIMEOUT_MS = 5000;
@@ -20,6 +21,10 @@ export async function GET(req: NextRequest) {
     const user = await getSessionUser(req);
     if (!user) {
         return NextResponse.json({ error: "unauthorized", message: "请先登录" }, { status: 401 });
+    }
+
+    if (isDevPreviewUser(user)) {
+        return NextResponse.json({ available: 2680, redeemRate: 100, membershipLevel: "GOLD" });
     }
 
     // 按用户限流：回源走同一出口 IP，防单个用户耗尽全站共享的官网配额

@@ -19,6 +19,13 @@ export async function POST(req: NextRequest) {
     const auth = await authorizeAccountBff(req, { scope: "upload", maxRequests: 20 });
     if (auth.error) return auth.error;
 
+    if (auth.devPreview) {
+        return NextResponse.json({
+            success: true,
+            data: { url: `dev-receipt-${Date.now().toString(36)}` },
+        });
+    }
+
     // 解析子站请求的 multipart，再以新 FormData 转发（File 可跨请求复用）
     let file: File | null = null;
     try {

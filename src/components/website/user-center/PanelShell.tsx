@@ -14,7 +14,7 @@ export const PANEL_HEADER_CLASS =
   "hidden flex-shrink-0 border-b border-border/60 px-6 pb-7 md:flex md:px-16";
 export const PANEL_TITLE_CLASS = ACCOUNT_PANEL_TITLE;
 export const PANEL_SCROLL_CLASS =
-  "scrollbar-hide flex-1 overflow-y-auto overscroll-contain px-6 py-4 md:px-16 md:py-8";
+  "scrollbar-hide flex-1 overflow-y-auto overscroll-contain px-6 py-3 md:px-16 md:py-8";
 
 interface PanelShellProps {
   /** 桌面端标题行文字 */
@@ -55,7 +55,9 @@ export function PanelShell({
         <div
           className={`${PANEL_HEADER_CLASS}${headerExtra ? " items-center gap-4 md:pr-28" : ""}`}
         >
-          <h2 className={PANEL_TITLE_CLASS}>{title}</h2>
+          <h2 key={title} className={`${PANEL_TITLE_CLASS} animate-in fade-in duration-200`}>
+            {title}
+          </h2>
           {headerExtra}
         </div>
       )}

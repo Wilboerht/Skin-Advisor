@@ -6,14 +6,19 @@
  * 地址仅用于积分兑礼寄送。纯区块组件，由「个人信息」面板以行内展开方式承载。
  */
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { Input } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/Badge";
+import {
+  ACCOUNT_FORM_INPUT_CLASS,
+  ACCOUNT_FORM_LABEL_CLASS,
+  ACCOUNT_FORM_PRIMARY_BUTTON_CLASS,
+  ACCOUNT_FORM_SECONDARY_BUTTON_CLASS,
+} from "@/components/website/account-styles";
 
 export interface UserAddressItem {
   id: string;
@@ -41,6 +46,9 @@ type AddressListResponse = {
 
 export function AddressSection({ onSessionExpired, onCountChange }: AddressSectionProps) {
   const toast = useToast();
+  const reduceMotion = useReducedMotion();
+  const fadeEnter = reduceMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" as const };
+  const fadeExit = reduceMotion ? { duration: 0 } : { duration: 0.1, ease: "easeIn" as const };
   const [addresses, setAddresses] = useState<UserAddressItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -102,6 +110,11 @@ export function AddressSection({ onSessionExpired, onCountChange }: AddressSecti
     setRegion("");
     setDetail("");
     setIsDefault(false);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    resetForm();
   };
 
   const startEdit = (a: UserAddressItem) => {
@@ -182,216 +195,251 @@ export function AddressSection({ onSessionExpired, onCountChange }: AddressSecti
 
   if (loading) {
     return (
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Loader2 className="size-3.5 animate-spin" /> 地址加载中...
+      <div className="flex min-h-[calc(100dvh-15rem)] flex-col items-center justify-center gap-2.5 md:min-h-[440px]">
+        <Loader2 className="h-5 w-5 animate-spin text-brand-bronze-dark/70" strokeWidth={1.8} />
+        <p className="text-[13px] font-light tracking-[0.04em] text-brand-ink-soft">
+          地址加载中...
+        </p>
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span>地址加载失败</span>
-        <Button
+      <div className="flex min-h-[calc(100dvh-15rem)] flex-col items-center justify-center gap-3 md:min-h-[440px]">
+        <p className="text-[13px] font-light tracking-[0.03em] text-brand-ink-soft">
+          地址加载失败，请稍后重试
+        </p>
+        <button
           type="button"
-          variant="outline"
-          size="sm"
           onClick={() => {
             setLoading(true);
             void load();
           }}
+          className="inline-flex h-9 items-center justify-center rounded-full bg-brand-surface-warm/70 px-5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
         >
-          重试
-        </Button>
+          重新加载
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
-      {addresses.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          暂无收货地址，积分兑礼寄送前请先添加
-        </p>
-      ) : (
-        <div className="space-y-3">
-          {addresses.map((address) => (
-            <div
-              key={address.id}
-              className="flex items-start justify-between gap-3 rounded-lg border bg-card p-4"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-medium">
-                  {address.recipient}
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">
-                    {address.phone}
-                  </span>
-                  {address.isDefault && (
-                    <Badge variant="secondary" className="ml-2">
-                      默认
-                    </Badge>
-                  )}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {address.region} {address.detail}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                {confirmingDeleteId === address.id ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => handleDelete(address.id)}
-                      disabled={deleting}
-                    >
-                      {deleting && <Loader2 className="size-3.5 animate-spin" />}
-                      确认删除
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setConfirmingDeleteId(null)}
-                      disabled={deleting}
-                    >
-                      取消
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => startEdit(address)}
-                    >
-                      <Pencil />
-                      编辑
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setConfirmingDeleteId(address.id)}
-                      className="text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 />
-                      删除
-                    </Button>
-                  </>
-                )}
-              </div>
+    <div className="relative">
+      <AnimatePresence mode="wait" initial={false}>
+        {showForm ? (
+          <motion.div
+            key="address-form"
+            initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0, transition: fadeEnter }}
+            exit={{ opacity: 0, y: -4, transition: fadeExit }}
+            className="max-w-md space-y-3.5"
+          >
+            <div className="space-y-3.5">
+              <label htmlFor="addr-recipient" className="block">
+                <span className={ACCOUNT_FORM_LABEL_CLASS}>
+                  收货人<span className="ml-0.5 text-destructive">*</span>
+                </span>
+                <Input
+                  id="addr-recipient"
+                  required
+                  type="text"
+                  maxLength={20}
+                  value={recipient}
+                  onChange={(event) => setRecipient(event.target.value)}
+                  placeholder="收货人姓名"
+                  className={ACCOUNT_FORM_INPUT_CLASS}
+                />
+              </label>
+
+              <label htmlFor="addr-phone" className="block">
+                <span className={ACCOUNT_FORM_LABEL_CLASS}>
+                  手机号<span className="ml-0.5 text-destructive">*</span>
+                </span>
+                <Input
+                  id="addr-phone"
+                  required
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={11}
+                  value={phone}
+                  onChange={(event) =>
+                    setPhone(event.target.value.replace(/\D/g, ""))
+                  }
+                  placeholder="收货手机号"
+                  className={ACCOUNT_FORM_INPUT_CLASS}
+                />
+              </label>
+
+              <label htmlFor="addr-region" className="block">
+                <span className={ACCOUNT_FORM_LABEL_CLASS}>
+                  省市区<span className="ml-0.5 text-destructive">*</span>
+                </span>
+                <Input
+                  id="addr-region"
+                  required
+                  type="text"
+                  maxLength={50}
+                  value={region}
+                  onChange={(event) => setRegion(event.target.value)}
+                  placeholder="如：上海市 浦东新区"
+                  className={ACCOUNT_FORM_INPUT_CLASS}
+                />
+              </label>
+
+              <label htmlFor="addr-detail" className="block">
+                <span className={ACCOUNT_FORM_LABEL_CLASS}>
+                  详细地址<span className="ml-0.5 text-destructive">*</span>
+                </span>
+                <Input
+                  id="addr-detail"
+                  required
+                  type="text"
+                  maxLength={120}
+                  value={detail}
+                  onChange={(event) => setDetail(event.target.value)}
+                  placeholder="街道、门牌号等"
+                  className={ACCOUNT_FORM_INPUT_CLASS}
+                />
+              </label>
             </div>
-          ))}
-        </div>
-      )}
 
-      {!showForm && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            if (addresses.length >= MAX_ADDRESSES) {
-              toast.warning(`最多保存 ${MAX_ADDRESSES} 个收货地址`);
-              return;
-            }
-            resetForm();
-            setShowForm(true);
-          }}
-        >
-          <Plus />
-          新增地址
-        </Button>
-      )}
+            <div className="flex items-center gap-2.5">
+              <Checkbox
+                id="addr-default"
+                checked={isDefault}
+                onCheckedChange={(checked) => setIsDefault(checked === true)}
+                className="size-[18px] rounded-[6px] border-brand-border/70 bg-brand-surface-warm/45 data-[state=checked]:border-brand-charcoal data-[state=checked]:bg-brand-charcoal data-[state=checked]:text-white"
+              />
+              <Label htmlFor="addr-default" className="text-[13px] font-normal text-brand-charcoal">
+                设为默认地址
+              </Label>
+            </div>
 
-      {showForm && (
-        <div className="space-y-4 pt-1">
-          <div className="flex items-center gap-2">
-            <MapPin className="size-4 text-muted-foreground" />
-            <h4 className="text-sm font-medium">
-              {editingId ? "编辑收货地址" : "新增收货地址"}
-            </h4>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            地址仅用于积分兑礼礼品寄送，不会用于其他用途；可随时修改或删除。
-          </p>
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={closeForm}
+                disabled={saving}
+                className={ACCOUNT_FORM_SECONDARY_BUTTON_CLASS}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={() => void saveAddress()}
+                disabled={saving}
+                className={ACCOUNT_FORM_PRIMARY_BUTTON_CLASS}
+              >
+                {saving && <Loader2 className="size-4 animate-spin" />}
+                {saving ? "保存中..." : editingId ? "保存修改" : "保存地址"}
+              </button>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="address-list"
+            initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0, transition: fadeEnter }}
+            exit={{ opacity: 0, y: -4, transition: fadeExit }}
+            className="space-y-2.5"
+          >
+            {addresses.length === 0 ? (
+              <p className="py-8 text-center text-[13px] font-light leading-relaxed text-brand-ink-soft">
+                暂无收货地址，积分兑礼寄送前请先添加
+              </p>
+            ) : (
+              <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
+                {addresses.map((address) => (
+                  <div
+                    key={address.id}
+                    className="rounded-[18px] bg-brand-surface-warm/60 px-4 py-3.5"
+                  >
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="text-[15px] font-medium tracking-[0.01em] text-brand-charcoal">
+                        {address.recipient}
+                      </span>
+                      {address.isDefault && (
+                        <span className="inline-flex items-center rounded-full bg-brand-warning/15 px-2 py-0.5 text-[10.5px] font-normal tracking-[0.02em] text-brand-bronze-dark">
+                          默认
+                        </span>
+                      )}
+                      <span className="ml-auto text-[12.5px] font-light tabular-nums text-brand-ink-soft">
+                        {address.phone}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[13px] font-light leading-[1.8] text-brand-charcoal-light">
+                      {address.region} {address.detail}
+                    </p>
 
-          <Input
-            id="addr-recipient"
-            label="收货人"
-            required
-            type="text"
-            maxLength={20}
-            value={recipient}
-            onChange={(event) => setRecipient(event.target.value)}
-            placeholder="收货人姓名"
-          />
-          <Input
-            id="addr-phone"
-            label="手机号"
-            required
-            type="text"
-            inputMode="numeric"
-            maxLength={11}
-            value={phone}
-            onChange={(event) =>
-              setPhone(event.target.value.replace(/\D/g, ""))
-            }
-            placeholder="收货手机号"
-          />
-          <Input
-            id="addr-region"
-            label="省市区"
-            required
-            type="text"
-            maxLength={50}
-            value={region}
-            onChange={(event) => setRegion(event.target.value)}
-            placeholder="如：上海市 浦东新区"
-          />
-          <Input
-            id="addr-detail"
-            label="详细地址"
-            required
-            type="text"
-            maxLength={120}
-            value={detail}
-            onChange={(event) => setDetail(event.target.value)}
-            placeholder="街道、门牌号等"
-          />
+                    {confirmingDeleteId === address.id ? (
+                      <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
+                        <span className="mr-auto text-[12px] font-light text-brand-ink-soft">删除该地址？</span>
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(address.id)}
+                          disabled={deleting}
+                          className="inline-flex h-8 items-center gap-1 rounded-full bg-destructive/10 px-3 text-[12px] font-normal text-destructive transition-colors hover:bg-destructive/15 disabled:opacity-50 cursor-pointer"
+                        >
+                          {deleting && <Loader2 className="size-3.5 animate-spin" />}
+                          确认删除
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingDeleteId(null)}
+                          disabled={deleting}
+                          className="inline-flex h-8 items-center rounded-full bg-white/70 px-3 text-[12px] font-light text-brand-ink-soft transition-colors hover:bg-white hover:text-brand-charcoal disabled:opacity-50 cursor-pointer"
+                        >
+                          取消
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mt-3 flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmingDeleteId(null);
+                            startEdit(address);
+                          }}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/70 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white active:scale-[0.98] cursor-pointer"
+                        >
+                          <Pencil className="size-3.5" strokeWidth={1.6} />
+                          编辑
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingDeleteId(address.id)}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/70 px-3.5 text-[12px] font-normal text-brand-ink-soft transition-colors hover:bg-white hover:text-destructive active:scale-[0.98] cursor-pointer"
+                        >
+                          <Trash2 className="size-3.5" strokeWidth={1.6} />
+                          删除
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="addr-default"
-              checked={isDefault}
-              onCheckedChange={(checked) => setIsDefault(checked === true)}
-            />
-            <Label htmlFor="addr-default" className="text-sm font-normal">
-              设为默认地址
-            </Label>
-          </div>
-
-          <div className="flex gap-3 pt-1">
-            <Button type="button" onClick={saveAddress} loading={saving}>
-              {editingId ? "保存修改" : "保存地址"}
-            </Button>
-            <Button
+            <button
               type="button"
-              variant="outline"
               onClick={() => {
-                setShowForm(false);
+                if (addresses.length >= MAX_ADDRESSES) {
+                  toast.warning(`最多保存 ${MAX_ADDRESSES} 个收货地址`);
+                  return;
+                }
+                setConfirmingDeleteId(null);
                 resetForm();
+                setShowForm(true);
               }}
-              disabled={saving}
+              className="flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-brand-charcoal/15 bg-brand-surface-warm/60 px-6 text-[13px] font-normal tracking-[0.02em] text-brand-charcoal transition-colors hover:border-brand-charcoal/25 hover:bg-brand-surface-warm/80 active:scale-[0.99] cursor-pointer md:w-auto"
             >
-              取消
-            </Button>
-          </div>
-        </div>
-      )}
+              <Plus className="size-4" strokeWidth={1.8} />
+              新增地址
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -9,8 +9,8 @@ import {
   ChevronRight,
   Flame,
   Gift,
-  NotebookPen,
   RefreshCw,
+  ScanFace,
   Sparkles,
   TrendingUp,
   Trophy,
@@ -565,22 +565,21 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
   // 面板级操作区：去测肤（站内测肤流程）+ 今日打卡 CTA。
   // 桌面端由标题行 headerExtra 承载（滚动时常驻可见），移动端在「打卡记录」区标题右侧；
   // 仅有过打卡记录时显示（新用户由时间线空态引导，避免同屏重复 CTA）
+  const actionPillClass =
+    "shrink-0 inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer";
   const goTestLink = (
-    <Link
-      href={testEntryHref}
-      className="shrink-0 h-8 inline-flex items-center gap-1 px-3.5 rounded-full border border-brand-charcoal/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-charcoal/50 hover:text-foreground"
-    >
+    <Link href={testEntryHref} className={actionPillClass}>
       去测肤
-      <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.8} />
+      <ChevronRight className="w-3.5 h-3.5 text-brand-ink-soft/70" strokeWidth={1.8} />
     </Link>
   );
 
-  // 今日打卡 CTA 状态机：未打卡 = 描边胶囊入口；已打卡 = 完成态（点击编辑今日记录）
+  // 今日打卡 CTA 状态机：未打卡 = 浅底胶囊入口；已打卡 = 完成态（点击编辑今日记录）
   const todayCheckInCta = manualTodayEntry ? (
     <button
       type="button"
       onClick={() => setCheckIn({ open: true, existing: manualTodayEntry, dateStr: todayStr })}
-      className="shrink-0 inline-flex items-center gap-1 text-[12px] text-muted-foreground font-light transition-colors hover:text-foreground cursor-pointer"
+      className={actionPillClass}
     >
       <Check className="w-3.5 h-3.5 text-state-great" strokeWidth={1.8} />
       今日已打卡
@@ -589,9 +588,9 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
     <button
       type="button"
       onClick={() => setCheckIn({ open: true, existing: null, dateStr: todayStr })}
-      className="shrink-0 h-8 inline-flex items-center gap-1 px-3.5 rounded-full border border-brand-charcoal/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-charcoal/50 hover:text-foreground cursor-pointer"
+      className={actionPillClass}
     >
-      <Flame className="w-3.5 h-3.5" strokeWidth={1.8} />
+      <Flame className="w-3.5 h-3.5 text-brand-ember" strokeWidth={1.8} />
       打卡
     </button>
   );
@@ -608,17 +607,21 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
   const nextCheckinPoints = checkinPointsForStreak((summary?.currentStreak ?? 0) + 1);
 
   const rangeTabs = aggregatedTrends ? (
-    <div className="flex items-center gap-0.5 rounded-full bg-brand-charcoal/[0.06] p-0.5" role="group" aria-label="趋势时间范围">
+    <div
+      className="flex items-center gap-0.5 rounded-full bg-brand-surface-warm/70 p-1"
+      role="group"
+      aria-label="趋势时间范围"
+    >
       {([7, 30, 90] as const).map((r) => (
         <button
           key={r}
           type="button"
           onClick={() => switchTrendRange(r)}
           aria-pressed={trendRange === r}
-          className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+          className={`inline-flex items-center rounded-full px-3 py-1.5 text-[12px] transition-colors cursor-pointer ${
             trendRange === r
-              ? "bg-[var(--color-brand-charcoal-light)] text-white font-medium"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-white/85 font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
+              : "font-light text-brand-ink-soft hover:text-brand-charcoal"
           }`}
         >
           近 {r} 天
@@ -635,10 +638,10 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
           type="button"
           onClick={() => setTrendMetric(metric.key)}
           aria-pressed={selectedTrendMetric?.key === metric.key}
-          className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[12px] transition-colors cursor-pointer ${
+          className={`inline-flex h-7 items-center rounded-full px-3 text-[12px] transition-colors cursor-pointer ${
             selectedTrendMetric?.key === metric.key
-              ? "border-[var(--color-brand-charcoal-light)]/30 bg-[var(--color-brand-charcoal-light)]/[0.08] text-[var(--color-brand-charcoal-light)] font-medium"
-              : "border-border/80 bg-card/60 text-muted-foreground hover:text-foreground"
+              ? "bg-white/85 font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
+              : "bg-brand-surface-warm/50 font-light text-brand-ink-soft hover:bg-brand-surface-warm/80 hover:text-brand-charcoal"
           }`}
         >
           {metric.label}
@@ -647,71 +650,106 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
     </div>
   ) : null;
 
+  const sectionTitleClass =
+    "flex items-center gap-2 text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal sm:text-[16px] pc:text-[17px]";
+
+  const checkInStats = summary ? (
+    <div className="grid grid-cols-3 gap-2">
+      <div className="flex flex-col items-center gap-1.5 rounded-[16px] bg-brand-surface-warm/55 py-3.5">
+        <p className="font-sans text-[22px] font-light leading-none tabular-nums text-brand-charcoal">
+          {summary.currentStreak}
+          <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">天</span>
+        </p>
+        <p className="flex items-center gap-1 text-[11.5px] font-light text-brand-ink-soft">
+          <Flame className="h-3 w-3 text-brand-ember" strokeWidth={1.8} />
+          连续打卡
+        </p>
+      </div>
+      <div className="flex flex-col items-center gap-1.5 rounded-[16px] bg-brand-surface-warm/55 py-3.5">
+        <p className="font-sans text-[22px] font-light leading-none tabular-nums text-brand-charcoal">
+          {summary.totalCheckins}
+          <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">次</span>
+        </p>
+        <p className="flex items-center gap-1 text-[11.5px] font-light text-brand-ink-soft">
+          <CalendarCheck className="h-3 w-3" strokeWidth={1.8} />
+          累计打卡
+        </p>
+      </div>
+      <div className="flex flex-col items-center gap-1.5 rounded-[16px] bg-brand-surface-warm/55 py-3.5">
+        <p className="font-sans text-[22px] font-light leading-none tabular-nums text-brand-charcoal">
+          {summary.longestStreak}
+          <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">天</span>
+        </p>
+        <p className="flex items-center gap-1 text-[11.5px] font-light text-brand-ink-soft">
+          <Trophy className="h-3 w-3 text-brand-gold" strokeWidth={1.8} />
+          最长连续
+        </p>
+      </div>
+    </div>
+  ) : null;
+
   const trendSection = (
-    <section className="mb-8 pc:mb-0">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)] flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
+    <section className="mb-7 pc:mb-0">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className={sectionTitleClass}>
+          <TrendingUp className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           肌肤变化
         </h3>
         {rangeTabs}
       </div>
 
       {isDesktop && (
-        <div className="mb-4 flex items-center justify-between gap-4">
+        <div className="mb-3 flex items-center justify-between gap-4">
           {testsLoaded && testsTotal > 0 ? (
             <button
               type="button"
               onClick={() => onHistoryViewChange(true)}
-              className="inline-flex cursor-pointer items-center gap-0.5 text-[12px] font-light tracking-[0.05em] text-brand-ink-soft transition-colors hover:text-brand-charcoal"
+              className="inline-flex cursor-pointer items-center gap-0.5 text-[12px] font-light tracking-[0.04em] text-brand-ink-soft transition-colors hover:text-brand-charcoal"
             >
               查看全部测肤记录
-              <ChevronRight className="w-3 h-3" strokeWidth={1.8} />
+              <ChevronRight className="h-3 w-3" strokeWidth={1.8} />
             </button>
           ) : (
             <span />
           )}
           {typeof latestOverallScore === "number" && (
-            <p className="text-[14px] font-light text-brand-ink-soft">
-              最新综合评分{" "}
-              <span className="ml-1 text-[18px] font-semibold tabular-nums text-brand-charcoal">
+            <p className="inline-flex items-baseline gap-1 rounded-full bg-white/70 px-3 py-1 text-[12px] font-light text-brand-ink-soft">
+              最新综合评分
+              <span className="text-[16px] font-medium tabular-nums text-brand-charcoal">
                 {latestOverallScore}
-              </span>{" "}
+              </span>
               分
             </p>
           )}
         </div>
       )}
 
-      {metricChips}
-
-      <div className={isDesktop ? "rounded-[24px] bg-card px-7 py-5" : undefined}>
-        {/* 趋势区：与时间轴同风格的极简平铺（无卡片外壳，靠留白组织） */}
+      <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
+        {metricChips}
         {!trendsLoaded || !entriesLoaded ? (
           <div className="animate-pulse">
             {/* 摘要骨架：与 TrendChart 真实布局一致（左：标签+大字+日期，右：差值胶囊），避免加载完成瞬间跳动 */}
-            <div className="flex items-end justify-between mb-4">
+            <div className="mb-4 flex items-end justify-between">
               <div>
-                <div className="h-3 w-24 rounded-full bg-brand-charcoal/[0.06] mb-2.5" />
-                <div className="h-9 w-32 rounded-lg bg-brand-charcoal/[0.08] mb-2.5" />
-                <div className="h-3 w-20 rounded-full bg-brand-charcoal/[0.06]" />
+                <div className="mb-2.5 h-3 w-24 rounded-full bg-white/70" />
+                <div className="mb-2.5 h-9 w-32 rounded-lg bg-white/75" />
+                <div className="h-3 w-20 rounded-full bg-white/70" />
               </div>
-              <div className="h-6 w-16 rounded-full bg-brand-charcoal/[0.06]" />
+              <div className="h-6 w-16 rounded-full bg-white/70" />
             </div>
-            {/* 图表骨架 */}
-            <div className="h-40 rounded-xl bg-brand-charcoal/[0.04]" />
+            <div className="h-40 rounded-[14px] bg-white/55" />
           </div>
         ) : trendsError ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
-            <span className="text-[14px] text-foreground/75 font-light">
+          <div className="flex items-center justify-between gap-3 rounded-[16px] bg-brand-warning/10 px-4 py-3">
+            <span className="text-[13px] font-light leading-relaxed text-brand-ink-soft">
               肌肤变化加载失败，可能是网络波动或登录状态过期
             </span>
             <button
               type="button"
               onClick={retryTrends}
-              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors cursor-pointer"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
             >
-              <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
+              <RefreshCw className="h-3 w-3" strokeWidth={1.8} />
               重试
             </button>
           </div>
@@ -720,28 +758,28 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
             {rangeCutoff === null ? (
               <div className="h-32" />
             ) : rangeTrends ? (
-              <TrendChart
-                trends={rangeTrends}
-                totalTests={summary?.testCount}
-                label={trendMetricLabel}
-                hideSummary={isDesktop}
-              />
+              <div className="rounded-[14px] bg-white/50 px-3 pb-2 pt-3">
+                <TrendChart
+                  trends={rangeTrends}
+                  totalTests={summary?.testCount}
+                  label={trendMetricLabel}
+                  hideSummary={isDesktop}
+                />
+              </div>
             ) : (
-              /* 无趋势占位：撑满图表区高度（与 TrendChart 的 viewBox 比例一致），避免切换时间窗时布局跳动 */
-              <div className="flex w-full aspect-[640/216] items-center justify-center text-center">
-                <p className="text-[14px] text-muted-foreground font-light">
+              <div className="flex aspect-[640/216] w-full items-center justify-center text-center">
+                <p className="text-[13px] font-light text-brand-ink-soft">
                   近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
                 </p>
               </div>
             )}
           </div>
         ) : (
-          /* 解锁引导：以说明为主；操作入口统一在右列空态，避免同屏重复 CTA */
-          <div className="py-6 text-center">
-            <p className="text-[14px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em] mb-2">
+          <div className="py-8 text-center">
+            <p className="mb-1.5 text-[13px] font-light leading-[1.8] tracking-[0.04em] text-brand-charcoal">
               完成两次不同日期的测肤后解锁肌肤变化
             </p>
-            <p className="text-[14px] text-muted-foreground font-light leading-[1.8] tracking-[0.06em]">
+            <p className="text-[12.5px] font-light leading-[1.8] tracking-[0.04em] text-brand-ink-soft">
               定期测肤，看见肌肤的真实变化
             </p>
           </div>
@@ -750,14 +788,14 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
 
       {/* 全部测肤记录入口（移动端）：承接趋势图 → 明细记录 */}
       {!isDesktop && testsLoaded && testsTotal > 0 && (
-        <div className="mt-3 flex justify-end">
+        <div className="mt-2.5 flex justify-end">
           <button
             type="button"
             onClick={() => onHistoryViewChange(true)}
-            className="inline-flex items-center gap-0.5 text-[12px] font-light tracking-[0.05em] text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+            className="inline-flex items-center gap-0.5 text-[12px] font-light tracking-[0.04em] text-brand-ink-soft transition-colors hover:text-brand-charcoal cursor-pointer"
           >
             全部测肤记录
-            <ChevronRight className="w-3 h-3" strokeWidth={1.8} />
+            <ChevronRight className="h-3 w-3" strokeWidth={1.8} />
           </button>
         </div>
       )}
@@ -765,24 +803,24 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
   );
 
   const dailyCheckInSection = showCheckInSection && summary ? (
-    <section className="mb-7 border-b border-brand-charcoal/[0.1] pb-6">
-      <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)]">
+    <section className="mb-6">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className={sectionTitleClass}>
           <Flame className="h-4 w-4 text-brand-ember" strokeWidth={1.7} />
           每日打卡
         </h3>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-brand-surface-warm/55 p-4">
         <button
           type="button"
           onClick={() => setCheckIn({ open: true, existing: manualTodayEntry, dateStr: todayStr })}
           aria-label={manualTodayEntry ? "编辑今日打卡" : "今日打卡"}
-          className="inline-flex h-[56px] min-w-[250px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#DCE6F0] px-7 text-[16px] font-medium tracking-[0.02em] text-brand-primary transition-colors hover:bg-[#D1DFEB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink-soft/40"
+          className="inline-flex h-11 min-w-[210px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-charcoal px-5 text-[14px] font-medium tracking-[0.02em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.16)] transition-colors hover:bg-brand-primary active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 focus-visible:ring-offset-2"
         >
           {manualTodayEntry ? (
             <>
-              <Check className="h-4 w-4 text-state-great" strokeWidth={2} />
+              <Check className="h-4 w-4 text-white" strokeWidth={2} />
               今日已打卡
             </>
           ) : (
@@ -794,164 +832,97 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
             </>
           )}
         </button>
-        <p className="flex items-center gap-2 text-[14px] font-light tracking-[0.03em] text-brand-ink-soft">
+        <p className="flex items-center gap-2 text-[13px] font-light tracking-[0.02em] text-brand-ink-soft">
           <Gift className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
           打卡领积分，积分兑好礼
         </p>
       </div>
 
-      <div className="mt-6 grid grid-cols-3 rounded-[20px] bg-[#F1EDE6] py-4">
-        <div className="relative flex flex-col items-center gap-1.5 after:absolute after:right-0 after:top-1/2 after:h-9 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.12] last:after:hidden">
-          <p className="font-sans text-[24px] font-light leading-none tabular-nums text-foreground">
-            {summary.currentStreak}
-            <span className="ml-0.5 text-[14px] font-light text-muted-foreground">天</span>
-          </p>
-          <p className="flex items-center gap-1 text-[12px] font-light text-muted-foreground">
-            <Flame className="h-3 w-3 text-brand-ember" strokeWidth={1.8} />
-            连续打卡
-          </p>
-        </div>
-        <div className="relative flex flex-col items-center gap-1.5 after:absolute after:right-0 after:top-1/2 after:h-9 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.12] last:after:hidden">
-          <p className="font-sans text-[24px] font-light leading-none tabular-nums text-foreground">
-            {summary.totalCheckins}
-            <span className="ml-0.5 text-[14px] font-light text-muted-foreground">次</span>
-          </p>
-          <p className="flex items-center gap-1 text-[12px] font-light text-muted-foreground">
-            <CalendarCheck className="h-3 w-3" strokeWidth={1.8} />
-            累计打卡
-          </p>
-        </div>
-        <div className="relative flex flex-col items-center gap-1.5 last:after:hidden">
-          <p className="font-sans text-[24px] font-light leading-none tabular-nums text-foreground">
-            {summary.longestStreak}
-            <span className="ml-0.5 text-[14px] font-light text-muted-foreground">天</span>
-          </p>
-          <p className="flex items-center gap-1 text-[12px] font-light text-muted-foreground">
-            <Trophy className="h-3 w-3 text-brand-gold" strokeWidth={1.8} />
-            最长连续
-          </p>
-        </div>
-      </div>
-
+      <div className="mt-3">{checkInStats}</div>
     </section>
   ) : null;
 
   const checkInRecordsSection = showCheckInSection && summary ? (
-    <div className="mt-6 border-t border-brand-charcoal/[0.15] pt-6">
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <h3 className="text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)] flex items-center gap-2">
-          <Flame className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
+    <section className="mt-7">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 className={`${sectionTitleClass} whitespace-nowrap`}>
+          <Flame className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           打卡记录
-          <span className="text-[12px] font-light text-muted-foreground">（仅手动打卡）</span>
+          <span className="inline-flex h-5 items-center rounded-full bg-brand-warning/20 px-2 text-[10.5px] font-medium tracking-[0.04em] text-brand-bronze-dark">
+            得积分
+          </span>
         </h3>
-        <div className="flex items-center gap-3">
-          {recentCheckInCount > 0 && (
-            <span className="hidden md:inline text-[12px] text-muted-foreground font-light tabular-nums">
-              近 30 天打卡 {recentCheckInCount} 天
-            </span>
-          )}
-          {/* 移动端操作区（桌面端由面板标题行承载） */}
-          <div className="md:hidden">{panelActions}</div>
-        </div>
+        {todayCheckInCta}
       </div>
+
       {recentCheckInCount >= 2 ? (
-        <div className="mb-4">
+        <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
           <CheckInTrend entries={entries} todayStr={todayStr} />
         </div>
       ) : (
-        <div className="mb-4 flex w-full aspect-[640/92] items-center justify-center text-center">
-          <p className="text-[14px] text-muted-foreground font-light">
+        <div className="flex aspect-[640/92] w-full items-center justify-center rounded-[18px] bg-brand-surface-warm/55 px-4 text-center">
+          <p className="text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
             {summary.totalCheckins === 0
               ? "还没有手动打卡记录，测肤记录不计入打卡"
-              : "近 30 天内打卡不足 2 天，暂无打卡色带可看"}
+              : recentCheckInCount === 0
+                ? "近 30 天暂无手动打卡记录"
+                : `近 30 天打卡 ${recentCheckInCount} 天，满 2 天后可查看状态色格`}
           </p>
         </div>
       )}
-      {summary.totalCheckins > 0 && (
-        <div className={`grid ${summary.longestStreak > 0 ? "grid-cols-3" : "grid-cols-2"} pt-4 border-t border-brand-charcoal/[0.06]`}>
-          <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
-            <p className="text-xl font-sans font-light text-foreground leading-none">
-              {summary.currentStreak}
-              <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">天</span>
-            </p>
-            <p className="flex items-center gap-1 text-[12px] text-muted-foreground font-light">
-              <Flame className="w-3 h-3 text-brand-ember" strokeWidth={1.8} />
-              连续打卡
-            </p>
-          </div>
-          <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
-            <p className="text-xl font-sans font-light text-foreground leading-none">
-              {summary.totalCheckins}
-              <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">次</span>
-            </p>
-            <p className="flex items-center gap-1 text-[12px] text-muted-foreground font-light">
-              <CalendarCheck className="w-3 h-3 text-muted-foreground" strokeWidth={1.8} />
-              累计打卡
-            </p>
-          </div>
-          {summary.longestStreak > 0 && (
-            <div className="relative flex flex-col items-center gap-1.5 py-1 after:absolute after:right-0 after:top-1/2 after:h-8 after:w-px after:-translate-y-1/2 after:bg-brand-charcoal/[0.15] last:after:hidden">
-              <p className="text-xl font-sans font-light text-foreground leading-none">
-                {summary.longestStreak}
-                <span className="ml-0.5 text-[12px] font-sans font-light text-muted-foreground">天</span>
-              </p>
-              <p className="flex items-center gap-1 text-[12px] text-muted-foreground font-light">
-                <Trophy className="w-3 h-3 text-brand-gold" strokeWidth={1.8} />
-                最长连续
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+
+      {summary.totalCheckins > 0 && <div className="mt-3">{checkInStats}</div>}
+
       {summary.testCount > 0 && (
-        <p className="mt-3 text-center text-[12px] font-light leading-relaxed text-muted-foreground">
+        <p className="mt-2.5 text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
           累计测肤 {summary.testCount} 次 · 测肤自动记录计入护肤历程，不计入打卡
         </p>
       )}
-    </div>
+    </section>
   ) : null;
 
   const timelineSection = (
     <section>
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-[16px] pc:text-[17px] font-medium leading-[1.6] text-[var(--color-brand-charcoal)] flex items-center gap-2">
-          <NotebookPen className="w-4 h-4 text-[var(--color-brand-ink-soft)]" strokeWidth={1.5} />
-          护肤历程
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className={sectionTitleClass}>
+          <ScanFace className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
+          测肤记录
         </h3>
-        {goTestLink}
+        {!(testsLoaded && tests.length === 0) && goTestLink}
       </div>
 
       {testsError && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
-          <span className="text-[14px] text-foreground/75 font-light">
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-[16px] bg-brand-warning/10 px-4 py-3">
+          <span className="text-[13px] font-light leading-relaxed text-brand-ink-soft">
             测肤记录加载失败，可能是网络波动或登录状态过期
           </span>
           <button
             type="button"
             onClick={() => loadTests(true)}
-            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
           >
-            <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
+            <RefreshCw className="h-3 w-3" strokeWidth={1.8} />
             重试
           </button>
         </div>
       )}
       {entriesError ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.06] px-4 py-3">
-          <span className="text-[14px] text-foreground/75 font-light">
+        <div className="flex items-center justify-between gap-3 rounded-[16px] bg-brand-warning/10 px-4 py-3">
+          <span className="text-[13px] font-light leading-relaxed text-brand-ink-soft">
             护肤记录加载失败，可能是网络波动或登录状态过期
           </span>
           <button
             type="button"
             onClick={retryEntries}
-            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] font-medium hover:bg-brand-primary transition-colors"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
           >
-            <RefreshCw className="w-3 h-3" strokeWidth={1.8} />
+            <RefreshCw className="h-3 w-3" strokeWidth={1.8} />
             重试
           </button>
         </div>
       ) : (
         <DiaryTimeline
+          testsOnly
           entries={entries}
           tests={tests}
           loading={!entriesLoaded || !testsLoaded}
@@ -988,13 +959,13 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                 {sessionExpired && (
                   <div
                     role="alert"
-                    className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-[12px] text-brand-bronze-dark"
+                    className="mb-5 flex items-center justify-between gap-3 rounded-[16px] bg-brand-warning/10 px-4 py-3 text-[12px] text-brand-bronze-dark"
                   >
                     <span>登录状态已过期，请重新登录后查看护肤档案</span>
                     <button
                       type="button"
                       onClick={onRequestLogin}
-                      className="shrink-0 h-7 px-3 rounded-full border border-brand-warning/30 bg-card/70 text-[12px] hover:bg-card transition-colors cursor-pointer"
+                      className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand-warning/25 bg-white/70 px-3.5 text-[12px] font-normal text-brand-bronze-dark transition-colors hover:bg-white cursor-pointer"
                     >
                       重新登录
                     </button>
@@ -1006,22 +977,21 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                     <m.div
                       key="history"
                       initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.18 }}
+                      animate={{ opacity: 1, transition: { duration: 0.18, ease: "easeOut" } }}
+                      exit={{ opacity: 0, transition: { duration: 0.1, ease: "easeIn" } }}
                     >
-                      <div className="flex items-center mb-4">
-                        {/* 返回入口全端可用：与主视图「全部测肤记录」同款描边胶囊（移动端头槽已留空） */}
+                      {/* 桌面端返回入口（移动端返回按钮与标题由账户弹层头部承载） */}
+                      <div className="mb-4 hidden items-center md:flex">
                         <button
                           type="button"
                           onClick={() => onHistoryViewChange(false)}
-                          className="shrink-0 h-8 inline-flex items-center gap-1 px-3.5 rounded-full border border-brand-charcoal/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-charcoal/50 hover:text-foreground cursor-pointer"
+                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm cursor-pointer"
                         >
-                          <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.8} />
+                          <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
                           返回护肤档案
                         </button>
                         {testsTotal > 0 && (
-                          <span className="ml-auto text-[12px] text-muted-foreground font-light tabular-nums">
+                          <span className="ml-auto text-[12px] font-light tabular-nums text-brand-ink-soft">
                             共 {testsTotal} 条
                           </span>
                         )}
@@ -1038,64 +1008,64 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                   ) : (
                     <m.div
                       key="main"
-                      className="min-h-full flex flex-col"
+                      className="flex min-h-full flex-col"
                       initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.18 }}
+                      animate={{ opacity: 1, transition: { duration: 0.18, ease: "easeOut" } }}
+                      exit={{ opacity: 0, transition: { duration: 0.1, ease: "easeIn" } }}
                     >
                 {/* ===== 登录：概览（肌肤变化 + 打卡记录）+ 时间线 ===== */}
                 {isEmpty ? (
                   /* 新用户 hero 空态：跨列居中（价值主张 + 步骤化引导 + 平权双 CTA），
                      步骤列表传达递进：一次测肤 → 生成记录，两次 → 解锁趋势，坚持打卡 → 送积分兑产品；
                      有数据后进入双列布局 */
-                  <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
-                    <p className="mb-6 text-[17px] font-medium tracking-[0.02em] text-brand-charcoal">
-                      开始你的护肤档案
-                    </p>
-                    <ol className="mb-9 flex flex-col items-start gap-2.5">
-                      <li className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[12px] font-medium text-brand-charcoal-light tabular-nums">
-                          1
-                        </span>
-                        <span className="text-[14px] font-light tracking-[0.04em] text-foreground/75">
-                          完成一次测肤，自动生成你的护肤记录
-                        </span>
-                      </li>
-                      <li className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[12px] font-medium text-brand-charcoal-light tabular-nums">
-                          2
-                        </span>
-                        <span className="text-[14px] font-light tracking-[0.04em] text-foreground/75">
-                          两次不同日期的测肤后，解锁肌肤变化趋势
-                        </span>
-                      </li>
-                      <li className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-charcoal-light/10 text-[12px] font-medium text-brand-charcoal-light tabular-nums">
-                          3
-                        </span>
-                        <span className="text-[14px] font-light tracking-[0.04em] text-foreground/75">
-                          坚持打卡送积分，积分可兑产品
-                        </span>
-                      </li>
-                    </ol>
-                    {/* 双 CTA 平权并排：微圆角 + 暖调薄底 + 发丝边框，图标弱化仅作功能暗示 */}
-                    <div className="flex items-center justify-center gap-2.5">
-                      <Link
-                        href={testEntryHref}
-                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-brand-border/70 bg-card px-5 text-[13px] font-medium tracking-[0.02em] text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm active:scale-[0.98]"
-                      >
-                        去测肤
-                        <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.8} />
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => setCheckIn({ open: true, existing: null, dateStr: todayStr })}
-                        className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-brand-border/70 bg-card px-5 text-[13px] font-medium tracking-[0.02em] text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm active:scale-[0.98]"
-                      >
-                        <CalendarCheck className="h-3.5 w-3.5 text-brand-bronze-dark" strokeWidth={1.8} />
-                        今日打卡
-                      </button>
+                  <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+                    <div className="w-full max-w-md rounded-[20px] bg-brand-surface-warm/55 px-5 py-8 md:px-8">
+                      <p className="mb-6 text-[16px] font-medium tracking-[0.02em] text-brand-charcoal">
+                        开始你的护肤档案
+                      </p>
+                      <ol className="mx-auto mb-7 flex w-fit flex-col items-start gap-3">
+                        <li className="flex items-center gap-2.5">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/75 text-[11px] font-medium tabular-nums text-brand-charcoal">
+                            1
+                          </span>
+                          <span className="text-[13.5px] font-light tracking-[0.03em] text-brand-charcoal-light">
+                            完成一次测肤，自动生成你的护肤记录
+                          </span>
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/75 text-[11px] font-medium tabular-nums text-brand-charcoal">
+                            2
+                          </span>
+                          <span className="text-[13.5px] font-light tracking-[0.03em] text-brand-charcoal-light">
+                            两次不同日期的测肤后，解锁肌肤变化趋势
+                          </span>
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/75 text-[11px] font-medium tabular-nums text-brand-charcoal">
+                            3
+                          </span>
+                          <span className="text-[13.5px] font-light tracking-[0.03em] text-brand-charcoal-light">
+                            坚持打卡送积分，积分可兑产品
+                          </span>
+                        </li>
+                      </ol>
+                      <div className="flex items-center justify-center gap-2.5">
+                        <Link
+                          href={testEntryHref}
+                          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand-charcoal px-5 text-[13px] font-medium tracking-[0.02em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.14)] transition-colors hover:bg-brand-primary active:scale-[0.98]"
+                        >
+                          去测肤
+                          <ChevronRight className="h-3.5 w-3.5 text-white/80" strokeWidth={1.8} />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setCheckIn({ open: true, existing: null, dateStr: todayStr })}
+                          className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-brand-charcoal/15 bg-brand-surface-warm/60 px-5 text-[13px] font-normal tracking-[0.02em] text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98]"
+                        >
+                          <CalendarCheck className="h-3.5 w-3.5 text-brand-bronze-dark" strokeWidth={1.8} />
+                          今日打卡
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ) : isDesktop ? (
@@ -1113,12 +1083,16 @@ export function DiaryPanel({ active, onRequestLogin, historyView, onHistoryViewC
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-10">
-                    <div className="mb-8 lg:mb-0">
+                    <div className="min-w-0">
                       {trendSection}
-                      <ProductFeedbackSection />
                       {checkInRecordsSection}
                     </div>
-                    {timelineSection}
+                    <div className="mt-7 min-w-0 lg:mt-0">
+                      {timelineSection}
+                      <div className="mt-6">
+                        <ProductFeedbackSection className="mb-0" />
+                      </div>
+                    </div>
                   </div>
                 )}
                   </m.div>

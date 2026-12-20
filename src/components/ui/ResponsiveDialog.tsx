@@ -12,6 +12,8 @@ import {
     DialogTitle,
 } from "./dialog";
 import { useModalBackClose } from "@/hooks/use-modal-back-close";
+import { useSwipeDownClose } from "@/hooks/use-swipe-down-close";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { BottomSheetSurface } from "./BottomSheetSurface";
 import { MODAL_CLOSE_ICON_CLASS, MODAL_CLOSE_INSIDE_CLASS } from "./modal-styles";
@@ -70,6 +72,11 @@ export function ResponsiveDialog({
     mobileSheet = true,
 }: ResponsiveDialogProps) {
     const openedAtRef = useRef(0);
+    const isMobileBottomSheetViewport = useMediaQuery("(max-width: 639.98px)");
+    const swipe = useSwipeDownClose({
+        enabled: open && mobileSheet && isMobileBottomSheetViewport && dismissible,
+        onClose: () => onOpenChange(false),
+    });
 
     useEffect(() => {
         if (open) openedAtRef.current = Date.now();
@@ -110,6 +117,22 @@ export function ResponsiveDialog({
                     sizeClasses[size],
                     className,
                 )}
+                style={
+                    isMobileBottomSheetViewport && swipe.offset > 0
+                        ? {
+                              transform: `translateY(${swipe.offset}px)`,
+                              transition: swipe.isDragging
+                                  ? "none"
+                                  : "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)",
+                          }
+                        : isMobileBottomSheetViewport
+                          ? {
+                                transition: swipe.isDragging
+                                    ? "none"
+                                    : "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)",
+                            }
+                          : undefined
+                }
             >
                 {mobileSheet && (
                     <BottomSheetSurface className="sm:hidden" fill="var(--dialog)" />
@@ -122,8 +145,10 @@ export function ResponsiveDialog({
 
                 {hasHeader ? (
                     <DialogHeader
+                        {...swipe.handlers}
                         className={cn(
                             "shrink-0 gap-0 border-b border-border/70 px-6 py-4 text-left",
+                            isMobileBottomSheetViewport && "touch-none select-none",
                             headerClassName,
                         )}
                     >

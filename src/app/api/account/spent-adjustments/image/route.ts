@@ -23,6 +23,19 @@ export async function GET(req: NextRequest) {
         return bffError("INVALID_PARAMS", "参数错误", 400);
     }
 
+    if (auth.devPreview) {
+        const svg =
+            '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160">' +
+            '<rect width="240" height="160" fill="#F5F0E7"/>' +
+            '<rect x="12" y="12" width="216" height="136" rx="12" fill="#FBF8F1" stroke="#DCD8CE"/>' +
+            '<text x="120" y="78" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#4F6B7A">消费凭证示例</text>' +
+            '<text x="120" y="100" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#8F887C">开发环境占位图</text>' +
+            "</svg>";
+        return new NextResponse(svg, {
+            headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "no-store" },
+        });
+    }
+
     try {
         const res = await fetch(
             `${OFFICIAL_BASE_URL}/api/oauth/spent-adjustments/image?key=${encodeURIComponent(key)}`,

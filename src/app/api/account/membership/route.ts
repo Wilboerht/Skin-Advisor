@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/sso-auth";
 import { resolveOfficialAccessToken, OFFICIAL_BASE_URL } from "@/lib/account-bff";
 import { rateLimit } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
+import { buildDevMembership, isDevPreviewUser } from "@/lib/dev-preview";
 
 const OFFICIAL_MEMBERSHIP_TIMEOUT_MS = 8000;
 /** 进程内缓存：防前端连点/多组件同时拉取打爆官网 */
@@ -30,6 +31,10 @@ export async function GET(req: NextRequest) {
     const user = await getSessionUser(req);
     if (!user) {
         return NextResponse.json({ error: "unauthorized", message: "请先登录" }, { status: 401 });
+    }
+
+    if (isDevPreviewUser(user)) {
+        return NextResponse.json(buildDevMembership({ id: user.id, phone: user.phone, name: user.name, membershipLevel: user.membershipLevel, totalSpent: user.totalSpent }));
     }
 
     // 按用户限流：回源走同一出口 IP，防单个用户耗尽全站共享的官网配额

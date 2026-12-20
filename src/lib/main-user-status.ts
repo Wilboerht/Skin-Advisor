@@ -1,5 +1,6 @@
 import { createSignedInternalApiHeaders } from "@/lib/internal-api";
 import { logger } from "@/lib/logger";
+import { isDevPreviewUserId } from "@/lib/dev-preview";
 
 export type MainUserStatus =
     | "ACTIVE"
@@ -123,6 +124,8 @@ export async function fetchMainUserStatus(userId: string): Promise<MainUserStatu
  * - 从未成功查询过：查询失败时放行（新用户/主站未接入时不阻断业务）。
  */
 export async function isMainUserActive(userId: string): Promise<boolean> {
+    // 本地开发预览账号不在主站库中，跳过主站状态校验
+    if (isDevPreviewUserId(userId)) return true;
     const cached = readCache(userId);
     const status = await fetchMainUserStatus(userId);
 

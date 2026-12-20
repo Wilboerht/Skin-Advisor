@@ -84,6 +84,20 @@ async function setValue(el: HTMLInputElement | HTMLTextAreaElement, value: strin
     });
 }
 
+function selectEl(selector: string): HTMLSelectElement {
+    const el = container.querySelector<HTMLSelectElement>(selector);
+    if (!el) throw new Error(`select not found: ${selector}`);
+    return el;
+}
+
+async function selectValue(el: HTMLSelectElement, value: string) {
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!;
+    await act(async () => {
+        setter.call(el, value);
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+}
+
 async function click(el: Element) {
     await act(async () => {
         el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -106,8 +120,7 @@ describe("SpentAdjustmentPanel 表单", () => {
     it("默认选中天猫渠道，空订单号提交被本地拦截", async () => {
         await renderPanel();
 
-        const tmall = buttonByText("天猫国际");
-        expect(tmall.getAttribute("aria-pressed")).toBe("true");
+        expect(selectEl("#spent-channel").value).toBe("TMALL");
 
         await click(buttonByText("提交申请"));
 
@@ -117,7 +130,7 @@ describe("SpentAdjustmentPanel 表单", () => {
 
     it("经销渠道需先填写经销商名称", async () => {
         await renderPanel();
-        await click(buttonByText("经销渠道"));
+        await selectValue(selectEl("#spent-channel"), "DEALER");
         await setValue(input("#spent-order-no"), "ORDER-1");
 
         await click(buttonByText("提交申请"));
@@ -171,8 +184,8 @@ describe("SpentAdjustmentPanel 表单", () => {
     it("微信小铺渠道可选择并随提交上报", async () => {
         mocks.fetchWithCsrf.mockResolvedValue(jsonResponse({ success: true, data: {} }));
         await renderPanel();
-        await click(buttonByText("微信小铺"));
-        expect(buttonByText("微信小铺").getAttribute("aria-pressed")).toBe("true");
+        await selectValue(selectEl("#spent-channel"), "WECHAT_SHOP");
+        expect(selectEl("#spent-channel").value).toBe("WECHAT_SHOP");
         await setValue(input("#spent-order-no"), "ORDER-WX");
 
         await click(buttonByText("提交申请"));

@@ -25,7 +25,6 @@ import {
   Lock,
   MapPin,
   Plus,
-  Sparkles,
   X,
   XCircle,
 } from "lucide-react";
@@ -203,9 +202,9 @@ const REDEMPTION_STATUS_ICONS: Record<RedemptionRecord["status"], typeof Clock> 
 };
 
 const REDEMPTION_STATUS_STYLES: Record<RedemptionRecord["status"], string> = {
-  PENDING: "bg-brand-warning/10 text-brand-bronze-dark",
-  FULFILLED: "bg-brand-charcoal/10 text-foreground",
-  CANCELLED: "bg-muted text-muted-foreground",
+  PENDING: "bg-brand-warning/15 text-brand-bronze-dark",
+  FULFILLED: "bg-brand-charcoal/[0.07] text-brand-charcoal",
+  CANCELLED: "bg-white/65 text-brand-ink-soft",
 };
 
 const POINT_TYPE_LABELS: Record<string, string> = {
@@ -246,20 +245,56 @@ function stripHtml(html: string): string {
  * 子站直接渲染会 404，统一补全官网 origin 后再进 state
  * （详情抽屉收到的 detail.images 也已是可直接访问的地址）。
  */
+function resolveGiftImage(value?: string | null): string | null {
+  if (!value) return null;
+  // 本地演示 / 站内自带素材保持原路径，其余按官网资源补全 origin
+  if (value.startsWith("/images/")) return value;
+  return officialImageSrc(value);
+}
+
+type GiftApiRecord = GiftItem & {
+  imageUrl?: string | null;
+  coverImage?: string | null;
+  cover?: string | null;
+  images?: Array<{ url?: string | null } | string> | null;
+};
+
 function normalizeGiftImages(data: GiftsData): GiftsData {
   return {
     ...data,
-    gifts: data.gifts.map((gift) => ({
-      ...gift,
-      image: officialImageSrc(gift.image),
-      detail: {
-        ...gift.detail,
-        images: gift.detail.images.flatMap((img) => {
-          const url = officialImageSrc(img.url);
+    gifts: data.gifts.map((rawGift) => {
+      const gift = rawGift as GiftApiRecord;
+      const detailImages = (Array.isArray(gift.detail?.images) ? gift.detail.images : []).flatMap(
+        (img) => {
+          const url = resolveGiftImage(img.url);
           return url ? [{ ...img, url }] : [];
-        }),
-      },
-    })),
+        },
+      );
+      const firstListImage = Array.isArray(gift.images)
+        ? gift.images
+            .map((img) => (typeof img === "string" ? img : img?.url))
+            .find((value): value is string => Boolean(value))
+        : null;
+      const image =
+        resolveGiftImage(
+          gift.image ?? gift.imageUrl ?? gift.coverImage ?? gift.cover ?? firstListImage,
+        ) ??
+        detailImages[0]?.url ??
+        null;
+      return {
+        ...gift,
+        image,
+        detail: {
+          ...gift.detail,
+          images:
+            detailImages.length > 0
+              ? detailImages
+              : image
+                ? [{ url: image, alt: gift.name }]
+                : [],
+        },
+      };
+    }),
   };
 }
 
@@ -282,6 +317,39 @@ function computeExpiringSoon(data: PointsData): { points: number; date: number }
   return points > 0 && earliest !== null ? { points, date: earliest } : null;
 }
 
+/** 礼品缩略图：有图显示图片，缺图或加载失败时回退为暖色礼盒占位 */
+function GiftThumb({
+  src,
+  alt,
+  className,
+}: {
+  src?: string | null;
+  alt: string;
+  className: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`flex items-center justify-center bg-brand-surface-warm/80 text-brand-ink-soft/50 ${className}`}
+      >
+        <Gift className="h-5 w-5" strokeWidth={1.6} />
+      </span>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className={`object-cover ${className}`}
+    />
+  );
+}
+
 /** 兑换幂等键生成（仅在事件处理器中调用，避免 React render 纯度规则） */
 function createRedeemRequestId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -289,11 +357,22 @@ function createRedeemRequestId(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+type MallView = "main" | "records" | "detail" | "redeem";
+
+function mallViewTitle(view: MallView): string | null {
+  if (view === "records") return "我的兑换记录";
+  if (view === "detail") return "兑换详情";
+  if (view === "redeem") return "确认兑换";
+  return null;
+}
+
 export function PointsMallPanel({
   active = true,
+  onTitleChange,
   onNavigateVip,
 }: {
   active?: boolean;
+  onTitleChange?: (title: string | null) => void;
   onNavigateVip?: () => void;
 }) {
   const [giftsData, setGiftsData] = useState<GiftsData | null>(null);
@@ -335,18 +414,25 @@ export function PointsMallPanel({
   const [newDetail, setNewDetail] = useState("");
   const [creatingAddress, setCreatingAddress] = useState(false);
   // 面板视图：主视图 / 全部兑换记录 / 兑换详情 / 确认兑换（整版淡入淡出）
-  const [view, setView] = useState<"main" | "records" | "detail" | "redeem">("main");
+  const [view, setView] = useState<MallView>("main");
+  const changeView = useCallback(
+    (next: MallView) => {
+      setView(next);
+      onTitleChange?.(mallViewTitle(next));
+    },
+    [onTitleChange],
+  );
   // 兑换详情返回目标（从主视图或全部记录进入）
   const [detailFrom, setDetailFrom] = useState<"main" | "records">("main");
   const handleSubViewBack = useCallback(() => {
     if (view === "main") return false;
     if (view === "detail") {
-      setView(detailFrom);
+      changeView(detailFrom);
       return true;
     }
-    setView("main");
+    changeView("main");
     return true;
-  }, [view, detailFrom]);
+  }, [view, detailFrom, changeView]);
   useAccountBackHandler(active && view !== "main" ? handleSubViewBack : null, active);
   const [selectedRedemption, setSelectedRedemption] = useState<RedemptionRecord | null>(null);
   const [tracking, setTracking] = useState<TrackingData | null>(null);
@@ -459,7 +545,7 @@ export function PointsMallPanel({
   const openRedemptionDetail = (r: RedemptionRecord, from: "main" | "records" = "main") => {
     setSelectedRedemption(r);
     setDetailFrom(from);
-    setView("detail");
+    changeView("detail");
     setTracking(null);
     setCopiedWaybill(false);
     if (r.waybillNo) {
@@ -517,7 +603,7 @@ export function PointsMallPanel({
     setNewPhone("");
     setNewRegion("");
     setNewDetail("");
-    setView("redeem");
+    changeView("redeem");
     void loadAddresses();
   };
 
@@ -586,7 +672,7 @@ export function PointsMallPanel({
       setConfirmGift(null);
       setRedeemRequestId(null);
       setShowNewAddress(false);
-      setView("main");
+      changeView("main");
       // 成功提示：5 秒后自动消失
       setRedeemSuccess(true);
       await loadPointsData();
@@ -682,19 +768,26 @@ export function PointsMallPanel({
     : 0;
   /** 兑换记录列表（主视图预览与全部记录子视图复用） */
   const renderRedemptionList = (items: RedemptionRecord[], from: "main" | "records") => (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       {items.map((r) => (
-        <div key={r.id} className="flex items-center justify-between gap-3 text-xs">
-          <span className="min-w-0 truncate text-muted-foreground">
-            {r.productName}
-            <span className="ml-2 text-muted-foreground">{r.points.toLocaleString()} 积分</span>
+        <div
+          key={r.id}
+          className="flex items-center justify-between gap-3 rounded-[14px] bg-white/55 px-3.5 py-3"
+        >
+          <span className="min-w-0 truncate">
+            <span className="text-[13.5px] font-medium text-brand-charcoal">{r.productName}</span>
+            <span className="ml-2 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
+              {r.points.toLocaleString()} 积分
+            </span>
           </span>
-          <span className="flex shrink-0 items-center gap-3">
-            <span className="text-muted-foreground">{formatDate(r.createdAt)}</span>
+          <span className="flex shrink-0 items-center gap-2">
+            <span className="text-[11.5px] font-light tabular-nums text-brand-ink-soft">
+              {formatDate(r.createdAt)}
+            </span>
             <button
               type="button"
               onClick={() => openRedemptionDetail(r, from)}
-              className="py-1 text-foreground transition-opacity hover:opacity-70 active:opacity-60"
+              className="inline-flex h-7 items-center rounded-full border border-brand-border/70 bg-white/75 px-2.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
             >
               查看
             </button>
@@ -704,10 +797,14 @@ export function PointsMallPanel({
     </div>
   );
 
+  const redeemFieldClass =
+    "h-11 w-full rounded-[14px] border border-brand-border/70 bg-brand-surface-warm/45 px-3.5 text-[14px] font-medium text-brand-charcoal shadow-none outline-none transition-colors placeholder:font-light placeholder:text-brand-ink-soft/60 focus:border-brand-charcoal/35 focus:ring-2 focus:ring-brand-charcoal/10";
+  const redeemLabelClass = "text-[12px] font-light tracking-[0.02em] text-brand-ink-soft";
+
   return (
     <>
       <PanelShell
-        title="积分商城"
+        title={mallViewTitle(view) ?? "积分商城"}
         testId="panel-mall"
         scrollRef={scrollRef}
         onScroll={handleScroll}
@@ -723,10 +820,10 @@ export function PointsMallPanel({
             >
         {/* 兑换成功提示（面板内，可手动关闭，5 秒自动消失） */}
         {redeemSuccess && (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-brand-charcoal/5 px-4 py-3">
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-[16px] bg-brand-surface-warm/70 px-4 py-3">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-foreground" />
-              <p className="text-xs text-foreground">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-charcoal" strokeWidth={1.7} />
+              <p className="text-[12px] font-light leading-relaxed text-brand-charcoal">
                 兑换成功，礼品将尽快为您寄出，可在「我的兑换记录」中查看发货进度
               </p>
             </div>
@@ -734,45 +831,45 @@ export function PointsMallPanel({
               type="button"
               onClick={() => setRedeemSuccess(false)}
               aria-label="关闭提示"
-              className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+              className="shrink-0 text-brand-ink-soft transition-colors hover:text-brand-charcoal cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
 
-        {/* 积分余额概览：右下角渐隐水印（Sparkles，向卡片内部淡出，纯装饰） */}
-        <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card/40 p-5">
-          <Sparkles
-            aria-hidden
-            strokeWidth={1}
-            className="pointer-events-none absolute -bottom-6 -right-6 h-28 w-28 text-foreground/[0.05] [-webkit-mask-image:linear-gradient(to_top_left,black,transparent_75%)] [mask-image:linear-gradient(to_top_left,black,transparent_75%)]"
-          />
-          <div className="relative flex items-center justify-between">
-            <h4 className="text-[15px] font-medium leading-[1.6] text-foreground">积分余额</h4>
+        {/* 积分余额概览：余额 + 明细入口；展开后显示流水 */}
+        <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
+                积分余额
+              </p>
+              <p className="mt-1.5 flex items-baseline gap-1.5">
+                <span className="text-[32px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                  {giftsData ? giftsData.available.toLocaleString() : "—"}
+                </span>
+                <span className="text-[12px] font-light text-brand-ink-soft">积分</span>
+              </p>
+            </div>
             <button
               type="button"
               onClick={toggleLedger}
               aria-expanded={showLedger}
-              className="flex items-center gap-0.5 rounded-full border border-border px-3 py-1.5 text-xs font-light text-muted-foreground transition-colors hover:border-input hover:text-foreground active:opacity-70"
+              className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
             >
-              明细
+              {showLedger ? "收起" : "明细"}
               <ChevronRight
-                className={`h-3 w-3 transition-transform duration-200 ${showLedger ? "rotate-90" : ""}`}
+                className={`h-3.5 w-3.5 text-brand-ink-soft/70 transition-transform duration-200 ${showLedger ? "rotate-90" : ""}`}
+                strokeWidth={1.7}
               />
             </button>
-          </div>
-          <div className="relative mt-4 flex items-baseline gap-1.5">
-            <p className="text-3xl font-light text-foreground">
-              {giftsData ? giftsData.available.toLocaleString() : "—"}
-            </p>
-            <span className="text-xs text-muted-foreground">积分</span>
           </div>
 
           {/* 即将过期提醒（常显，不依赖明细展开） */}
           {expiringSoon && (
-            <p className="relative mt-3 flex items-center gap-1.5 rounded-lg bg-brand-warning/10 px-3 py-2 text-xs text-brand-bronze-dark">
-              <Clock className="h-3.5 w-3.5 shrink-0" />
+            <p className="mt-3 flex items-start gap-1.5 text-[11.5px] font-light leading-relaxed text-brand-bronze-dark">
+              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
               {expiringSoon.points.toLocaleString()} 积分将于{" "}
               {formatDate(new Date(expiringSoon.date).toISOString())} 过期，请尽快使用
             </p>
@@ -787,207 +884,233 @@ export function PointsMallPanel({
                 animate={{ height: "auto", opacity: 1 }}
                 exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
                 transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="relative overflow-hidden"
+                className="overflow-hidden"
               >
-            <div className="relative mt-4 border-t border-border/60 pt-3">
-              {pointsError ? (
-                <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground">
-                  明细加载失败
-                  <button
-                    type="button"
-                    onClick={() => void loadPointsData()}
-                    className="text-foreground transition-opacity hover:opacity-70"
-                  >
-                    重试
-                  </button>
-                </div>
-              ) : !pointsData ? (
-                <div className="flex items-center justify-center gap-1.5 py-4 text-xs text-muted-foreground">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> 明细加载中...
-                </div>
-              ) : pointsData.recent.length === 0 ? (
-                <p className="py-4 text-center text-xs text-muted-foreground">暂无积分明细</p>
-              ) : (
-                <div className="space-y-2">
-                  {pointsData.recent.map((r) => (
-                    <div key={r.id} className="flex items-center justify-between gap-3 text-xs">
-                      <span className="min-w-0 truncate text-muted-foreground">
-                        {POINT_TYPE_LABELS[r.type] ?? r.type}
-                        {r.note && (r.type === "CONSUME" || r.type === "CHECKIN" || r.type === "ADJUST")
-                          ? `（${r.note.slice(0, 20)}）`
-                          : ""}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-3">
-                        <span className="text-muted-foreground">{formatDate(r.createdAt)}</span>
-                        <span
-                          className={`font-medium ${r.amount >= 0 ? "text-foreground" : "text-muted-foreground"}`}
-                        >
-                          {r.amount >= 0 ? "+" : ""}
-                          {r.amount.toLocaleString()}
-                        </span>
-                      </span>
+                <div className="mt-3 overflow-hidden rounded-[14px] bg-white/45 px-3.5 py-1">
+                  {pointsError ? (
+                    <div className="flex min-h-[80px] flex-col items-center justify-center gap-2.5 text-[12px] font-light text-brand-ink-soft">
+                      明细加载失败
+                      <button
+                        type="button"
+                        onClick={() => void loadPointsData()}
+                        className="inline-flex h-7 items-center rounded-full border border-brand-border/70 bg-white/70 px-3 text-[11.5px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
+                      >
+                        重试
+                      </button>
                     </div>
-                  ))}
+                  ) : !pointsData ? (
+                    <div className="flex min-h-[80px] items-center justify-center gap-2 text-[12px] font-light text-brand-ink-soft">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> 明细加载中...
+                    </div>
+                  ) : pointsData.recent.length === 0 ? (
+                    <p className="py-5 text-center text-[12.5px] font-light text-brand-ink-soft">
+                      暂无积分明细
+                    </p>
+                  ) : (
+                    pointsData.recent.map((r) => (
+                      <div
+                        key={r.id}
+                        className="flex items-center justify-between gap-3 py-2.5 text-[12px]"
+                      >
+                        <span className="min-w-0 truncate font-light text-brand-ink-soft">
+                          {POINT_TYPE_LABELS[r.type] ?? r.type}
+                          {r.note && (r.type === "CONSUME" || r.type === "CHECKIN" || r.type === "ADJUST")
+                            ? `（${r.note.slice(0, 20)}）`
+                            : ""}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-3">
+                          <span className="text-[11.5px] font-light tabular-nums text-brand-ink-soft">
+                            {formatDate(r.createdAt)}
+                          </span>
+                          <span
+                            className={`font-medium tabular-nums ${
+                              r.amount >= 0 ? "text-brand-charcoal" : "text-brand-ink-soft"
+                            }`}
+                          >
+                            {r.amount >= 0 ? "+" : ""}
+                            {r.amount.toLocaleString()}
+                          </span>
+                        </span>
+                      </div>
+                    ))
+                  )}
                 </div>
-              )}
-            </div>
               </m.div>
             )}
           </AnimatePresence>
         </div>
 
         {/* 兑换好礼 */}
-        <div className="mt-6 rounded-xl border border-border/60 bg-card/40 p-5">
-          <div className="flex items-center justify-between">
-            <h4 className="flex items-center gap-1.5 text-[15px] font-medium leading-[1.6] text-foreground">
-              <Gift className="h-4 w-4" />
+        <div className="mt-6">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <h4 className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-charcoal">
+              <Gift className="h-[18px] w-[18px] text-brand-ink-soft/80" strokeWidth={1.6} />
               兑换好礼
             </h4>
             {giftsData && giftsData.redeemRate !== null && (
-              <p className="text-xs text-muted-foreground">按当前会员等级折算所需积分</p>
+              <p className="text-right text-[11.5px] font-light text-brand-ink-soft">
+                按当前会员等级折算所需积分
+              </p>
             )}
           </div>
 
           {giftsLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <div className="flex min-h-[160px] items-center justify-center rounded-[18px] bg-brand-surface-warm/50">
+              <Loader2 className="h-5 w-5 animate-spin text-brand-bronze-dark/70" />
             </div>
           ) : !giftsData ? (
-            <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <p className="text-xs text-muted-foreground">礼品加载失败，请稍后重试</p>
+            <div className="flex min-h-[150px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 text-[12.5px] font-light text-brand-ink-soft">
+              礼品加载失败，请稍后重试
               <button
                 type="button"
                 onClick={() => void loadGiftsData()}
-                className="text-xs text-foreground underline underline-offset-2"
+                className="inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/65 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
               >
                 重新加载
               </button>
             </div>
           ) : giftsData.redeemRate === null ? (
-            <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Lock className="h-3.5 w-3.5" />
+            <div className="flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 px-4 py-6 text-center">
+              <p className="flex items-center gap-1.5 text-[12.5px] font-light text-brand-ink-soft">
+                <Lock className="h-3.5 w-3.5" strokeWidth={1.6} />
                 升级银卡会员解锁积分兑换
               </p>
               {onNavigateVip && (
                 <button
                   type="button"
                   onClick={onNavigateVip}
-                  className="rounded-full border border-border px-4 py-1.5 text-xs text-foreground/75 transition-colors hover:border-brand-charcoal/40 hover:text-foreground"
+                  className="inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/65 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
                 >
                   去会员中心
                 </button>
               )}
             </div>
           ) : giftsData.gifts.length === 0 ? (
-            <p className="py-6 text-center text-xs text-muted-foreground">暂无上架礼品</p>
+            <div className="flex min-h-[120px] items-center justify-center rounded-[18px] bg-brand-surface-warm/50 text-[12.5px] font-light text-brand-ink-soft">
+              暂无上架礼品
+            </div>
           ) : (
             <>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {visibleGifts.map((g) => (
-                <div
-                  key={g.id}
-                  className="flex flex-col justify-between rounded-xl border border-border/60 bg-card/60 p-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {visibleGifts.map((g) => (
+                  <div
+                    key={g.id}
+                    className="flex items-center gap-3 rounded-[18px] bg-brand-surface-warm/55 p-4"
+                  >
                     <button
                       type="button"
                       onClick={() => setDetailGift(g)}
                       aria-label={`查看「${g.name}」详情`}
-                      className="group flex min-w-0 items-center gap-3 text-left"
+                      className="shrink-0 cursor-pointer"
                     >
-                      {g.image && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={g.image}
-                          alt=""
-                          className="h-12 w-12 shrink-0 rounded-lg border border-border/60 object-cover"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <p className="truncate text-[15px] font-medium leading-[1.6] text-foreground transition-colors group-hover:text-foreground">
+                      <GiftThumb
+                        src={g.image}
+                        alt={g.name}
+                        className="h-16 w-16 rounded-[14px] border border-white/70"
+                      />
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => setDetailGift(g)}
+                        className="block w-full text-left cursor-pointer"
+                      >
+                        <p className="truncate text-[14px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal transition-colors hover:text-brand-charcoal/75">
                           {g.name}
                         </p>
                         {g.description && (
-                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                          <p className="mt-0.5 line-clamp-1 text-[12px] font-light leading-[1.7] text-brand-ink-soft">
                             {stripHtml(g.description)}
                           </p>
                         )}
+                      </button>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <p className="flex items-baseline gap-1">
+                          <span className="text-[15px] font-medium leading-none tabular-nums text-brand-charcoal">
+                            {g.cost?.toLocaleString() ?? "—"}
+                          </span>
+                          <span className="text-[11px] font-light text-brand-ink-soft">积分</span>
+                        </p>
+                        <button
+                          type="button"
+                          disabled={!g.affordable}
+                          onClick={() => openRedeem(g)}
+                          className={`inline-flex h-8 shrink-0 items-center rounded-full border px-3.5 text-[12px] font-normal transition-colors active:scale-[0.98] ${
+                            g.affordable
+                              ? "border-brand-charcoal/15 bg-white/70 text-brand-charcoal hover:border-brand-charcoal/25 hover:bg-white cursor-pointer"
+                              : "cursor-not-allowed border-brand-border/50 bg-white/40 text-brand-ink-soft/70"
+                          }`}
+                        >
+                          {g.affordable ? "兑换" : "积分不足"}
+                        </button>
                       </div>
-                    </button>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      价格 ¥{g.priceYuan.toLocaleString()}
-                    </span>
+                    </div>
                   </div>
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-sm font-medium text-foreground">
-                      {g.cost?.toLocaleString()} 积分
-                    </span>
-                    <button
-                      type="button"
-                      disabled={!g.affordable}
-                      onClick={() => openRedeem(g)}
-                      className="rounded-full bg-brand-charcoal px-4 py-2 text-xs text-white transition-colors hover:bg-brand-primary active:opacity-80 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-                    >
-                      {g.affordable ? "兑换" : "积分不足"}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {giftsData.gifts.length > GIFTS_PREVIEW_COUNT && (
-              <button
-                type="button"
-                onClick={toggleGiftsExpanded}
-                aria-expanded={giftsExpanded}
-                className="mx-auto mt-3 flex items-center gap-1 rounded-full border border-border px-4 py-1.5 text-xs text-muted-foreground transition-colors hover:border-input hover:text-foreground active:opacity-70"
-              >
-                {giftsExpanded ? "收起" : `展开更多（还有 ${hiddenGiftsCount} 件）`}
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform duration-200 ${giftsExpanded ? "rotate-180" : ""}`}
-                />
-              </button>
-            )}
-            </>
-          )}
-
-          {/* 我的兑换记录：主视图仅预览最近 N 条，更多记录进「查看全部」 */}
-          <div className="mt-4 border-t border-border/60 pt-3">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-muted-foreground">
-                我的兑换记录
-                {redemptionTotal > 0 && (
-                  <span className="ml-1 font-normal text-muted-foreground">（{redemptionTotal}）</span>
-                )}
-              </p>
-              {redemptionTotal > RECORDS_PREVIEW_COUNT && (
+                ))}
+              </div>
+              {giftsData.gifts.length > GIFTS_PREVIEW_COUNT && (
                 <button
                   type="button"
-                  onClick={() => setView("records")}
-                  className="inline-flex items-center gap-0.5 rounded-full border border-border bg-card/40 px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-input hover:bg-card/70 hover:text-foreground active:opacity-70"
+                  onClick={toggleGiftsExpanded}
+                  aria-expanded={giftsExpanded}
+                  className="mx-auto mt-3 flex h-9 items-center gap-1 rounded-full border border-brand-charcoal/15 bg-brand-surface-warm/55 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/25 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
                 >
-                  查看全部
-                  <ChevronRight className="h-3 w-3" />
+                  {giftsExpanded ? "收起" : `展开更多（还有 ${hiddenGiftsCount} 件）`}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 text-brand-ink-soft/70 transition-transform duration-200 ${
+                      giftsExpanded ? "rotate-180" : ""
+                    }`}
+                    strokeWidth={1.7}
+                  />
                 </button>
               )}
-            </div>
+            </>
+          )}
+        </div>
+
+        {/* 我的兑换记录：主视图仅预览最近 N 条，更多记录进「查看全部」 */}
+        <div className="mt-6">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h4 className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-charcoal">
+              <Clock className="h-[18px] w-[18px] text-brand-ink-soft/80" strokeWidth={1.6} />
+              我的兑换记录
+              {redemptionTotal > 0 && (
+                <span className="text-[11.5px] font-light text-brand-ink-soft">
+                  （{redemptionTotal}）
+                </span>
+              )}
+            </h4>
+            {redemptionTotal > RECORDS_PREVIEW_COUNT && (
+              <button
+                type="button"
+                onClick={() => changeView("records")}
+                className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
+              >
+                查看全部
+                <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
+              </button>
+            )}
+          </div>
+          <div className="rounded-[18px] bg-brand-surface-warm/55 p-3">
             {redemptionsLoading && redemptions.length === 0 ? (
-              <div className="flex items-center gap-1.5 py-3 text-xs text-muted-foreground">
+              <div className="flex min-h-[88px] items-center justify-center gap-2 text-[12px] font-light text-brand-ink-soft">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> 记录加载中...
               </div>
             ) : redemptionsError && redemptions.length === 0 ? (
-              <div className="flex items-center gap-2 py-3 text-xs text-muted-foreground">
+              <div className="flex min-h-[88px] flex-col items-center justify-center gap-2.5 text-[12px] font-light text-brand-ink-soft">
                 记录加载失败
                 <button
                   type="button"
                   onClick={() => void loadRedemptions()}
-                  className="text-foreground transition-opacity hover:opacity-70"
+                  className="inline-flex h-7 items-center rounded-full border border-brand-border/70 bg-white/70 px-3 text-[11.5px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
                 >
-                  重试
+                  重新加载
                 </button>
               </div>
             ) : redemptions.length === 0 ? (
-              <p className="py-2 text-xs text-muted-foreground">暂无兑换记录</p>
+              <p className="py-5 text-center text-[12.5px] font-light text-brand-ink-soft">
+                暂无兑换记录
+              </p>
             ) : (
               renderRedemptionList(previewRedemptions, "main")
             )}
@@ -1002,162 +1125,181 @@ export function PointsMallPanel({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
+                className="max-w-xl"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-[17px] font-medium leading-[1.6] text-foreground">兑换详情</h4>
+                <div className="mb-4 hidden items-center md:flex">
                   <button
                     type="button"
-                    onClick={() => setView(detailFrom)}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-input hover:bg-card/70 hover:text-foreground"
+                    onClick={handleSubViewBack}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
                   >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                    返回
+                    <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+                    返回{detailFrom === "records" ? "兑换记录" : "积分商城"}
                   </button>
                 </div>
 
-                <div className="mt-4 rounded-xl border border-border/60 bg-card/40 p-5">
+                                <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-lg font-medium text-foreground">
-                      {selectedRedemption.productName}
-                    </p>
+                    <div className="min-w-0">
+                      <p className="text-[11.5px] font-light tracking-[0.04em] text-brand-ink-soft">
+                        兑换礼品
+                      </p>
+                      <p className="mt-1 text-[16px] font-medium leading-snug tracking-[0.01em] text-brand-charcoal">
+                        {selectedRedemption.productName}
+                      </p>
+                    </div>
                     {(() => {
                       const StatusIcon = REDEMPTION_STATUS_ICONS[selectedRedemption.status];
                       return (
                         <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[12px] ${REDEMPTION_STATUS_STYLES[selectedRedemption.status]}`}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-normal ${REDEMPTION_STATUS_STYLES[selectedRedemption.status]}`}
                         >
-                          <StatusIcon className="h-3 w-3" />
+                          <StatusIcon className="h-3 w-3" strokeWidth={1.8} />
                           {REDEMPTION_STATUS_LABELS[selectedRedemption.status]}
                         </span>
                       );
                     })()}
                   </div>
 
-                  <div className="mt-4 space-y-2.5 border-t border-border/60 pt-4 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">消耗积分</span>
-                      <span className="font-medium text-foreground">
-                        {selectedRedemption.points.toLocaleString()} 积分
+                  <div className="mt-3.5 flex items-baseline justify-between gap-3 rounded-[14px] bg-white/60 px-3.5 py-2.5">
+                    <p className="flex items-baseline gap-1.5">
+                      <span className="text-[18px] font-medium leading-none tabular-nums text-brand-charcoal">
+                        {selectedRedemption.points.toLocaleString()}
                       </span>
+                      <span className="text-[12px] font-light text-brand-ink-soft">积分</span>
+                    </p>
+                    <span className="text-[11.5px] font-light text-brand-ink-soft">
+                      参考价 ¥{selectedRedemption.priceYuan.toLocaleString()}
+                    </span>
+                  </div>
+
+                  <div className="mt-3.5 space-y-2.5 text-[12.5px]">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-light text-brand-ink-soft">兑换时间</span>
+                      <span className="text-brand-charcoal">{formatDate(selectedRedemption.createdAt)}</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">参考价格</span>
-                      <span className="text-foreground">
-                        ¥{selectedRedemption.priceYuan.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">兑换时间</span>
-                      <span className="text-foreground">{formatDate(selectedRedemption.createdAt)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">发货状态</span>
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-light text-brand-ink-soft">发货状态</span>
                       {selectedRedemption.status === "FULFILLED" ? (
-                        <span className="text-foreground">
+                        <span className="text-brand-charcoal">
                           已发货
                           {selectedRedemption.fulfilledAt
                             ? ` · ${formatDateTime(selectedRedemption.fulfilledAt)}`
                             : ""}
                         </span>
                       ) : selectedRedemption.status === "PENDING" ? (
-                        <span className="text-brand-bronze-dark">待发货</span>
+                        <span className="font-medium text-brand-bronze-dark">待发货</span>
                       ) : (
-                        <span className="text-muted-foreground">已取消</span>
+                        <span className="text-brand-ink-soft">已取消</span>
                       )}
                     </div>
                     {selectedRedemption.address && (
-                      <div className="flex items-start justify-between gap-4">
-                        <span className="shrink-0 text-muted-foreground">收货信息</span>
-                        <span className="text-right text-foreground">
+                      <div className="rounded-[14px] bg-white/55 px-3.5 py-3">
+                        <p className="text-[11.5px] font-light tracking-[0.03em] text-brand-ink-soft">
+                          收货信息
+                        </p>
+                        <p className="mt-1 text-[13px] font-medium tracking-[0.01em] text-brand-charcoal">
                           {selectedRedemption.recipient}
                           {selectedRedemption.phone && (
-                            <span className="ml-2 text-muted-foreground">{selectedRedemption.phone}</span>
+                            <span className="ml-2 text-[12px] font-light tabular-nums text-brand-ink-soft">
+                              {selectedRedemption.phone}
+                            </span>
                           )}
-                          <span className="mt-0.5 block text-muted-foreground">
-                            {selectedRedemption.address}
-                          </span>
-                        </span>
+                        </p>
+                        <p className="mt-1 text-[12.5px] font-light leading-[1.8] text-brand-charcoal-light">
+                          {selectedRedemption.address}
+                        </p>
                       </div>
                     )}
-
-                    {/* 物流轨迹（有运单号时查询丰桥轨迹） */}
-                    {selectedRedemption.waybillNo && (
-                      <div className="border-t border-border/60 pt-4">
-                        <p className="mb-3 flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground">
-                          物流轨迹
-                          <span className="font-normal text-muted-foreground">
-                            {selectedRedemption.carrier === "SF" ? "顺丰速运" : "快递"} ·{" "}
-                            {selectedRedemption.waybillNo}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => void copyWaybill()}
-                            className="inline-flex items-center gap-0.5 rounded-full border border-border px-2 py-0.5 text-[12px] text-muted-foreground transition-colors hover:border-input hover:text-foreground"
-                          >
-                            {copiedWaybill ? (
-                              <Check className="h-3 w-3 text-foreground" />
-                            ) : (
-                              <Copy className="h-3 w-3" />
-                            )}
-                            {copiedWaybill ? "已复制" : "复制"}
-                          </button>
-                        </p>
-
-                        {trackingLoading ? (
-                          <div className="flex items-center gap-1.5 py-3 text-xs text-muted-foreground">
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> 轨迹查询中...
-                          </div>
-                        ) : tracking && tracking.supported && tracking.routes && tracking.routes.length > 0 ? (
-                          <div>
-                            {[...tracking.routes].reverse().map((r, i) => (
-                              <div key={i} className="relative flex gap-3 pb-4 last:pb-0">
-                                {i < tracking.routes!.length - 1 && (
-                                  <span className="absolute left-[5px] top-4 h-full w-px bg-muted" />
-                                )}
-                                <span
-                                  className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
-                                    i === 0 ? "bg-brand-charcoal" : "bg-muted-foreground/30"
-                                  }`}
-                                />
-                                <div className="min-w-0">
-                                  <p className="text-[14px] leading-[1.8] text-foreground">
-                                    {r.description}
-                                  </p>
-                                  <p className="mt-0.5 text-[12px] text-muted-foreground">
-                                    {r.location ? `${r.location} · ` : ""}
-                                    {formatDateTime(r.time)}
-                                  </p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : tracking && tracking.error ? (
-                          <div className="flex items-center gap-3 py-2">
-                            <p className="text-xs text-muted-foreground">{tracking.error}</p>
-                            <button
-                              type="button"
-                              onClick={() => void loadTracking(selectedRedemption.id)}
-                              className="text-xs text-foreground transition-opacity hover:opacity-70"
-                            >
-                              重试
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-3 py-2">
-                            <p className="text-xs text-muted-foreground">物流轨迹暂不可用</p>
-                            <button
-                              type="button"
-                              onClick={() => void loadTracking(selectedRedemption.id)}
-                              className="text-xs text-foreground transition-opacity hover:opacity-70"
-                            >
-                              重新查询
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                    {selectedRedemption.status === "PENDING" && !selectedRedemption.waybillNo && (
+                      <p className="rounded-[14px] bg-white/45 px-3.5 py-2.5 text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
+                        礼品备货中，发货后将在此更新物流信息
+                      </p>
                     )}
                   </div>
                 </div>
+
+                {selectedRedemption.waybillNo && (
+                  <section className="mt-3 rounded-[18px] bg-brand-surface-warm/55 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-medium leading-[1.5] text-brand-charcoal">
+                          物流轨迹
+                        </p>
+                        <p className="mt-0.5 truncate text-[12px] font-light text-brand-ink-soft">
+                          {selectedRedemption.carrier === "SF" ? "顺丰速运" : "快递"} ·{" "}
+                          {selectedRedemption.waybillNo}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void copyWaybill()}
+                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-white/70 px-3 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                      >
+                        {copiedWaybill ? (
+                          <Check className="h-3 w-3" strokeWidth={2} />
+                        ) : (
+                          <Copy className="h-3 w-3" strokeWidth={1.7} />
+                        )}
+                        {copiedWaybill ? "已复制" : "复制"}
+                      </button>
+                    </div>
+
+                    <div className="mt-3.5">
+                      {trackingLoading ? (
+                        <div className="flex min-h-[88px] items-center justify-center gap-2 rounded-[14px] bg-white/45 text-[12px] font-light text-brand-ink-soft">
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> 轨迹查询中...
+                        </div>
+                      ) : tracking && tracking.supported && tracking.routes && tracking.routes.length > 0 ? (
+                        <div className="rounded-[14px] bg-white/45 px-3.5 py-3.5">
+                          {[...tracking.routes].reverse().map((r, i) => (
+                            <div key={i} className="relative flex gap-3 pb-4 last:pb-0">
+                              {i < tracking.routes!.length - 1 && (
+                                <span className="absolute left-[5px] top-4 h-full w-px bg-brand-charcoal/10" />
+                              )}
+                              <span
+                                className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
+                                  i === 0 ? "bg-brand-charcoal" : "bg-brand-charcoal/20"
+                                }`}
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[13px] leading-[1.8] text-brand-charcoal">
+                                  {r.description}
+                                </p>
+                                <p className="mt-0.5 text-[11.5px] font-light text-brand-ink-soft">
+                                  {r.location ? `${r.location} · ` : ""}
+                                  {formatDateTime(r.time)}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : tracking && tracking.error ? (
+                        <div className="flex min-h-[72px] flex-wrap items-center justify-center gap-3 rounded-[14px] bg-white/45 px-3.5 text-center">
+                          <p className="text-[12px] font-light text-brand-ink-soft">{tracking.error}</p>
+                          <button
+                            type="button"
+                            onClick={() => void loadTracking(selectedRedemption.id)}
+                            className="inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/70 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
+                          >
+                            重试
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex min-h-[72px] flex-wrap items-center justify-center gap-3 rounded-[14px] bg-white/45 px-3.5 text-center">
+                          <p className="text-[12px] font-light text-brand-ink-soft">物流轨迹暂不可用</p>
+                          <button
+                            type="button"
+                            onClick={() => void loadTracking(selectedRedemption.id)}
+                            className="inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/70 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
+                          >
+                            重新查询
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                )}
               </m.div>
             )
           ) : view === "records" ? (
@@ -1167,44 +1309,44 @@ export function PointsMallPanel({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
+              className="max-w-2xl"
             >
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="text-[17px] font-medium leading-[1.6] text-foreground">
-                  我的兑换记录
-                  {redemptionTotal > 0 && (
-                    <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-                      （{redemptionTotal}）
-                    </span>
-                  )}
-                </h4>
+              <div className="mb-4 hidden items-center justify-between gap-3 md:flex">
                 <button
                   type="button"
-                  onClick={() => setView("main")}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-input hover:bg-card/70 hover:text-foreground"
+                  onClick={() => changeView("main")}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  返回
+                  <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  返回积分商城
                 </button>
+                {redemptionTotal > 0 && (
+                  <span className="text-[12px] font-light tabular-nums text-brand-ink-soft">
+                    共 {redemptionTotal} 条
+                  </span>
+                )}
               </div>
 
-              <div className="mt-4 rounded-xl border border-border/60 bg-card/40 p-5">
+              <div className="rounded-[18px] bg-brand-surface-warm/55 p-3">
                 {redemptionsLoading && redemptions.length === 0 ? (
-                  <div className="flex items-center justify-center gap-1.5 py-6 text-xs text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> 记录加载中...
+                  <div className="flex min-h-[140px] items-center justify-center gap-2 text-[12.5px] font-light text-brand-ink-soft">
+                    <Loader2 className="h-4 w-4 animate-spin text-brand-bronze-dark/70" /> 记录加载中...
                   </div>
                 ) : redemptionsError && redemptions.length === 0 ? (
-                  <div className="flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
+                  <div className="flex min-h-[140px] flex-col items-center justify-center gap-3 text-[12.5px] font-light text-brand-ink-soft">
                     记录加载失败
                     <button
                       type="button"
                       onClick={() => void loadRedemptions()}
-                      className="text-foreground transition-opacity hover:opacity-70"
+                      className="inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/65 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
                     >
-                      重试
+                      重新加载
                     </button>
                   </div>
                 ) : redemptions.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted-foreground">暂无兑换记录</p>
+                  <p className="flex min-h-[120px] items-center justify-center text-center text-[13px] font-light text-brand-ink-soft">
+                    暂无兑换记录
+                  </p>
                 ) : (
                   <>
                     {renderRedemptionList(redemptions, "records")}
@@ -1213,18 +1355,20 @@ export function PointsMallPanel({
                       <button
                         type="button"
                         onClick={() => void loadMoreRedemptions()}
-                        className="mt-3 w-full rounded-full border border-border py-2 text-xs text-muted-foreground transition-colors hover:border-input hover:text-foreground active:opacity-70"
+                        className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-full border border-brand-charcoal/15 bg-brand-surface-warm/55 text-[12.5px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/25 hover:bg-brand-surface-warm cursor-pointer"
                       >
                         加载更多
                       </button>
                     )}
                     {loadingMoreRedemptions && (
-                      <div className="flex items-center justify-center gap-1.5 py-3 text-xs text-muted-foreground">
+                      <div className="flex items-center justify-center gap-2 py-3 text-[12px] font-light text-brand-ink-soft">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" /> 加载中...
                       </div>
                     )}
                     {!hasMoreRedemptions && (
-                      <p className="pt-3 text-center text-[12px] text-muted-foreground">已加载全部记录</p>
+                      <p className="pt-3 text-center text-[11.5px] font-light text-brand-ink-soft/80">
+                        已加载全部记录
+                      </p>
                     )}
                   </>
                 )}
@@ -1238,87 +1382,86 @@ export function PointsMallPanel({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
+                className="max-w-xl"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-[17px] font-medium leading-[1.6] text-foreground">确认兑换</h4>
+                <div className="mb-4 hidden items-center md:flex">
                   <button
                     type="button"
                     onClick={() => {
                       setConfirmGift(null);
                       setRedeemRequestId(null);
                       setShowNewAddress(false);
-                      setView("main");
+                      changeView("main");
                     }}
                     disabled={redeeming || creatingAddress}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-input hover:bg-card/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                   >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                    返回
+                    <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+                    返回积分商城
                   </button>
                 </div>
 
                 {/* 礼品信息卡 */}
-                <div className="mt-4 flex items-center gap-3 rounded-xl border border-border/60 bg-card/60 p-4">
-                  {confirmGift.image && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={confirmGift.image}
-                      alt=""
-                      className="h-12 w-12 shrink-0 rounded-lg border border-border/60 object-cover"
-                    />
-                  )}
+                <div className="flex items-center gap-3.5 rounded-[18px] bg-brand-surface-warm/55 p-4">
+                  <GiftThumb
+                    src={confirmGift.image}
+                    alt={confirmGift.name}
+                    className="h-14 w-14 shrink-0 rounded-[12px] border border-white/70 bg-white/60"
+                  />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-medium leading-[1.6] text-foreground">
+                    <p className="truncate text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
                       {confirmGift.name}
                     </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      消耗{" "}
-                      <span className="font-medium text-foreground">
-                        {confirmGift.cost?.toLocaleString()}
-                      </span>{" "}
-                      积分
-                      <span className="mx-1.5 text-muted-foreground">·</span>
-                      参考价 ¥{confirmGift.priceYuan.toLocaleString()}
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-light text-brand-ink-soft">
+                      <span>
+                        消耗{" "}
+                        <span className="font-medium tabular-nums text-brand-charcoal">
+                          {confirmGift.cost?.toLocaleString()}
+                        </span>{" "}
+                        积分
+                      </span>
+                      <span className="text-brand-ink-soft/40">·</span>
+                      <span>参考价 ¥{confirmGift.priceYuan.toLocaleString()}</span>
                     </p>
                   </div>
                 </div>
 
                 {/* 收货地址 */}
-                <div className="mt-4">
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    <MapPin className="h-3.5 w-3.5 text-foreground" />
+                <div className="mt-5">
+                  <p className="mb-2.5 flex items-center gap-1.5 text-[14px] font-medium text-brand-charcoal">
+                    <MapPin className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
                     收货地址
-                    <span className="font-normal text-muted-foreground">
-                      （礼品将寄送至所选地址）
+                    <span className="text-[11.5px] font-light text-brand-ink-soft">
+                      礼品将寄送至所选地址
                     </span>
                   </p>
 
                   {addressesLoading ? (
-                    <div className="flex items-center gap-1.5 py-4 text-xs text-muted-foreground">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> 地址加载中...
+                    <div className="flex min-h-[88px] items-center justify-center gap-2 rounded-[16px] bg-brand-surface-warm/50 text-[12.5px] font-light text-brand-ink-soft">
+                      <Loader2 className="h-4 w-4 animate-spin text-brand-bronze-dark/70" /> 地址加载中...
                     </div>
                   ) : addressesError ? (
-                    <div className="flex items-center justify-between gap-3 border-b border-border py-3">
-                      <p className="text-xs text-muted-foreground">地址加载失败，请重试</p>
+                    <div className="flex items-center justify-between gap-3 rounded-[16px] bg-brand-warning/10 px-4 py-3">
+                      <p className="text-[12.5px] font-light text-brand-ink-soft">地址加载失败，请重试</p>
                       <button
                         type="button"
                         onClick={() => void loadAddresses()}
-                        className="text-xs text-foreground underline underline-offset-2"
+                        className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
                       >
                         重试
                       </button>
                     </div>
                   ) : !showNewAddress && addresses.length > 0 ? (
-                    <div className="mt-2 space-y-2">
+                    <div className="space-y-2">
                       {addresses.map((a) => {
                         const isSelected = selectedAddressId === a.id;
                         return (
                           <label
                             key={a.id}
-                            className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-4 transition-colors ${
+                            className={`flex cursor-pointer items-start gap-3 rounded-[16px] px-3.5 py-3 transition-colors focus-within:ring-2 focus-within:ring-brand-charcoal/15 ${
                               isSelected
-                                ? "border-brand-charcoal bg-brand-charcoal/5"
-                                : "border-border hover:border-input"
+                                ? "bg-brand-surface-warm shadow-[0_1px_4px_rgba(23,62,85,0.08)]"
+                                : "bg-brand-surface-warm/45 hover:bg-brand-surface-warm/70"
                             }`}
                           >
                             <input
@@ -1326,21 +1469,33 @@ export function PointsMallPanel({
                               name="redeem-address"
                               checked={isSelected}
                               onChange={() => setSelectedAddressId(a.id)}
-                              className="mt-0.5 h-3.5 w-3.5 accent-primary"
+                              className="sr-only"
                             />
-                            <div className="min-w-0">
-                              <p className="text-xs font-medium text-foreground">
-                                {a.recipient}
-                                <span className="ml-2 font-normal text-muted-foreground">
-                                  {a.phone}
+                            <span
+                              aria-hidden="true"
+                              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                isSelected
+                                  ? "bg-white text-brand-bronze-dark shadow-[0_1px_3px_rgba(23,62,85,0.12)]"
+                                  : "bg-white/75 text-transparent shadow-[inset_0_0_0_1px_rgba(23,62,85,0.10)]"
+                              }`}
+                            >
+                              <Check className="h-2.5 w-2.5" strokeWidth={2.4} />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className="text-[14px] font-medium tracking-[0.01em] text-brand-charcoal">
+                                  {a.recipient}
                                 </span>
                                 {a.isDefault && (
-                                  <span className="ml-2 rounded-full bg-brand-charcoal/10 px-1.5 py-0.5 text-[12px] text-foreground">
+                                  <span className="inline-flex items-center rounded-full bg-brand-warning/15 px-2 py-0.5 text-[10.5px] font-normal tracking-[0.02em] text-brand-bronze-dark">
                                     默认
                                   </span>
                                 )}
-                              </p>
-                              <p className="mt-0.5 text-[14px] leading-[1.8] text-muted-foreground">
+                                <span className="ml-auto text-[12px] font-light tabular-nums text-brand-ink-soft">
+                                  {a.phone}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 text-[13px] font-light leading-[1.8] text-brand-charcoal-light">
                                 {a.region} {a.detail}
                               </p>
                             </div>
@@ -1349,94 +1504,137 @@ export function PointsMallPanel({
                       })}
                     </div>
                   ) : showNewAddress ? null : (
-                    <p className="mt-2 py-2 text-xs text-muted-foreground">
+                    <p className="rounded-[16px] bg-brand-surface-warm/50 px-4 py-5 text-center text-[12.5px] font-light text-brand-ink-soft">
                       暂无收货地址，请先填写寄送地址
                     </p>
                   )}
 
-                  {/* 内联新增地址：触发器常驻并暴露 aria-expanded，与「明细」交互语义一致 */}
+                  {/* 内联新增地址：浅底描边胶囊入口 */}
                   <button
                     type="button"
                     onClick={() => setShowNewAddress((v) => !v)}
                     aria-expanded={showNewAddress}
                     aria-controls="new-redeem-address"
-                    className="mt-2 flex items-center gap-1 py-1 text-xs text-foreground transition-colors hover:opacity-70 active:opacity-60"
+                    className="mt-2.5 inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
                   >
                     {showNewAddress ? (
                       <>
-                        <ChevronDown className="h-3.5 w-3.5 rotate-180 transition-transform duration-200" />
+                        <ChevronDown className="h-3.5 w-3.5 rotate-180 text-brand-ink-soft/70" strokeWidth={1.7} />
                         取消新增
                       </>
                     ) : (
                       <>
-                        <Plus className="h-3.5 w-3.5" />
+                        <Plus className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
                         使用新地址
                       </>
                     )}
                   </button>
                   {showNewAddress && (
-                    <div
-                      id="new-redeem-address"
-                      className="mt-2 space-y-3 rounded-xl border border-border bg-card/50 p-4"
-                    >
+                    <div id="new-redeem-address" className="mt-3 max-w-md space-y-3">
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="redeem-recipient" className={`mb-1.5 block ${redeemLabelClass}`}>
+                            收货人<span className="ml-0.5 text-destructive">*</span>
+                          </label>
+                          <input
+                            id="redeem-recipient"
+                            type="text"
+                            maxLength={20}
+                            value={newRecipient}
+                            onChange={(e) => setNewRecipient(e.target.value)}
+                            placeholder="收货人姓名"
+                            className={redeemFieldClass}
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="redeem-phone" className={`mb-1.5 block ${redeemLabelClass}`}>
+                            手机号<span className="ml-0.5 text-destructive">*</span>
+                          </label>
+                          <input
+                            id="redeem-phone"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={11}
+                            value={newPhone}
+                            onChange={(e) => setNewPhone(e.target.value.replace(/\D/g, ""))}
+                            placeholder="收货手机号"
+                            className={redeemFieldClass}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label htmlFor="redeem-region" className={`mb-1.5 block ${redeemLabelClass}`}>
+                          省市区<span className="ml-0.5 text-destructive">*</span>
+                        </label>
                         <input
+                          id="redeem-region"
                           type="text"
-                          maxLength={20}
-                          value={newRecipient}
-                          onChange={(e) => setNewRecipient(e.target.value)}
-                          placeholder="收货人姓名"
-                          className="w-full rounded-xl border border-input bg-card/70 px-3 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
-                        />
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={11}
-                          value={newPhone}
-                          onChange={(e) => setNewPhone(e.target.value.replace(/\D/g, ""))}
-                          placeholder="收货手机号"
-                          className="w-full rounded-xl border border-input bg-card/70 px-3 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
+                          maxLength={50}
+                          value={newRegion}
+                          onChange={(e) => setNewRegion(e.target.value)}
+                          placeholder="如：上海市 浦东新区"
+                          className={redeemFieldClass}
                         />
                       </div>
-                      <input
-                        type="text"
-                        maxLength={50}
-                        value={newRegion}
-                        onChange={(e) => setNewRegion(e.target.value)}
-                        placeholder="省市区（如：上海市 浦东新区）"
-                        className="w-full rounded-xl border border-input bg-card/70 px-3 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
-                      />
-                      <input
-                        type="text"
-                        maxLength={120}
-                        value={newDetail}
-                        onChange={(e) => setNewDetail(e.target.value)}
-                        placeholder="详细地址（街道、门牌号等）"
-                        className="w-full rounded-xl border border-input bg-card/70 px-3 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
-                      />
+                      <div>
+                        <label htmlFor="redeem-detail" className={`mb-1.5 block ${redeemLabelClass}`}>
+                          详细地址<span className="ml-0.5 text-destructive">*</span>
+                        </label>
+                        <input
+                          id="redeem-detail"
+                          type="text"
+                          maxLength={120}
+                          value={newDetail}
+                          onChange={(e) => setNewDetail(e.target.value)}
+                          placeholder="街道、门牌号等"
+                          className={redeemFieldClass}
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
 
                 {/* 提交 */}
-                <div className="mt-6 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={handleRedeem}
-                    disabled={
-                      redeeming ||
-                      creatingAddress ||
-                      (!showNewAddress && !selectedAddressId)
-                    }
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-charcoal px-8 py-2.5 text-sm text-white transition-colors hover:bg-brand-primary active:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {redeeming || creatingAddress ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Gift className="h-4 w-4" />
-                    )}
-                    {redeeming || creatingAddress ? "提交中..." : "确认兑换"}
-                  </button>
+                <div className="mt-5">
+                  {(() => {
+                    const busy = redeeming || creatingAddress;
+                    const missingAddress = !busy && !showNewAddress && !selectedAddressId;
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleRedeem}
+                          disabled={busy || missingAddress}
+                          className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-6 text-[14px] font-medium tracking-[0.01em] transition-all active:scale-[0.99] disabled:cursor-not-allowed cursor-pointer ${
+                            missingAddress
+                              ? "bg-brand-surface-warm/70 text-brand-ink-soft/75"
+                              : "bg-brand-charcoal text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.16)] hover:bg-brand-primary disabled:opacity-70"
+                          }`}
+                        >
+                          {busy ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              提交中...
+                            </>
+                          ) : (
+                            <>
+                              确认兑换
+                              {!missingAddress && confirmGift.cost != null && (
+                                <span className="inline-flex h-5 items-center rounded-full bg-white/15 px-2 text-[11.5px] font-normal tabular-nums text-white/90">
+                                  {confirmGift.cost.toLocaleString()} 积分
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </button>
+                        <p className="mt-2.5 text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
+                          {missingAddress
+                            ? "请先选择收货地址，或新增一个地址"
+                            : "兑换成功后可在「我的兑换记录」查看物流进度"}
+                        </p>
+                      </>
+                    );
+                  })()}
                 </div>
               </m.div>
             )
@@ -1453,18 +1651,23 @@ export function PointsMallPanel({
         product={detailGift?.detail ?? null}
         zIndexClassName="z-[var(--z-modal-nested)]"
         brandLinkEnabled={false}
+        hidePrice
         actionArea={
           detailGift ? (
-            <div>
-              <div className="mb-4 text-[17px] font-medium leading-[1.6] text-foreground">积分兑换</div>
+            <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="flex items-baseline gap-1.5">
-                  <span className="text-3xl font-light leading-none text-foreground">
-                    {detailGift.cost?.toLocaleString()}
-                  </span>
-                  <span className="text-xs text-muted-foreground">积分</span>
-                </p>
-                <span className="shrink-0 text-xs text-muted-foreground">
+                <div>
+                  <p className="text-[11.5px] font-light tracking-[0.03em] text-brand-ink-soft">
+                    积分兑换
+                  </p>
+                  <p className="mt-1.5 flex items-baseline gap-1.5">
+                    <span className="text-[26px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                      {detailGift.cost?.toLocaleString()}
+                    </span>
+                    <span className="text-[12px] font-light text-brand-ink-soft">积分</span>
+                  </p>
+                </div>
+                <span className="shrink-0 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
                   参考价 ¥{detailGift.priceYuan.toLocaleString()}
                 </span>
               </div>
@@ -1476,11 +1679,15 @@ export function PointsMallPanel({
                   setDetailGift(null);
                   openRedeem(gift);
                 }}
-                className="mt-5 w-full rounded-full bg-brand-charcoal py-3 text-[14px] tracking-[0.06em] text-white transition-opacity hover:opacity-90 active:opacity-80 disabled:cursor-not-allowed disabled:bg-brand-charcoal/10 disabled:text-muted-foreground"
+                className={`mt-4 inline-flex h-11 w-full items-center justify-center rounded-full text-[14px] font-medium tracking-[0.01em] transition-all active:scale-[0.99] ${
+                  detailGift.affordable
+                    ? "bg-brand-charcoal text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.16)] hover:bg-brand-primary cursor-pointer"
+                    : "cursor-not-allowed bg-brand-surface-warm/80 text-brand-ink-soft/65"
+                }`}
               >
                 {detailGift.affordable ? "立即兑换" : "积分不足"}
               </button>
-              <p className="mt-3 text-center text-[12px] leading-relaxed text-muted-foreground">
+              <p className="mt-2.5 text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
                 兑换后可在「我的兑换记录」中查看发货进度
               </p>
             </div>

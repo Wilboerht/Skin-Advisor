@@ -79,6 +79,7 @@ describe("GET /api/account/profile", () => {
             gender: "female",
             phone: "138****1234",
             membershipLevel: "GOLD",
+            createdAt: null,
             birthday: "1995-06-01",
             hasPassword: null,
         });
@@ -114,6 +115,7 @@ describe("GET /api/account/profile", () => {
             gender: null,
             phone: null,
             membershipLevel: null,
+            createdAt: null,
             birthday: null,
             hasPassword: null,
         });

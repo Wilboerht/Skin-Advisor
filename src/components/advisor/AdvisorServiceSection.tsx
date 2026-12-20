@@ -59,7 +59,7 @@ export function AdvisorServiceSection({
                         专属护肤顾问服务
                     </h2>
                     <p className="mt-2 text-xs text-brand-ink-soft lg:text-sm">
-                        顾问对话已迁移至微信小程序「肌智派」
+                        扫码添加专属顾问，获取报告深度解读与一对一护理建议
                     </p>
                 </m.div>
             )}

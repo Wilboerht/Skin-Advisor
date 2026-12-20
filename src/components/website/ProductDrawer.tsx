@@ -67,6 +67,8 @@ interface ProductDrawerProps {
    * 嵌在用户中心等弹层内时建议传 false，避免在弹层后面导航导致用户迷失。
    */
   brandLinkEnabled?: boolean;
+  /** 隐藏标价（积分商城等以积分兑换的场景，改由 actionArea 展示参考价） */
+  hidePrice?: boolean;
 }
 
 /**
@@ -114,6 +116,7 @@ export function ProductDrawer({
   zIndexClassName = "z-[var(--z-modal)]",
   actionArea,
   brandLinkEnabled = true,
+  hidePrice = false,
 }: ProductDrawerProps) {
   const mounted = useMounted();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -254,7 +257,7 @@ export function ProductDrawer({
               </div>
 
               {/* 左侧 - 产品图片区域 */}
-              <div className="relative mx-4 h-[50%] max-h-[45vh] w-[calc(100%-2rem)] flex-shrink-0 self-center overflow-hidden rounded-2xl lg:mx-0 lg:h-full lg:max-h-none lg:w-[45%] lg:self-auto lg:rounded-none">
+              <div className="relative mx-6 h-[50%] max-h-[45vh] w-[calc(100%-3rem)] flex-shrink-0 self-center overflow-hidden rounded-2xl lg:mx-0 lg:h-full lg:max-h-none lg:w-[45%] lg:self-auto lg:rounded-none">
                 <AnimatePresence mode="wait">
                   {product.images[currentImageIndex] ? (
                     <m.div
@@ -276,8 +279,9 @@ export function ProductDrawer({
                       />
                     </m.div>
                   ) : (
-                    <div className="flex h-full items-center justify-center text-muted-foreground">
-                      <span className="text-sm">暂无图片</span>
+                    <div className="flex h-full flex-col items-center justify-center gap-2 bg-brand-surface-warm/70 text-brand-ink-soft/55">
+                      <ShoppingBag className="h-8 w-8" strokeWidth={1.4} />
+                      <span className="text-[12.5px] font-light">暂无图片</span>
                     </div>
                   )}
                 </AnimatePresence>
@@ -289,17 +293,17 @@ export function ProductDrawer({
                       type="button"
                       onClick={handlePrevImage}
                       aria-label="上一张图片"
-                      className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:left-4"
+                      className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/75 text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.12)] backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 lg:left-4 lg:h-10 lg:w-10"
                     >
-                      <ChevronLeft className="h-6 w-6 lg:h-8 lg:w-8" />
+                      <ChevronLeft className="h-4 w-4 lg:h-5 lg:w-5" strokeWidth={1.8} />
                     </button>
                     <button
                       type="button"
                       onClick={handleNextImage}
                       aria-label="下一张图片"
-                      className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:right-4"
+                      className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/75 text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.12)] backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 lg:right-4 lg:h-10 lg:w-10"
                     >
-                      <ChevronRight className="h-6 w-6 lg:h-8 lg:w-8" />
+                      <ChevronRight className="h-4 w-4 lg:h-5 lg:w-5" strokeWidth={1.8} />
                     </button>
                   </>
                 )}
@@ -334,22 +338,26 @@ export function ProductDrawer({
                 <div className="hidden h-full lg:block">
                   <div className="max-w-none">
                     {/* 基本信息 */}
-                    <section className="mb-8">
-                      <h2 className="mb-3 text-2xl font-bold leading-tight text-foreground lg:text-3xl">
+                    <section className="mb-7">
+                      <h2 className="mb-2 text-[24px] font-medium leading-snug tracking-[0.01em] text-brand-charcoal">
                         {product.name}
                       </h2>
-                      <div className="mb-3 text-xs tracking-wide text-muted-foreground">
-                        规格: {product.capacity || "N/A"} | 产地: 法国
+                      <div className="mb-3 text-[12px] font-light tracking-[0.02em] text-brand-ink-soft">
+                        {[product.capacity ? `规格 ${product.capacity}` : null, "产地 法国"]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </div>
-                      <div className="text-lg font-medium text-foreground">
-                        {formatPrice(product.price)}
-                      </div>
+                      {!hidePrice && (
+                        <div className="text-[20px] font-medium tabular-nums text-brand-charcoal">
+                          {formatPrice(product.price)}
+                        </div>
+                      )}
                     </section>
 
                     {/* 描述 */}
-                    <section className="mb-8">
+                    <section className="mb-6">
                       <div
-                        className="text-justify text-[15px] leading-[1.8] text-foreground/75"
+                        className="text-[14px] font-light leading-[1.9] text-brand-charcoal-light"
                         dangerouslySetInnerHTML={{
                           __html: sanitizeHtml(product.description),
                         }}
@@ -357,24 +365,24 @@ export function ProductDrawer({
                     </section>
 
                     {/* 小红书链接 */}
-                    <section className="mb-8">
+                    <section className="mb-6">
                       <XiaohongshuLink categoryName={product.category.name} />
                     </section>
 
                     {/* 折叠面板 */}
-                    <section className="border-t border-border/80">
+                    <section className="space-y-2.5">
                       {product.ingredients && (
-                        <div className="border-b border-border/80">
+                        <div className="rounded-[14px] bg-brand-surface-warm/45">
                           <button
                             type="button"
                             aria-expanded={openAccordion === "ingredients"}
                             onClick={() => toggleAccordion("ingredients")}
-                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[15px] font-semibold uppercase tracking-wider text-foreground"
+                            className="flex w-full cursor-pointer items-center justify-between px-4 py-3.5 text-left text-[14px] font-medium tracking-[0.01em] text-brand-charcoal"
                           >
                             <span>主要成分</span>
                             <span
                               className={cn(
-                                "text-[18px] transition-transform duration-200",
+                                "flex h-6 w-6 items-center justify-center rounded-full border border-brand-border/60 bg-white/75 text-[15px] font-light text-brand-ink-soft transition-transform duration-200",
                                 openAccordion === "ingredients" && "rotate-45"
                               )}
                             >
@@ -391,7 +399,7 @@ export function ProductDrawer({
                                 className="overflow-hidden"
                               >
                                 <div
-                                  className="pb-4 text-[15px] leading-[1.8] text-muted-foreground"
+                                  className="px-4 pb-4 text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light"
                                   dangerouslySetInnerHTML={{
                                     __html: sanitizeHtml(product.ingredients),
                                   }}
@@ -403,17 +411,17 @@ export function ProductDrawer({
                       )}
 
                       {product.usage && (
-                        <div className="border-b border-border/80">
+                        <div className="rounded-[14px] bg-brand-surface-warm/45">
                           <button
                             type="button"
                             aria-expanded={openAccordion === "usage"}
                             onClick={() => toggleAccordion("usage")}
-                            className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[15px] font-semibold uppercase tracking-wider text-foreground"
+                            className="flex w-full cursor-pointer items-center justify-between px-4 py-3.5 text-left text-[14px] font-medium tracking-[0.01em] text-brand-charcoal"
                           >
                             <span>使用方法</span>
                             <span
                               className={cn(
-                                "text-[18px] transition-transform duration-200",
+                                "flex h-6 w-6 items-center justify-center rounded-full border border-brand-border/60 bg-white/75 text-[15px] font-light text-brand-ink-soft transition-transform duration-200",
                                 openAccordion === "usage" && "rotate-45"
                               )}
                             >
@@ -430,7 +438,7 @@ export function ProductDrawer({
                                 className="overflow-hidden"
                               >
                                 <div
-                                  className="pb-4 text-[15px] leading-[1.8] text-muted-foreground"
+                                  className="px-4 pb-4 text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light"
                                   dangerouslySetInnerHTML={{
                                     __html: sanitizeHtml(product.usage),
                                   }}
@@ -442,7 +450,7 @@ export function ProductDrawer({
                       )}
 
                       {/* 官方旗舰店（传入 actionArea 时改为自定义操作区，如积分商城「兑换」） */}
-                      <div className="py-4">
+                      <div className="pt-3">
                         {actionArea ?? (
                           <>
                             <div className="mb-4 text-[15px] font-semibold text-foreground">
@@ -478,22 +486,32 @@ export function ProductDrawer({
                 {/* 手机端内容 */}
                 <div
                   ref={mobileContentRef}
-                  className="flex h-full flex-col overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 [-ms-overflow-style:none] [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+                  className="mt-3 flex h-[calc(100%-0.75rem)] flex-col overflow-y-auto rounded-t-[28px] bg-card/90 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 shadow-[0_-4px_20px_rgba(23,62,85,0.06)] backdrop-blur-md [-ms-overflow-style:none] [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
                 >
                   {/* 标题与规格 */}
-                  <div className="mb-1 flex items-start justify-between">
-                    <h2 className="text-xl font-medium text-foreground">{product.name}</h2>
-                    <span className="mt-0.5 text-sm text-muted-foreground">
-                      {product.capacity || "N/A"}
-                    </span>
+                  <div className="mb-2 flex items-start justify-between gap-3">
+                    <h2 className="text-[18px] font-medium leading-snug tracking-[0.01em] text-brand-charcoal">
+                      {product.name}
+                    </h2>
+                    {product.capacity && (
+                      <span className="mt-0.5 shrink-0 rounded-full bg-brand-surface-warm/65 px-2.5 py-0.5 text-[11.5px] font-light text-brand-ink-soft">
+                        {product.capacity}
+                      </span>
+                    )}
                   </div>
 
                   {/* 价格与产地 */}
-                  <div className="mb-5 flex items-center justify-between">
-                    <span className="text-lg font-medium text-foreground">
-                      {formatPrice(product.price)}
-                    </span>
-                    <span className="text-xs text-muted-foreground">产地：法国</span>
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    {!hidePrice ? (
+                      <span className="text-[20px] font-medium tabular-nums text-brand-charcoal">
+                        {formatPrice(product.price)}
+                      </span>
+                    ) : (
+                      <span className="text-[12px] font-light text-brand-ink-soft">
+                        {product.category.name}
+                      </span>
+                    )}
+                    <span className="text-[11.5px] font-light text-brand-ink-soft">产地：法国</span>
                   </div>
 
                   {/* Tab 切换 */}
@@ -501,7 +519,7 @@ export function ProductDrawer({
                     <div
                       role="tablist"
                       aria-label="产品信息"
-                      className="flex h-[37px] items-center rounded-full bg-card p-[4px]"
+                      className="flex h-10 items-center rounded-full bg-brand-surface-warm/70 p-1"
                     >
                       <button
                         type="button"
@@ -511,18 +529,18 @@ export function ProductDrawer({
                         aria-controls={`${a11yId}-panel-description`}
                         onClick={() => handleTabChange("description")}
                         className={cn(
-                          "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-colors duration-300",
+                          "relative flex h-full flex-1 items-center justify-center whitespace-nowrap text-[12.5px] transition-colors duration-200",
                           activeTab === "description"
-                            ? "text-foreground"
+                            ? "text-brand-charcoal"
                             : "text-brand-ink-soft hover:text-brand-charcoal"
                         )}
-                        style={{ fontFamily: "var(--font-sans)" }}
                       >
                         <span
                           className={cn(
+                            "rounded-full px-3 py-1.5",
                             activeTab === "description"
-                              ? "rounded-full bg-card px-2 py-[3px] shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
-                              : ""
+                              ? "bg-white/85 font-medium shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
+                              : "font-light"
                           )}
                         >
                           产品简介
@@ -537,18 +555,18 @@ export function ProductDrawer({
                           aria-controls={`${a11yId}-panel-ingredients`}
                           onClick={() => handleTabChange("ingredients")}
                           className={cn(
-                            "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-colors duration-300",
+                            "relative flex h-full flex-1 items-center justify-center whitespace-nowrap text-[12.5px] transition-colors duration-200",
                             activeTab === "ingredients"
-                              ? "text-foreground"
+                              ? "text-brand-charcoal"
                               : "text-brand-ink-soft hover:text-brand-charcoal"
                           )}
-                          style={{ fontFamily: "var(--font-sans)" }}
                         >
                           <span
                             className={cn(
+                              "rounded-full px-3 py-1.5",
                               activeTab === "ingredients"
-                                ? "rounded-full bg-card px-2 py-[3px] shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
-                                : ""
+                                ? "bg-white/85 font-medium shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
+                                : "font-light"
                             )}
                           >
                             主要成分
@@ -564,18 +582,18 @@ export function ProductDrawer({
                           aria-controls={`${a11yId}-panel-usage`}
                           onClick={() => handleTabChange("usage")}
                           className={cn(
-                            "relative flex flex-1 items-center justify-center whitespace-nowrap text-[13px] font-normal leading-[20px] transition-colors duration-300",
+                            "relative flex h-full flex-1 items-center justify-center whitespace-nowrap text-[12.5px] transition-colors duration-200",
                             activeTab === "usage"
-                              ? "text-foreground"
+                              ? "text-brand-charcoal"
                               : "text-brand-ink-soft hover:text-brand-charcoal"
                           )}
-                          style={{ fontFamily: "var(--font-sans)" }}
                         >
                           <span
                             className={cn(
+                              "rounded-full px-3 py-1.5",
                               activeTab === "usage"
-                                ? "rounded-full bg-card px-2 py-[3px] shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
-                                : ""
+                                ? "bg-white/85 font-medium shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
+                                : "font-light"
                             )}
                           >
                             使用方法
@@ -594,7 +612,7 @@ export function ProductDrawer({
                       hidden={activeTab !== "description"}
                     >
                       <div
-                        className="mb-4 text-[13px] leading-[1.8] text-foreground/75"
+                        className="mb-4 text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light"
                         dangerouslySetInnerHTML={{
                           __html: sanitizeHtml(product.description),
                         }}
@@ -609,7 +627,7 @@ export function ProductDrawer({
                         hidden={activeTab !== "ingredients"}
                       >
                         <div
-                          className="text-[13px] leading-[1.8] text-foreground/75"
+                          className="text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light"
                           dangerouslySetInnerHTML={{
                             __html: sanitizeHtml(product.ingredients),
                           }}
@@ -624,7 +642,7 @@ export function ProductDrawer({
                         hidden={activeTab !== "usage"}
                       >
                         <div
-                          className="text-[13px] leading-[1.8] text-foreground/75"
+                          className="text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light"
                           dangerouslySetInnerHTML={{ __html: sanitizeHtml(product.usage) }}
                         />
                       </div>
@@ -632,7 +650,7 @@ export function ProductDrawer({
                   </div>
 
                   {/* 购买渠道（第三方平台外链）；传入 actionArea 时改为自定义操作区 */}
-                  <div className="mt-6">
+                  <div className="mt-5">
                     {actionArea ?? (
                       <div className="flex flex-wrap gap-2">
                         {product.purchaseLinks &&
@@ -654,8 +672,8 @@ export function ProductDrawer({
                   </div>
 
                   {/* Footer */}
-                  <div className="mt-8 text-center">
-                    <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[rgba(0,38,62,0.3)]">
+                  <div className="mt-7 text-center">
+                    <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-brand-ink-soft/40">
                       &copy; {new Date().getFullYear()} NIHPLOD. All Rights Reserved.
                     </p>
                   </div>

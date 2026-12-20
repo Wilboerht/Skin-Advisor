@@ -138,6 +138,14 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
   // 「全部测肤记录」子视图（受控）：DiaryPanel 内部视图状态上抛，
   // 移动端头部据此切换标题（测肤记录）并显示返回按钮；主视图头部则显示入口
   const [diaryHistoryView, setDiaryHistoryView] = useState(false);
+  // 个人信息子视图（受控）：整个个人信息面板淡出切换为地址/手机号/密码独立页
+  const [profileSubView, setProfileSubView] = useState<
+    "main" | "nickname" | "gender" | "birthday" | "address" | "phone" | "password"
+  >("main");
+  // 会员中心子视图标题（等级权益对比 / 录入消费 / 录入历史）
+  const [vipSubTitle, setVipSubTitle] = useState<string | null>(null);
+  // 积分商城子视图标题（我的兑换记录 / 兑换详情 / 确认兑换）
+  const [mallSubTitle, setMallSubTitle] = useState<string | null>(null);
   // 二级视图返回栈：面板在子视图时注册 handler，返回键/头部返回先回退子视图
   const accountBackRef = useRef<(() => boolean) | null>(null);
   const [hasSubView, setHasSubView] = useState(false);
@@ -169,6 +177,9 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
       setActiveTab(target);
       setVisitedTabs([target]);
       setDiaryHistoryView(false);
+      setProfileSubView("main");
+      setVipSubTitle(null);
+      setMallSubTitle(null);
       setHasSubView(false);
       setShowLogoutConfirm(false);
       setLogoutGlobal(false);
@@ -184,12 +195,16 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
     setActiveTab("profile");
     setVisitedTabs(["profile"]);
     setDiaryHistoryView(false);
+    setProfileSubView("main");
+    setVipSubTitle(null);
+    setMallSubTitle(null);
     setHasSubView(false);
   }, [user?.id]);
 
   const activateTab = (tab: AccountTab) => {
     // 进入/切回「护肤档案」时回到主视图：避免头部停留在子视图，也作为点当前 tab 的复位手势
     if (tab === "diary") setDiaryHistoryView(false);
+    if (tab === "profile") setProfileSubView("main");
     setActiveTab(tab);
     setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
     onTabChange?.(tab);
@@ -263,6 +278,43 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
   const levelPillClass = LEVEL_PILL_STYLES[user?.membershipLevel ?? "REGULAR"] ?? LEVEL_PILL_STYLES.REGULAR;
   const displayName = user?.name?.trim() || (user?.phone ? `用户${user.phone.slice(-4)}` : "用户");
 
+  const profileSubTitle =
+    profileSubView === "address"
+      ? "收货地址"
+      : profileSubView === "phone"
+        ? "绑定手机号"
+        : profileSubView === "password"
+          ? "密码"
+          : profileSubView === "nickname"
+            ? "昵称"
+            : profileSubView === "gender"
+              ? "性别"
+              : profileSubView === "birthday"
+                ? "生日"
+                : null;
+  const headerTitle =
+    activeTab === "profile" && profileSubTitle
+      ? profileSubTitle
+      : activeTab === "diary" && diaryHistoryView
+        ? "测肤记录"
+        : activeTab === "vip" && vipSubTitle
+          ? vipSubTitle
+          : activeTab === "mall" && mallSubTitle
+            ? mallSubTitle
+            : MENU_ITEMS.find((i) => i.key === activeTab)?.label || "个人信息";
+  // 与标题同步计算返回按钮，避免 hasSubView 状态滞后一帧导致标题左右跳动
+  const showHeaderBack =
+    activeTab === "profile"
+      ? profileSubView !== "main"
+      : activeTab === "diary"
+        ? diaryHistoryView
+        : activeTab === "vip"
+          ? vipSubTitle !== null
+          : activeTab === "mall"
+            ? mallSubTitle !== null
+            : hasSubView;
+  const headerTitleKey = `${activeTab}:${headerTitle}:${showHeaderBack ? "sub" : "root"}`;
+
   return createPortal(
     <AccountBackProvider register={registerAccountBack}>
     <LazyMotion features={domMax}>
@@ -289,8 +341,8 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               <m.div
                 className={`absolute inset-0 ${
                   user
-                    ? "bg-brand-charcoal/25 backdrop-blur-md"
-                    : "bg-brand-charcoal/25 backdrop-blur-md sm:bg-[#1F2A33]/45 sm:backdrop-blur-[10px]"
+                    ? "bg-black/20 backdrop-blur-md"
+                    : "bg-black/20 backdrop-blur-md sm:bg-[#1F2A33]/45 sm:backdrop-blur-[10px]"
                 }`}
                 style={{ opacity: scrimOpacity }}
               />
@@ -390,6 +442,15 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               onClick={(e) => e.stopPropagation()}
             >
               <BottomSheetSurface className={user ? "md:hidden" : "sm:hidden"} fill="var(--card)" />
+              {!user && isCompactMobile && (
+                <div
+                  className="absolute inset-x-0 top-0 z-10 h-16 touch-none select-none sm:hidden"
+                  onPointerDown={(e) => {
+                    if (e.pointerType === "mouse" && e.button !== 0) return;
+                    dragControls.start(e);
+                  }}
+                />
+              )}
               {user ? (
                 <>
                   {/* 底层基础色（设计稿 1.9 为纯色卡面）：移动端由 BottomSheetSurface 绘制连续圆角 */}
@@ -503,49 +564,55 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                         <div
                           onPointerDown={(e) => {
                             if (e.button !== undefined && e.button !== 0) return;
+                            if ((e.target as HTMLElement | null)?.closest("button, a, input, textarea, select")) return;
                             dragControls.start(e);
                           }}
                           className="shrink-0 touch-none select-none border-b border-border/50 md:hidden"
                         >
-                          <div aria-hidden className="flex justify-center pt-2">
-                            <div className="h-1 w-9 rounded-full bg-brand-charcoal/15" />
-                          </div>
-                          <div className="grid h-14 grid-cols-[3.5rem_1fr_3.5rem] items-center">
-                            {/* 左槽：二级视图返回；主视图留空保证标题居中 */}
-                            {hasSubView ? (
-                              <button
-                                type="button"
-                                onClick={() => accountBackRef.current?.()}
-                                onPointerDown={(e) => e.stopPropagation()}
-                                aria-label="返回上一级"
-                                className="mx-auto flex h-10 w-10 items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.05] hover:text-brand-charcoal active:bg-brand-charcoal/[0.07] cursor-pointer"
+                          <div className="flex h-14 items-center gap-2 px-6">
+                            <AnimatePresence mode="wait" initial={false}>
+                              <m.div
+                                key={headerTitleKey}
+                                className="flex min-w-0 flex-1 items-center gap-2"
+                                initial={reduceMotion ? false : { opacity: 0 }}
+                                animate={{
+                                  opacity: 1,
+                                  transition: reduceMotion
+                                    ? { duration: 0 }
+                                    : { duration: 0.16, ease: "easeOut" },
+                                }}
+                                exit={{
+                                  opacity: 0,
+                                  transition: reduceMotion
+                                    ? { duration: 0 }
+                                    : { duration: 0.08, ease: "easeIn" },
+                                }}
                               >
-                                <ChevronLeft className="h-5 w-5" strokeWidth={1.6} />
-                              </button>
-                            ) : (
-                              <div aria-hidden />
-                            )}
-                            <h2 className="truncate text-center text-[16px] font-medium tracking-[0.02em] text-brand-charcoal">
-                              {activeTab === "diary" && diaryHistoryView
-                                ? "测肤记录"
-                                : MENU_ITEMS.find((i) => i.key === activeTab)?.label || "个人信息"}
-                              {activeTab === "profile" && user && (
-                                  <span className="ml-1.5 align-middle rounded-full border border-border/80 bg-brand-charcoal/[0.04] px-1.5 py-0.5 text-[10px] font-light text-muted-foreground">
-                                  {levelLabel}
-                                </span>
-                              )}
-                            </h2>
-                            <div className="flex h-full w-full items-center justify-center">
-                              <button
-                                type="button"
-                                onClick={onClose}
-                                onPointerDown={(e) => e.stopPropagation()}
-                                aria-label="关闭用户中心"
-                                className="mx-auto flex h-10 w-10 items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.05] hover:text-brand-charcoal active:bg-brand-charcoal/[0.07] cursor-pointer"
-                              >
-                                <X className="h-5 w-5" strokeWidth={1.6} />
-                              </button>
-                            </div>
+                                {showHeaderBack && (
+                                  <button
+                                    type="button"
+                                    onClick={() => accountBackRef.current?.()}
+                                    onPointerDown={(e) => e.stopPropagation()}
+                                    aria-label="返回上一级"
+                                    className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.05] hover:text-brand-charcoal active:bg-brand-charcoal/[0.07] cursor-pointer"
+                                  >
+                                    <ChevronLeft className="h-5 w-5" strokeWidth={1.6} />
+                                  </button>
+                                )}
+                                <h2 className="min-w-0 flex-1 truncate text-left text-[18px] font-medium tracking-[0.02em] text-brand-charcoal">
+                                  {headerTitle}
+                                </h2>
+                              </m.div>
+                            </AnimatePresence>
+                            <button
+                              type="button"
+                              onClick={onClose}
+                              onPointerDown={(e) => e.stopPropagation()}
+                              aria-label="关闭用户中心"
+                              className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.05] hover:text-brand-charcoal active:bg-brand-charcoal/[0.07] cursor-pointer"
+                            >
+                              <X className="h-5 w-5" strokeWidth={1.6} />
+                            </button>
                           </div>
                         </div>
                       )}
@@ -566,6 +633,9 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                               {/* 面板自带标题与滚动区（与官网 ProfilePanel 同构） */}
                               <AccountRootView
                                 user={user}
+                                active={activeTab === "profile"}
+                                subView={profileSubView}
+                                onSubViewChange={setProfileSubView}
                                 onRequestLogout={handleLogout}
                                 onRequestLogin={requestLogin}
                               />
@@ -597,6 +667,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             >
                               <VipPanel
                                 active={activeTab === "vip"}
+                                onTitleChange={setVipSubTitle}
                                 onRequestLogin={requestLogin}
                                 onNavigateMall={() => activateTab("mall")}
                               />
@@ -613,6 +684,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                               {/* 面板自带标题与滚动区（与官网 PointsMallPanel 同构） */}
                               <PointsMallPanel
                                 active={activeTab === "mall"}
+                                onTitleChange={setMallSubTitle}
                                 onNavigateVip={() => activateTab("vip")}
                               />
                             </div>
@@ -624,10 +696,10 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                       {isMobile && (
                         <nav
                           aria-label="用户中心导航"
-                          className="shrink-0 border-t border-border/50 bg-card/95 backdrop-blur-md md:hidden"
+                          className="shrink-0 border-t border-border/40 bg-card/95 backdrop-blur-xl md:hidden"
                           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
                         >
-                          <div className="grid h-16 grid-cols-4 px-2">
+                          <div className="grid h-[60px] grid-cols-4 gap-1 px-6">
                             {MENU_ITEMS.map(({ key, label, icon: Icon }) => {
                               const isActive = activeTab === key;
                               return (
@@ -636,24 +708,33 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                   type="button"
                                   onClick={() => activateTab(key)}
                                   aria-current={isActive ? "page" : undefined}
-                                  className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl transition-colors active:scale-[0.98] cursor-pointer ${
+                                  className={`group relative flex touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-2xl transition-[color,transform] duration-200 active:scale-[0.96] cursor-pointer ${
                                     isActive
                                       ? "text-brand-charcoal"
-                                      : "text-brand-ink-soft hover:text-brand-charcoal"
+                                      : "text-brand-ink-soft/80 hover:text-brand-charcoal"
                                   }`}
                                 >
-                                  {isActive && (
-                                    <span
+                                  <span className="relative flex h-7 w-12 items-center justify-center">
+                                    {isActive && (
+                                      <m.span
+                                        aria-hidden="true"
+                                        layoutId="activeBottomTab"
+                                        className="absolute inset-0 rounded-full bg-brand-selected/80"
+                                        transition={
+                                          reduceMotion
+                                            ? { duration: 0 }
+                                            : { type: "spring", stiffness: 420, damping: 34 }
+                                        }
+                                      />
+                                    )}
+                                    <Icon
                                       aria-hidden="true"
-                                      className="absolute inset-x-2 inset-y-1.5 rounded-2xl bg-brand-selected/70"
+                                      className="relative z-10 h-5 w-5 transition-transform duration-200 group-active:scale-95"
+                                      strokeWidth={isActive ? 1.9 : 1.6}
                                     />
-                                  )}
-                                  <Icon
-                                    className="relative z-10 h-5 w-5"
-                                    strokeWidth={isActive ? 2 : 1.6}
-                                  />
+                                  </span>
                                   <span
-                                    className={`relative z-10 text-[11px] leading-none ${
+                                    className={`relative z-10 text-[11px] leading-none tracking-[0.01em] transition-colors ${
                                       isActive ? "font-medium" : "font-light"
                                     }`}
                                   >
@@ -714,7 +795,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                     exit={{ opacity: 0, pointerEvents: "none" }}
                     transition={{ duration: reduceMotion ? 0 : 0.2 }}
                     onClick={() => setShowLogoutConfirm(false)}
-                    className="absolute inset-0 bg-brand-charcoal/25 backdrop-blur-md"
+                    className="absolute inset-0 bg-black/20 backdrop-blur-md"
                   />
                   <m.div
                     initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}

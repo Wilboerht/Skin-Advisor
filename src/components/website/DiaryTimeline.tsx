@@ -84,6 +84,8 @@ interface DiaryTimelineProps {
   refreshKey?: number;
   /** 今日打卡 CTA 已由面板「打卡记录」区标题承载时置 true：今日引导只留文字提示，避免同屏重复 CTA */
   hideTodayCta?: boolean;
+  /** 仅展示测肤记录（打卡已由独立的「打卡记录」区承载） */
+  testsOnly?: boolean;
 }
 
 export function DiaryTimeline({
@@ -102,6 +104,7 @@ export function DiaryTimeline({
   onLoadMoreEntries,
   refreshKey,
   hideTodayCta = false,
+  testsOnly = false,
 }: DiaryTimelineProps) {
   const [showAll, setShowAll] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -121,20 +124,23 @@ export function DiaryTimeline({
 
   const groups = useMemo<DayGroup[]>(() => {
     const byDay = new Map<string, TimelineEvent[]>();
-    for (const entry of entries) {
-      const day = entry.date.slice(0, 10);
-      byDay.set(day, [...(byDay.get(day) ?? []), { kind: "diary", entry }]);
+    if (!testsOnly) {
+      for (const entry of entries) {
+        const day = entry.date.slice(0, 10);
+        byDay.set(day, [...(byDay.get(day) ?? []), { kind: "diary", entry }]);
+      }
     }
     for (const test of tests) {
       const day = localDateStr(new Date(test.completedAt));
       byDay.set(day, [...(byDay.get(day) ?? []), { kind: "test", test }]);
     }
-    // 今天永远置顶（即使无事件，用于"今天还没记录"引导态）
-    if (!byDay.has(todayStr)) byDay.set(todayStr, []);
+    // 时间线模式：今天永远置顶（即使无事件，用于"今天还没记录"引导态）；
+    // 仅测肤模式：只展示确有测肤记录的日期
+    if (!testsOnly && !byDay.has(todayStr)) byDay.set(todayStr, []);
     return Array.from(byDay.entries())
       .map(([dateStr, events]) => ({ dateStr, events }))
       .sort((a, b) => b.dateStr.localeCompare(a.dateStr));
-  }, [entries, tests, todayStr]);
+  }, [entries, tests, todayStr, testsOnly]);
 
   // 默认只展开「最近有记录的三天」（今天组恒显示——无论是否有事件），其余收起由"加载更早"展开
   const visibleGroups = showAll
@@ -143,7 +149,7 @@ export function DiaryTimeline({
         .filter((g) => g.dateStr === todayStr || g.events.length > 0)
         .slice(0, RECENT_GROUPS);
   const hiddenCount = groups.length - visibleGroups.length;
-  const hasAnyEvent = entries.length > 0 || tests.length > 0;
+  const hasAnyEvent = testsOnly ? tests.length > 0 : entries.length > 0 || tests.length > 0;
 
   if (loading) {
     return (
@@ -177,26 +183,27 @@ export function DiaryTimeline({
       {!hasAnyEvent && (
         /* 空态引导：无框居中（与左列"解锁引导"同一种样式语言，全站弹层一致）；
            min-h 撑起时间线区域高度，提示文字在区域内垂直居中 */
-        <div className="flex min-h-[240px] flex-col items-center justify-center py-10 text-center mb-6">
-          <p className="text-[14px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em] mb-4">
-            完成一次测肤后，这里会自动生成你的护肤记录
+        <div className="mb-6 flex min-h-[180px] flex-col items-center justify-center rounded-[18px] bg-brand-surface-warm/55 px-4 py-7 text-center">
+          <p className="mb-3.5 text-[13px] font-light leading-[1.8] tracking-[0.03em] text-brand-ink-soft">
+            {testsOnly
+              ? "完成一次测肤后，这里会自动生成测肤记录"
+              : "完成一次测肤后，这里会自动生成你的护肤记录"}
           </p>
-          <div className="flex items-center justify-center gap-3">
-            {/* 新用户主行动是去测肤（自动生成记录+评分，两次测肤解锁趋势），打卡降为次按钮 */}
+          <div className="flex items-center justify-center gap-2">
             <Link
               href="/questions"
-              className="inline-flex items-center justify-center gap-1.5 h-9 px-5 rounded-full bg-[var(--color-brand-charcoal-light)] text-white text-[12px] tracking-[0.05em] font-medium transition-colors hover:bg-brand-primary active:opacity-80"
+              className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-brand-border/55 bg-white/50 px-3.5 text-[12px] font-normal text-brand-ink-soft/85 transition-colors hover:border-brand-charcoal/15 hover:bg-white/75 hover:text-brand-charcoal active:scale-[0.98]"
             >
               去测肤
-              <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.8} />
+              <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.8} />
             </Link>
-            {onCheckIn && (
+            {!testsOnly && onCheckIn && (
               <button
                 type="button"
                 onClick={() => onCheckIn(null, todayStr)}
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full border border-brand-charcoal/20 text-muted-foreground text-[12px] transition-colors hover:border-brand-charcoal/50 hover:text-foreground cursor-pointer"
+                className="inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98]"
               >
-                <CalendarCheck className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <CalendarCheck className="h-3.5 w-3.5" strokeWidth={1.8} />
                 今日打卡
               </button>
             )}
@@ -480,18 +487,22 @@ export function DiaryTimeline({
         );
       })}
 
-      {(hiddenCount > 0 || hasMoreTests || hasMoreEntries) && (
+      {(hiddenCount > 0 || hasMoreTests || (!testsOnly && hasMoreEntries)) && (
         <button
           type="button"
           onClick={() => {
-            if (hiddenCount > 0 || hasMoreTests || hasMoreEntries) setShowAll(true);
+            if (hiddenCount > 0 || hasMoreTests || (!testsOnly && hasMoreEntries)) {
+              setShowAll(true);
+            }
             onLoadMoreTests?.();
-            onLoadMoreEntries?.();
+            if (!testsOnly) onLoadMoreEntries?.();
           }}
-          disabled={testsLoadingMore || entriesLoadingMore}
-          className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-full border border-brand-charcoal/25 text-[12px] text-foreground/75 font-light tracking-[0.08em] hover:border-brand-charcoal/50 hover:text-foreground transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+          disabled={testsLoadingMore || (!testsOnly && entriesLoadingMore)}
+          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-brand-charcoal/15 bg-brand-surface-warm/55 text-[12px] font-normal tracking-[0.03em] text-brand-charcoal transition-colors hover:border-brand-charcoal/25 hover:bg-brand-surface-warm cursor-pointer disabled:cursor-wait disabled:opacity-60"
         >
-          {(testsLoadingMore || entriesLoadingMore) && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+          {(testsLoadingMore || (!testsOnly && entriesLoadingMore)) && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          )}
           {hiddenCount > 0 ? `加载更早的记录（还有 ${hiddenCount} 天）` : "加载更早的记录"}
         </button>
       )}

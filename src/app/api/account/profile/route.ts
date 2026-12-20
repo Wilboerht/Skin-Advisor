@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
         const [local, official] = await Promise.all([
             prisma.user.findUnique({
                 where: { id: user.id },
-                select: { name: true, avatarUrl: true, gender: true, phoneNumber: true, membershipLevel: true },
+                select: { name: true, avatarUrl: true, gender: true, phoneNumber: true, membershipLevel: true, createdAt: true },
             }),
             fetchOfficialProfile(req, user.id),
         ]);
@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
             gender: local?.gender ?? null,
             phone: maskPhone(local?.phoneNumber),
             membershipLevel: local?.membershipLevel ?? null,
+            createdAt: local?.createdAt ? local.createdAt.toISOString() : null,
             birthday: official.birthday,
             hasPassword: official.hasPassword,
         });

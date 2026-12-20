@@ -13,12 +13,9 @@
  * 校验与存储全部在官网侧执行（与官网会员中心同一实现）。
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { m } from "framer-motion";
-import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import {
   AlertCircle,
   Camera,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -72,14 +69,14 @@ const STATUS_ICONS = {
 } as const;
 
 const STATUS_COLORS = {
-  PENDING: "text-muted-foreground",
-  APPROVED: "text-foreground",
+  PENDING: "text-brand-bronze-dark",
+  APPROVED: "text-brand-charcoal",
   REJECTED: "text-brand-danger-strong",
 } as const;
 
 const STATUS_BG = {
-  PENDING: "bg-muted",
-  APPROVED: "bg-brand-charcoal/10",
+  PENDING: "bg-brand-warning/15",
+  APPROVED: "bg-brand-charcoal/[0.07]",
   REJECTED: "bg-brand-danger/10",
 } as const;
 
@@ -121,7 +118,6 @@ export function SpentAdjustmentPanel({
   /** 会话过期（BFF 401）时的登录引导：由 VipPanel/AccountModal 统一处理 */
   onRequestLogin: () => void;
 }) {
-  const reduceMotion = usePrefersReducedMotion();
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -331,82 +327,81 @@ export function SpentAdjustmentPanel({
     }
   };
 
+  const fieldClass =
+    "w-full rounded-[14px] border border-brand-border/70 bg-brand-surface-warm/45 px-3.5 text-[14px] font-medium text-brand-charcoal shadow-none outline-none transition-colors placeholder:font-light placeholder:text-brand-ink-soft/60 focus:border-brand-charcoal/35 focus:ring-2 focus:ring-brand-charcoal/10";
+  const textareaClass = `${fieldClass} resize-none py-2.5`;
+  const fieldLabelClass = "text-[12px] font-light tracking-[0.02em] text-brand-ink-soft";
+  const fieldCountClass = "text-[11.5px] font-light tabular-nums text-brand-ink-soft/70";
+  const historyApprovedTotal = applications.reduce(
+    (sum, item) =>
+      sum + (item.status === "APPROVED" && item.reviewAmount != null ? item.reviewAmount : 0),
+    0,
+  );
+  const historyPendingCount = applications.filter((item) => item.status === "PENDING").length;
+
   return (
     <div className={view === "default" ? "mt-8" : ""}>
       {view === "form" && (
         <div>
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="text-lg font-medium text-foreground">录入消费</h4>
+          <div className="mb-4 hidden items-center md:flex">
             <button
               type="button"
               onClick={() => onViewChange("default")}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-input hover:bg-card/70 hover:text-foreground"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              返回
+              <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+              返回会员中心
             </button>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="text-[12px] font-light leading-[1.8] text-brand-ink-soft">
             提交订单号与小票凭证，审核通过后计入历史消费并自动更新会员等级。
           </p>
 
-          {/* 申请表单（外层卡片容器 + 内部分区标题） */}
-          <div className="mt-4 space-y-6 rounded-xl border border-border/60 bg-card/40 p-5">
+          {/* 申请表单 */}
+          <div className="mt-4 max-w-xl space-y-4">
             {/* 待审核上限提示 */}
             {reachedPendingLimit && (
-              <div className="flex items-center gap-2 rounded-lg bg-brand-warning/10 px-3 py-2.5 text-xs text-brand-bronze-dark">
+              <div className="flex items-center gap-2 rounded-[14px] bg-brand-warning/10 px-3.5 py-3 text-[12px] font-light leading-relaxed text-brand-bronze-dark">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                 您已有 {pendingCount} 条待审核申请，请等待审核完成后再提交新申请。
               </div>
             )}
 
             {/* 核心必填：渠道 + 订单号 */}
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               <div>
-                <p className="mb-2 text-xs text-muted-foreground">
-                  购买渠道 <span className="text-foreground">*</span>
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {SPENT_CHANNELS.map((c) => {
-                    const selected = channel === c;
-                    return (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setChannel(c)}
-                        aria-pressed={selected}
-                        className={`relative inline-flex items-center rounded-full border px-3.5 py-2 text-xs transition-colors active:opacity-70 ${
-                          selected
-                            ? "border-brand-charcoal/40 font-medium text-foreground"
-                            : "border-border text-muted-foreground hover:border-input hover:text-foreground"
-                        }`}
-                      >
-                        {/* 选中底色：淡品牌色 + layoutId 弹簧滑动，避免实心色块过重 */}
-                        {selected && (
-                          <m.span
-                            layoutId="spent-channel-pill"
-                            className="absolute inset-0 rounded-full bg-brand-charcoal/10"
-                            transition={reduceMotion ? { duration: 0 } : { type: "spring", bounce: 0.2, duration: 0.35 }}
-                          />
-                        )}
-                        <span className="relative flex items-center gap-1">
-                          {selected && <Check className="h-3 w-3" />}
-                          {SPENT_CHANNEL_LABELS[c]}
-                        </span>
-                      </button>
-                    );
-                  })}
+                <label htmlFor="spent-channel" className={`mb-1.5 block ${fieldLabelClass}`}>
+                  购买渠道 <span className="text-destructive">*</span>
+                </label>
+                <div className="relative">
+                  <select
+                    id="spent-channel"
+                    value={channel}
+                    onChange={(e) => setChannel(e.target.value)}
+                    className={`${fieldClass} h-11 cursor-pointer appearance-none pr-10`}
+                  >
+                    {SPENT_CHANNELS.map((c) => (
+                      <option key={c} value={c}>
+                        {SPENT_CHANNEL_LABELS[c]}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-ink-soft/70"
+                    strokeWidth={1.7}
+                  />
                 </div>
               </div>
 
               {/* 经销渠道：必填经销商名称 */}
               {channel === "DEALER" && (
                 <div>
-                  <div className="mb-1 flex items-center justify-between">
-                    <label htmlFor="spent-dealer" className="text-xs text-muted-foreground">
-                      经销商名称 <span className="text-foreground">*</span>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label htmlFor="spent-dealer" className={fieldLabelClass}>
+                      经销商名称 <span className="text-destructive">*</span>
                     </label>
-                    <span className="text-[12px] text-muted-foreground">
+                    <span className={fieldCountClass}>
                       {dealerName.length}/{MAX_DEALER_NAME_LENGTH}
                     </span>
                   </div>
@@ -417,7 +412,7 @@ export function SpentAdjustmentPanel({
                     value={dealerName}
                     onChange={(e) => setDealerName(e.target.value)}
                     placeholder="如：XX 美妆集合店 / XX 贸易有限公司"
-                    className="w-full rounded-xl border border-input bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
+                    className={`${fieldClass} h-11`}
                   />
                 </div>
               )}
@@ -425,11 +420,11 @@ export function SpentAdjustmentPanel({
               {/* 其它渠道：说明置于第一个（替代底部备注） */}
               {channel === "OTHER" && (
                 <div>
-                  <div className="mb-1 flex items-center justify-between">
-                    <label htmlFor="spent-other-note" className="text-xs text-muted-foreground">
-                      说明 <span className="font-normal text-muted-foreground">（选填）</span>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label htmlFor="spent-other-note" className={fieldLabelClass}>
+                      说明 <span className="font-normal text-brand-ink-soft/70">（选填）</span>
                     </label>
-                    <span className="text-[12px] text-muted-foreground">
+                    <span className={fieldCountClass}>
                       {note.length}/{MAX_NOTE_LENGTH}
                     </span>
                   </div>
@@ -440,17 +435,17 @@ export function SpentAdjustmentPanel({
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="请说明购买渠道与订单信息（如平台名称、购买方式等）"
-                    className="w-full resize-none rounded-xl border border-input bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
+                    className={textareaClass}
                   />
                 </div>
               )}
 
               <div>
-                <div className="mb-1 flex items-center justify-between">
-                  <label htmlFor="spent-order-no" className="text-xs text-muted-foreground">
-                    订单号 / 小票号 <span className="text-foreground">*</span>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label htmlFor="spent-order-no" className={fieldLabelClass}>
+                    订单号 / 小票号 <span className="text-destructive">*</span>
                   </label>
-                  <span className="text-[12px] text-muted-foreground">
+                  <span className={fieldCountClass}>
                     {orderNo.length}/{MAX_ORDER_NO_LENGTH}
                   </span>
                 </div>
@@ -461,19 +456,19 @@ export function SpentAdjustmentPanel({
                   value={orderNo}
                   onChange={(e) => setOrderNo(e.target.value)}
                   placeholder="如：天猫订单号 / 线下小票号"
-                  className="w-full rounded-xl border border-input bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
+                  className={`${fieldClass} h-11`}
                 />
               </div>
             </div>
 
             {/* 金额与日期（选填） */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div className="min-w-0">
-                <label htmlFor="spent-amount" className="mb-1 block text-xs text-muted-foreground">
-                  消费金额 <span className="font-normal text-muted-foreground">（选填，以人工核实为准）</span>
+                <label htmlFor="spent-amount" className={`mb-1.5 block ${fieldLabelClass}`}>
+                  消费金额 <span className="font-normal text-brand-ink-soft/70">（选填，以人工核实为准）</span>
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-light text-brand-ink-soft">
                     ¥
                   </span>
                   <input
@@ -484,13 +479,13 @@ export function SpentAdjustmentPanel({
                     value={amountClaimed}
                     onChange={(e) => setAmountClaimed(e.target.value)}
                     placeholder="1280"
-                    className="w-full rounded-xl border border-input bg-card/70 py-2.5 pl-8 pr-4 text-base text-foreground outline-none transition-colors [appearance:textfield] placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    className={`${fieldClass} h-11 pl-8 pr-3.5 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
                   />
                 </div>
               </div>
               <div className="min-w-0">
-                <label htmlFor="spent-date" className="mb-1 block text-xs text-muted-foreground">
-                  消费日期 <span className="font-normal text-muted-foreground">（选填）</span>
+                <label htmlFor="spent-date" className={`mb-1.5 block ${fieldLabelClass}`}>
+                  消费日期 <span className="font-normal text-brand-ink-soft/70">（选填）</span>
                 </label>
                 {/* date 输入框在 iOS/WKWebView 有原生最小宽度，会撑破网格列：
                     网格项 min-w-0 + 输入框 appearance-none/min-w-0 让其遵守 w-full */}
@@ -500,7 +495,7 @@ export function SpentAdjustmentPanel({
                   value={purchasedAt}
                   max={localDateStr(new Date())}
                   onChange={(e) => setPurchasedAt(e.target.value)}
-                  className="w-full min-w-0 appearance-none rounded-xl border border-input bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors focus:border-brand-charcoal md:text-sm"
+                  className={`${fieldClass} h-11 min-w-0 appearance-none`}
                 />
               </div>
             </div>
@@ -508,10 +503,10 @@ export function SpentAdjustmentPanel({
             {/* 凭证截图（选填） */}
             <section>
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-xs font-medium text-muted-foreground">
-                  凭证截图 <span className="font-normal text-muted-foreground">（选填）</span>
+                <p className={fieldLabelClass}>
+                  凭证截图 <span className="font-normal text-brand-ink-soft/70">（选填）</span>
                 </p>
-                <span className="text-[12px] text-muted-foreground">
+                <span className={fieldCountClass}>
                   {images.length}/{MAX_IMAGES}
                 </span>
               </div>
@@ -519,7 +514,7 @@ export function SpentAdjustmentPanel({
                 {images.map((url, i) => (
                   <div
                     key={url}
-                    className="group relative h-20 w-20 overflow-hidden rounded-lg border border-border"
+                    className="group relative h-20 w-20 overflow-hidden rounded-[14px] border border-brand-border/60 bg-white/60"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -531,7 +526,7 @@ export function SpentAdjustmentPanel({
                       type="button"
                       onClick={() => removeImage(url)}
                       aria-label={`删除凭证 ${i + 1}`}
-                      className="absolute right-0.5 top-0.5 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white opacity-100 transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 motion-reduce:transition-none"
+                      className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-100 transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 motion-reduce:transition-none cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -542,14 +537,14 @@ export function SpentAdjustmentPanel({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="flex h-20 w-40 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-input text-muted-foreground transition-colors hover:border-ring hover:text-muted-foreground disabled:opacity-50"
+                    className="flex h-20 w-40 flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-brand-border/70 bg-brand-surface-warm/40 text-brand-ink-soft transition-colors hover:border-brand-charcoal/25 hover:bg-brand-surface-warm/70 hover:text-brand-charcoal disabled:opacity-50 cursor-pointer"
                   >
                     {uploading ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
                     ) : (
                       <>
-                        <ImagePlus className="h-5 w-5" />
-                        <span className="text-[12px]">上传凭证截图</span>
+                        <ImagePlus className="h-5 w-5" strokeWidth={1.6} />
+                        <span className="text-[12px] font-light">上传凭证截图</span>
                       </>
                     )}
                   </button>
@@ -568,11 +563,11 @@ export function SpentAdjustmentPanel({
             {/* 备注（选填；其它渠道已把说明前置，此处不再重复） */}
             {channel !== "OTHER" && (
               <section>
-                <div className="mb-1 flex items-center justify-between">
-                  <label htmlFor="spent-note" className="text-xs font-medium text-muted-foreground">
-                    备注 <span className="font-normal text-muted-foreground">（选填）</span>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label htmlFor="spent-note" className={fieldLabelClass}>
+                    备注 <span className="font-normal text-brand-ink-soft/70">（选填）</span>
                   </label>
-                  <span className="text-[12px] text-muted-foreground">
+                  <span className={fieldCountClass}>
                     {note.length}/{MAX_NOTE_LENGTH}
                   </span>
                 </div>
@@ -583,23 +578,23 @@ export function SpentAdjustmentPanel({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="补充说明（如订单含多个商品、退款情况等）"
-                  className="w-full resize-none rounded-xl border border-input bg-card/70 px-4 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-charcoal md:text-sm"
+                  className={textareaClass}
                 />
               </section>
             )}
 
-            {/* 提交（常规流式布局） */}
+            {/* 提交 */}
             <div>
               <button
                 type="button"
                 onClick={handleSubmit}
                 disabled={submitting || uploading || reachedPendingLimit}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 py-3 text-sm text-white transition-colors hover:bg-brand-primary active:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 text-[14px] font-medium text-white transition-colors hover:bg-brand-primary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Send className="h-4 w-4" />
+                  <Send className="h-4 w-4" strokeWidth={1.7} />
                 )}
                 {submitting ? "提交中..." : "提交申请"}
               </button>
@@ -610,96 +605,149 @@ export function SpentAdjustmentPanel({
 
       {view === "history" && (
         <div>
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="text-lg font-medium text-foreground">录入历史</h4>
+          <div className="mb-4 hidden items-center md:flex">
             <button
               type="button"
               onClick={() => onViewChange("default")}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-input hover:bg-card/70 hover:text-foreground"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              返回
+              <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+              返回会员中心
             </button>
           </div>
 
           {/* 历史记录 */}
-          <div className="mt-4 space-y-3">
+          <div className="max-w-2xl space-y-3">
+            {applications.length > 0 && !loading && !loadError && (
+              <div className="grid grid-cols-3 gap-2">
+                <div className="flex flex-col items-center gap-1.5 rounded-[16px] bg-brand-surface-warm/55 py-3.5">
+                  <p className="text-[18px] font-medium leading-none tabular-nums text-brand-charcoal">
+                    ¥{historyApprovedTotal.toLocaleString()}
+                  </p>
+                  <p className="text-[11.5px] font-light text-brand-ink-soft">累计入账</p>
+                </div>
+                <div className="flex flex-col items-center gap-1.5 rounded-[16px] bg-brand-surface-warm/55 py-3.5">
+                  <p className="text-[18px] font-medium leading-none tabular-nums text-brand-charcoal">
+                    {historyPendingCount}
+                    <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">条</span>
+                  </p>
+                  <p className="text-[11.5px] font-light text-brand-ink-soft">审核中</p>
+                </div>
+                <div className="flex flex-col items-center gap-1.5 rounded-[16px] bg-brand-surface-warm/55 py-3.5">
+                  <p className="text-[18px] font-medium leading-none tabular-nums text-brand-charcoal">
+                    {applications.length}
+                    <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">条</span>
+                  </p>
+                  <p className="text-[11.5px] font-light text-brand-ink-soft">累计提交</p>
+                </div>
+              </div>
+            )}
+
             {loading ? (
-              <div className="flex items-center justify-center py-6">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <div className="flex min-h-[180px] items-center justify-center rounded-[18px] bg-brand-surface-warm/50">
+                <Loader2 className="h-5 w-5 animate-spin text-brand-bronze-dark/70" />
               </div>
             ) : loadError ? (
-              <div className="flex items-center justify-center gap-3 py-4 text-xs text-muted-foreground">
+              <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 text-[12.5px] font-light text-brand-ink-soft">
                 加载申请记录失败
                 <button
                   type="button"
                   onClick={() => void loadApplications()}
-                  className="text-foreground underline underline-offset-2"
+                  className="inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/65 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
                 >
-                  重试
+                  重新加载
                 </button>
               </div>
             ) : applications.length === 0 ? (
-              <p className="py-4 text-center text-xs text-muted-foreground">暂无录入提交</p>
+              <div className="flex min-h-[160px] items-center justify-center rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center text-[13px] font-light text-brand-ink-soft">
+                暂无录入提交
+              </div>
             ) : (
               applications.map((a) => {
                 const StatusIcon = STATUS_ICONS[a.status];
+                const expanded = expandedImages === a.id;
                 return (
                   <div
                     key={a.id}
-                    className="rounded-xl border border-border/60 bg-card/40 p-4"
+                    className="rounded-[18px] bg-brand-surface-warm/55 p-4"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[12px] ${STATUS_BG[a.status]} ${STATUS_COLORS[a.status]}`}
-                        >
-                          <StatusIcon className="h-3 w-3" />
-                          {SPENT_STATUS_LABELS[a.status]}
-                        </span>
-                        <span className="truncate text-sm text-foreground">{a.orderNo}</span>
-                      </div>
-                      <span className="shrink-0 text-[12px] text-muted-foreground">
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-normal ${STATUS_BG[a.status]} ${STATUS_COLORS[a.status]}`}
+                      >
+                        <StatusIcon className="h-3 w-3" strokeWidth={1.8} />
+                        {SPENT_STATUS_LABELS[a.status]}
+                      </span>
+                      <span className="shrink-0 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
                         {formatDate(a.createdAt)}
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      <span>{SPENT_CHANNEL_LABELS[a.channel] ?? a.channel}</span>
-                      {a.dealerName && <span>经销商 {a.dealerName}</span>}
-                      {a.amountClaimed != null && (
-                        <span>申报 ¥{a.amountClaimed.toLocaleString()}</span>
-                      )}
-                      {a.purchasedAt && <span>消费日期 {formatCalendarDate(a.purchasedAt)}</span>}
-                      {a.images.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedImages((prev) => (prev === a.id ? null : a.id))
-                          }
-                          aria-expanded={expandedImages === a.id}
-                          className="flex items-center gap-1 transition-colors hover:text-muted-foreground active:opacity-60"
-                        >
-                          <Camera className="h-3 w-3" /> {a.images.length} 张凭证
-                          <ChevronDown
-                            className={`h-3 w-3 transition-transform ${
-                              expandedImages === a.id ? "rotate-180" : ""
-                            }`}
-                          />
-                        </button>
-                      )}
-                    </div>
+                    <p className="mt-2 truncate text-[15px] font-medium tracking-[0.01em] text-brand-charcoal">
+                      {a.orderNo}
+                    </p>
 
-                    {/* 凭证缩略图（点击「N 张凭证」展开，可新窗口查看原图） */}
-                    {expandedImages === a.id && (
-                      <div className="mt-2 flex flex-wrap gap-2">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-light text-brand-ink-soft">
+                      <span>{SPENT_CHANNEL_LABELS[a.channel] ?? a.channel}</span>
+                      {a.amountClaimed != null && (
+                        <>
+                          <span className="text-brand-ink-soft/35">·</span>
+                          <span className="tabular-nums">申报 ¥{a.amountClaimed.toLocaleString()}</span>
+                        </>
+                      )}
+                      {a.purchasedAt && (
+                        <>
+                          <span className="text-brand-ink-soft/35">·</span>
+                          <span className="tabular-nums">{formatCalendarDate(a.purchasedAt)}</span>
+                        </>
+                      )}
+                    </p>
+                    {a.dealerName && (
+                      <p className="mt-1 truncate text-[11.5px] font-light text-brand-ink-soft">
+                        经销商：{a.dealerName}
+                      </p>
+                    )}
+
+                    {(a.note || a.images.length > 0) && (
+                      <div className="mt-2.5 flex items-center justify-between gap-3">
+                        <p
+                          className="min-w-0 flex-1 truncate text-[11.5px] font-light text-brand-ink-soft"
+                          title={a.note ? `备注：${a.note}` : undefined}
+                        >
+                          {a.note ? `备注：${a.note}` : ""}
+                        </p>
+                        {a.images.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedImages((prev) => (prev === a.id ? null : a.id))
+                            }
+                            aria-expanded={expanded}
+                            className="inline-flex shrink-0 items-center gap-1 text-[12px] font-normal text-brand-ink-soft transition-colors hover:text-brand-charcoal active:opacity-70 cursor-pointer"
+                          >
+                            <Camera className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.6} />
+                            凭证 {a.images.length}
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 text-brand-ink-soft/70 transition-transform duration-200 ${
+                                expanded ? "rotate-180" : ""
+                              }`}
+                              strokeWidth={1.7}
+                            />
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* 凭证缩略图（点击展开，可新窗口查看原图） */}
+                    {expanded && (
+                      <div className="mt-2.5 flex flex-wrap gap-2">
                         {a.images.map((url, i) => (
                           <a
                             key={url}
                             href={receiptImageSrc(url)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="relative block h-16 w-16 overflow-hidden rounded-lg border border-border"
+                            className="relative block h-16 w-16 overflow-hidden rounded-[12px] border border-white/70 bg-white/60 transition-transform hover:scale-[1.03]"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
@@ -713,12 +761,14 @@ export function SpentAdjustmentPanel({
                     )}
 
                     {a.status === "APPROVED" && a.reviewAmount != null && (
-                      <p className="mt-1.5 text-xs text-foreground">
-                        已入账 ¥{a.reviewAmount.toLocaleString()}，会员等级已更新
+                      <p className="mt-2.5 text-[12px] font-medium tabular-nums text-brand-charcoal">
+                        已入账 ¥{a.reviewAmount.toLocaleString()}
                       </p>
                     )}
                     {a.status === "REJECTED" && a.reviewNote && (
-                      <p className="mt-1.5 text-xs text-brand-danger-strong">驳回原因：{a.reviewNote}</p>
+                      <p className="mt-2.5 text-[12px] font-light leading-relaxed text-brand-danger-strong">
+                        驳回原因：{a.reviewNote}
+                      </p>
                     )}
                   </div>
                 );

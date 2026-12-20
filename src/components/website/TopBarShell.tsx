@@ -8,6 +8,7 @@ import { ChevronRight, CircleUserRound } from "lucide-react";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useUser } from "@/components/auth/UserProvider";
+import { BrandFollowSection } from "@/components/website/BrandFollowSection";
 import { cn } from "@/lib/utils";
 
 export type TopBarMenuEntry =
@@ -623,6 +624,13 @@ export function TopBarShell({
                                         </m.div>
                                     );
                                 })}
+                                <m.div
+                                    custom={{ index: pillGroups.length }}
+                                    variants={mobileGroupVariants}
+                                    className="w-full"
+                                >
+                                    <BrandFollowSection />
+                                </m.div>
                             </div>
 
                             <div

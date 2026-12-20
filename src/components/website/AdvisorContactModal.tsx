@@ -116,9 +116,9 @@ function AdvisorContactBody({
 }
 
 const MOBILE_STEPS = [
-    "打开微信，搜索小程序「肌智派」",
-    "进入「我的」→「护肤顾问」",
-    "或在测肤报告页点击「咨询护肤顾问」",
+    "打开微信「扫一扫」",
+    "扫码添加专属顾问",
+    "获取顾问一对一服务",
 ];
 
 function MobileSectionTitle({ children }: { children: string }) {
@@ -143,25 +143,37 @@ function AdvisorMobileBody({
         return (
             <div className="flex flex-col gap-5">
                 <p className="text-[13.5px] font-light leading-[1.85] text-brand-charcoal-light">
-                    您的专属护肤顾问已迁移至微信小程序「肌智派」，报告解读、护理方案、产品搭配与人工转接均在小程序内完成。
+                    添加专属护肤顾问，获取报告深度解读、护理方案与产品搭配的一对一建议。
                 </p>
 
-                <section>
-                    <MobileSectionTitle>打开方式</MobileSectionTitle>
-                    <div className="divide-y divide-border/60">
-                        {MOBILE_STEPS.map((step, index) => (
-                            <div
-                                key={step}
-                                className="flex gap-3.5 py-3.5 first:pt-0 last:pb-0"
-                            >
-                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-bronze/25 bg-brand-surface text-[11.5px] font-medium tabular-nums text-brand-bronze-dark">
-                                    {String(index + 1).padStart(2, "0")}
-                                </span>
-                                <p className="pt-0.5 text-[13px] font-light leading-[1.75] text-brand-charcoal-light">
-                                    {step}
-                                </p>
-                            </div>
-                        ))}
+                <section className="rounded-[20px] border border-brand-border/60 bg-brand-surface-warm/50 p-4">
+                    <div className="mb-3 flex items-center gap-2.5">
+                        <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-brand-bronze/60" />
+                        <h3 className="text-[14px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
+                            打开方式
+                        </h3>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <AdvisorQr
+                            variant="placeholder"
+                            size={112}
+                            caption=""
+                            showPlaceholderLabel={false}
+                            className="shrink-0"
+                        />
+                        <ol className="min-w-0 flex-1 space-y-2.5">
+                            {MOBILE_STEPS.map((step, index) => (
+                                <li
+                                    key={step}
+                                    className="flex gap-2.5 text-[12.5px] font-light leading-[1.6] text-brand-charcoal-light"
+                                >
+                                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-brand-bronze/25 bg-brand-surface text-[10px] font-medium tabular-nums text-brand-bronze-dark">
+                                        {index + 1}
+                                    </span>
+                                    <span>{step}</span>
+                                </li>
+                            ))}
+                        </ol>
                     </div>
                 </section>
 

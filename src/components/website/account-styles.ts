@@ -41,3 +41,17 @@ export const ACCOUNT_MUTED_TEXT =
 
 /** 头像暖调阴影（替代冷灰 shadow-md） */
 export const ACCOUNT_AVATAR_SHADOW = "shadow-[0_6px_16px_rgba(23,62,85,0.15)]";
+
+/** 账户子页面表单：标签 / 提示 / 输入框 / 按钮统一规范 */
+export const ACCOUNT_FORM_LABEL_CLASS =
+  "mb-1.5 block text-[12px] font-light tracking-[0.02em] text-brand-ink-soft";
+export const ACCOUNT_FORM_HINT_CLASS =
+  "text-[12px] font-light leading-[1.8] text-brand-ink-soft";
+export const ACCOUNT_FORM_INPUT_CLASS =
+  "h-11 rounded-[14px] border-brand-border/70 bg-brand-surface-warm/45 px-3.5 text-[14px] font-medium text-brand-charcoal shadow-none placeholder:font-light placeholder:text-brand-ink-soft/60 focus-visible:border-brand-charcoal/35 focus-visible:ring-2 focus-visible:ring-brand-charcoal/10 md:text-[14px]";
+export const ACCOUNT_FORM_CODE_BUTTON_CLASS =
+  "inline-flex h-11 shrink-0 items-center justify-center rounded-full border border-brand-border/70 bg-brand-surface-warm/60 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98] disabled:opacity-50 cursor-pointer";
+export const ACCOUNT_FORM_PRIMARY_BUTTON_CLASS =
+  "inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-charcoal px-5 text-[14px] font-medium text-white transition-colors hover:bg-brand-primary active:scale-[0.99] disabled:opacity-50 cursor-pointer";
+export const ACCOUNT_FORM_SECONDARY_BUTTON_CLASS =
+  "inline-flex h-11 items-center justify-center rounded-full bg-brand-surface-warm/60 px-6 text-[13px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.99] disabled:opacity-50 cursor-pointer";
