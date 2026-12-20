@@ -221,10 +221,10 @@ export function BirthdaySection({
                         type="button"
                         onClick={onCancel}
                         disabled={saving}
-                        className={`${ACCOUNT_FORM_SECONDARY_BUTTON_CLASS} w-full`}
-                    >
+                        className={`${ACCOUNT_FORM_SECONDARY_BUTTON_CLASS} w-full border border-brand-charcoal/15`}
+                      >
                         返回
-                    </button>
+                      </button>
                 </div>
             </div>
         );

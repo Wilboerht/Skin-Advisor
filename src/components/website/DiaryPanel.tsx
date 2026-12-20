@@ -592,6 +592,19 @@ export function DiaryPanel({
       <ChevronRight className="w-3.5 h-3.5 text-brand-ink-soft/70" strokeWidth={1.8} />
     </Link>
   );
+  const viewAllRecordsLink = (
+    <button
+      type="button"
+      onClick={() => {
+        pendingScrollResetRef.current = true;
+        onHistoryViewChange(true);
+      }}
+      className={actionPillClass}
+    >
+      查看全部记录
+      <ChevronRight className="w-3.5 h-3.5 text-brand-ink-soft/70" strokeWidth={1.8} />
+    </button>
+  );
 
   // 今日打卡 CTA 状态机：未打卡 = 浅底胶囊入口；已打卡 = 完成态（点击编辑今日记录）
   const todayCheckInCta = manualTodayEntry ? (
@@ -627,7 +640,7 @@ export function DiaryPanel({
 
   const rangeTabs = aggregatedTrends ? (
     <div
-      className="flex items-center gap-0.5 rounded-full bg-brand-surface-warm/70 p-1"
+      className="flex items-center gap-0.5 rounded-full bg-brand-surface-warm/85 p-1"
       role="group"
       aria-label="趋势时间范围"
     >
@@ -637,9 +650,9 @@ export function DiaryPanel({
           type="button"
           onClick={() => switchTrendRange(r)}
           aria-pressed={trendRange === r}
-          className={`inline-flex items-center rounded-full px-3 py-1.5 text-[12px] transition-colors cursor-pointer ${
+          className={`inline-flex items-center rounded-full px-3 py-1.5 text-[12px] transition-all cursor-pointer ${
             trendRange === r
-              ? "bg-white/85 font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
+              ? "bg-white font-medium text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.12)]"
               : "font-light text-brand-ink-soft hover:text-brand-charcoal"
           }`}
         >
@@ -655,7 +668,7 @@ export function DiaryPanel({
         aria-label="趋势指标"
         value={selectedTrendMetric?.key ?? ""}
         onChange={(e) => setTrendMetric(e.target.value)}
-        className="h-8 cursor-pointer appearance-none rounded-full border border-brand-border/70 bg-brand-surface-warm/55 pl-3.5 pr-8 text-[12px] font-normal text-brand-charcoal outline-none transition-colors hover:border-brand-charcoal/20 focus-visible:ring-2 focus-visible:ring-brand-charcoal/15"
+        className="h-8 cursor-pointer appearance-none rounded-full border border-brand-border/70 bg-white/75 pl-3.5 pr-8 text-[12px] font-normal text-brand-charcoal outline-none transition-colors hover:border-brand-charcoal/25 hover:bg-white focus-visible:ring-2 focus-visible:ring-brand-charcoal/15"
       >
         {trendMetricOptions.map((metric) => (
           <option key={metric.key} value={metric.key}>
@@ -676,7 +689,7 @@ export function DiaryPanel({
 
   const checkInStats = summary ? (
     <div className="grid grid-cols-3 gap-2">
-      <div className="flex flex-col items-center gap-1.5 rounded-[16px] bg-brand-surface-warm/55 py-3.5">
+      <div className="flex flex-col items-center gap-1.5 rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/55 py-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.05)]">
         <p className="font-sans text-[22px] font-light leading-none tabular-nums text-brand-charcoal">
           {summary.currentStreak}
           <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">天</span>
@@ -686,7 +699,7 @@ export function DiaryPanel({
           连续打卡
         </p>
       </div>
-      <div className="flex flex-col items-center gap-1.5 rounded-[16px] bg-brand-surface-warm/55 py-3.5">
+      <div className="flex flex-col items-center gap-1.5 rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/55 py-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.05)]">
         <p className="font-sans text-[22px] font-light leading-none tabular-nums text-brand-charcoal">
           {summary.totalCheckins}
           <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">次</span>
@@ -696,7 +709,7 @@ export function DiaryPanel({
           累计打卡
         </p>
       </div>
-      <div className="flex flex-col items-center gap-1.5 rounded-[16px] bg-brand-surface-warm/55 py-3.5">
+      <div className="flex flex-col items-center gap-1.5 rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/55 py-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.05)]">
         <p className="font-sans text-[22px] font-light leading-none tabular-nums text-brand-charcoal">
           {summary.longestStreak}
           <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">天</span>
@@ -719,36 +732,19 @@ export function DiaryPanel({
         {metricSelect}
       </div>
 
-      {isDesktop && (
-        <div className="mb-3 flex items-center justify-between gap-4">
-          {testsLoaded && testsTotal > 0 ? (
-            <button
-              type="button"
-              onClick={() => {
-                pendingScrollResetRef.current = true;
-                onHistoryViewChange(true);
-              }}
-              className="inline-flex cursor-pointer items-center gap-0.5 text-[12px] font-light tracking-[0.04em] text-brand-ink-soft transition-colors hover:text-brand-charcoal"
-            >
-              查看全部测肤记录
-              <ChevronRight className="h-3 w-3" strokeWidth={1.8} />
-            </button>
-          ) : (
-            <span />
-          )}
-          {typeof latestOverallScore === "number" && (
-            <p className="inline-flex items-baseline gap-1 text-[12px] font-light text-brand-ink-soft">
-              最新综合评分
-              <span className="text-[18px] font-medium tabular-nums text-brand-charcoal">
-                {latestOverallScore}
-              </span>
-              分
-            </p>
-          )}
+      {isDesktop && typeof latestOverallScore === "number" && (
+        <div className="mb-3 flex justify-end">
+          <p className="inline-flex items-baseline gap-1 text-[12px] font-light text-brand-ink-soft">
+            最新综合评分
+            <span className="text-[18px] font-medium tabular-nums text-brand-charcoal">
+              {latestOverallScore}
+            </span>
+            分
+          </p>
         </div>
       )}
 
-      <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
+      <div className="rounded-[20px] border border-brand-border/70 bg-white/80 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
         {aggregatedTrends && rangeTabs && (
           <div className="mb-4 flex items-center justify-between gap-3">
             {rangeTabs}
@@ -758,12 +754,12 @@ export function DiaryPanel({
           <div className="animate-pulse">
             <div className="mb-3 flex items-end justify-between">
               <div>
-                <div className="mb-2.5 h-3 w-28 rounded-full bg-white/70" />
-                <div className="h-9 w-28 rounded-lg bg-white/75" />
+                <div className="mb-2.5 h-3 w-28 rounded-full bg-brand-charcoal/[0.06]" />
+                <div className="h-9 w-28 rounded-lg bg-brand-charcoal/[0.08]" />
               </div>
-              <div className="h-6 w-16 rounded-full bg-white/70" />
+              <div className="h-6 w-16 rounded-full bg-brand-charcoal/[0.06]" />
             </div>
-            <div className="h-28 rounded-[14px] bg-white/45" />
+            <div className="h-28 rounded-[14px] bg-brand-surface-warm/65" />
           </div>
         ) : trendsError ? (
           <div className="flex items-center justify-between gap-3 rounded-[16px] bg-brand-warning/10 px-4 py-3">
@@ -808,23 +804,6 @@ export function DiaryPanel({
           </div>
         )}
       </div>
-
-      {/* 全部测肤记录入口（移动端）：承接趋势图 → 明细记录 */}
-      {!isDesktop && testsLoaded && testsTotal > 0 && (
-        <div className="mt-2.5 flex justify-end">
-          <button
-            type="button"
-            onClick={() => {
-            pendingScrollResetRef.current = true;
-            onHistoryViewChange(true);
-          }}
-            className="inline-flex items-center gap-0.5 text-[12px] font-light tracking-[0.04em] text-brand-ink-soft transition-colors hover:text-brand-charcoal cursor-pointer"
-          >
-            全部测肤记录
-            <ChevronRight className="h-3 w-3" strokeWidth={1.8} />
-          </button>
-        </div>
-      )}
     </section>
   );
 
@@ -837,7 +816,7 @@ export function DiaryPanel({
         </h3>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-brand-surface-warm/55 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
         <button
           type="button"
           onClick={() => setCheckIn({ open: true, existing: manualTodayEntry, dateStr: todayStr })}
@@ -882,11 +861,11 @@ export function DiaryPanel({
       </div>
 
       {recentCheckInCount > 0 ? (
-        <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
+        <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
           <CheckInTrend entries={entries} todayStr={todayStr} />
         </div>
       ) : (
-        <div className="flex aspect-[640/92] w-full items-center justify-center rounded-[18px] bg-brand-surface-warm/55 px-4 text-center">
+        <div className="flex aspect-[640/92] w-full items-center justify-center rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-4 text-center shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
           <p className="text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
             {summary.totalCheckins === 0
               ? "还没有手动打卡记录，测肤记录不计入打卡"
@@ -912,7 +891,7 @@ export function DiaryPanel({
           <ScanFace className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           测肤记录
         </h3>
-        {!(testsLoaded && tests.length === 0) && goTestLink}
+        {testsLoaded && tests.length > 0 && viewAllRecordsLink}
       </div>
 
       {testsError && (
@@ -1082,7 +1061,7 @@ export function DiaryPanel({
                      步骤列表传达递进：一次测肤 → 生成记录，两次 → 解锁趋势，坚持打卡 → 送积分兑产品；
                      有数据后进入双列布局 */
                   <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-                    <div className="w-full max-w-md rounded-[20px] bg-brand-surface-warm/55 px-5 py-8 md:px-8">
+                    <div className="w-full max-w-md rounded-[20px] border border-brand-border/70 bg-brand-surface-warm/55 px-5 py-8 shadow-[0_1px_2px_rgba(23,62,85,0.06)] md:px-8">
                       <p className="mb-6 text-[16px] font-medium tracking-[0.02em] text-brand-charcoal">
                         开始你的护肤档案
                       </p>

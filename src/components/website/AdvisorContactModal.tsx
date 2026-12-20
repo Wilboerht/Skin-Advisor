@@ -146,23 +146,23 @@ function AdvisorMobileBody({
                     添加专属顾问，获取报告解读与一对一护肤建议。
                 </p>
 
-                <section className="relative overflow-hidden rounded-[22px] border border-brand-bronze/20 bg-[linear-gradient(135deg,#F4EBDD_0%,#FBF7F0_55%,#EEE1CE_100%)] p-4 shadow-[0_2px_10px_rgba(139,115,85,0.10)]">
+                <section className="rounded-[20px] border border-brand-border/70 bg-white/70 p-4 shadow-[0_1px_3px_rgba(23,62,85,0.06)]">
                     <div className="mb-3.5 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-brand-bronze-dark shadow-[0_1px_2px_rgba(139,115,85,0.12)]">
-                                <QrCode className="h-3.5 w-3.5" strokeWidth={1.8} />
+                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-surface-warm/75 text-brand-ink-soft/80">
+                                <QrCode className="h-3.5 w-3.5" strokeWidth={1.7} />
                             </span>
-                            <h3 className="text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
+                            <h3 className="text-[14.5px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
                                 打开方式
                             </h3>
                         </div>
-                        <span className="inline-flex h-5 items-center rounded-full bg-brand-bronze-dark px-2.5 text-[10.5px] font-medium tracking-[0.04em] text-white">
+                        <span className="inline-flex h-5 items-center rounded-full bg-brand-surface-warm/70 px-2.5 text-[10.5px] font-normal tracking-[0.03em] text-brand-ink-soft">
                             微信扫码
                         </span>
                     </div>
 
                     <div className="flex items-center gap-4">
-                        <div className="shrink-0 rounded-[20px] bg-white/90 p-2 shadow-[0_2px_8px_rgba(23,62,85,0.09)] ring-1 ring-white/80">
+                        <div className="shrink-0 rounded-[18px] border border-brand-border/60 bg-white p-2 shadow-[0_1px_2px_rgba(23,62,85,0.05)]">
                             <AdvisorQr
                                 variant="placeholder"
                                 size={112}
@@ -173,10 +173,10 @@ function AdvisorMobileBody({
                         <ol className="min-w-0 flex-1 space-y-3">
                             {MOBILE_STEPS.map((step, index) => (
                                 <li key={step} className="flex items-center gap-2.5">
-                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-bronze-dark text-[10px] font-medium tabular-nums text-white shadow-[0_1px_2px_rgba(139,115,85,0.18)]">
+                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-surface-warm/80 text-[10px] font-medium tabular-nums text-brand-ink-soft">
                                         {index + 1}
                                     </span>
-                                    <span className="text-[13px] font-normal leading-[1.5] text-brand-charcoal">
+                                    <span className="text-[13px] font-light leading-[1.5] text-brand-charcoal-light">
                                         {step}
                                     </span>
                                 </li>

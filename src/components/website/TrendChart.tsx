@@ -14,7 +14,7 @@ export interface TrendsData {
   metrics?: TrendMetric[];
 }
 
-const TREND_LINE_COLOR = "#2F5064";
+const TREND_LINE_COLOR = "#2B5876";
 
 /** 肌肤变化图（纯 SVG，无图表库依赖）：平滑曲线 + 渐变面积 + 最新评分摘要 */
 export function TrendChart({
@@ -37,11 +37,11 @@ export function TrendChart({
     setActiveIndex(null);
   }, [trends]);
   const W = 640;
-  const H = 190;
-  const PAD_L = 10;
-  const PAD_R = 10;
-  const PAD_TOP = 16;
-  const PAD_BOTTOM = 34;
+  const H = 210;
+  const PAD_L = 12;
+  const PAD_R = 12;
+  const PAD_TOP = 18;
+  const PAD_BOTTOM = 38;
 
   const scores = trends.scores;
   const n = scores.length;
@@ -53,6 +53,7 @@ export function TrendChart({
   if (hi - lo < 20) hi = Math.min(100, lo + 20);
   if (hi - lo < 20) lo = Math.max(0, hi - 20);
 
+  const gridValues = [lo, Math.round((lo + hi) / 2 / 10) * 10, hi];
   const yOf = (v: number) => PAD_TOP + ((hi - v) / (hi - lo)) * (H - PAD_TOP - PAD_BOTTOM);
 
   // X 轴按真实时间距离映射：点间距 ∝ 天数差（"隔了 30 天"与"昨天测的"视觉间距不同）
@@ -159,10 +160,25 @@ export function TrendChart({
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="group" aria-label={`近几次测肤${label}趋势`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={TREND_LINE_COLOR} stopOpacity="0.20" />
+            <stop offset="0%" stopColor={TREND_LINE_COLOR} stopOpacity="0.24" />
+            <stop offset="55%" stopColor={TREND_LINE_COLOR} stopOpacity="0.08" />
             <stop offset="100%" stopColor={TREND_LINE_COLOR} stopOpacity="0" />
           </linearGradient>
         </defs>
+
+        {/* 极淡参考线：保留数据节奏感，不显示刻度文字 */}
+        {gridValues.map((v) => (
+          <line
+            key={v}
+            x1={PAD_L}
+            y1={yOf(v)}
+            x2={W - PAD_R}
+            y2={yOf(v)}
+            stroke={TREND_LINE_COLOR}
+            strokeOpacity="0.07"
+            strokeDasharray="2 6"
+          />
+        ))}
 
         {/* 面积 + 曲线 */}
         <path d={areaPath} fill={`url(#${gradientId})`} />
@@ -170,7 +186,7 @@ export function TrendChart({
           d={linePath}
           fill="none"
           stroke={TREND_LINE_COLOR}
-          strokeWidth="2.5"
+          strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -237,22 +253,33 @@ export function TrendChart({
                 />
               )}
               {(isActive || isLatest) && (
-                <circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={isActive ? 11 : 9}
-                  fill="none"
-                  stroke={TREND_LINE_COLOR}
-                  strokeOpacity={isActive ? 0.45 : 0.25}
-                  strokeWidth="1.5"
-                />
+                <>
+                  <circle
+                    cx={p.x}
+                    cy={p.y}
+                    r={isActive ? 12 : 11}
+                    fill={TREND_LINE_COLOR}
+                    fillOpacity={isActive ? 0.16 : 0.12}
+                    className="pointer-events-none"
+                  />
+                  <circle
+                    cx={p.x}
+                    cy={p.y}
+                    r={isActive ? 9 : 8}
+                    fill="none"
+                    stroke={TREND_LINE_COLOR}
+                    strokeOpacity={isActive ? 0.5 : 0.3}
+                    strokeWidth="1.4"
+                    className="pointer-events-none"
+                  />
+                </>
               )}
               <circle
                 cx={p.x}
                 cy={p.y}
-                r={isLatest || isActive ? 4.5 : 2.5}
-                fill={isLatest || isActive ? TREND_LINE_COLOR : "#FBF8F1"}
-                stroke={TREND_LINE_COLOR}
+                r={isLatest || isActive ? 5 : 2.5}
+                fill={isLatest || isActive ? TREND_LINE_COLOR : "#FFFFFF"}
+                stroke={isLatest || isActive ? "#FFFFFF" : TREND_LINE_COLOR}
                 strokeWidth="2"
                 className="pointer-events-none"
               />

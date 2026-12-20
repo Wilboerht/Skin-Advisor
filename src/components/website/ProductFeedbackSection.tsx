@@ -80,7 +80,7 @@ export function ProductFeedbackEntry({
             type="button"
             onClick={onClick}
             className={cn(
-                "flex w-full items-center justify-between gap-3 rounded-[18px] bg-brand-surface-warm/55 px-4 py-3.5 text-left transition-colors hover:bg-brand-surface-warm/80 active:scale-[0.99] cursor-pointer",
+                "flex w-full items-center justify-between gap-3 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-4 py-3.5 text-left shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80 active:scale-[0.99] cursor-pointer",
                 className,
             )}
         >
@@ -254,7 +254,7 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
                         {items.map((item) => (
                             <div
                                 key={`${item.sessionId}-${item.productId}`}
-                                className="flex items-center gap-3 rounded-[18px] bg-brand-surface-warm/55 p-3.5"
+                                className="flex items-center gap-3 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.06)]"
                             >
                                 {item.image ? (
                                     // eslint-disable-next-line @next/next/no-img-element

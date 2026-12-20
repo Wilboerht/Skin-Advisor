@@ -845,7 +845,7 @@ export function PointsMallPanel({
         )}
 
         {/* 积分余额概览：余额 + 明细入口；展开后显示流水 */}
-        <div className="rounded-[18px] bg-brand-surface-warm/55 p-4">
+        <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
@@ -1069,7 +1069,7 @@ export function PointsMallPanel({
                   type="button"
                   onClick={toggleGiftsExpanded}
                   aria-expanded={giftsExpanded}
-                  className="mx-auto mt-3 flex h-9 items-center gap-1 rounded-full border border-brand-charcoal/15 bg-brand-surface-warm/55 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/25 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
+                  className="mt-3 flex h-10 w-full items-center justify-center gap-1 rounded-full border border-brand-charcoal/15 bg-brand-surface-warm/55 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/25 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
                 >
                   {giftsExpanded ? "收起" : `展开更多（还有 ${hiddenGiftsCount} 件）`}
                   <ChevronDown
@@ -1086,27 +1086,15 @@ export function PointsMallPanel({
 
         {/* 我的兑换记录：主视图仅预览最近 N 条，更多记录进「查看全部」 */}
         <div className="mt-6">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h4 className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-charcoal">
-              <Clock className="h-[18px] w-[18px] text-brand-ink-soft/80" strokeWidth={1.6} />
-              我的兑换记录
-              {redemptionTotal > 0 && (
-                <span className="text-[11.5px] font-light text-brand-ink-soft">
-                  （{redemptionTotal}）
-                </span>
-              )}
-            </h4>
-            {redemptionTotal > RECORDS_PREVIEW_COUNT && (
-              <button
-                type="button"
-                onClick={() => changeView("records")}
-                className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
-              >
-                查看全部
-                <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
-              </button>
+          <h4 className="mb-3 flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-charcoal">
+            <Clock className="h-[18px] w-[18px] text-brand-ink-soft/80" strokeWidth={1.6} />
+            我的兑换记录
+            {redemptionTotal > 0 && (
+              <span className="text-[11.5px] font-light text-brand-ink-soft">
+                （{redemptionTotal}）
+              </span>
             )}
-          </div>
+          </h4>
           <div className="rounded-[18px] bg-brand-surface-warm/55 p-3">
             {redemptionsLoading && redemptions.length === 0 ? (
               <div className="flex min-h-[88px] items-center justify-center gap-2 text-[12px] font-light text-brand-ink-soft">
@@ -1132,6 +1120,16 @@ export function PointsMallPanel({
               renderRedemptionList(previewRedemptions, "main")
             )}
           </div>
+          {redemptionTotal > RECORDS_PREVIEW_COUNT && (
+            <button
+              type="button"
+              onClick={() => changeView("records")}
+              className="mt-3 flex h-10 w-full items-center justify-center gap-1 rounded-full border border-brand-charcoal/15 bg-brand-surface-warm/55 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/25 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
+            >
+              查看全部
+              <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
+            </button>
+          )}
         </div>
             </m.div>
           ) : view === "detail" ? (
@@ -1433,7 +1431,7 @@ export function PointsMallPanel({
                 </div>
 
                 {/* 礼品信息卡 */}
-                <div className="flex items-center gap-3.5 rounded-[18px] bg-brand-surface-warm/55 p-4">
+                <div className="flex items-center gap-3.5 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
                   <GiftThumb
                     src={confirmGift.image}
                     alt={confirmGift.name}
@@ -1636,10 +1634,10 @@ export function PointsMallPanel({
                           type="button"
                           onClick={handleRedeem}
                           disabled={busy || missingAddress}
-                          className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-6 text-[14px] font-medium tracking-[0.01em] transition-all active:scale-[0.99] disabled:cursor-not-allowed cursor-pointer ${
+                          className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border px-6 text-[14px] font-medium tracking-[0.01em] transition-all active:scale-[0.99] disabled:cursor-not-allowed cursor-pointer ${
                             missingAddress
-                              ? "bg-brand-surface-warm/70 text-brand-ink-soft/75"
-                              : "bg-brand-charcoal text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.16)] hover:bg-brand-primary disabled:opacity-70"
+                              ? "border-brand-border/50 bg-brand-surface-warm/70 text-brand-ink-soft/75"
+                              : "border-brand-charcoal/15 bg-white/85 text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.08)] hover:border-brand-charcoal/25 hover:bg-white hover:shadow-[0_2px_5px_rgba(23,62,85,0.10)] disabled:opacity-70"
                           }`}
                         >
                           {busy ? (
@@ -1651,7 +1649,7 @@ export function PointsMallPanel({
                             <>
                               确认兑换
                               {!missingAddress && confirmGift.cost != null && (
-                                <span className="inline-flex h-5 items-center rounded-full bg-white/15 px-2 text-[11.5px] font-normal tabular-nums text-white/90">
+                                <span className="inline-flex h-5 items-center rounded-full bg-brand-surface-warm/80 px-2 text-[11.5px] font-normal tabular-nums text-brand-ink-soft">
                                   {confirmGift.cost.toLocaleString()} 积分
                                 </span>
                               )}

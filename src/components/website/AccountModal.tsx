@@ -712,18 +712,18 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                   type="button"
                                   onClick={() => activateTab(key)}
                                   aria-current={isActive ? "page" : undefined}
-                                  className={`group relative flex touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-2xl transition-[color,transform] duration-200 active:scale-[0.96] cursor-pointer ${
+                                  className={`group flex touch-manipulation select-none items-center justify-center transition-[color,transform] duration-200 active:scale-[0.96] cursor-pointer ${
                                     isActive
                                       ? "text-brand-charcoal"
                                       : "text-brand-ink-soft/80 hover:text-brand-charcoal"
                                   }`}
                                 >
-                                  <span className="relative flex h-7 w-12 items-center justify-center">
+                                  <span className="relative flex flex-col items-center justify-center gap-1 rounded-[18px] px-2.5 py-1.5">
                                     {isActive && (
                                       <m.span
                                         aria-hidden="true"
                                         layoutId="activeBottomTab"
-                                        className="absolute inset-0 rounded-full bg-brand-selected/80"
+                                        className="absolute inset-0 rounded-[18px] border border-brand-border/60 bg-white shadow-[0_1px_3px_rgba(23,62,85,0.10)]"
                                         transition={
                                           reduceMotion
                                             ? { duration: 0 }
@@ -733,16 +733,16 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                     )}
                                     <Icon
                                       aria-hidden="true"
-                                      className="relative z-10 h-5 w-5 transition-transform duration-200 group-active:scale-95"
+                                      className="relative z-10 h-[19px] w-[19px] transition-transform duration-200 group-active:scale-95"
                                       strokeWidth={isActive ? 1.9 : 1.6}
                                     />
-                                  </span>
-                                  <span
-                                    className={`relative z-10 text-[11px] leading-none tracking-[0.01em] transition-colors ${
-                                      isActive ? "font-medium" : "font-light"
-                                    }`}
-                                  >
-                                    {label}
+                                    <span
+                                      className={`relative z-10 text-[11px] leading-none tracking-[0.01em] transition-colors ${
+                                        isActive ? "font-medium" : "font-light"
+                                      }`}
+                                    >
+                                      {label}
+                                    </span>
                                   </span>
                                 </button>
                               );

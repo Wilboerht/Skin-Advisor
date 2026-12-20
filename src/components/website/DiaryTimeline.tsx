@@ -487,7 +487,7 @@ export function DiaryTimeline({
                       <Link
                         key={`t-${ev.test.sessionId}-${i}`}
                         href={`/reports/${ev.test.sessionId}?skipCover=1`}
-                        className="group flex items-center justify-between gap-3 rounded-[16px] bg-brand-surface-warm/55 px-3.5 py-3 transition-colors hover:bg-brand-surface-warm/80"
+                        className="group flex items-center justify-between gap-3 rounded-[16px] border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 py-3 shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80"
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                           <span

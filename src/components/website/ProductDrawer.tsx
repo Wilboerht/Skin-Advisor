@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useMounted } from "@/hooks/use-mounted";
@@ -75,8 +75,6 @@ export function PlatformIcon({ platform }: { platform: string }) {
   return <ShoppingBag className="h-4 w-4" />;
 }
 
-type ProductTab = "description" | "ingredients" | "usage";
-
 /**
  * 产品详情抽屉
  * - 移动端：底部抽屉（圆角顶部 + 标题栏 + 滚动内容 + 吸底操作区）
@@ -95,12 +93,10 @@ export function ProductDrawer({
   const reduceMotion = usePrefersReducedMotion();
   const isCompact = useMediaQuery("(max-width: 1023.98px)");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [activeTab, setActiveTab] = useState<ProductTab>("description");
   const contentRef = useRef<HTMLDivElement>(null);
 
   useBodyScrollLock({ enabled: isOpen && Boolean(product), iosSafe: true });
   const dialogRef = useFocusTrap<HTMLDivElement>(isOpen && mounted && Boolean(product), onClose);
-  const a11yId = useId();
   useModalBackClose(isOpen && Boolean(product), onClose);
 
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
@@ -108,7 +104,6 @@ export function ProductDrawer({
     setPrevIsOpen(isOpen);
     if (!isOpen) {
       setCurrentImageIndex(0);
-      setActiveTab("description");
     }
   }
 
@@ -130,20 +125,8 @@ export function ProductDrawer({
     }
   };
 
-  const handleTabChange = (tab: ProductTab) => {
-    setActiveTab(tab);
-    contentRef.current?.scrollTo({ top: 0 });
-  };
-
   if (!mounted) return null;
 
-  const tabs: Array<{ key: ProductTab; label: string }> = product
-    ? [
-        { key: "description", label: "产品简介" },
-        ...(product.ingredients ? [{ key: "ingredients" as const, label: "主要成分" }] : []),
-        ...(product.usage ? [{ key: "usage" as const, label: "使用方法" }] : []),
-      ]
-    : [];
   const hasFooter = Boolean(actionArea || (product?.purchaseLinks && product.purchaseLinks.length > 0));
   const headerTitle = actionArea ? "礼品详情" : "产品详情";
 
@@ -215,7 +198,7 @@ export function ProductDrawer({
             >
               <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start lg:gap-8">
                 {/* 产品图片 */}
-                <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[18px] bg-brand-surface-warm/60 lg:aspect-[4/5]">
+                <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-[18px] bg-brand-surface-warm/60">
                   <AnimatePresence mode="wait">
                     {product.images[currentImageIndex] ? (
                       <m.div
@@ -262,7 +245,7 @@ export function ProductDrawer({
                       >
                         <ChevronRight className="h-4 w-4" strokeWidth={1.8} />
                       </button>
-                      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/20 px-2 py-1 backdrop-blur-sm">
+                      <div className="absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 items-center">
                         {product.images.map((_, index) => (
                           <button
                             key={index}
@@ -270,12 +253,12 @@ export function ProductDrawer({
                             onClick={() => setCurrentImageIndex(index)}
                             aria-label={`第 ${index + 1} 张图片`}
                             aria-current={currentImageIndex === index ? "true" : undefined}
-                            className="group flex h-5 w-5 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer"
+                            className="flex h-6 w-4 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer"
                           >
                             <span
                               className={cn(
-                                "block h-1.5 rounded-full bg-white transition-all duration-300",
-                                currentImageIndex === index ? "w-4 opacity-95" : "w-1.5 opacity-55"
+                                "block h-1.5 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-all duration-300",
+                                currentImageIndex === index ? "w-3.5 opacity-95" : "w-1.5 opacity-55"
                               )}
                             />
                           </button>
@@ -306,92 +289,45 @@ export function ProductDrawer({
                     </p>
                   )}
 
-                  {/* 标签切换 */}
-                  <div className="mt-4">
-                    <div
-                      role="tablist"
-                      aria-label="产品信息"
-                      className="flex h-10 items-center rounded-full bg-brand-surface-warm/70 p-1"
-                    >
-                      {tabs.map((tab) => {
-                        const selected = activeTab === tab.key;
-                        return (
-                          <button
-                            key={tab.key}
-                            type="button"
-                            role="tab"
-                            id={`${a11yId}-tab-${tab.key}`}
-                            aria-selected={selected}
-                            aria-controls={`${a11yId}-panel-${tab.key}`}
-                            onClick={() => handleTabChange(tab.key)}
-                            className={cn(
-                              "relative flex h-full flex-1 items-center justify-center whitespace-nowrap text-[12.5px] transition-colors duration-200 cursor-pointer",
-                              selected
-                                ? "text-brand-charcoal"
-                                : "text-brand-ink-soft hover:text-brand-charcoal"
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                "rounded-full px-3 py-1.5",
-                                selected
-                                  ? "bg-white/85 font-medium shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
-                                  : "font-light"
-                              )}
-                            >
-                              {tab.label}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 标签内容 */}
-                  <div className="mt-4">
-                    <div
-                      role="tabpanel"
-                      id={`${a11yId}-panel-description`}
-                      aria-labelledby={`${a11yId}-tab-description`}
-                      hidden={activeTab !== "description"}
-                    >
+                  {/* 产品信息：直接纵向排布，不再使用标签切换 */}
+                  <div className="mt-4 space-y-4">
+                    <section>
+                      <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
+                        产品简介
+                      </h4>
                       <div
                         className="text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light"
                         dangerouslySetInnerHTML={{
                           __html: sanitizeHtml(product.description),
                         }}
                       />
-                      <div className="mt-4">
+                      <div className="mt-3.5">
                         <XiaohongshuLink categoryName={product.category.name} />
                       </div>
-                    </div>
+                    </section>
                     {product.ingredients && (
-                      <div
-                        role="tabpanel"
-                        id={`${a11yId}-panel-ingredients`}
-                        aria-labelledby={`${a11yId}-tab-ingredients`}
-                        hidden={activeTab !== "ingredients"}
-                      >
+                      <section>
+                        <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
+                          主要成分
+                        </h4>
                         <div
                           className="text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light"
                           dangerouslySetInnerHTML={{
                             __html: sanitizeHtml(product.ingredients),
                           }}
                         />
-                      </div>
+                      </section>
                     )}
                     {product.usage && (
-                      <div
-                        role="tabpanel"
-                        id={`${a11yId}-panel-usage`}
-                        aria-labelledby={`${a11yId}-tab-usage`}
-                        hidden={activeTab !== "usage"}
-                      >
+                      <section>
+                        <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
+                          使用方法
+                        </h4>
                         <div
                           className="text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light"
                           dangerouslySetInnerHTML={{ __html: sanitizeHtml(product.usage) }}
                         />
-                      </div>
+                      </section>
                     )}
                   </div>
                 </div>
