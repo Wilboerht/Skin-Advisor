@@ -2,12 +2,16 @@
 
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import { Headset, NotebookPen, ScanFace } from "lucide-react";
+import { Headset, Loader2, NotebookPen, ScanFace } from "lucide-react";
 
 interface HomeFeatureCardsProps {
   onStartTest: () => void;
   onOpenProfile: () => void;
   onOpenAdvisor: () => void;
+  /** 点击开始后等待限额/授权校验期间展示加载态 */
+  isStarting?: boolean;
+  /** 会话未就绪时点击专属顾问，等待登录态期间展示加载态 */
+  isOpeningAdvisor?: boolean;
 }
 
 const cardBaseClass =
@@ -38,7 +42,7 @@ export function BookmarkShape({ fill = "#E5C8B5" }: { fill?: string }) {
   );
 }
 
-export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: HomeFeatureCardsProps) {
+export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor, isStarting = false, isOpeningAdvisor = false }: HomeFeatureCardsProps) {
   return (
     <div
       className="hero-card-fan relative isolate mx-auto h-[350px] w-full max-w-[380px] shrink-0 select-none sm:h-[410px] sm:max-w-[460px] pc:mx-0 pc:max-w-none"
@@ -49,17 +53,23 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
       <button
         type="button"
         onClick={onOpenAdvisor}
-        aria-label="联系专属顾问"
+        disabled={isOpeningAdvisor}
+        aria-busy={isOpeningAdvisor || undefined}
+        aria-label={isOpeningAdvisor ? "正在打开专属顾问" : "联系专属顾问"}
         aria-haspopup="dialog"
         style={cardStyle("-33deg")}
-        className={`${cardBaseClass} left-0 top-[18%] z-10 h-[80%] w-[46%] justify-start bg-[#C8D1DE] px-7 pt-6 pb-5 pc:left-[22%] pc:top-[24%]`}
+        className={`${cardBaseClass} left-0 top-[18%] z-10 h-[80%] w-[46%] justify-start bg-[#C8D1DE] px-7 pt-6 pb-5 pc:left-[22%] pc:top-[24%] disabled:cursor-wait`}
       >
         <span
           aria-hidden="true"
           className={`${ribbonClass} -top-[13px] right-[9%] h-[58px] w-[50px] text-[#5A4440] sm:-top-[16px] sm:h-[70px] sm:w-[58px] pc:-top-[8.475cqh] pc:h-[25.424cqh] pc:w-[20cqh]`}
         >
           <BookmarkShape fill="#9BA9BE" />
-          <Headset className={ribbonInnerClass} strokeWidth={2.25} />
+          {isOpeningAdvisor ? (
+            <Loader2 className={`${ribbonInnerClass} animate-spin`} strokeWidth={2.25} />
+          ) : (
+            <Headset className={ribbonInnerClass} strokeWidth={2.25} />
+          )}
         </span>
         <span className="block">
           <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[clamp(24px,7.8cqh,46px)]">专属顾问</span>
@@ -70,16 +80,22 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor }: 
       <button
         type="button"
         onClick={onStartTest}
-        aria-label="开始在线测肤"
+        disabled={isStarting}
+        aria-busy={isStarting || undefined}
+        aria-label={isStarting ? "正在检查测肤资格" : "开始在线测肤"}
         style={cardStyle("-11deg")}
-        className={`${cardBaseClass} hero-card-center left-[27%] top-0 z-20 h-[80%] w-[46%] bg-[#F4E9D7] px-7 pt-6 pb-5 pc:left-[31%]`}
+        className={`${cardBaseClass} hero-card-center left-[27%] top-0 z-20 h-[80%] w-[46%] bg-[#F4E9D7] px-7 pt-6 pb-5 pc:left-[31%] disabled:cursor-wait`}
       >
         <span
           aria-hidden="true"
           className={`${ribbonClass} -top-[13px] right-[9%] h-[64px] w-[54px] text-[#6B4A33] sm:-top-[16px] sm:h-[76px] sm:w-[62px] pc:-top-[8.475cqh] pc:h-[28.814cqh] pc:w-[22.373cqh]`}
         >
           <BookmarkShape fill="#E5C8B5" />
-          <ScanFace className={ribbonInnerClass} strokeWidth={2.25} />
+          {isStarting ? (
+            <Loader2 className={`${ribbonInnerClass} animate-spin`} strokeWidth={2.25} />
+          ) : (
+            <ScanFace className={ribbonInnerClass} strokeWidth={2.25} />
+          )}
         </span>
         <span className="block pt-14 sm:pt-16 pc:pt-0">
           <span className="block text-[27px] font-semibold leading-[1.12] tracking-[0.06em] text-brand-primary sm:text-[29px] pc:text-[clamp(24px,7.8cqh,46px)]">在线测肤</span>

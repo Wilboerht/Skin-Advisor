@@ -1192,6 +1192,26 @@ html[data-pc-gate="on"] nav[aria-label="主导航"] {
   display: none !important;
 }
 
+@keyframes analyzing-progress-sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+.analyzing-progress-sheen {
+  animation: analyzing-progress-sheen 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analyzing-progress-sheen {
+    animation: none;
+    opacity: 0;
+  }
+}
+
 /* ========== 弹层降级动效 ========== */
 /* prefers-reduced-motion 时去掉位移/缩放，仅保留 200ms 淡入淡出 */
 @keyframes modal-reduced-fade-in {

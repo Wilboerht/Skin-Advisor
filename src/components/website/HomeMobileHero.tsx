@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { ArrowRight, ChevronRight, Headset, NotebookPen, ScanFace, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, ChevronRight, Headset, Loader2, NotebookPen, ScanFace, Search, ShieldCheck } from "lucide-react";
 
 import { BookmarkShape } from "@/components/website/HomeFeatureCards";
 
@@ -13,6 +13,10 @@ interface HomeMobileHeroProps {
   onStartTest: () => void;
   onOpenProfile: () => void;
   onOpenAdvisor: () => void;
+  /** 点击开始后等待限额/授权校验期间展示加载态 */
+  isStarting?: boolean;
+  /** 会话未就绪时点击专属顾问，等待登录态期间展示加载态 */
+  isOpeningAdvisor?: boolean;
 }
 
 const titleClass =
@@ -35,7 +39,7 @@ function MobileTab({
   );
 }
 
-export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: HomeMobileHeroProps) {
+export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor, isStarting = false, isOpeningAdvisor = false }: HomeMobileHeroProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [isScaled, setIsScaled] = useState(false);
@@ -127,35 +131,60 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
             <button
               type="button"
               onClick={onStartTest}
+              disabled={isStarting}
+              aria-busy={isStarting || undefined}
               aria-haspopup="dialog"
-              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-primary px-6 text-[14px] font-medium tracking-[0.04em] text-white transition-transform active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-primary px-6 text-[14px] font-medium tracking-[0.04em] text-white transition-transform active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer disabled:cursor-wait disabled:opacity-75"
             >
-              开始测肤
-              <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+              {isStarting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  正在检查
+                </>
+              ) : (
+                <>
+                  开始测肤
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+                </>
+              )}
             </button>
           </div>
           <div className="grid w-[45%] max-w-[380px] shrink-0 grid-cols-2 gap-3">
             <button
               type="button"
               onClick={onStartTest}
-              aria-label="开始在线测肤"
+              disabled={isStarting}
+              aria-busy={isStarting || undefined}
+              aria-label={isStarting ? "正在检查测肤资格" : "开始在线测肤"}
               aria-haspopup="dialog"
-              className="col-span-2 flex min-h-[68px] items-center justify-between rounded-[22px] border border-white/70 bg-[#F4E9D7] px-5 text-left shadow-[0_10px_24px_-16px_rgba(70,64,45,0.16)] transition-transform active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 cursor-pointer"
+              className="col-span-2 flex min-h-[68px] items-center justify-between rounded-[22px] border border-white/70 bg-[#F4E9D7] px-5 text-left shadow-[0_10px_24px_-16px_rgba(70,64,45,0.16)] transition-transform active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 cursor-pointer disabled:cursor-wait disabled:opacity-75"
             >
               <span>
                 <span className="block text-[20px] font-semibold tracking-[0.06em] text-brand-primary">在线测肤</span>
-                <span className="mt-1 block text-[11px] tracking-[0.04em] text-brand-charcoal-light">AI 面部分析 · 专属报告</span>
+                <span className="mt-1 block text-[11px] tracking-[0.04em] text-brand-charcoal-light">
+                  {isStarting ? "正在检查，请稍候…" : "AI 面部分析 · 专属报告"}
+                </span>
               </span>
-              <ScanFace className="h-7 w-7 text-[#6B4A33]" strokeWidth={1.55} />
+              {isStarting ? (
+                <Loader2 className="h-7 w-7 animate-spin text-[#6B4A33]" />
+              ) : (
+                <ScanFace className="h-7 w-7 text-[#6B4A33]" strokeWidth={1.55} />
+              )}
             </button>
             <button
               type="button"
               onClick={onOpenAdvisor}
-              aria-label="联系专属顾问"
+              disabled={isOpeningAdvisor}
+              aria-busy={isOpeningAdvisor || undefined}
+              aria-label={isOpeningAdvisor ? "正在打开专属顾问" : "联系专属顾问"}
               aria-haspopup="dialog"
-              className="flex min-h-[62px] flex-col justify-between rounded-[20px] border border-white/70 bg-[#C8D1DE] p-4 text-left shadow-[0_10px_24px_-16px_rgba(70,64,45,0.16)] transition-transform active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 cursor-pointer"
+              className="flex min-h-[62px] flex-col justify-between rounded-[20px] border border-white/70 bg-[#C8D1DE] p-4 text-left shadow-[0_10px_24px_-16px_rgba(70,64,45,0.16)] transition-transform active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 cursor-pointer disabled:cursor-wait disabled:opacity-80"
             >
-              <Headset className="h-5 w-5 text-[#5A4440]" strokeWidth={1.55} />
+              {isOpeningAdvisor ? (
+                <Loader2 className="h-5 w-5 animate-spin text-[#5A4440]" />
+              ) : (
+                <Headset className="h-5 w-5 text-[#5A4440]" strokeWidth={1.55} />
+              )}
               <span className="mt-2 block text-[16px] font-semibold tracking-[0.04em] text-brand-primary">专属顾问</span>
             </button>
             <button
@@ -199,9 +228,11 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
         <button
           type="button"
           onClick={onOpenAdvisor}
-          aria-label="联系专属顾问"
+          disabled={isOpeningAdvisor}
+          aria-busy={isOpeningAdvisor || undefined}
+          aria-label={isOpeningAdvisor ? "正在打开专属顾问" : "联系专属顾问"}
           aria-haspopup="dialog"
-          className="absolute left-[36%] top-[17%] z-10 flex h-[28%] w-[85%] rotate-[16deg] flex-col justify-start rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.08),0_6px_14px_-8px_rgba(23,62,85,0.22)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[14.5%]"
+          className="absolute left-[36%] top-[17%] z-10 flex h-[28%] w-[85%] rotate-[16deg] flex-col justify-start rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.08),0_6px_14px_-8px_rgba(23,62,85,0.22)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer disabled:cursor-wait disabled:opacity-80 md:top-[14.5%]"
         >
           <div className="flex flex-col items-start">
             <div className="flex items-center gap-2.5">
@@ -210,7 +241,11 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
                 aria-hidden="true"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/45 text-[#4A5A6E]"
               >
-                <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
+                {isOpeningAdvisor ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
+                ) : (
+                  <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
+                )}
               </span>
             </div>
             <span className="mt-2 inline-flex items-center rounded-md bg-[#9BA9BE] px-2.5 py-1 text-[13px] font-medium tracking-[0.02em] text-white">
@@ -245,9 +280,11 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
         <button
           type="button"
           onClick={onStartTest}
-          aria-label="开始在线测肤"
+          disabled={isStarting}
+          aria-busy={isStarting || undefined}
+          aria-label={isStarting ? "正在检查测肤资格" : "开始在线测肤"}
           aria-haspopup="dialog"
-          className="group absolute top-[33%] z-20 flex h-[36%] flex-col justify-between rounded-[28px] border border-white/70 bg-[#F4E9D7] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.1),0_8px_18px_-9px_rgba(23,62,85,0.25)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 max-md:rounded-r-none cursor-pointer"
+          className="group absolute top-[33%] z-20 flex h-[36%] flex-col justify-between rounded-[28px] border border-white/70 bg-[#F4E9D7] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.1),0_8px_18px_-9px_rgba(23,62,85,0.25)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 max-md:rounded-r-none cursor-pointer disabled:cursor-wait"
           style={{ left: `${centerLeft}px`, width: `${centerWidth}px` }}
         >
           <MobileTab
@@ -280,8 +317,17 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor }: Ho
               aria-hidden="true"
               className="inline-flex min-h-[46px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-brand-charcoal/10 bg-white px-5 py-2.5 text-[14px] font-semibold tracking-[0.04em] text-brand-primary shadow-[0_4px_10px_rgba(23,62,85,0.16)]"
             >
-              立即开始
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-active:translate-x-0 motion-reduce:transition-none" strokeWidth={2} />
+              {isStarting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />
+                  正在检查
+                </>
+              ) : (
+                <>
+                  立即开始
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-active:translate-x-0 motion-reduce:transition-none" strokeWidth={2} />
+                </>
+              )}
             </span>
           </div>
         </button>

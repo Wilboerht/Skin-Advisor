@@ -4,11 +4,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { ChevronRight, CircleUserRound } from "lucide-react";
+import { ArrowUpRight, ChevronRight, CircleUserRound } from "lucide-react";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useUser } from "@/components/auth/UserProvider";
-import { BrandFollowSection } from "@/components/website/BrandFollowSection";
 import { UserAvatarImage } from "@/components/website/UserAvatarImage";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +16,7 @@ export type TopBarMenuEntry =
           kind: "link";
           key: string;
           label: ReactNode;
+          hint?: ReactNode;
           icon?: ReactNode;
           href: string;
           external?: boolean;
@@ -25,6 +25,7 @@ export type TopBarMenuEntry =
           kind: "button";
           key: string;
           label: ReactNode;
+          hint?: ReactNode;
           icon?: ReactNode;
           onClick: () => void;
           disabled?: boolean;
@@ -64,13 +65,24 @@ const PILL_HOVER_PALETTES = [
 
 const MOBILE_LEGAL_KEYS = new Set(["privacy", "terms"]);
 const MOBILE_SECONDARY_KEYS = new Set(["home", "back-home"]);
-const MOBILE_ICON_TINTS = [
+const MOBILE_ICON_TINTS: Record<string, string> = {
+    gift: "bg-brand-surface-warm text-brand-bronze-dark",
+    "skin-types": "bg-[#DCE4EE] text-[#36588E]",
+    faq: "bg-[#E7EDF0] text-[#4F6B7A]",
+    exit: "bg-[#F1E8DE] text-[#6F5A41]",
+    account: "bg-[#DCE4EE] text-[#36588E]",
+    retest: "bg-[#E7EDF0] text-[#4F6B7A]",
+};
+const MOBILE_ICON_TINT_FALLBACK = [
     "bg-[#DCE4EE] text-[#36588E]",
-    "bg-[#EFE4D6] text-[#6F5A41]",
-    "bg-[#F4E0D5] text-[#8A532F]",
+    "bg-brand-surface-warm text-brand-bronze-dark",
+    "bg-[#E7EDF0] text-[#4F6B7A]",
 ];
 
-function getMobileTone(item: NonDividerMenuEntry): "primary" | "legal" | "secondary" {
+type MobileMenuTone = "primary" | "legal" | "secondary";
+type MobileMenuGroup = { kind: MobileMenuTone; entries: { item: NonDividerMenuEntry; index: number }[] };
+
+function getMobileTone(item: NonDividerMenuEntry): MobileMenuTone {
     if (MOBILE_LEGAL_KEYS.has(item.key)) return "legal";
     if (MOBILE_SECONDARY_KEYS.has(item.key) || (item.kind === "link" && item.external)) {
         return "secondary";
@@ -241,6 +253,23 @@ export function TopBarShell({
         if (currentGroup.length > 0) pillGroups.push(currentGroup);
     }
 
+    // 移动端按语义层级拆分连续菜单项：主入口卡片 / 法务文字链 / 次级入口行
+    const mobileGroups: MobileMenuGroup[] = [];
+    for (const group of pillGroups) {
+        let runTone: MobileMenuTone = "primary";
+        let run: { item: NonDividerMenuEntry; index: number }[] = [];
+        for (const entry of group) {
+            const tone = getMobileTone(entry.item);
+            if (run.length > 0 && tone !== runTone) {
+                mobileGroups.push({ kind: runTone, entries: run });
+                run = [];
+            }
+            runTone = tone;
+            run.push(entry);
+        }
+        if (run.length > 0) mobileGroups.push({ kind: runTone, entries: run });
+    }
+
     const renderMobileItemControl = (
         item: NonDividerMenuEntry,
         className: string,
@@ -268,13 +297,6 @@ export function TopBarShell({
                 {content}
             </button>
         );
-    };
-
-    const getMobileGroupKind = (group: { item: NonDividerMenuEntry; index: number }[]) => {
-        const tones = group.map(({ item }) => getMobileTone(item));
-        if (tones.every((tone) => tone === "legal")) return "legal" as const;
-        if (tones.every((tone) => tone === "secondary")) return "secondary" as const;
-        return "primary" as const;
     };
 
     // 首页菜单打开时保留底部栏（版权/备案/法务），内容区底部需为底栏预留空间
@@ -364,6 +386,133 @@ export function TopBarShell({
                 />
             </Link>
         );
+
+    const renderMobileGroup = (group: MobileMenuGroup, groupIndex: number) => {
+        const entries = group.entries;
+        return (
+            <m.div
+                key={`${group.kind}-${groupIndex}`}
+                custom={{ index: groupIndex }}
+                variants={mobileGroupVariants}
+                className="w-full"
+            >
+                {group.kind === "primary" && (
+                    <div className="divide-y divide-brand-border/45 overflow-hidden rounded-[22px] border border-brand-charcoal/[0.07] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_10px_24px_-20px_rgba(23,62,85,0.28)]">
+                        {entries.map(({ item, index }) => {
+                            const rowClass =
+                                "group flex min-h-[64px] w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors active:bg-brand-selected/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/25 disabled:cursor-not-allowed disabled:opacity-50";
+                            const content = (
+                                <>
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:text-current",
+                                            MOBILE_ICON_TINTS[item.key] ??
+                                                MOBILE_ICON_TINT_FALLBACK[
+                                                    index % MOBILE_ICON_TINT_FALLBACK.length
+                                                ],
+                                        )}
+                                    >
+                                        {item.icon}
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[15.5px] font-medium leading-[1.4] tracking-[0.015em] text-brand-charcoal">
+                                            {item.label}
+                                        </span>
+                                        {item.hint && (
+                                            <span className="mt-0.5 block truncate text-[11.5px] font-light leading-[1.5] text-brand-ink-soft">
+                                                {item.hint}
+                                            </span>
+                                        )}
+                                    </span>
+                                    {item.key === "gift" && (
+                                        <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand-bronze/10 px-2 text-[10px] font-medium tracking-[0.04em] text-brand-bronze-dark ring-1 ring-brand-bronze/15">
+                                            有礼
+                                        </span>
+                                    )}
+                                    {item.kind === "link" && item.external ? (
+                                        <ArrowUpRight
+                                            aria-hidden="true"
+                                            className="h-4 w-4 shrink-0 text-brand-ink-soft/50 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                                            strokeWidth={1.8}
+                                        />
+                                    ) : (
+                                        <ChevronRight
+                                            aria-hidden="true"
+                                            className="h-4 w-4 shrink-0 text-brand-ink-soft/40 transition-transform duration-200 group-hover:translate-x-0.5"
+                                            strokeWidth={1.8}
+                                        />
+                                    )}
+                                </>
+                            );
+                            return (
+                                <div key={item.key}>
+                                    {renderMobileItemControl(item, rowClass, content)}
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {group.kind === "legal" && (
+                    <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5">
+                        {entries.map(({ item }) => {
+                            const legalClass =
+                                "inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-light tracking-[0.02em] text-brand-ink-soft transition-colors hover:bg-white/50 hover:text-brand-charcoal active:bg-white/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-current";
+                            const content = (
+                                <>
+                                    {item.icon}
+                                    <span>{item.label}</span>
+                                </>
+                            );
+                            return (
+                                <div key={item.key}>
+                                    {renderMobileItemControl(item, legalClass, content)}
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {group.kind === "secondary" && (
+                    <div className="flex flex-col gap-2">
+                        {entries.map(({ item }) => {
+                            const secondaryClass =
+                                "group flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 rounded-[16px] border border-brand-border/60 bg-white/45 px-4 text-left text-[13px] font-light tracking-[0.02em] text-brand-charcoal-light shadow-[0_1px_2px_rgba(23,62,85,0.04)] transition-colors hover:border-brand-charcoal/15 hover:bg-white/75 hover:text-brand-charcoal active:bg-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25";
+                            const content = (
+                                <>
+                                    <span className="flex min-w-0 items-center gap-2.5">
+                                        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-brand-ink-soft/80 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-current">
+                                            {item.icon}
+                                        </span>
+                                        <span className="truncate">{item.label}</span>
+                                    </span>
+                                    {item.kind === "link" && item.external ? (
+                                        <ArrowUpRight
+                                            aria-hidden="true"
+                                            className="h-4 w-4 shrink-0 text-brand-ink-soft/55 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                                            strokeWidth={1.8}
+                                        />
+                                    ) : (
+                                        <ChevronRight
+                                            aria-hidden="true"
+                                            className="h-4 w-4 shrink-0 text-brand-ink-soft/45 transition-transform duration-200 group-hover:translate-x-0.5"
+                                            strokeWidth={1.8}
+                                        />
+                                    )}
+                                </>
+                            );
+                            return (
+                                <div key={item.key}>
+                                    {renderMobileItemControl(item, secondaryClass, content)}
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </m.div>
+        );
+    };
 
     return (
         <header
@@ -511,121 +660,36 @@ export function TopBarShell({
                             </div>
 
                             <div
-                                className="relative z-10 my-auto flex w-full max-w-[380px] flex-col gap-5 pc:hidden"
+                                className="relative z-10 flex w-full max-w-[380px] flex-1 flex-col pc:hidden"
                                 onClick={(event) => event.stopPropagation()}
                             >
-                                {pillGroups.map((group, groupIndex) => {
-                                    const groupKind = getMobileGroupKind(group);
-                                    return (
-                                        <m.div
-                                            key={groupIndex}
-                                            custom={{ index: groupIndex }}
-                                            variants={mobileGroupVariants}
-                                            className="w-full"
-                                        >
-                                            {groupKind === "primary" && (
-                                                <div className="divide-y divide-brand-border/50 overflow-hidden rounded-[24px] border border-brand-charcoal/[0.08] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.05),0_6px_14px_-12px_rgba(23,62,85,0.2)]">
-                                                    {group.map(({ item, index }) => {
-                                                        const rowClass =
-                                                            "group flex min-h-[60px] w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors active:bg-brand-selected/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/30 disabled:cursor-not-allowed disabled:opacity-50";
-                                                        const content = (
-                                                            <>
-                                                                <span
-                                                                    aria-hidden="true"
-                                                                    className={cn(
-                                                                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:text-current",
-                                                                        MOBILE_ICON_TINTS[
-                                                                            index % MOBILE_ICON_TINTS.length
-                                                                        ],
-                                                                    )}
-                                                                >
-                                                                    {item.icon}
-                                                                </span>
-                                                                <span className="min-w-0 flex-1 truncate text-[16px] font-medium tracking-[0.02em] text-brand-charcoal">
-                                                                    {item.label}
-                                                                </span>
-                                                                {item.key === "gift" && (
-                                                                    <span className="shrink-0 rounded-full bg-brand-gold/20 px-2 py-0.5 text-[10px] font-medium text-brand-bronze-dark">
-                                                                        有礼
-                                                                    </span>
-                                                                )}
-                                                                <ChevronRight
-                                                                    aria-hidden="true"
-                                                                    className="h-4 w-4 shrink-0 text-brand-ink-soft/45 transition-transform duration-200 group-hover:translate-x-0.5"
-                                                                    strokeWidth={1.8}
-                                                                />
-                                                            </>
-                                                        );
-                                                        return (
-                                                            <div key={item.key}>
-                                                                {renderMobileItemControl(
-                                                                    item,
-                                                                    rowClass,
-                                                                    content,
-                                                                )}
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </div>
-                                            )}
+                                <div className="pt-6">
+                                    <p className="text-[10.5px] font-medium uppercase tracking-[0.22em] text-brand-bronze-dark/75">
+                                        NIHPLOD · 肌智派
+                                    </p>
+                                    <h2 className="mt-2 text-[25px] font-medium leading-[1.3] tracking-[0.02em] text-brand-charcoal">
+                                        探索更多
+                                    </h2>
+                                    <p className="mt-1.5 text-[12.5px] font-light leading-[1.7] text-brand-ink-soft">
+                                        发现更多肌智派服务与品牌信息
+                                    </p>
+                                </div>
 
-                                            {groupKind === "legal" && (
-                                                <div className="grid grid-cols-2 gap-2.5">
-                                                    {group.map(({ item }) => {
-                                                        const legalClass =
-                                                            "flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-brand-border/70 bg-brand-surface-warm/70 px-3 text-[13px] font-light tracking-[0.03em] text-brand-charcoal/80 shadow-[0_1px_2px_rgba(23,62,85,0.05)] transition-colors active:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:text-current";
-                                                        const content = (
-                                                            <>
-                                                                {item.icon}
-                                                                <span>{item.label}</span>
-                                                            </>
-                                                        );
-                                                        return (
-                                                            <div key={item.key}>
-                                                                {renderMobileItemControl(
-                                                                    item,
-                                                                    legalClass,
-                                                                    content,
-                                                                )}
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </div>
-                                            )}
+                                <div className="mt-5 flex flex-col gap-3.5">
+                                    {mobileGroups.map((group, groupIndex) =>
+                                        group.kind === "primary"
+                                            ? renderMobileGroup(group, groupIndex)
+                                            : null,
+                                    )}
+                                </div>
 
-                                            {groupKind === "secondary" && (
-                                                <div className="flex flex-col gap-2.5">
-                                                    {group.map(({ item }) => {
-                                                        const secondaryClass =
-                                                            "flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-brand-border/70 bg-brand-surface-warm/70 px-5 text-[14px] font-medium tracking-[0.03em] text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.05)] transition-colors active:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-current";
-                                                        const content = (
-                                                            <>
-                                                                {item.icon}
-                                                                <span>{item.label}</span>
-                                                            </>
-                                                        );
-                                                        return (
-                                                            <div key={item.key}>
-                                                                {renderMobileItemControl(
-                                                                    item,
-                                                                    secondaryClass,
-                                                                    content,
-                                                                )}
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </div>
-                                            )}
-                                        </m.div>
-                                    );
-                                })}
-                                <m.div
-                                    custom={{ index: pillGroups.length }}
-                                    variants={mobileGroupVariants}
-                                    className="w-full"
-                                >
-                                    <BrandFollowSection />
-                                </m.div>
+                                <div className="mt-auto flex flex-col gap-3 pt-8">
+                                    {mobileGroups.map((group, groupIndex) =>
+                                        group.kind !== "primary"
+                                            ? renderMobileGroup(group, groupIndex)
+                                            : null,
+                                    )}
+                                </div>
                             </div>
 
                             <div

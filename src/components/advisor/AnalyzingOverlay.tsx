@@ -215,7 +215,7 @@ export function AnalyzingOverlay({
                 className="bg-brand-canvas"
             >
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-6 pt-4 md:px-10 md:pb-8 md:pt-6">
-                    <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col md:max-w-[460px]">
+                    <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
                         {/* 派系错落展示：左图右文 / 左文右图 */}
                         <div
                             key={pairIndex}
@@ -259,29 +259,44 @@ export function AnalyzingOverlay({
                                 aria-valuenow={Math.round(progress)}
                                 aria-valuemin={0}
                                 aria-valuemax={100}
+                                aria-valuetext={getStatusText(progress)}
                                 aria-label="分析进度"
-                                className="mt-2.5 h-[5px] w-full overflow-hidden rounded-full bg-brand-border/70"
+                                className="mt-3 h-[6px] w-full overflow-hidden rounded-full bg-brand-charcoal/[0.08]"
                             >
                                 <div
-                                    className="h-full w-full origin-left rounded-full bg-brand-progress transition-transform duration-500 ease-out"
+                                    className="relative h-full w-full origin-left overflow-hidden rounded-full bg-gradient-to-r from-brand-charcoal to-brand-progress transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                                     style={{
                                         transform: `scaleX(${Math.max(0, Math.min(100, progress)) / 100})`,
                                     }}
-                                />
+                                >
+                                    {progress > 0 && progress < 100 && (
+                                        <span
+                                            aria-hidden="true"
+                                            className="analyzing-progress-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent"
+                                        />
+                                    )}
+                                </div>
                             </div>
 
-                            <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                <p
-                                    aria-live="polite"
-                                    className="text-[16px] font-normal leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[17px]"
-                                >
-                                    {getStatusText(progress)}
-                                </p>
-                                {elapsedSeconds >= 8 && (
-                                    <span className="text-[11px] tabular-nums text-muted-foreground">
-                                        已等待 {elapsedSeconds} 秒
-                                    </span>
-                                )}
+                            <div className="mt-3 flex items-baseline justify-between gap-3">
+                                <div className="min-w-0">
+                                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                        <p
+                                            aria-live="polite"
+                                            className="text-[16px] font-normal leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[17px]"
+                                        >
+                                            {getStatusText(progress)}
+                                        </p>
+                                        {elapsedSeconds >= 8 && (
+                                            <span className="text-[11px] tabular-nums text-muted-foreground">
+                                                已等待 {elapsedSeconds} 秒
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                                <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-brand-charcoal-light/70">
+                                    {Math.round(Math.max(0, Math.min(100, progress)))}%
+                                </span>
                             </div>
 
                             {queuePosition !== undefined && queuePosition > 0 && (

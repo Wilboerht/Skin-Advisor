@@ -162,16 +162,17 @@ function AdvisorMobileBody({
                     animated={false}
                     interactive={false}
                 >
-                    <div className="mb-3.5 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-surface-warm/75 text-brand-ink-soft/80">
+                    <div className="mb-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/60 text-brand-bronze-dark/80 ring-1 ring-brand-bronze/15">
                                 <QrCode className="h-3.5 w-3.5" strokeWidth={1.7} />
                             </span>
                             <h3 className="text-[14.5px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
-                                打开方式
+                                扫码添加顾问
                             </h3>
                         </div>
-                        <span className="inline-flex h-5 items-center rounded-full bg-brand-surface-warm/70 px-2.5 text-[10.5px] font-normal tracking-[0.03em] text-brand-ink-soft">
+                        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-brand-bronze/25 bg-white/70 px-2.5 text-[11px] font-medium leading-none tracking-[0.05em] text-brand-bronze-dark shadow-[0_1px_2px_rgba(111,90,65,0.08)]">
+                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-bronze" />
                             微信扫码
                         </span>
                     </div>

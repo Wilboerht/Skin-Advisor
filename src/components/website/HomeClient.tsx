@@ -161,6 +161,8 @@ export default function HomeClient() {
   const { openAuthModal } = useAuthModal();
   const [isLoading, setIsLoading] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [isAdvisorOpening, setIsAdvisorOpening] = useState(false);
+  const advisorOpeningRef = useRef(false);
   const { initSession } = useAdvisorAnalytics();
   const { user, isInitialized, refresh: refreshUser } = useAuth();
 
@@ -521,6 +523,8 @@ export default function HomeClient() {
         return;
       }
 
+      // 已登录用户：限额校验与授权确认并行，减少点击后到弹窗出现之间的等待
+      const consentPromise = userRef.current ? ensureClientConsent() : null;
       // Check test limit first
       const limit = await checkTestLimit();
 
@@ -557,7 +561,7 @@ export default function HomeClient() {
       // 登录用户开测前先确认服务端授权完整：本地旧记录可能已过期/缺 scope，
       // 若只凭本地判定跳过 legal 屏，会在分析阶段才被服务端打回
       if (latestUser) {
-        const consent = await ensureClientConsent();
+        const consent = await (consentPromise ?? ensureClientConsent());
         if (startCancelledRef.current) return;
         if (consent === "granted") setPrivacyConsentPresent(true);
         else if (consent === "required") setPrivacyConsentPresent(false);
@@ -597,15 +601,31 @@ export default function HomeClient() {
   };
 
   const openAdvisorModal = async () => {
-    if (!isInitialized) {
-      await refreshUser();
-    }
-    if (!userRef.current) {
-      // 未登录统一走「我的」账户弹层的登录拦截视图，不展示顾问标题
-      openAccountModal("profile");
+    if (advisorOpeningRef.current) return;
+    // 会话已初始化：同步打开，无需 loading
+    if (isInitializedRef.current) {
+      if (!userRef.current) {
+        // 未登录统一走「我的」账户弹层的登录拦截视图，不展示顾问标题
+        openAccountModal("profile");
+        return;
+      }
+      setShowAdvisorModal(true);
       return;
     }
-    setShowAdvisorModal(true);
+    // 会话未初始化：等待 /api/auth/me 期间给按钮加载反馈
+    advisorOpeningRef.current = true;
+    setIsAdvisorOpening(true);
+    try {
+      await refreshUser();
+      if (!userRef.current) {
+        openAccountModal("profile");
+        return;
+      }
+      setShowAdvisorModal(true);
+    } finally {
+      advisorOpeningRef.current = false;
+      setIsAdvisorOpening(false);
+    }
   };
 
   const heroCta = (
@@ -695,6 +715,8 @@ export default function HomeClient() {
               onStartTest={handleStart}
               onOpenProfile={() => openAccountModal("diary")}
               onOpenAdvisor={openAdvisorModal}
+              isStarting={isStarting}
+              isOpeningAdvisor={isAdvisorOpening}
             />
             <div className="mx-auto grid w-full max-w-[clamp(1600px,83.33vw,3200px)] flex-1 grid-cols-1 items-center gap-2 px-6 py-8 max-pc:hidden sm:px-10 sm:py-10 pc:max-w-[clamp(1600px,83.33vw,3200px)] pc:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] pc:gap-6 pc:pl-[8%] pc:pr-[1%] pc:py-6 2k:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
               <section className="home-hero-copy relative z-20 flex flex-col items-start text-left motion-safe:animate-fade-in-up">
@@ -731,6 +753,8 @@ export default function HomeClient() {
                   onStartTest={handleStart}
                   onOpenProfile={() => openAccountModal("diary")}
                   onOpenAdvisor={openAdvisorModal}
+                  isStarting={isStarting}
+                  isOpeningAdvisor={isAdvisorOpening}
                 />
               </div>
             </div>
