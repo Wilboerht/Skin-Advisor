@@ -9,11 +9,14 @@ export function buildReportShareUrl(sessionId?: string | null): string {
 }
 
 /** Render a high-contrast QR image for the ticket stub. */
-export async function createReportQrDataUrl(value: string): Promise<string> {
+export async function createReportQrDataUrl(
+    value: string,
+    options?: { margin?: number; errorCorrectionLevel?: "L" | "M" | "Q" | "H" }
+): Promise<string> {
     return QRCode.toDataURL(value, {
         width: 416,
-        margin: 1,
-        errorCorrectionLevel: "M",
+        margin: options?.margin ?? 1,
+        errorCorrectionLevel: options?.errorCorrectionLevel ?? "M",
         color: { dark: "#173E59", light: "#FFFFFF" },
     });
 }

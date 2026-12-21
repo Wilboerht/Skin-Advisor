@@ -20,6 +20,27 @@ const MINIPROGRAM_QR_SRC =
 const subscribeNoop = () => () => {};
 const getServerSnapshot = () => false;
 
+function QrCenterLogo() {
+    return (
+        <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center"
+        >
+            <span className="flex w-[24%] items-center justify-center bg-white p-1">
+                <Image
+                    src="/images/pc-gate-qr-logo.jpg"
+                    alt=""
+                    width={640}
+                    height={640}
+                    unoptimized
+                    draggable={false}
+                    className="h-auto w-full object-contain"
+                />
+            </span>
+        </span>
+    );
+}
+
 function WeChatIcon({ className }: { className?: string }) {
     return (
         <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -92,7 +113,7 @@ export function PcGuide() {
         probe.src = MINIPROGRAM_QR_SRC;
 
         const targetUrl = `${window.location.origin}${window.location.pathname}${window.location.search}`;
-        createReportQrDataUrl(targetUrl)
+        createReportQrDataUrl(targetUrl, { margin: 0, errorCorrectionLevel: "H" })
             .then((dataUrl) => {
                 if (!cancelled) setSiteQr(dataUrl);
             })
@@ -149,7 +170,7 @@ export function PcGuide() {
                         手机扫码，
                     </span>
                     <span className="text-[clamp(26px,2.7vw,38px)] font-semibold text-brand-royal 2k:text-[clamp(38px,2.4vw,48px)]">
-                        开启专属护肤体验
+                        开启专属您的护肤体验
                     </span>
                 </h1>
 
@@ -191,7 +212,7 @@ export function PcGuide() {
                                     }}
                                 >
                                     <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-7 2k:grid-cols-[240px_minmax(0,1fr)]">
-                                        <div className="relative mx-auto aspect-square w-full max-w-[220px] self-start overflow-hidden rounded-[24px] border border-brand-border/80 bg-white p-3.5 shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)] sm:mx-0 sm:max-w-none 2k:rounded-[28px]">
+                                        <div className="relative mx-auto aspect-square w-full max-w-[220px] self-start overflow-hidden rounded-[24px] border border-brand-border/80 bg-white p-[22px] shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)] sm:mx-0 sm:max-w-none 2k:rounded-[28px]">
                                             {mpQrStatus === "ready" ? (
                                                 <Image
                                                     src={MINIPROGRAM_QR_SRC}
@@ -215,8 +236,9 @@ export function PcGuide() {
                                                     <QrCode className="h-10 w-10 text-brand-tan opacity-60" strokeWidth={1.4} />
                                                 </div>
                                             )}
+                                            {mpQrStatus === "ready" && <QrCenterLogo />}
                                         </div>
-                                        <div className="flex min-w-0 flex-col sm:py-3.5">
+                                        <div className="flex min-w-0 flex-col sm:py-[22px]">
                                             <div className="flex items-center gap-2">
                                                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-selected text-brand-charcoal ring-1 ring-brand-border/50">
                                                     <WeChatIcon className="h-4 w-4" />
@@ -225,7 +247,7 @@ export function PcGuide() {
                                                     微信小程序
                                                 </span>
                                                 <span className="ml-1 rounded-full border border-brand-bronze/25 bg-brand-bronze/[0.06] px-2 py-0.5 text-[10px] font-medium tracking-[0.06em] text-brand-bronze-dark">
-                                                    推荐
+                                                    专属顾问
                                                 </span>
                                             </div>
                                             <h2 className="mt-4 text-[clamp(21px,1.8vw,25px)] font-semibold leading-[1.3] tracking-[0.02em] text-brand-primary">
@@ -260,7 +282,7 @@ export function PcGuide() {
                                     }}
                                 >
                                     <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-7 2k:grid-cols-[240px_minmax(0,1fr)]">
-                                        <div className="relative mx-auto aspect-square w-full max-w-[220px] self-start overflow-hidden rounded-[24px] border border-brand-border/80 bg-white p-3.5 shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)] sm:mx-0 sm:max-w-none 2k:rounded-[28px]">
+                                        <div className="relative mx-auto aspect-square w-full max-w-[220px] self-start overflow-hidden rounded-[24px] border border-brand-border/80 bg-white p-[22px] shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)] sm:mx-0 sm:max-w-none 2k:rounded-[28px]">
                                             {siteQr ? (
                                                 <Image
                                                     src={siteQr}
@@ -276,17 +298,18 @@ export function PcGuide() {
                                                     <QrCode className="h-10 w-10 text-brand-tan opacity-60" strokeWidth={1.4} />
                                                 </div>
                                             )}
+                                            {siteQr && <QrCenterLogo />}
                                         </div>
-                                        <div className="flex min-w-0 flex-col sm:py-3.5">
+                                        <div className="flex min-w-0 flex-col sm:py-[22px]">
                                             <div className="flex items-center gap-2">
                                                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-selected text-brand-charcoal ring-1 ring-brand-border/50">
-                                                    <Globe className="h-4 w-4" strokeWidth={1.7} />
+                                                    <Globe className="h-4 w-4" strokeWidth={2} />
                                                 </span>
                                                 <span className="text-[13px] font-medium tracking-[0.02em] text-brand-charcoal">
                                                     手机网页版
                                                 </span>
                                                 <span className="ml-1 rounded-full border border-brand-bronze/25 bg-brand-bronze/[0.06] px-2 py-0.5 text-[10px] font-medium tracking-[0.06em] text-brand-bronze-dark">
-                                                    免下载
+                                                    打卡有礼
                                                 </span>
                                             </div>
                                             <h2 className="mt-4 text-[clamp(21px,1.8vw,25px)] font-semibold leading-[1.3] tracking-[0.02em] text-brand-primary">
