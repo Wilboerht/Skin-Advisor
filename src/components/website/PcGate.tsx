@@ -136,7 +136,19 @@ export function PcGuide() {
         <div className="pc-guide-root fixed inset-0 z-[var(--z-pc-guide)] overflow-y-auto overflow-x-hidden bg-brand-canvas text-brand-charcoal">
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 right-0 z-0 h-[clamp(240px,42vh,460px)] w-[clamp(280px,36vw,540px)]"
+                className="pointer-events-none absolute bottom-0 left-0 z-0 h-[clamp(240px,42vh,460px)] w-[clamp(400px,58vw,900px)]"
+                style={{
+                    backgroundImage: "radial-gradient(rgba(23,62,85,0.2) 1px, transparent 1px)",
+                    backgroundSize: "18px 18px",
+                    WebkitMaskImage:
+                        "radial-gradient(ellipse 92% 92% at 0% 100%, #000 0%, rgba(0,0,0,0.55) 42%, transparent 76%)",
+                    maskImage:
+                        "radial-gradient(ellipse 92% 92% at 0% 100%, #000 0%, rgba(0,0,0,0.55) 42%, transparent 76%)",
+                }}
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 right-0 z-0 h-[clamp(240px,42vh,460px)] w-[clamp(400px,58vw,900px)]"
                 style={{
                     backgroundImage: "radial-gradient(rgba(23,62,85,0.2) 1px, transparent 1px)",
                     backgroundSize: "18px 18px",
@@ -225,7 +237,7 @@ export function PcGuide() {
                         colors={["#2E4D9E", "#C9A46A", "#173E59"]}
                         fillOpacity={0.06}
                         idleGlow={0.24}
-                        animated
+                        animated={gateActive}
                     >
                         <div className="[perspective:1400px]">
                             <div
