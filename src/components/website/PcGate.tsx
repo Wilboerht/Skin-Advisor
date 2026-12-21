@@ -133,7 +133,7 @@ export function PcGuide() {
     }, [pathname]);
 
     return (
-        <div className="pc-guide-root fixed inset-0 z-[var(--z-pc-guide)] overflow-y-auto overflow-x-hidden bg-brand-canvas text-brand-charcoal">
+        <div className="pc-guide-root fixed inset-0 z-[var(--z-pc-guide)] overflow-y-auto overflow-x-hidden bg-[#EDE9DF] text-brand-charcoal">
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute bottom-0 left-0 z-0 h-[clamp(240px,42vh,460px)] w-[clamp(400px,58vw,900px)] max-w-full"

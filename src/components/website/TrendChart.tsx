@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 export interface TrendMetric {
   key: string;
@@ -14,19 +14,19 @@ export interface TrendsData {
   metrics?: TrendMetric[];
 }
 
-const TREND_LINE_COLOR = "#2E4D9E";
+const TREND_LINE_COLOR = "#9C7B56";
 
 /** 肌肤变化图（纯 SVG，无图表库依赖）：平滑曲线 + 渐变面积 + 最新评分摘要 */
 export function TrendChart({
   trends,
   label = "综合评分",
-  hideSummary = false,
+  summaryAction,
 }: {
   trends: TrendsData;
   totalTests?: number;
   label?: string;
-  /** PC 护肤档案：摘要由面板标题行承载，仅保留图表本体 */
-  hideSummary?: boolean;
+  /** 摘要行右侧的操作区（如趋势指标下拉） */
+  summaryAction?: ReactNode;
 }) {
   // 实例级唯一 ID，避免同页多图表实例的渐变 defs 互相覆盖
   const gradientId = `trendArea-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -37,21 +37,23 @@ export function TrendChart({
     setActiveIndex(null);
   }, [trends]);
   const W = 640;
-  const H = 250;
+  const H = 190;
   const PAD_L = 12;
   const PAD_R = 12;
-  const PAD_TOP = 18;
-  const PAD_BOTTOM = 36;
+  const PAD_TOP = 14;
+  const PAD_BOTTOM = 30;
 
   const scores = trends.scores;
   const n = scores.length;
   const min = Math.min(...scores);
   const max = Math.max(...scores);
-  // Y 域对齐到 10 的整倍并留余量，刻度才有"数据感"
-  let lo = Math.max(0, Math.floor((min - 8) / 10) * 10);
-  let hi = Math.min(100, Math.ceil((max + 8) / 10) * 10);
-  if (hi - lo < 20) hi = Math.min(100, lo + 20);
-  if (hi - lo < 20) lo = Math.max(0, hi - 20);
+  // Y 域按实际波动自适应收紧，避免分差小时曲线被压在底部、卡片显得过高
+  const dataSpan = max - min;
+  const domainPadding = Math.max(4, Math.round(dataSpan * 0.35));
+  let lo = Math.max(0, Math.floor((min - domainPadding) / 5) * 5);
+  let hi = Math.min(100, Math.ceil((max + domainPadding) / 5) * 5);
+  if (hi - lo < 10) hi = Math.min(100, lo + 10);
+  if (hi - lo < 10) lo = Math.max(0, hi - 10);
 
   const yOf = (v: number) => PAD_TOP + ((hi - v) / (hi - lo)) * (H - PAD_TOP - PAD_BOTTOM);
 
@@ -96,11 +98,6 @@ export function TrendChart({
 
   const latest = scores[n - 1];
   const delta = n >= 2 ? latest - scores[n - 2] : 0;
-  const latestDate = new Date(trends.dates[n - 1]).toLocaleDateString("zh-CN", {
-    month: "numeric",
-    day: "numeric",
-  });
-
   const fmtDay = (d: string) =>
     new Date(d).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" });
 
@@ -113,25 +110,24 @@ export function TrendChart({
 
   return (
     <div>
-      {/* 摘要：只保留最新指标、大号分数与较上次变化；点选数据点后就地显示当日分数 */}
-      {!hideSummary && (
-        <div className="mb-2 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p
-              className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft"
-              aria-live="polite"
-            >
-              {activePoint
-                ? `${fmtDay(activePoint.date)} 测`
-                : `最新${label} · ${latestDate} 测`}
-            </p>
-            <p className="mt-1.5 flex items-baseline gap-1.5">
-              <span className="text-[40px] font-medium leading-none tabular-nums tracking-[-0.02em] text-brand-charcoal">
-                {activePoint ? activePoint.score : latest}
-              </span>
-              <span className="text-[13px] font-light text-brand-ink-soft">分</span>
-            </p>
-          </div>
+      {/* 摘要：最新指标/日期 + 指标切换 + 大号分数与较上次变化；点选数据点后就地显示当日分数 */}
+      <div className="mb-3">
+        <div className="flex items-center justify-between gap-3">
+          <p
+            className="min-w-0 truncate text-[12px] font-light tracking-[0.03em] text-brand-ink-soft"
+            aria-live="polite"
+          >
+            {activePoint ? `${fmtDay(activePoint.date)} 测` : `最新${label}`}
+          </p>
+          {summaryAction && <div className="shrink-0">{summaryAction}</div>}
+        </div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <p className="flex items-baseline gap-1.5">
+            <span className="text-[34px] font-medium leading-none tabular-nums tracking-[-0.02em] text-brand-charcoal">
+              {activePoint ? activePoint.score : latest}
+            </span>
+            <span className="text-[13px] font-light text-brand-ink-soft">分</span>
+          </p>
           {!activePoint && delta !== 0 && (
             <span
               className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-[12px] font-medium tabular-nums ${
@@ -146,17 +142,8 @@ export function TrendChart({
             </span>
           )}
         </div>
-      )}
-
-      {hideSummary && activePoint && (
-        <p
-          className="mb-1 text-right text-[12px] font-light text-brand-ink-soft"
-          aria-live="polite"
-        >
-          {fmtDay(activePoint.date)} · {activePoint.score} 分
-        </p>
-      )}
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="group" aria-label={`近几次测肤${label}趋势`}>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto outline-none" role="group" aria-label={`近几次测肤${label}趋势`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={TREND_LINE_COLOR} stopOpacity="0.14" />
@@ -201,7 +188,8 @@ export function TrendChart({
                 role="button"
                 tabIndex={isTabbable ? 0 : -1}
                 aria-label={`${fmtDay(p.date)} · ${p.score} 分`}
-                className="cursor-pointer focus-visible:outline-none"
+                className="cursor-pointer outline-none focus:outline-none focus-visible:outline-none"
+                style={{ outline: "none" }}
                 onClick={() => setActiveIndex(isActive ? null : i)}
                 onKeyDown={(event) => {
                   if (event.key === "ArrowLeft") {

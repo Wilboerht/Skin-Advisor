@@ -154,18 +154,21 @@ export function DiaryTimeline({
 
   if (loading) {
     return (
-      <div className="animate-pulse space-y-4 pt-1">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="flex gap-4">
-            <div className="w-7 shrink-0">
-              <div className="h-5 w-5 mx-auto rounded-md bg-brand-charcoal/[0.08]" />
+      <div role="status" aria-live="polite">
+        <span className="sr-only">护肤记录加载中</span>
+        <div aria-hidden="true" className="animate-pulse space-y-4 pt-1">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex gap-4">
+              <div className="w-7 shrink-0">
+                <div className="h-5 w-5 mx-auto rounded-md bg-brand-charcoal/[0.08]" />
+              </div>
+              <div className="flex-1 space-y-2 py-1">
+                <div className="h-3 w-2/5 rounded-full bg-brand-charcoal/[0.06]" />
+                <div className="h-3 w-4/5 rounded-full bg-brand-charcoal/[0.04]" />
+              </div>
             </div>
-            <div className="flex-1 space-y-2 py-1">
-              <div className="h-3 w-2/5 rounded-full bg-brand-charcoal/[0.06]" />
-              <div className="h-3 w-4/5 rounded-full bg-brand-charcoal/[0.04]" />
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     );
   }

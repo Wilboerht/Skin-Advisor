@@ -1175,6 +1175,7 @@ html.hide-page-scrollbar::-webkit-scrollbar {
 
 html[data-pc-gate="on"] {
   overflow: hidden;
+  background-color: #EDE9DF;
 }
 
 html[data-pc-gate="on"] body {

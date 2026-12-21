@@ -16,6 +16,8 @@ interface BorderGlowProps {
   colors?: string[];
   fillOpacity?: number;
   idleGlow?: number;
+  /** 是否响应指针移动触发流光（移动端可关闭，保持静态细描边） */
+  interactive?: boolean;
 }
 
 function parseHSL(hslStr: string): { h: number; s: number; l: number } {
@@ -103,6 +105,7 @@ const BorderGlow: React.FC<BorderGlowProps> = ({
   colors = ['#c084fc', '#f472b6', '#38bdf8'],
   fillOpacity = 0.5,
   idleGlow = 0,
+  interactive = true,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
@@ -139,13 +142,13 @@ const BorderGlow: React.FC<BorderGlowProps> = ({
 
   const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const card = cardRef.current;
-    if (!card) return;
+    if (!card || !interactive) return;
     const rect = card.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     setEdgeProximity(getEdgeProximity(card, x, y));
     setCursorAngle(getCursorAngle(card, x, y));
-  }, [getEdgeProximity, getCursorAngle]);
+  }, [getEdgeProximity, getCursorAngle, interactive]);
 
   useEffect(() => {
     if (!animated) return;

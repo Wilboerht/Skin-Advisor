@@ -578,7 +578,7 @@ export function DiaryPanel({
   // 新用户空态：首屏加载完成、无错误且完全无记录时，用跨列 hero 空态替代双列布局
   // （加载中走骨架屏、错误走各自错误条，都不会被误判为空态）
   const isEmpty =
-    entriesLoaded && testsLoaded && !entriesError && !testsError &&
+    entriesLoaded && testsLoaded && !entriesError && !testsError && !sessionExpired &&
     entries.length === 0 && tests.length === 0;
 
   // 面板级操作区：去测肤（站内测肤流程）+ 今日打卡 CTA。
@@ -635,15 +635,40 @@ export function DiaryPanel({
   );
 
   const isDesktop = useIsDesktop();
-  const latestTrendValue = (() => {
-    if (!aggregatedTrends) return undefined;
-    const values = selectedTrendMetric?.values ?? aggregatedTrends.scores;
-    for (let i = values.length - 1; i >= 0; i -= 1) {
-      if (typeof values[i] === "number") return values[i] as number;
-    }
-    return undefined;
-  })();
   const nextCheckinPoints = checkinPointsForStreak((summary?.currentStreak ?? 0) + 1);
+
+  const mobileCheckInButton = !isDesktop && showCheckInSection ? (
+    <button
+      type="button"
+      onClick={() => setCheckIn({ open: true, existing: manualTodayEntry, dateStr: todayStr })}
+      aria-label={manualTodayEntry ? "编辑今日打卡" : "今日打卡"}
+      className={`mb-5 flex h-12 w-full items-center justify-between gap-3 rounded-[18px] border border-white/70 bg-[#C8D1DE] px-4 text-left shadow-[0_1px_2px_rgba(23,62,85,0.08)] transition-transform active:scale-[0.99] motion-reduce:transition-none cursor-pointer ${
+        manualTodayEntry ? "opacity-85" : ""
+      }`}
+    >
+      <span className="flex items-center gap-2 text-brand-primary">
+        {manualTodayEntry ? (
+          <Check className="h-4 w-4" strokeWidth={2} />
+        ) : (
+          <CalendarCheck className="h-4 w-4" strokeWidth={1.8} />
+        )}
+        <span className="text-[14px] font-medium tracking-[0.02em]">
+          {manualTodayEntry ? "今日已打卡" : "今日打卡"}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-normal text-[#4A5A6E]">
+        {manualTodayEntry ? (
+          "点击编辑今日记录"
+        ) : (
+          <>
+            打卡领积分
+            <span className="tabular-nums text-brand-primary">+{nextCheckinPoints}</span>
+          </>
+        )}
+        <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+      </span>
+    </button>
+  ) : null;
 
   const rangeTabs = aggregatedTrends ? (
     <div
@@ -737,6 +762,20 @@ export function DiaryPanel({
     </div>
   ) : null;
 
+  const trendSkeleton = (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">肌肤变化加载中</span>
+      <div aria-hidden="true" className="animate-pulse">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="h-3 w-32 rounded-full bg-white/70" />
+          <div className="h-8 w-24 rounded-full bg-white/70" />
+        </div>
+        <div className="mb-4 h-9 w-24 rounded-lg bg-white/75" />
+        <div className="h-20 rounded-[14px] bg-white/45" />
+      </div>
+    </div>
+  );
+
   const trendSection = (
     <section className="mb-7 pc:mb-0">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -744,43 +783,12 @@ export function DiaryPanel({
           <TrendingUp className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           肌肤变化
         </h3>
-        {rangeTabs && <div className="pc:hidden">{rangeTabs}</div>}
+        {rangeTabs && <div className="shrink-0">{rangeTabs}</div>}
       </div>
 
-      {isDesktop && typeof latestTrendValue === "number" && (
-        <div className="mb-3 flex justify-end">
-          <p className="inline-flex items-baseline gap-1 text-[12px] font-light text-brand-ink-soft">
-            最新{trendMetricLabel}
-            <span className="text-[18px] font-medium tabular-nums text-brand-charcoal">
-              {latestTrendValue}
-            </span>
-            分
-          </p>
-        </div>
-      )}
-
       <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
-        {aggregatedTrends && (rangeTabs || metricSelect) && (
-          <div
-            className={`mb-4 items-center justify-between gap-2 ${
-              metricSelect ? "flex" : "hidden pc:flex"
-            }`}
-          >
-            <div className="hidden pc:block">{rangeTabs}</div>
-            {metricSelect && <div className="ml-auto">{metricSelect}</div>}
-          </div>
-        )}
-        {!trendsLoaded || !entriesLoaded ? (
-          <div className="animate-pulse">
-            <div className="mb-3 flex items-end justify-between">
-              <div>
-                <div className="mb-2.5 h-3 w-28 rounded-full bg-white/70" />
-                <div className="h-9 w-28 rounded-lg bg-white/75" />
-              </div>
-              <div className="h-6 w-16 rounded-full bg-white/70" />
-            </div>
-            <div className="h-28 rounded-[14px] bg-white/45" />
-          </div>
+        {!trendsLoaded ? (
+          trendSkeleton
         ) : trendsError ? (
           <div className="flex items-center justify-between gap-3 rounded-[16px] bg-brand-warning/10 px-4 py-3">
             <span className="text-[13px] font-light leading-relaxed text-brand-ink-soft">
@@ -789,7 +797,7 @@ export function DiaryPanel({
             <button
               type="button"
               onClick={retryTrends}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
             >
               <RefreshCw className="h-3 w-3" strokeWidth={1.8} />
               重试
@@ -798,7 +806,7 @@ export function DiaryPanel({
         ) : aggregatedTrends ? (
           <div>
             {rangeCutoff === null ? (
-              <div className="h-32" />
+              trendSkeleton
             ) : rangeTrends ? (
               <div
                 key={`${trendRange}-${trendMetric}`}
@@ -807,11 +815,19 @@ export function DiaryPanel({
                 <TrendChart
                   trends={rangeTrends}
                   label={trendMetricLabel}
-                  hideSummary={isDesktop}
+                  summaryAction={metricSelect}
                 />
               </div>
             ) : (
               <div className="flex min-h-[150px] w-full flex-col items-center justify-center gap-3 text-center">
+                {metricSelect && (
+                  <div className="mb-1 flex w-full items-center justify-between gap-2">
+                    <span className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
+                      近 {trendRange} 天
+                    </span>
+                    {metricSelect}
+                  </div>
+                )}
                 <p className="text-[13px] font-light text-brand-ink-soft">
                   近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
                 </p>
@@ -891,7 +907,6 @@ export function DiaryPanel({
             得积分
           </span>
         </h3>
-        {todayCheckInCta}
       </div>
 
       {recentCheckInCount > 0 ? (
@@ -1160,6 +1175,7 @@ export function DiaryPanel({
                 ) : (
                   <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-10">
                     <div className="min-w-0">
+                      {mobileCheckInButton}
                       {trendSection}
                       {checkInRecordsSection}
                     </div>
@@ -1181,6 +1197,7 @@ export function DiaryPanel({
         isOpen={checkIn.open && !!user}
         existing={checkIn.existing}
         dateStr={checkIn.dateStr ?? undefined}
+        rewardPoints={checkIn.existing ? undefined : nextCheckinPoints}
         onClose={() => setCheckIn((s) => ({ ...s, open: false }))}
         onSaved={refreshEntries}
         onAuthExpired={onRequestLogin}

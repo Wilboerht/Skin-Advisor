@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { fetchWithCsrf, POINTS_CHANGED_EVENT } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { localDateStr } from "@/lib/local-date";
 import { STATE_META, type DiaryEntry } from "./DiaryTimeline";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
-import { Button } from "@/components/ui/Button";
-import { Textarea } from "@/components/ui/Textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +19,8 @@ interface CheckInModalProps {
     onClose: () => void;
     existing: DiaryEntry | null;
     dateStr?: string;
+    /** 今日首次打卡可获得的积分（仅用于底部提示） */
+    rewardPoints?: number;
     onSaved: () => void;
     onAuthExpired?: () => void;
 }
@@ -33,6 +34,7 @@ export function CheckInModal({
     onClose,
     existing,
     dateStr,
+    rewardPoints,
     onSaved,
     onAuthExpired,
 }: CheckInModalProps) {
@@ -154,7 +156,10 @@ export function CheckInModal({
         ? "编辑已有记录不重复发放积分"
         : !isToday
           ? "补打卡不发放积分"
-          : null;
+          : rewardPoints && rewardPoints > 0
+            ? `今日打卡可得 +${rewardPoints} 积分`
+            : null;
+    const noteHintHighlight = !existing && isToday && !!rewardPoints && rewardPoints > 0;
 
     return (
         <ResponsiveDialog
@@ -174,16 +179,24 @@ export function CheckInModal({
             size="md"
             footer={
                 <div className="w-full space-y-2">
-                    <Button
+                    <button
                         type="button"
-                        onClick={handleSave}
-                        loading={saving}
-                        className="w-full"
+                        onClick={() => void handleSave()}
+                        disabled={saving}
+                        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 text-[14px] font-medium tracking-[0.02em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.14)] transition-colors hover:bg-brand-primary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
-                        {existing ? "保存修改" : "完成打卡"}
-                    </Button>
+                        {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                        {saving ? "保存中..." : existing ? "保存修改" : "完成打卡"}
+                    </button>
                     {noteHint && (
-                        <p className="text-center text-xs text-muted-foreground">
+                        <p
+                            className={cn(
+                                "text-center text-[11.5px] leading-relaxed",
+                                noteHintHighlight
+                                    ? "font-normal text-brand-bronze-dark"
+                                    : "font-light text-brand-ink-soft",
+                            )}
+                        >
                             {noteHint}
                         </p>
                     )}
@@ -195,7 +208,7 @@ export function CheckInModal({
                     value={skinState}
                     onValueChange={setSkinState}
                     aria-label="肌肤状态"
-                    className="grid grid-cols-5 gap-1"
+                    className="grid grid-cols-5 gap-1 rounded-[16px] bg-brand-surface-warm/55 p-1.5"
                 >
                     {STATE_KEYS.map((key) => {
                         const meta = STATE_META[key];
@@ -207,10 +220,10 @@ export function CheckInModal({
                                 key={key}
                                 htmlFor={id}
                                 className={cn(
-                                    "flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border py-2.5 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50",
+                                    "flex h-[64px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] text-center transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-charcoal/20",
                                     selected
-                                        ? "border-primary/40 bg-accent ring-1 ring-primary/10"
-                                        : "border-transparent hover:bg-accent/50",
+                                        ? "bg-card text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.10)]"
+                                        : "text-brand-ink-soft hover:bg-white/45",
                                 )}
                             >
                                 <RadioGroupItem
@@ -223,9 +236,22 @@ export function CheckInModal({
                                         color: selected ? meta.color : undefined,
                                     }}
                                 >
-                                    <Icon className="size-6" strokeWidth={1.5} />
+                                    <Icon
+                                        className={cn(
+                                            "h-[21px] w-[21px]",
+                                            !selected && "text-brand-ink-soft/70",
+                                        )}
+                                        strokeWidth={1.6}
+                                    />
                                 </span>
-                                <span className="text-xs text-muted-foreground">
+                                <span
+                                    className={cn(
+                                        "text-[11.5px] leading-none tracking-[0.01em] transition-colors",
+                                        selected
+                                            ? "font-medium text-brand-charcoal"
+                                            : "font-light",
+                                    )}
+                                >
                                     {meta.label}
                                 </span>
                             </label>
@@ -233,32 +259,40 @@ export function CheckInModal({
                     })}
                 </RadioGroup>
 
-                <div className="space-y-3">
+                <div className="space-y-4">
                     {[
                         { caption: "肌肤表现", list: SKIN_TAGS },
-                        { caption: "其他因素", list: SITUATION_TAGS },
-                    ].map((group) => (
+                        { caption: "今日情况", list: SITUATION_TAGS },
+                    ].map((group, groupIndex) => (
                         <div key={group.caption}>
-                            <p className="mb-2 text-xs font-medium text-muted-foreground">
-                                {group.caption}
-                            </p>
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                                <p className="text-[12px] font-light tracking-[0.02em] text-brand-ink-soft">
+                                    {group.caption}
+                                </p>
+                                {groupIndex === 0 && (
+                                    <span className="text-[11px] font-light tabular-nums text-brand-ink-soft/70">
+                                        已选 {tags.length}/5
+                                    </span>
+                                )}
+                            </div>
                             <div className="flex flex-wrap gap-2">
                                 {group.list.map((tag) => {
                                     const selected = tags.includes(tag);
                                     return (
-                                        <Button
+                                        <button
                                             key={tag}
                                             type="button"
-                                            size="sm"
-                                            variant={
-                                                selected ? "default" : "outline"
-                                            }
                                             onClick={() => toggleTag(tag)}
                                             aria-pressed={selected}
-                                            className="rounded-full"
+                                            className={cn(
+                                                "inline-flex h-8 cursor-pointer items-center rounded-full px-3.5 text-[12px] transition-colors active:scale-[0.98]",
+                                                selected
+                                                    ? "bg-brand-charcoal font-medium text-white shadow-[0_1px_2px_rgba(23,62,85,0.12)]"
+                                                    : "bg-brand-surface-warm/55 font-light text-brand-charcoal-light hover:bg-brand-surface-warm/85 hover:text-brand-charcoal",
+                                            )}
                                         >
                                             {tag}
-                                        </Button>
+                                        </button>
                                     );
                                 })}
                             </div>
@@ -266,16 +300,30 @@ export function CheckInModal({
                     ))}
                 </div>
 
-                <Textarea
-                    value={note}
-                    onChange={(event) =>
-                        setNote(event.target.value.slice(0, 200))
-                    }
-                    rows={3}
-                    aria-label="今日肌肤备注"
-                    placeholder="今天用了什么、肌肤有什么变化…（选填）"
-                    className="resize-none bg-transparent"
-                />
+                <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                        <label
+                            htmlFor="checkin-note"
+                            className="text-[12px] font-light tracking-[0.02em] text-brand-ink-soft"
+                        >
+                            备注（选填）
+                        </label>
+                        <span className="text-[11px] font-light tabular-nums text-brand-ink-soft/70">
+                            {note.length}/200
+                        </span>
+                    </div>
+                    <textarea
+                        id="checkin-note"
+                        value={note}
+                        onChange={(event) =>
+                            setNote(event.target.value.slice(0, 200))
+                        }
+                        rows={3}
+                        aria-label="肌肤备注"
+                        placeholder="今天用了什么、肌肤有什么变化…"
+                        className="w-full resize-none rounded-[14px] border border-brand-border/70 bg-brand-surface-warm/45 px-3.5 py-3 text-[14px] font-light leading-[1.8] text-brand-charcoal outline-none transition-colors placeholder:text-brand-ink-soft/55 focus:border-brand-charcoal/35 focus:ring-2 focus:ring-brand-charcoal/10"
+                    />
+                </div>
             </div>
         </ResponsiveDialog>
     );

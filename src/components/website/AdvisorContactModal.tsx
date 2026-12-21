@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
 import { AdvisorQr } from "@/components/website/AdvisorQr";
+import BorderGlow from "@/components/website/BorderGlow";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { MODAL_BODY_TEXT_CLASS } from "@/components/ui/modal-styles";
 
@@ -146,7 +147,21 @@ function AdvisorMobileBody({
                     添加专属顾问，获取报告解读与一对一护肤建议。
                 </p>
 
-                <section className="rounded-[20px] border border-brand-border/70 bg-white/70 p-4 shadow-[0_1px_3px_rgba(23,62,85,0.06)]">
+                <BorderGlow
+                    className="p-4"
+                    backgroundColor="#F6F0E5"
+                    borderRadius={24}
+                    edgeSensitivity={24}
+                    glowColor="215 60 72"
+                    glowRadius={12}
+                    glowIntensity={0.5}
+                    coneSpread={20}
+                    colors={["#2E4D9E", "#C9A46A", "#173E59"]}
+                    fillOpacity={0.035}
+                    idleGlow={0.14}
+                    animated={false}
+                    interactive={false}
+                >
                     <div className="mb-3.5 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-surface-warm/75 text-brand-ink-soft/80">
@@ -162,7 +177,7 @@ function AdvisorMobileBody({
                     </div>
 
                     <div className="flex items-center gap-4">
-                        <div className="shrink-0 rounded-[18px] border border-brand-border/60 bg-white p-2 shadow-[0_1px_2px_rgba(23,62,85,0.05)]">
+                        <div className="shrink-0 rounded-[20px] border border-brand-border/80 bg-white p-2.5 shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)]">
                             <AdvisorQr
                                 variant="placeholder"
                                 size={112}
@@ -183,7 +198,7 @@ function AdvisorMobileBody({
                             ))}
                         </ol>
                     </div>
-                </section>
+                </BorderGlow>
 
                 <p className="text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
                     添加后可随时查看历史对话与护肤档案
