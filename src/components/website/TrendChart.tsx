@@ -14,7 +14,7 @@ export interface TrendsData {
   metrics?: TrendMetric[];
 }
 
-const TREND_LINE_COLOR = "#24536B";
+const TREND_LINE_COLOR = "#2E4D9E";
 
 /** 肌肤变化图（纯 SVG，无图表库依赖）：平滑曲线 + 渐变面积 + 最新评分摘要 */
 export function TrendChart({
@@ -37,11 +37,11 @@ export function TrendChart({
     setActiveIndex(null);
   }, [trends]);
   const W = 640;
-  const H = 210;
+  const H = 250;
   const PAD_L = 12;
   const PAD_R = 12;
   const PAD_TOP = 18;
-  const PAD_BOTTOM = 38;
+  const PAD_BOTTOM = 36;
 
   const scores = trends.scores;
   const n = scores.length;
@@ -159,8 +159,8 @@ export function TrendChart({
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="group" aria-label={`近几次测肤${label}趋势`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={TREND_LINE_COLOR} stopOpacity="0.24" />
-            <stop offset="55%" stopColor={TREND_LINE_COLOR} stopOpacity="0.08" />
+            <stop offset="0%" stopColor={TREND_LINE_COLOR} stopOpacity="0.14" />
+            <stop offset="55%" stopColor={TREND_LINE_COLOR} stopOpacity="0.04" />
             <stop offset="100%" stopColor={TREND_LINE_COLOR} stopOpacity="0" />
           </linearGradient>
         </defs>
@@ -171,7 +171,7 @@ export function TrendChart({
           d={linePath}
           fill="none"
           stroke={TREND_LINE_COLOR}
-          strokeWidth="2.4"
+          strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -247,15 +247,17 @@ export function TrendChart({
                   className="pointer-events-none"
                 />
               )}
-              <circle
-                cx={p.x}
-                cy={p.y}
-                r={isLatest || isActive ? 4.5 : 3}
-                fill={isLatest || isActive ? TREND_LINE_COLOR : "#FBF8F1"}
-                stroke={isLatest || isActive ? "#FFFFFF" : TREND_LINE_COLOR}
-                strokeWidth="2"
-                className="pointer-events-none"
-              />
+              {(isLatest || isActive || n <= 4) && (
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={isLatest || isActive ? 4.5 : 2.8}
+                  fill={isLatest || isActive ? TREND_LINE_COLOR : "#FBF8F1"}
+                  stroke={isLatest || isActive ? "#FFFFFF" : TREND_LINE_COLOR}
+                  strokeWidth="2"
+                  className="pointer-events-none"
+                />
+              )}
               {(isFirst || isLatest) && (
                 <text
                   x={p.x}

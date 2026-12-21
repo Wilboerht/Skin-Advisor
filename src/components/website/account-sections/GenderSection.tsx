@@ -51,7 +51,7 @@ export function GenderSection({
                             onClick={() => setSelected(option.value)}
                             className={`flex h-12 w-full items-center justify-between rounded-full px-4 text-left transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer ${
                                 active
-                                    ? "bg-brand-surface-warm text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.10)]"
+                                    ? "bg-brand-surface-warm text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)] ring-1 ring-brand-charcoal/10"
                                     : "bg-brand-surface-warm/40 text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal"
                             }`}
                         >

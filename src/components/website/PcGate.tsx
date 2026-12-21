@@ -410,7 +410,10 @@ export function PcGuide() {
                     <p className="text-brand-ink-soft/80">
                         *肌智派是 NIHPLOD 面向消费者提供的面部测肤及护肤顾问平台
                     </p>
-                    <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+                    <nav
+                        aria-label="备案与法律信息"
+                        className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1"
+                    >
                         <a
                             href="http://www.beian.gov.cn/portal/registerSystemInfo"
                             target="_blank"
@@ -429,7 +432,25 @@ export function PcGuide() {
                         >
                             沪ICP备2026014764号-1
                         </a>
-                    </div>
+                        <span aria-hidden="true" className="text-brand-tan/45">|</span>
+                        <a
+                            href="https://nihplod.cn/privacy"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="transition-colors hover:text-brand-ink-soft/80"
+                        >
+                            隐私政策
+                        </a>
+                        <span aria-hidden="true" className="text-brand-tan/45">|</span>
+                        <a
+                            href="https://nihplod.cn/terms"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="transition-colors hover:text-brand-ink-soft/80"
+                        >
+                            服务条款
+                        </a>
+                    </nav>
                 </footer>
             </div>
         </div>

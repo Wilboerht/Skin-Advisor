@@ -635,28 +635,43 @@ export function DiaryPanel({
   );
 
   const isDesktop = useIsDesktop();
-  const latestOverallScore = aggregatedTrends?.scores[aggregatedTrends.scores.length - 1];
+  const latestTrendValue = (() => {
+    if (!aggregatedTrends) return undefined;
+    const values = selectedTrendMetric?.values ?? aggregatedTrends.scores;
+    for (let i = values.length - 1; i >= 0; i -= 1) {
+      if (typeof values[i] === "number") return values[i] as number;
+    }
+    return undefined;
+  })();
   const nextCheckinPoints = checkinPointsForStreak((summary?.currentStreak ?? 0) + 1);
 
   const rangeTabs = aggregatedTrends ? (
     <div
-      className="flex items-center gap-0.5 rounded-full bg-white/65 p-1"
+      className="relative flex shrink-0 items-center gap-0.5 rounded-full border border-brand-border/60 bg-brand-selected/45 p-1"
       role="group"
       aria-label="趋势时间范围"
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-full bg-white shadow-[0_1px_2px_rgba(23,62,85,0.08)] ring-1 ring-brand-border/50 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={{
+          width: "calc((100% - 0.5rem - 0.25rem) / 3)",
+          transform: `translateX(calc(${([7, 30, 90] as const).indexOf(trendRange)} * (100% + 0.125rem)))`,
+        }}
+      />
       {([7, 30, 90] as const).map((r) => (
         <button
           key={r}
           type="button"
           onClick={() => switchTrendRange(r)}
           aria-pressed={trendRange === r}
-          className={`inline-flex items-center rounded-full px-2.5 py-1.5 text-[12px] transition-all cursor-pointer ${
+          className={`relative z-10 inline-flex w-11 items-center justify-center whitespace-nowrap rounded-full px-0 py-1.5 text-[12px] tabular-nums transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-1 ${
             trendRange === r
-              ? "bg-brand-charcoal font-medium text-white shadow-[0_1px_2px_rgba(23,62,85,0.14)]"
-              : "font-light text-brand-ink-soft hover:bg-white/60 hover:text-brand-charcoal"
+              ? "font-medium text-brand-primary"
+              : "font-light text-brand-ink-soft hover:text-brand-charcoal"
           }`}
         >
-          {r} 天
+          {r}天
         </button>
       ))}
     </div>
@@ -729,14 +744,15 @@ export function DiaryPanel({
           <TrendingUp className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           肌肤变化
         </h3>
+        {rangeTabs && <div className="pc:hidden">{rangeTabs}</div>}
       </div>
 
-      {isDesktop && typeof latestOverallScore === "number" && (
+      {isDesktop && typeof latestTrendValue === "number" && (
         <div className="mb-3 flex justify-end">
           <p className="inline-flex items-baseline gap-1 text-[12px] font-light text-brand-ink-soft">
-            最新综合评分
+            最新{trendMetricLabel}
             <span className="text-[18px] font-medium tabular-nums text-brand-charcoal">
-              {latestOverallScore}
+              {latestTrendValue}
             </span>
             分
           </p>
@@ -744,10 +760,14 @@ export function DiaryPanel({
       )}
 
       <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
-        {aggregatedTrends && rangeTabs && (
-          <div className="mb-4 flex items-center justify-between gap-2">
-            {rangeTabs}
-            {metricSelect}
+        {aggregatedTrends && (rangeTabs || metricSelect) && (
+          <div
+            className={`mb-4 items-center justify-between gap-2 ${
+              metricSelect ? "flex" : "hidden pc:flex"
+            }`}
+          >
+            <div className="hidden pc:block">{rangeTabs}</div>
+            {metricSelect && <div className="ml-auto">{metricSelect}</div>}
           </div>
         )}
         {!trendsLoaded || !entriesLoaded ? (
@@ -780,16 +800,30 @@ export function DiaryPanel({
             {rangeCutoff === null ? (
               <div className="h-32" />
             ) : rangeTrends ? (
-              <TrendChart
-                trends={rangeTrends}
-                label={trendMetricLabel}
-                hideSummary={isDesktop}
-              />
+              <div
+                key={`${trendRange}-${trendMetric}`}
+                className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
+              >
+                <TrendChart
+                  trends={rangeTrends}
+                  label={trendMetricLabel}
+                  hideSummary={isDesktop}
+                />
+              </div>
             ) : (
-              <div className="flex min-h-[150px] w-full items-center justify-center text-center">
+              <div className="flex min-h-[150px] w-full flex-col items-center justify-center gap-3 text-center">
                 <p className="text-[13px] font-light text-brand-ink-soft">
                   近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
                 </p>
+                {trendRange !== 90 && (
+                  <button
+                    type="button"
+                    onClick={() => switchTrendRange(90)}
+                    className="inline-flex h-8 cursor-pointer items-center rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white"
+                  >
+                    查看近 90 天
+                  </button>
+                )}
               </div>
             )}
           </div>
