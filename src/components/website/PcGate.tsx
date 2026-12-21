@@ -8,11 +8,15 @@ import {
     useState,
     useSyncExternalStore,
 } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, Globe, Link2, QrCode, ScanLine } from "lucide-react";
 import { shouldShowPcGate } from "@/lib/pc-gate";
 import { createReportQrDataUrl } from "@/lib/report-qr";
+import BorderGlow from "@/components/website/BorderGlow";
+
+const SideRays = dynamic(() => import("@/components/website/SideRays"), { ssr: false });
 
 const MINIPROGRAM_QR_SRC =
     process.env.NEXT_PUBLIC_MINIPROGRAM_QR_SRC || "/images/miniprogram-qr.png";
@@ -85,6 +89,7 @@ export function PcGuide() {
     const [siteHost, setSiteHost] = useState("");
     const [mpQrStatus, setMpQrStatus] = useState<"loading" | "ready" | "missing">("loading");
     const [showWeb, setShowWeb] = useState(false);
+    const [gateActive, setGateActive] = useState(false);
 
     const handleFlip = () => {
         setShowWeb((prev) => !prev);
@@ -98,6 +103,7 @@ export function PcGuide() {
             maxTouchPoints: navigator.maxTouchPoints ?? 0,
             pathname,
         });
+        setGateActive(active);
         if (!active) return;
 
         let cancelled = false;
@@ -128,22 +134,54 @@ export function PcGuide() {
 
     return (
         <div className="pc-guide-root fixed inset-0 z-[var(--z-pc-guide)] overflow-y-auto overflow-x-hidden bg-brand-canvas text-brand-charcoal">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 right-0 z-0 h-[clamp(240px,42vh,460px)] w-[clamp(280px,36vw,540px)]"
+                style={{
+                    backgroundImage: "radial-gradient(rgba(23,62,85,0.2) 1px, transparent 1px)",
+                    backgroundSize: "18px 18px",
+                    WebkitMaskImage:
+                        "radial-gradient(ellipse 92% 92% at 100% 100%, #000 0%, rgba(0,0,0,0.55) 42%, transparent 76%)",
+                    maskImage:
+                        "radial-gradient(ellipse 92% 92% at 100% 100%, #000 0%, rgba(0,0,0,0.55) 42%, transparent 76%)",
+                }}
+            />
+            {gateActive && (
                 <div
-                    className="absolute left-1/2 top-[46%] w-auto min-w-[150vw] max-w-[2800px] -translate-x-1/2 -translate-y-1/2"
-                    style={{ opacity: 0.055, filter: "blur(2px)" }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-0 top-0 z-0 h-[min(78vh,780px)] w-[min(52vw,820px)] overflow-hidden"
+                    style={{
+                        WebkitMaskImage:
+                            "radial-gradient(ellipse 100% 100% at 100% 0%, #000 0%, #000 30%, rgba(0,0,0,0.62) 60%, transparent 100%)",
+                        maskImage:
+                            "radial-gradient(ellipse 100% 100% at 100% 0%, #000 0%, #000 30%, rgba(0,0,0,0.62) 60%, transparent 100%)",
+                    }}
                 >
-                    <Image
-                        src="/images/N-web.svg"
-                        alt=""
-                        width={2800}
-                        height={800}
-                        unoptimized
-                        style={{ objectFit: "contain" }}
-                        className="h-auto w-full"
+                    <SideRays
+                        rayColor1="#EBD9BD"
+                        rayColor2="#9FB5DE"
+                        rayColor3="#D8B98B"
+                        rayColor4="#C8D4EC"
+                        blend={0.48}
+                        origin="top-right"
+                        speed={0.75}
+                        intensity={2.0}
+                        spread={2.8}
+                        density={3.4}
+                        sharpness={0.42}
+                        falloff={1.0}
+                        glow={0.32}
+                        saturation={0.98}
+                        dust={0.18}
+                        followMouse={false}
+                        intro
+                        lightMode
+                        opacity={0.72}
+                        maxDevicePixelRatio={2}
+                        className="h-full w-full"
                     />
-                </div>
-            </div>
+                    </div>
+            )}
 
             <div className="pc-guide-shell pointer-events-none relative z-10 flex min-h-dvh flex-col">
                 <div className="pc-guide-main flex flex-1 flex-col items-center justify-center px-6 py-8 text-[13px] 2k:text-[15px]">
@@ -175,7 +213,20 @@ export function PcGuide() {
                 </h1>
 
                 <div className="pointer-events-auto mt-7 flex flex-col items-center 2k:mt-9">
-                    <div className="group flex w-[min(92vw,420px)] flex-col rounded-[28px] border border-brand-border/80 bg-brand-dialog p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06),0_6px_14px_-10px_rgba(23,62,85,0.16)] transition-[box-shadow,border-color] duration-200 ease-out hover:border-brand-border hover:shadow-[0_2px_4px_rgba(23,62,85,0.06),0_8px_18px_-12px_rgba(23,62,85,0.2)] sm:w-[min(92vw,580px)] sm:p-5 2k:w-[min(92vw,640px)] 2k:rounded-[32px] 2k:p-6">
+                    <BorderGlow
+                        className="group w-[min(92vw,420px)] p-4 sm:w-[min(92vw,580px)] sm:p-5 2k:w-[min(92vw,640px)] 2k:p-6"
+                        backgroundColor="#FBF8F1"
+                        borderRadius={28}
+                        edgeSensitivity={24}
+                        glowColor="215 60 72"
+                        glowRadius={24}
+                        glowIntensity={0.9}
+                        coneSpread={28}
+                        colors={["#2E4D9E", "#C9A46A", "#173E59"]}
+                        fillOpacity={0.06}
+                        idleGlow={0.24}
+                        animated
+                    >
                         <div className="[perspective:1400px]">
                             <div
                                 role="button"
@@ -338,7 +389,7 @@ export function PcGuide() {
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </BorderGlow>
                 </div>
 
                 </div>
