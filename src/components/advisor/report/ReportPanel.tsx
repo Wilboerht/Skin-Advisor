@@ -28,7 +28,7 @@ export function ReportPanel({ id, title, children, className }: ReportPanelProps
             id={`report-panel-${id}`}
             role="tabpanel"
             aria-labelledby={`report-tab-${id}`}
-            className={cn("relative mx-auto w-full max-w-[1280px] px-4 md:px-10", outerSpacing, className)}
+            className={cn("relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-10", outerSpacing, className)}
         >
             <div className={cn(
                 "relative rounded-[34px] bg-brand-dialog px-5 pb-8 shadow-[0_18px_60px_-42px_rgba(0,38,62,0.28)] md:rounded-[48px] md:px-12 md:pb-14 lg:px-12 lg:pb-16",

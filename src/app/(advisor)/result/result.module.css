@@ -13,9 +13,6 @@
     /* 顶部栏占用高度：报告页统一使用 ReportTopBar（移动 64 / 桌面 100）。
        pageLayer 的 padding-top 统一引用此变量，调整高度只需改这里 */
     --result-topbar-h: 64px;
-    /* 海报/证书面左右留白：与 TopBar 左侧菜单按钮宽度一致（移动 56px / pc 264px），
-       保证票面左缘与按钮右缘同垂线，且左右边距对称 */
-    --result-rail-w: 56px;
 
     width: 100%;
     /* 两页版式：容器固定视口高、自身不滚动；两个页面层各自 absolute inset-0 内部滚动，
@@ -37,7 +34,6 @@
 @media (min-width: 1024px) {
     .reportMode {
         --result-topbar-h: 100px;
-        --result-rail-w: 264px;
     }
 }
 

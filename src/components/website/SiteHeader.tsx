@@ -2,18 +2,21 @@
 
 import {
     CircleHelp,
+    Crown,
     FileText,
     Gift,
     House,
     LogOut,
+    NotebookPen,
     ShieldCheck,
     Sparkles,
 } from "lucide-react";
 import { TopBarShell, type TopBarMenuEntry, type TopBarVariant } from "./TopBarShell";
 import { useLegalDocModal } from "@/components/website/LegalDocModalContext";
+import type { AccountTab } from "@/lib/account-tab";
 
 interface SiteHeaderProps {
-    onOpenAccount: () => void;
+    onOpenAccount: (tab?: AccountTab) => void;
     onOpenFaq: () => void;
     onOpenSkinTypes: () => void;
     onOpenGift?: () => void;
@@ -43,7 +46,6 @@ export function SiteHeader({
                       kind: "button" as const,
                       key: "gift",
                       label: "测肤分享赢好礼",
-                      hint: "分享测肤海报，赢取好礼",
                       icon: <Gift className={iconClass} strokeWidth={1.75} />,
                       onClick: onOpenGift,
                       ariaHasPopup: true,
@@ -54,16 +56,30 @@ export function SiteHeader({
             kind: "button",
             key: "skin-types",
             label: "了解肌智派",
-            hint: "了解肌肤派系与护理理念",
             icon: <Sparkles className={iconClass} strokeWidth={1.75} />,
             onClick: onOpenSkinTypes,
             ariaHasPopup: true,
         },
         {
             kind: "button",
+            key: "diary",
+            label: "护肤档案",
+            icon: <NotebookPen className={iconClass} strokeWidth={1.75} />,
+            onClick: () => onOpenAccount("diary"),
+            ariaHasPopup: true,
+        },
+        {
+            kind: "button",
+            key: "vip",
+            label: "会员中心",
+            icon: <Crown className={iconClass} strokeWidth={1.75} />,
+            onClick: () => onOpenAccount("vip"),
+            ariaHasPopup: true,
+        },
+        {
+            kind: "button",
             key: "faq",
             label: "常见问题",
-            hint: "测肤、会员与使用常见疑问",
             icon: <CircleHelp className={iconClass} strokeWidth={1.75} />,
             onClick: onOpenFaq,
             ariaHasPopup: true,
@@ -74,7 +90,6 @@ export function SiteHeader({
                       kind: "button" as const,
                       key: "exit",
                       label: "退出测评",
-                      hint: "结束当前测评流程",
                       icon: <LogOut className={iconClass} strokeWidth={1.75} />,
                       onClick: onExit,
                       disabled: exitDisabled,

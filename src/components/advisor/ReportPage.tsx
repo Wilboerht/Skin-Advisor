@@ -266,7 +266,7 @@ export default function ReportPage({
                 />
             )}
 
-            <div className="mx-auto w-full max-w-[1200px] px-6 pb-2 pt-6 md:px-10">
+            <div className="mx-auto w-full max-w-[1200px] px-4 pb-2 pt-6 sm:px-6 md:px-10">
                 <ReportFeedback sessionId={sessionId} compact />
             </div>
         </div>

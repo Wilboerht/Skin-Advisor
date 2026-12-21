@@ -1489,8 +1489,8 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     证书面使用纯色背景；页脚含 AI 声明与报告元信息。 */}
                                 {expired && <ExpiredReportBanner />}
                                 <div className="flex min-h-full flex-col">
-                                    {/* 左右留白跟随顶栏左侧菜单按钮宽度（--result-rail-w），票面左缘与按钮右缘同垂线且左右对称 */}
-                                    <div className="flex-1 px-[var(--result-rail-w)] pb-8 pt-8 lg:pb-12 lg:pt-[100px]">
+                                    {/* 手机端统一 16px 页面边距，票面最高 420px 居中；平板 24px，PC 48px */}
+                                    <div className="flex-1 px-4 pb-8 pt-8 sm:px-6 lg:pb-12 lg:pt-[100px] pc:px-12">
                                         <section aria-label="肌智派证书（第一面）">
                                             <ShareCardPage
                                                 nickname={userNickname}
@@ -1545,7 +1545,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 {/* 带妆拍摄提示条：固定兜底，不依赖 AI 是否在正文写入"仅供参考" */}
                                 {isMakeupCapture && (
                                     <div className="w-full bg-brand-warning/10 border-b border-brand-warning/30 relative z-10">
-                                        <div className="max-w-[1440px] mx-auto px-4 py-2.5 flex items-start gap-2">
+                                        <div className="max-w-[1200px] mx-auto px-4 py-2.5 flex items-start gap-2 md:px-10">
                                             <Info className="w-4 h-4 text-brand-warning shrink-0 mt-0.5" strokeWidth={2} />
                                             <p className="text-[12px] sm:text-[13px] leading-relaxed text-brand-bronze-dark">
                                                 本次为带妆拍摄，色斑、泛红、肤色类结论仅供参考；如需更准确的判断，建议素颜自然光下复测。
@@ -1557,7 +1557,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 {/* Validation Warning Banner */}
                                 {faceAnalysis?.validation && !faceAnalysis.validation.isValid && !dismissValidationWarning && (
                                     <div className="w-full bg-brand-danger/10 border-b border-brand-danger/30 relative z-10">
-                                        <div className="max-w-[1440px] mx-auto px-4 py-3 pr-10 flex items-start gap-3">
+                                        <div className="max-w-[1200px] mx-auto px-4 py-3 pr-10 flex items-start gap-3 md:px-10 md:pr-12">
                                             <AlertCircle className="w-5 h-5 text-brand-danger shrink-0 mt-0.5" />
                                             <div className="flex-1">
                                                 <h4 className="text-sm font-semibold text-brand-danger-strong mb-0.5">照片质量提示</h4>
@@ -1603,7 +1603,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     </section>
 
                                     {/* Global Footer（与证书面共用） */}
-                                    <footer className="mx-auto mt-4 w-full max-w-[1200px] bg-transparent px-6 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] md:px-10">
+                                    <footer className="mx-auto mt-4 w-full max-w-[1200px] bg-transparent px-4 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] sm:px-6 md:px-10">
                                         <ResultFooter />
                                     </footer>
                                 </div>

@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
 import { useLegalDocModal } from "@/components/website/LegalDocModalContext";
 import { FOOTER_LINK_CLASS, FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
+import type { AccountTab } from "@/lib/account-tab";
 import { cn } from "@/lib/utils";
 
 const AccountModal = dynamic(
@@ -130,6 +131,7 @@ export function FlowChrome({
     className,
 }: FlowChromeProps) {
     const [showAccount, setShowAccount] = useState(false);
+    const [accountInitialTab, setAccountInitialTab] = useState<AccountTab>("profile");
     const [showFaq, setShowFaq] = useState(false);
     const [showSkinTypes, setShowSkinTypes] = useState(false);
     const shouldRenderAccount = useLazyOpen(showAccount);
@@ -144,7 +146,10 @@ export function FlowChrome({
             )}
         >
             <SiteHeader
-                onOpenAccount={() => setShowAccount(true)}
+                onOpenAccount={(tab = "profile") => {
+                    setAccountInitialTab(tab);
+                    setShowAccount(true);
+                }}
                 onOpenFaq={() => setShowFaq(true)}
                 onOpenSkinTypes={() => setShowSkinTypes(true)}
                 onExit={onExit}
@@ -158,7 +163,11 @@ export function FlowChrome({
             </div>
 
             {shouldRenderAccount && (
-                <AccountModal isOpen={showAccount} onClose={() => setShowAccount(false)} />
+                <AccountModal
+                    isOpen={showAccount}
+                    initialTab={accountInitialTab}
+                    onClose={() => setShowAccount(false)}
+                />
             )}
             {shouldRenderFaq && (
                 <FaqModal isOpen={showFaq} onClose={() => setShowFaq(false)} />

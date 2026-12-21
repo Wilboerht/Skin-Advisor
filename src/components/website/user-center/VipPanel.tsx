@@ -170,7 +170,10 @@ interface SkinTestUsage {
     dailyLimit: number | null;
     unlimited: boolean;
   };
+  /** 当前实际可用次数：取终身剩余与今日剩余中的较小值；null = 真正不限次 */
   remaining: number | null;
+  lifetimeRemaining: number | null;
+  dailyRemaining: number | null;
 }
 
 interface VIPData {
@@ -346,17 +349,28 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
       const usage = data?.usage;
       if (!usage) return;
       const totalUsed = usage.totalUsed ?? 0;
+      const todayUsed = usage.todayUsed ?? 0;
+      const lifetimeLimit = usage.lifetimeLimit ?? null;
+      const dailyLimit = usage.dailyLimit ?? null;
+      const lifetimeRemaining =
+        lifetimeLimit != null ? Math.max(0, lifetimeLimit - totalUsed) : null;
+      const dailyRemaining =
+        dailyLimit != null ? Math.max(0, dailyLimit - todayUsed) : null;
+      const bounded = [lifetimeRemaining, dailyRemaining].filter(
+        (value): value is number => value !== null
+      );
       setSkinTestUsage({
         level: typeof data?.level === "string" ? data.level : null,
         totalUsed,
-        todayUsed: usage.todayUsed ?? 0,
+        todayUsed,
         quota: {
-          lifetimeLimit: usage.lifetimeLimit ?? null,
-          dailyLimit: usage.dailyLimit ?? null,
+          lifetimeLimit,
+          dailyLimit,
           unlimited: Boolean(usage.unlimited),
         },
-        remaining:
-          usage.lifetimeLimit != null ? Math.max(0, usage.lifetimeLimit - totalUsed) : null,
+        remaining: bounded.length > 0 ? Math.min(...bounded) : null,
+        lifetimeRemaining,
+        dailyRemaining,
       });
     } catch {
       // 用量加载失败静默：卡片显示「测肤用量暂不可用」
@@ -441,6 +455,16 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const { currentLevel, nextLevel, totalSpent, allLevels, memberId } = vipData;
   const tierStyle = TIER_CARD_STYLES[currentLevel.level] ?? TIER_CARD_STYLES.REGULAR;
   const cardBgImage = CARD_BG_IMAGES[currentLevel.level];
+  const skinDailyExhausted =
+    skinTestUsage != null && skinTestUsage.dailyRemaining === 0;
+  const skinLifetimeExhausted =
+    skinTestUsage != null &&
+    !skinTestUsage.quota.unlimited &&
+    skinTestUsage.lifetimeRemaining === 0;
+  const skinCanTest =
+    skinTestUsage == null ||
+    skinTestUsage.remaining === null ||
+    skinTestUsage.remaining > 0;
   const nextLevelInfo = nextLevel
     ? allLevels.find((level) => level.name === nextLevel.name) ??
       allLevels.find((level) => level.minSpent === totalSpent + nextLevel.spentNeeded) ??
@@ -448,14 +472,10 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
     : null;
   const nextBenefits = nextLevelInfo?.benefits ?? [];
   const targetSpent = nextLevel ? totalSpent + nextLevel.spentNeeded : totalSpent;
-  const skinTestExhausted =
-    !!skinTestUsage &&
-    !skinTestUsage.quota.unlimited &&
-    skinTestUsage.remaining != null &&
-    skinTestUsage.remaining <= 0;
-  const aiUnlimited = skinTestUsage?.quota.unlimited ?? false;
-  const aiLifetimeLimit = aiUnlimited ? null : skinTestUsage?.quota.lifetimeLimit ?? null;
-  const aiDailyLimit = aiUnlimited ? null : skinTestUsage?.quota.dailyLimit ?? null;
+  const skinTestExhausted = !skinCanTest;
+  const aiUnlimited = skinTestUsage?.remaining === null;
+  const aiLifetimeLimit = skinTestUsage?.quota.lifetimeLimit ?? null;
+  const aiDailyLimit = skinTestUsage?.quota.dailyLimit ?? null;
 
   /** 进入补录视图：从主视图/等级对比进入时需等退出动画完成再显示（onExitComplete 揭示） */
   const enterSpentView = (target: "spent-form" | "spent-history") => {
@@ -630,13 +650,13 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                     <span className="text-[10.5px] font-light leading-none text-brand-ink-soft">
                       {!skinTestUsage
                         ? "暂不可用"
-                        : skinTestUsage.quota.unlimited
+                        : skinTestUsage.remaining === null
                           ? "不限次"
-                          : skinTestUsage.remaining != null
-                            ? skinTestUsage.remaining <= 0
-                              ? "已用完"
-                              : `剩余 ${skinTestUsage.remaining} 次`
-                            : "—"}
+                          : skinTestUsage.remaining <= 0
+                            ? skinDailyExhausted && !skinLifetimeExhausted
+                              ? "今日已用完"
+                              : "已用完"
+                            : `剩余 ${skinTestUsage.remaining} 次`}
                     </span>
                   </button>
                 </div>
@@ -972,7 +992,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                     <>
                       <div className="mt-5">
                         <p className="text-[11.5px] font-light tracking-[0.03em] text-brand-ink-soft">
-                          当前可用
+                          {skinTestUsage.quota.unlimited && !aiUnlimited ? "今日可用" : "当前可用"}
                         </p>
                         {aiUnlimited ? (
                           <>
@@ -1008,13 +1028,23 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
 
                       {skinTestExhausted && (
                         <div className="mt-4 flex items-start gap-2.5 rounded-[14px] bg-white/55 px-3.5 py-3">
-                          <Crown className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.6} />
+                          {skinDailyExhausted && !skinLifetimeExhausted ? (
+                            <CircleHelp className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.6} />
+                          ) : (
+                            <Crown className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.6} />
+                          )}
                           <div>
-                            <p className="text-[12.5px] font-medium text-brand-charcoal">测肤次数已用完</p>
+                            <p className="text-[12.5px] font-medium text-brand-charcoal">
+                              {skinDailyExhausted && !skinLifetimeExhausted
+                                ? "今日测肤次数已用完"
+                                : "测肤次数已用完"}
+                            </p>
                             <p className="mt-0.5 text-[12px] font-light leading-[1.7] text-brand-ink-soft">
-                              {vipData.membershipLevel === "SILVER"
-                                ? "升级金卡会员可享不限次 AI 测肤"
-                                : "升级银卡会员可获更多测肤次数"}
+                              {skinDailyExhausted && !skinLifetimeExhausted
+                                ? "每日额度将于明日 0 点重置"
+                                : vipData.membershipLevel === "SILVER"
+                                  ? "升级金卡会员可享不限次 AI 测肤"
+                                  : "升级银卡会员可获更多测肤次数"}
                             </p>
                           </div>
                         </div>
@@ -1024,7 +1054,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                 </section>
 
                 <div className="flex flex-col gap-2">
-                  {!skinTestExhausted ? (
+                  {skinCanTest ? (
                     <Link
                       href="/questions"
                       className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 text-[14px] font-medium tracking-[0.02em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.16)] transition-colors hover:bg-brand-primary active:scale-[0.98]"
@@ -1032,7 +1062,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                       <ScanFace className="h-4 w-4" strokeWidth={1.7} />
                       开始 AI 测肤
                     </Link>
-                  ) : (
+                  ) : skinLifetimeExhausted ? (
                     <button
                       type="button"
                       onClick={() => openLevels("ai")}
@@ -1040,6 +1070,15 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                     >
                       <Crown className="h-4 w-4" strokeWidth={1.7} />
                       了解会员升级
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-brand-charcoal/40 px-6 text-[14px] font-medium tracking-[0.02em] text-white/90"
+                    >
+                      <ScanFace className="h-4 w-4" strokeWidth={1.7} />
+                      今日次数已用完
                     </button>
                   )}
                   <p className="text-center text-[11px] font-light leading-relaxed text-brand-ink-soft">

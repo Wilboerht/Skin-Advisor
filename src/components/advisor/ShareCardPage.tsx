@@ -525,15 +525,6 @@ export default function ShareCardPage({
                     {desktopBody}
                 </TearTicket>
 
-                <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -left-[29px] top-1/2 h-[58px] w-[58px] -translate-y-1/2 rounded-full bg-brand-canvas"
-                />
-                <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-[29px] top-1/2 h-[58px] w-[58px] -translate-y-1/2 rounded-full bg-brand-canvas"
-                />
-
                 {onOpenReport && (
                     <button
                         type="button"
@@ -578,11 +569,6 @@ export default function ShareCardPage({
                 >
                     {mobileBody}
                 </TearTicket>
-
-                <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -left-[24px] top-[45%] h-[46px] w-[46px] -translate-y-1/2 rounded-full bg-brand-canvas"
-                />
             </div>
 
             {onOpenReport && (
@@ -618,14 +604,6 @@ export default function ShareCardPage({
                             className="pointer-events-none absolute bottom-[22px] left-[1179px] top-[22px] w-px border-l border-dashed border-white/45"
                         />
                     </div>
-                    <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -left-[29px] top-1/2 h-[58px] w-[58px] -translate-y-1/2 rounded-full bg-[#F4F1E8]"
-                    />
-                    <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -right-[29px] top-1/2 h-[58px] w-[58px] -translate-y-1/2 rounded-full bg-[#F4F1E8]"
-                    />
                 </div>
                 <p className="mt-7 text-[14px] leading-[1.7] tracking-[0.02em] text-[#173E59]/75">
                     *AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方
@@ -659,35 +637,17 @@ export function CertificateFooter({
         .filter(Boolean)
         .join(" · ");
     return (
-        <footer className="mt-auto w-full">
-            {/* 与证书票面共用同一套左右留白 + 内容最大宽度，页脚说明左缘/法律链接右缘与票面对齐 */}
-            <div className="px-[var(--result-rail-w)]">
-                <div className={`mx-auto max-w-[1530px] pb-5 pt-8 text-left leading-[1.7] text-[#173E59]/75 ${FOOTER_TYPE_CLASS}`}>
+        <footer className="mt-auto w-full bg-[#FFFDF8]">
+            <div
+                className={`w-full px-4 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pt-4 text-left leading-[1.7] text-[#173E59]/75 sm:px-6 pc:px-12 ${FOOTER_TYPE_CLASS}`}
+            >
+                <p>
                     *AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方
                     {meta ? ` · ${meta}` : ""}
-                </div>
-            </div>
-            <div className="w-full bg-[#FFFDF8]">
-                <div className="px-[var(--result-rail-w)]">
-                    <nav
-                        aria-label="法律信息"
-                        className={`mx-auto flex max-w-[1530px] flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-4 pb-[var(--chrome-edge-gutter)] text-[#173E59]/75 lg:justify-end ${FOOTER_TYPE_CLASS}`}
-                    >
-                        <a href="https://nihplod.cn/privacy" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#173E59]">
-                            隐私政策
-                        </a>
-                        <span aria-hidden="true" className="text-[#173E59]/25">|</span>
-                        <a href="https://nihplod.cn/terms" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#173E59]">
-                            服务条款
-                        </a>
-                        <span aria-hidden="true" className="text-[#173E59]/25">|</span>
-                        <a href="/faq" className="transition-colors hover:text-[#173E59]">
-                            常见问题
-                        </a>
-                        <span aria-hidden="true" className="text-[#173E59]/25">|</span>
-                        <span suppressHydrationWarning>© {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</span>
-                    </nav>
-                </div>
+                </p>
+                <p className="mt-1.5" suppressHydrationWarning>
+                    © {new Date().getFullYear()} NIHPLOD. All Rights Reserved.
+                </p>
             </div>
         </footer>
     );

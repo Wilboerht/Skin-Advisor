@@ -69,7 +69,7 @@ export function ReportHeader({
 
     return (
         <div className="w-full">
-            <div className="relative mx-auto flex w-full max-w-[1280px] flex-col items-center px-6 pt-8 md:px-10 md:pt-14">
+            <div className="relative mx-auto flex w-full max-w-[1200px] flex-col items-center px-4 pt-8 sm:px-6 md:px-10 md:pt-14">
                 <button
                     type="button"
                     onClick={onBackToCertificate}

@@ -686,7 +686,7 @@ export default function HomeClient() {
 
       <SiteHeader
         variant="home"
-        onOpenAccount={() => openAccountModal()}
+        onOpenAccount={openAccountModal}
         onOpenFaq={handleOpenFaq}
         onOpenSkinTypes={openSkinTypesModal}
         onOpenGift={openGiftModal}
