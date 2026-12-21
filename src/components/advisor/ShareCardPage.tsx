@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowRight, Gift, Loader2 } from "lucide-react";
+import { ArrowDown, ArrowRight, Gift, Loader2 } from "lucide-react";
 import TearTicket from "@/components/ui/TearTicket";
 import { getCharacterImage, matchCharacterIP, type IPMatchParams } from "@/lib/result-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
@@ -353,43 +353,49 @@ export default function ShareCardPage({
         <div className="relative h-full w-full overflow-hidden text-[#F9F6EE]">
             <div className="pointer-events-none absolute inset-[19px] rounded-[35px] border border-dashed border-white/40" />
 
-            <div className="absolute left-[58px] top-[64px]">
-                <p className="text-[18px] leading-[1.6] tracking-[0.04em]">
-                    拖动以撕下票根
-                    <br />
+            <div className="absolute left-[58px] top-[62px]">
+                <p className="text-[18px] font-medium leading-[1.5] tracking-[0.04em]">
+                    拖动撕下票根
+                </p>
+                <p className="mt-0.5 text-[13.5px] font-light leading-[1.5] tracking-[0.04em] text-white/70">
                     查看完整报告
                 </p>
-                <ArrowRight className="mt-4 h-8 w-8" strokeWidth={1.5} aria-hidden="true" />
+                <ArrowRight className="stub-arrow-right mt-4 h-8 w-8" strokeWidth={1.5} aria-hidden="true" />
             </div>
 
-            <div className="absolute bottom-[46px] left-[58px] h-[118px] w-[118px] rounded-[8px] border border-white/20 bg-white p-2.5">
-                {qrDataUrl && (
-                    <Image
-                        src={qrDataUrl}
-                        alt="扫码查看完整报告"
-                        width={416}
-                        height={416}
-                        unoptimized
-                        data-ticket-qr
-                        className="h-full w-full rounded-[3px] object-contain"
-                    />
-                )}
+            <div className="absolute bottom-[46px] left-[58px]">
+                <p className="mb-2 text-[11px] font-light tracking-[0.06em] text-white/70">
+                    扫码查看
+                </p>
+                <div className="h-[132px] w-[132px] rounded-[10px] border border-white/20 bg-white p-3">
+                    {qrDataUrl && (
+                        <Image
+                            src={qrDataUrl}
+                            alt="扫码查看完整报告"
+                            width={416}
+                            height={416}
+                            unoptimized
+                            data-ticket-qr
+                            className="h-full w-full rounded-[2px] object-contain"
+                        />
+                    )}
+                </div>
             </div>
 
-            <div className="absolute right-[46px] top-[62px] flex gap-4">
-                <span className="[writing-mode:vertical-rl] text-[14px] tracking-[0.34em] text-white/85">
+            <div className="absolute right-[48px] top-[60px] flex gap-4">
+                <span className="[writing-mode:vertical-rl] text-[13px] tracking-[0.32em] text-white/75">
                     SKIN ANALYSIS
                 </span>
-                <span className="[writing-mode:vertical-rl] text-[38px] font-semibold tracking-[0.09em] text-white">
-                    ADMIT ONE
+                <span className="[writing-mode:vertical-rl] text-[32px] font-semibold tracking-[0.1em] text-white">
+                    SKIN REPORT
                 </span>
             </div>
 
-            <div aria-hidden="true" className="absolute bottom-[50px] right-[48px] flex h-[78px] items-end gap-[2px]">
+            <div aria-hidden="true" className="absolute bottom-[46px] right-[48px] flex h-[58px] items-end gap-[2px] opacity-50">
                 {BARCODE_BARS.map((width, index) => (
                     <span
                         key={`${width}-${index}`}
-                        className="block bg-white/90"
+                        className="block bg-white/60"
                         style={{ width, height: `${(index % 3 === 0 ? 100 : index % 2 === 0 ? 82 : 68)}%` }}
                     />
                 ))}
@@ -457,25 +463,34 @@ export default function ShareCardPage({
     const mobileStub = (
         <div className="relative h-full w-full overflow-hidden text-[#F9F6EE]">
             <div className="pointer-events-none absolute inset-[13px] rounded-[23px] border border-dashed border-white/40" />
-            <div className="absolute left-[30px] top-[27px]">
-                <p className="text-[13px] leading-[1.55] tracking-[0.03em]">
-                    拖动以撕下票根
-                    <br />
-                    查看完整报告
-                </p>
-                <ArrowRight className="mt-2 h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
-            </div>
-            <div className="absolute bottom-[22px] right-[30px] h-[72px] w-[72px] rounded-[5px] bg-white p-1.5">
-                {qrDataUrl && <Image src={qrDataUrl} alt="扫码查看完整报告" width={416} height={416} unoptimized data-ticket-qr className="h-full w-full object-contain" />}
-            </div>
-            <div aria-hidden="true" className="absolute bottom-[25px] left-[30px] flex h-[48px] items-end gap-[1.5px]">
-                {BARCODE_BARS.slice(0, 18).map((width, index) => (
-                    <span
-                        key={`${width}-${index}`}
-                        className="block bg-white/90"
-                        style={{ width: Math.max(1, width - 1), height: `${(index % 3 === 0 ? 100 : index % 2 === 0 ? 80 : 62)}%` }}
-                    />
-                ))}
+            <div className="absolute inset-x-[28px] inset-y-[16px] flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                    <p className="text-[14px] font-medium leading-[1.45] tracking-[0.03em]">
+                        拖动撕下票根
+                    </p>
+                    <p className="mt-0.5 text-[12px] font-light leading-[1.5] tracking-[0.03em] text-white/70">
+                        查看完整报告
+                    </p>
+                    <ArrowDown className="stub-arrow-down mt-2 h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
+                </div>
+                <div className="flex shrink-0 flex-col items-center">
+                    <div className="h-[88px] w-[88px] rounded-[8px] bg-white p-2">
+                        {qrDataUrl && (
+                            <Image
+                                src={qrDataUrl}
+                                alt="扫码查看完整报告"
+                                width={416}
+                                height={416}
+                                unoptimized
+                                data-ticket-qr
+                                className="h-full w-full rounded-[2px] object-contain"
+                            />
+                        )}
+                    </div>
+                    <p className="mt-1 text-[10px] font-light tracking-[0.04em] text-white/70">
+                        扫码查看
+                    </p>
+                </div>
             </div>
         </div>
     );

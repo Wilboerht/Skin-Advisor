@@ -1192,6 +1192,43 @@ html[data-pc-gate="on"] nav[aria-label="主导航"] {
   display: none !important;
 }
 
+@keyframes stub-arrow-right {
+  0%, 100% {
+    transform: translateX(0);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translateX(5px);
+    opacity: 1;
+  }
+}
+
+@keyframes stub-arrow-down {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translateY(5px);
+    opacity: 1;
+  }
+}
+
+.stub-arrow-right {
+  animation: stub-arrow-right 1.8s ease-in-out infinite;
+}
+
+.stub-arrow-down {
+  animation: stub-arrow-down 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stub-arrow-right,
+  .stub-arrow-down {
+    animation: none;
+  }
+}
+
 @keyframes analyzing-progress-sheen {
   0% {
     transform: translateX(-120%);
