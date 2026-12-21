@@ -8,48 +8,14 @@ import {
     useState,
     useSyncExternalStore,
 } from "react";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Globe, QrCode } from "lucide-react";
+import { ArrowLeftRight, Globe, Link2, QrCode, ScanLine } from "lucide-react";
 import { shouldShowPcGate } from "@/lib/pc-gate";
 import { createReportQrDataUrl } from "@/lib/report-qr";
 
-const FallingText = dynamic(() => import("@/components/website/FallingText"), { ssr: false });
-
 const MINIPROGRAM_QR_SRC =
     process.env.NEXT_PUBLIC_MINIPROGRAM_QR_SRC || "/images/miniprogram-qr.png";
-
-const ALL_FALLING_IMAGES = [
-    "oily_female",
-    "oily_male",
-    "combination_female",
-    "combination_male",
-    "desert_female",
-    "desert_male",
-    "minimalist_female",
-    "minimalist_male",
-    "guardian_female",
-    "guardian_male",
-    "sensitive_female",
-    "sensitive_male",
-    "luxury_female",
-    "luxury_male",
-    "ageless_female",
-    "ageless_male",
-].map((name) => ({
-    src: `/images/character-stickers-outlined/${name}.webp`,
-    alt: "肌智派人物形象",
-}));
-
-function shuffleFallingImages() {
-    const list = [...ALL_FALLING_IMAGES];
-    for (let i = list.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [list[i], list[j]] = [list[j], list[i]];
-    }
-    return list;
-}
 
 const subscribeNoop = () => () => {};
 const getServerSnapshot = () => false;
@@ -97,9 +63,12 @@ export function PcGuide() {
     const [siteQr, setSiteQr] = useState<string | null>(null);
     const [siteHost, setSiteHost] = useState("");
     const [mpQrStatus, setMpQrStatus] = useState<"loading" | "ready" | "missing">("loading");
-    const [featureTextReady, setFeatureTextReady] = useState(false);
-    const [fallingImages, setFallingImages] = useState<typeof ALL_FALLING_IMAGES | null>(null);
-    const [fallingReplayKey, setFallingReplayKey] = useState(0);
+    const [showWeb, setShowWeb] = useState(false);
+
+    const handleFlip = () => {
+        setShowWeb((prev) => !prev);
+    };
+
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -108,8 +77,6 @@ export function PcGuide() {
             maxTouchPoints: navigator.maxTouchPoints ?? 0,
             pathname,
         });
-        setFeatureTextReady(active);
-        setFallingImages(active ? shuffleFallingImages() : null);
         if (!active) return;
 
         let cancelled = false;
@@ -139,7 +106,7 @@ export function PcGuide() {
     }, [pathname]);
 
     return (
-        <div className="pc-guide-root fixed inset-0 z-[var(--z-pc-guide)] overflow-hidden bg-brand-canvas text-brand-charcoal">
+        <div className="pc-guide-root fixed inset-0 z-[var(--z-pc-guide)] overflow-y-auto overflow-x-hidden bg-brand-canvas text-brand-charcoal">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div
                     className="absolute left-1/2 top-[46%] w-auto min-w-[150vw] max-w-[2800px] -translate-x-1/2 -translate-y-1/2"
@@ -157,43 +124,8 @@ export function PcGuide() {
                 </div>
             </div>
 
-            {featureTextReady && fallingImages && (
-                <div
-                    className="pc-falling-layer pointer-events-auto absolute inset-0 z-[5] text-[18px] font-medium tracking-[0.04em] text-brand-charcoal-light/55 2k:text-[26px]"
-                    onClick={(event) => {
-                        const target = event.target as HTMLElement;
-                        if (target.closest("[data-piece]")) return;
-                        setFallingImages(shuffleFallingImages());
-                        setFallingReplayKey((key) => key + 1);
-                    }}
-                >
-                    <FallingText
-                        key={fallingReplayKey}
-                        text="专业 AI 测肤|专属顾问|护肤档案 & 计划"
-                        separator="|"
-                        images={fallingImages}
-                        split="words"
-                        trigger="auto"
-                        variant="text"
-                        gravity={1}
-                        bounciness={0.2}
-                        scatter={0.45}
-                        stagger={0.06}
-                        draggable
-                        cursorPush={0.85}
-                        mouseConstraintStiffness={0.35}
-                        dropFromAbove
-                        randomSpread
-                        theme="light"
-                        accentColor="#2E4D9E"
-                        className="h-full w-full"
-                        style={{ fontSize: "inherit" }}
-                    />
-                </div>
-            )}
-
-            <div className="pc-guide-shell pointer-events-none relative z-10 flex h-dvh flex-col">
-                <div className="pc-guide-main flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-[13px] 2k:text-[15px]">
+            <div className="pc-guide-shell pointer-events-none relative z-10 flex min-h-dvh flex-col">
+                <div className="pc-guide-main flex flex-1 flex-col items-center justify-center px-6 py-8 text-[13px] 2k:text-[15px]">
                 <div className="flex items-end gap-3">
                     <Image
                         src="/NIHPLOD-logo.svg"
@@ -212,102 +144,183 @@ export function PcGuide() {
                     />
                 </div>
 
-                <h1 className="mt-9 text-center text-[clamp(24px,2.4vw,34px)] font-semibold leading-[1.3] tracking-[0.04em] text-brand-primary 2k:mt-11 2k:text-[clamp(34px,2.2vw,42px)]">
-                    手机扫码，<span className="text-brand-royal">开启专属护肤体验</span>
+                <h1 className="mt-9 text-center leading-[1.3] tracking-[0.03em] 2k:mt-11">
+                    <span className="text-[clamp(21px,2.05vw,30px)] font-medium text-brand-primary 2k:text-[clamp(30px,1.9vw,38px)]">
+                        手机扫码，
+                    </span>
+                    <span className="text-[clamp(26px,2.7vw,38px)] font-semibold text-brand-royal 2k:text-[clamp(38px,2.4vw,48px)]">
+                        开启专属护肤体验
+                    </span>
                 </h1>
 
-                <div className="mt-9 grid grid-cols-1 justify-items-center gap-5 sm:grid-cols-2 2k:mt-11 2k:gap-7">
-                    <div className="w-[clamp(260px,18vw,330px)] rounded-[28px] border border-brand-border/80 bg-brand-dialog p-5 shadow-[0_1px_2px_rgba(23,62,85,0.06),0_10px_22px_-18px_rgba(23,62,85,0.28)] 2k:rounded-[32px] 2k:p-6">
-                        <div className="flex items-center justify-between gap-2 px-0.5">
-                            <div className="flex items-center gap-2.5">
-                                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-selected text-brand-charcoal 2k:h-10 2k:w-10">
-                                    <WeChatIcon className="h-[18px] w-[18px] 2k:h-5 2k:w-5" />
-                                </span>
-                                <h2 className="text-[16px] font-medium tracking-[0.03em] text-brand-charcoal 2k:text-[18px]">
-                                    微信小程序
-                                </h2>
-                            </div>
-                            <span className="text-[11px] font-medium tracking-[0.08em] text-brand-bronze-dark 2k:text-[12px]">
-                                推荐
-                            </span>
-                        </div>
-                        <div className="relative mx-auto mt-4 aspect-square w-full overflow-hidden rounded-[22px] border border-brand-border bg-white p-3.5 2k:mt-5 2k:p-4">
-                            {mpQrStatus === "ready" ? (
-                                <Image
-                                    src={MINIPROGRAM_QR_SRC}
-                                    alt="微信小程序「肌智派」二维码"
-                                    fill
-                                    unoptimized
-                                    sizes="(min-width: 1920px) 282px, 230px"
-                                    className="object-contain"
-                                />
-                            ) : mpQrStatus === "missing" ? (
-                                <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-xl bg-brand-surface-warm px-2 text-center">
-                                    <QrCode className="h-11 w-11 text-brand-bronze 2k:h-12 2k:w-12" strokeWidth={1.4} />
-                                    <p className="text-[13px] font-medium text-brand-charcoal 2k:text-[14px]">
-                                        微信搜索小程序
-                                    </p>
-                                    <p className="text-[15px] font-semibold text-brand-primary 2k:text-[16px]">
-                                        「肌智派」
-                                    </p>
+                <div className="pointer-events-auto mt-7 flex flex-col items-center 2k:mt-9">
+                    <div className="group flex w-[min(92vw,420px)] flex-col rounded-[28px] border border-brand-border/80 bg-brand-dialog p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06),0_6px_14px_-10px_rgba(23,62,85,0.16)] transition-[box-shadow,border-color] duration-200 ease-out hover:border-brand-border hover:shadow-[0_2px_4px_rgba(23,62,85,0.06),0_8px_18px_-12px_rgba(23,62,85,0.2)] sm:w-[min(92vw,580px)] sm:p-5 2k:w-[min(92vw,640px)] 2k:rounded-[32px] 2k:p-6">
+                        <div className="[perspective:1400px]">
+                            <div
+                                role="button"
+                                tabIndex={0}
+                                aria-label={
+                                    showWeb
+                                        ? "当前显示手机网页版二维码，点击翻转查看微信小程序二维码"
+                                        : "当前显示微信小程序二维码，点击翻转查看手机网页版二维码"
+                                }
+                                onClick={handleFlip}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter" || event.key === " ") {
+                                        event.preventDefault();
+                                        handleFlip();
+                                    }
+                                }}
+                                className="relative grid cursor-pointer select-none rounded-[20px] outline-none motion-safe:transition-transform motion-safe:duration-200 motion-safe:active:scale-[0.995] focus-visible:ring-2 focus-visible:ring-brand-royal/40 focus-visible:ring-offset-2"
+                            >
+                                <div
+                                    className="col-start-1 row-start-1 grid grid-cols-1 [transform-style:preserve-3d] motion-safe:transition-transform motion-safe:duration-[560ms] motion-safe:ease-[cubic-bezier(0.45,0,0.2,1)] will-change-transform"
+                                    style={{
+                                        transform: showWeb ? "rotateY(180deg)" : "rotateY(0deg)",
+                                        transformStyle: "preserve-3d",
+                                    }}
+                                >
+                                <div
+                                    aria-hidden={showWeb}
+                                    inert={showWeb ? true : undefined}
+                                    className={`col-start-1 row-start-1 [backface-visibility:hidden] ${showWeb ? "pointer-events-none" : ""}`}
+                                    style={{
+                                        transform: "rotateY(0deg)",
+                                        backfaceVisibility: "hidden",
+                                        WebkitBackfaceVisibility: "hidden",
+                                    }}
+                                >
+                                    <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-7 2k:grid-cols-[240px_minmax(0,1fr)]">
+                                        <div className="relative mx-auto aspect-square w-full max-w-[220px] self-start overflow-hidden rounded-[24px] border border-brand-border/80 bg-white p-3.5 shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)] sm:mx-0 sm:max-w-none 2k:rounded-[28px]">
+                                            {mpQrStatus === "ready" ? (
+                                                <Image
+                                                    src={MINIPROGRAM_QR_SRC}
+                                                    alt="微信小程序「肌智派」二维码"
+                                                    fill
+                                                    unoptimized
+                                                    draggable={false}
+                                                    sizes="(min-width: 1920px) 208px, 190px"
+                                                    className="object-contain"
+                                                />
+                                            ) : mpQrStatus === "missing" ? (
+                                                <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-[18px] bg-brand-surface-warm/60 px-3 text-center">
+                                                    <span className="mb-1 flex h-9 w-9 items-center justify-center rounded-full bg-brand-dialog text-brand-bronze ring-1 ring-brand-border/70">
+                                                        <QrCode className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                                                    </span>
+                                                    <p className="text-[11.5px] font-medium text-brand-charcoal">微信搜索小程序</p>
+                                                    <p className="text-[16px] font-semibold text-brand-primary">「肌智派」</p>
+                                                </div>
+                                            ) : (
+                                                <div className="flex h-full w-full items-center justify-center rounded-[18px] bg-brand-surface-warm">
+                                                    <QrCode className="h-10 w-10 text-brand-tan opacity-60" strokeWidth={1.4} />
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="flex min-w-0 flex-col sm:py-3.5">
+                                            <div className="flex items-center gap-2">
+                                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-selected text-brand-charcoal ring-1 ring-brand-border/50">
+                                                    <WeChatIcon className="h-4 w-4" />
+                                                </span>
+                                                <span className="text-[13px] font-medium tracking-[0.02em] text-brand-charcoal">
+                                                    微信小程序
+                                                </span>
+                                                <span className="ml-1 rounded-full border border-brand-bronze/25 bg-brand-bronze/[0.06] px-2 py-0.5 text-[10px] font-medium tracking-[0.06em] text-brand-bronze-dark">
+                                                    推荐
+                                                </span>
+                                            </div>
+                                            <h2 className="mt-4 text-[clamp(21px,1.8vw,25px)] font-semibold leading-[1.3] tracking-[0.02em] text-brand-primary">
+                                                打开微信「扫一扫」
+                                            </h2>
+                                            <p className="mt-2.5 text-[12.5px] font-light leading-[1.85] tracking-[0.01em] text-muted-foreground">
+                                                <span className="block">扫描二维码，进入「肌智派」小程序</span>
+                                                <span className="block">开启 AI 测肤与专属护肤体验</span>
+                                            </p>
+                                            <div className="mt-auto flex items-center justify-between gap-3 pt-4 text-[11px] font-light tracking-[0.02em] text-muted-foreground">
+                                                <span className="inline-flex min-w-0 items-center gap-1.5 text-brand-ink-soft/80">
+                                                    <ScanLine className="h-3 w-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                                                    <span className="truncate">微信扫一扫</span>
+                                                </span>
+                                                <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-brand-bronze-dark">
+                                                    查看手机网页版
+                                                    <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                            ) : (
-                                <div className="flex h-full w-full items-center justify-center rounded-xl bg-brand-surface-warm">
-                                    <QrCode className="h-12 w-12 text-brand-tan opacity-60 2k:h-14 2k:w-14" strokeWidth={1.4} />
-                                </div>
-                            )}
-                        </div>
-                        <div className="mt-4 text-center 2k:mt-5">
-                            <p className="text-[13px] font-medium tracking-[0.02em] text-brand-charcoal 2k:text-[14px]">
-                                打开微信「扫一扫」
-                            </p>
-                            <p className="mt-0.5 text-[11.5px] font-light tracking-[0.02em] text-brand-ink-soft 2k:text-[12.5px]">
-                                进入「肌智派」小程序
-                            </p>
-                        </div>
-                    </div>
 
-                    <div className="w-[clamp(260px,18vw,330px)] rounded-[28px] border border-brand-border/80 bg-brand-dialog p-5 shadow-[0_1px_2px_rgba(23,62,85,0.06),0_10px_22px_-18px_rgba(23,62,85,0.28)] 2k:rounded-[32px] 2k:p-6">
-                        <div className="flex items-center justify-between gap-2 px-0.5">
-                            <div className="flex items-center gap-2.5">
-                                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-selected text-brand-charcoal 2k:h-10 2k:w-10">
-                                    <Globe className="h-[18px] w-[18px] 2k:h-5 2k:w-5" strokeWidth={1.7} />
-                                </span>
-                                <h2 className="text-[16px] font-medium tracking-[0.03em] text-brand-charcoal 2k:text-[18px]">
-                                    手机网页版
-                                </h2>
+                                <div
+                                    aria-hidden={!showWeb}
+                                    inert={!showWeb ? true : undefined}
+                                    className={`col-start-1 row-start-1 [backface-visibility:hidden] ${!showWeb ? "pointer-events-none" : ""}`}
+                                    style={{
+                                        transform: "rotateY(180deg)",
+                                        backfaceVisibility: "hidden",
+                                        WebkitBackfaceVisibility: "hidden",
+                                    }}
+                                >
+                                    <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-7 2k:grid-cols-[240px_minmax(0,1fr)]">
+                                        <div className="relative mx-auto aspect-square w-full max-w-[220px] self-start overflow-hidden rounded-[24px] border border-brand-border/80 bg-white p-3.5 shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)] sm:mx-0 sm:max-w-none 2k:rounded-[28px]">
+                                            {siteQr ? (
+                                                <Image
+                                                    src={siteQr}
+                                                    alt="NIHPLOD 肌智派手机版网页二维码"
+                                                    width={416}
+                                                    height={416}
+                                                    unoptimized
+                                                    draggable={false}
+                                                    className="h-full w-full object-contain"
+                                                />
+                                            ) : (
+                                                <div className="flex h-full w-full items-center justify-center rounded-[18px] bg-brand-surface-warm">
+                                                    <QrCode className="h-10 w-10 text-brand-tan opacity-60" strokeWidth={1.4} />
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="flex min-w-0 flex-col sm:py-3.5">
+                                            <div className="flex items-center gap-2">
+                                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-selected text-brand-charcoal ring-1 ring-brand-border/50">
+                                                    <Globe className="h-4 w-4" strokeWidth={1.7} />
+                                                </span>
+                                                <span className="text-[13px] font-medium tracking-[0.02em] text-brand-charcoal">
+                                                    手机网页版
+                                                </span>
+                                                <span className="ml-1 rounded-full border border-brand-bronze/25 bg-brand-bronze/[0.06] px-2 py-0.5 text-[10px] font-medium tracking-[0.06em] text-brand-bronze-dark">
+                                                    免下载
+                                                </span>
+                                            </div>
+                                            <h2 className="mt-4 text-[clamp(21px,1.8vw,25px)] font-semibold leading-[1.3] tracking-[0.02em] text-brand-primary">
+                                                手机打开当前页面
+                                            </h2>
+                                            <p className="mt-2.5 text-[12.5px] font-light leading-[1.85] tracking-[0.01em] text-muted-foreground">
+                                                <span className="block">扫描二维码，用手机浏览器打开</span>
+                                                <span className="block">继续专属测肤体验</span>
+                                            </p>
+                                            <div className="mt-auto flex items-center justify-between gap-3 pt-4 text-[11px] font-light tracking-[0.02em] text-muted-foreground">
+                                                <span
+                                                    className="inline-flex min-w-0 items-center gap-1.5 text-brand-ink-soft/80"
+                                                    title={siteHost || undefined}
+                                                >
+                                                    <Link2 className="h-3 w-3 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                                                    <span className="truncate">{siteHost || "当前页面"}</span>
+                                                </span>
+                                                <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-brand-bronze-dark">
+                                                    查看微信小程序
+                                                    <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                </div>
                             </div>
                         </div>
-                        <div className="relative mx-auto mt-4 aspect-square w-full overflow-hidden rounded-[22px] border border-brand-border bg-white p-3.5 2k:mt-5 2k:p-4">
-                            {siteQr ? (
-                                <Image
-                                    src={siteQr}
-                                    alt="NIHPLOD 肌智派手机版网页二维码"
-                                    width={416}
-                                    height={416}
-                                    unoptimized
-                                    className="h-full w-full object-contain"
-                                />
-                            ) : (
-                                <div className="flex h-full w-full items-center justify-center rounded-xl bg-brand-surface-warm">
-                                    <QrCode className="h-12 w-12 text-brand-tan opacity-60 2k:h-14 2k:w-14" strokeWidth={1.4} />
-                                </div>
-                            )}
-                        </div>
-                        <div className="mt-4 text-center 2k:mt-5">
-                            <p className="text-[13px] font-medium tracking-[0.02em] text-brand-charcoal 2k:text-[14px]">
-                                手机打开当前页面
-                            </p>
-                            <p className="mt-0.5 truncate text-[11.5px] font-light tracking-[0.02em] text-brand-ink-soft 2k:text-[12.5px]">
-                                {siteHost || "手机相机或浏览器扫码"}
-                            </p>
-                        </div>
                     </div>
-                    </div>
+                </div>
 
                 </div>
 
-                <footer className="pointer-events-auto flex shrink-0 flex-col items-center gap-1.5 px-6 py-3.5 text-center text-xs font-light tracking-[0.06em] text-brand-ink-soft/60">
+                <footer className="pointer-events-auto mt-auto flex shrink-0 flex-col items-center gap-1.5 px-6 py-3.5 text-center text-xs font-light tracking-[0.06em] text-brand-ink-soft/60">
                     <p className="text-brand-ink-soft/80">
                         *肌智派是 NIHPLOD 面向消费者提供的面部测肤及护肤顾问平台
                     </p>
