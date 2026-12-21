@@ -136,7 +136,7 @@ export function PcGuide() {
         <div className="pc-guide-root fixed inset-0 z-[var(--z-pc-guide)] overflow-y-auto overflow-x-hidden bg-brand-canvas text-brand-charcoal">
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 z-0 h-[clamp(240px,42vh,460px)] w-[clamp(400px,58vw,900px)]"
+                className="pointer-events-none absolute bottom-0 left-0 z-0 h-[clamp(240px,42vh,460px)] w-[clamp(400px,58vw,900px)] max-w-full"
                 style={{
                     backgroundImage: "radial-gradient(rgba(23,62,85,0.2) 1px, transparent 1px)",
                     backgroundSize: "18px 18px",
@@ -148,7 +148,7 @@ export function PcGuide() {
             />
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 right-0 z-0 h-[clamp(240px,42vh,460px)] w-[clamp(400px,58vw,900px)]"
+                className="pointer-events-none absolute bottom-0 right-0 z-0 h-[clamp(240px,42vh,460px)] w-[clamp(400px,58vw,900px)] max-w-full"
                 style={{
                     backgroundImage: "radial-gradient(rgba(23,62,85,0.2) 1px, transparent 1px)",
                     backgroundSize: "18px 18px",
@@ -215,11 +215,11 @@ export function PcGuide() {
                     />
                 </div>
 
-                <h1 className="mt-9 text-center leading-[1.3] tracking-[0.03em] 2k:mt-11">
-                    <span className="text-[clamp(21px,2.05vw,30px)] font-medium text-brand-primary 2k:text-[clamp(30px,1.9vw,38px)]">
+                <h1 className="mt-9 whitespace-nowrap text-center leading-[1.3] tracking-[0.03em] 2k:mt-11">
+                    <span className="text-[clamp(13px,4.6vw,21px)] font-medium text-brand-primary 2k:text-[clamp(30px,1.9vw,38px)]">
                         手机扫码，
                     </span>
-                    <span className="text-[clamp(26px,2.7vw,38px)] font-semibold text-brand-royal 2k:text-[clamp(38px,2.4vw,48px)]">
+                    <span className="text-[clamp(16px,5.8vw,26px)] font-semibold text-brand-royal 2k:text-[clamp(38px,2.4vw,48px)]">
                         开启专属您的护肤体验
                     </span>
                 </h1>
