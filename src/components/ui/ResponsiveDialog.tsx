@@ -47,6 +47,10 @@ interface ResponsiveDialogProps {
     dismissible?: boolean;
     /** 移动端底部升起（默认），桌面端居中 */
     mobileSheet?: boolean;
+    /** 移动端底部抽屉表面填充色（与所在弹层背景保持一致）；不传沿用 var(--dialog) */
+    mobileSurfaceFill?: string;
+    /** 关闭按钮附加样式（如深色抽屉使用浅色图标） */
+    closeButtonClassName?: string;
 }
 
 /**
@@ -70,6 +74,8 @@ export function ResponsiveDialog({
     showCloseButton = true,
     dismissible = true,
     mobileSheet = true,
+    mobileSurfaceFill,
+    closeButtonClassName,
 }: ResponsiveDialogProps) {
     const openedAtRef = useRef(0);
     const isMobileBottomSheetViewport = useMediaQuery("(max-width: 639.98px)");
@@ -135,7 +141,10 @@ export function ResponsiveDialog({
                 }
             >
                 {mobileSheet && (
-                    <BottomSheetSurface className="sm:hidden" fill="var(--dialog)" />
+                    <BottomSheetSurface
+                        className="sm:hidden"
+                        fill={mobileSurfaceFill ?? "var(--dialog)"}
+                    />
                 )}
                 {overlay && (
                     <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
@@ -161,7 +170,11 @@ export function ResponsiveDialog({
                                     <button
                                         type="button"
                                         aria-label="关闭"
-                                        className={cn("-mr-2 shrink-0", MODAL_CLOSE_INSIDE_CLASS)}
+                                        className={cn(
+                                            "-mr-2 shrink-0",
+                                            MODAL_CLOSE_INSIDE_CLASS,
+                                            closeButtonClassName,
+                                        )}
                                     >
                                         <X className={MODAL_CLOSE_ICON_CLASS} strokeWidth={1.5} />
                                     </button>

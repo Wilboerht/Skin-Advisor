@@ -183,11 +183,10 @@ interface PointsData {
   available: number;
 }
 
-// 内容整版视图：主视图 / 升级进度 / 会员权益 / AI 测肤 / 等级对比 / 消费补录，互斥整版切换（淡入淡出）
+// 内容整版视图：主视图 / 升级进度 / AI 测肤 / 等级对比 / 消费补录，互斥整版切换（淡入淡出）
 type VipView =
   | "main"
   | "upgrade"
-  | "benefits"
   | "ai"
   | "levels"
   | "spent-form"
@@ -195,7 +194,6 @@ type VipView =
 
 function vipViewTitle(view: VipView): string | null {
   if (view === "upgrade") return "升级进度";
-  if (view === "benefits") return "会员权益";
   if (view === "ai") return "AI 测肤";
   if (view === "levels") return "等级权益对比";
   if (view === "spent-form") return "录入消费";
@@ -220,7 +218,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const [skinTestUsage, setSkinTestUsage] = useState<SkinTestUsage | null>(null);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<VipView>("main");
-  // 等级对比页返回来源（会员权益 / AI 测肤 / 主视图）
+  // 等级对比页返回来源（升级进度 / AI 测肤 / 主视图）
   const [levelsFrom, setLevelsFrom] = useState<VipView>("main");
   // 等级权益对比折叠状态；null 时默认仅展开当前等级
   const [expandedLevels, setExpandedLevels] = useState<Record<string, boolean> | null>(null);
@@ -639,7 +637,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
 
                   <button
                     type="button"
-                    onClick={() => changeView("benefits")}
+                    onClick={() => openLevels("main")}
                     className="group flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-brand-border/60 bg-white/55 px-2 py-3.5 text-center shadow-[0_1px_2px_rgba(23,62,85,0.05)] transition-[background-color,transform,box-shadow] hover:bg-white/80 hover:shadow-[0_2px_6px_rgba(23,62,85,0.07)] active:scale-[0.98] cursor-pointer"
                   >
                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-warning/15 text-brand-bronze-dark ring-1 ring-brand-warning/15">
@@ -687,7 +685,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                     </h4>
                     <button
                       type="button"
-                      onClick={() => changeView("benefits")}
+                      onClick={() => openLevels("main")}
                       className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 text-[12px] font-light text-brand-ink-soft transition-colors hover:text-brand-charcoal"
                     >
                       查看全部
@@ -951,94 +949,6 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
             </m.div>
           )}
 
-          {view === "benefits" && (
-            <m.div
-              key="benefits"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              {renderBackRow()}
-              <div className="mx-auto max-w-2xl">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                    <span className="text-[12px] font-light text-brand-ink-soft">当前等级</span>
-                    <span className="text-[13px] font-medium text-brand-charcoal">
-                      {currentLevel.name}
-                    </span>
-                    <span className="text-[11.5px] font-light text-brand-ink-soft">
-                      · 已解锁 {currentLevel.benefits.length} 项权益
-                    </span>
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => openLevels("benefits")}
-                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-0.5 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98]"
-                  >
-                    全部等级
-                    <ChevronRight className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
-                  </button>
-                </div>
-                {currentLevel.benefits.length === 0 ? (
-                  <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-6 text-center shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
-                    <p className="text-[12.5px] font-light text-brand-ink-soft">
-                      暂无权益信息
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                    {currentLevel.benefits.map((b, i) => {
-                      const BenefitIcon = benefitIcon(b.title);
-                      return (
-                        <div
-                          key={i}
-                          className="flex items-start gap-3 rounded-[16px] border border-brand-border/70 bg-brand-surface-warm/55 p-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.05)]"
-                        >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/75 text-brand-ink-soft/85">
-                            <BenefitIcon className="h-4 w-4" strokeWidth={1.6} />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[13.5px] font-medium leading-[1.5] text-brand-charcoal">
-                              {b.title}
-                            </p>
-                            <p className="mt-0.5 text-[12.5px] font-light leading-[1.75] text-brand-ink-soft">
-                              {b.desc}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                {nextLevel && (
-                  <button
-                    type="button"
-                    onClick={() => changeView("upgrade")}
-                    className="group mt-3 flex w-full cursor-pointer items-center justify-between gap-3 rounded-[16px] border border-brand-border/70 bg-white/45 px-4 py-3 text-left transition-colors hover:border-brand-charcoal/20 hover:bg-white/70 active:scale-[0.99]"
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-[12.5px] font-medium text-brand-charcoal">
-                        升级至{nextLevel.name}
-                      </span>
-                      <span className="mt-0.5 block text-[11.5px] font-light text-brand-ink-soft">
-                        距下一等级还差{" "}
-                        <span className="font-medium tabular-nums">
-                          ¥{nextLevel.spentNeeded.toLocaleString()}
-                        </span>
-                        ，解锁更多会员权益
-                      </span>
-                    </span>
-                    <ChevronRight
-                      className="h-3.5 w-3.5 shrink-0 text-brand-ink-soft/70 transition-transform group-hover:translate-x-0.5"
-                      strokeWidth={1.7}
-                    />
-                  </button>
-                )}
-              </div>
-            </m.div>
-          )}
-
           {view === "ai" && (
             <m.div
               key="ai"
@@ -1198,11 +1108,9 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
               {renderBackRow(
                 levelsFrom === "upgrade"
                   ? "返回升级进度"
-                  : levelsFrom === "benefits"
-                    ? "返回会员权益"
-                    : levelsFrom === "ai"
-                      ? "返回 AI 测肤"
-                      : "返回会员中心",
+                  : levelsFrom === "ai"
+                    ? "返回 AI 测肤"
+                    : "返回会员中心",
               )}
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">

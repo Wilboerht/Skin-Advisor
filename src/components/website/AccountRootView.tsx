@@ -97,6 +97,8 @@ interface AccountRootViewProps {
   subView: ProfileSubView;
   onSubViewChange: (view: ProfileSubView) => void;
   onRequestLogout: () => void;
+  /** 点击会员等级标签：切换到会员中心 Tab */
+  onNavigateVip?: () => void;
   /** 会话过期时的登录引导：由 AccountModal 统一处理（先关弹层再开 AuthModal，避免层级/焦点冲突） */
   onRequestLogin: () => void;
 }
@@ -116,6 +118,7 @@ export function AccountRootView({
   subView,
   onSubViewChange,
   onRequestLogout,
+  onNavigateVip,
   onRequestLogin,
 }: AccountRootViewProps) {
   const { refresh } = useAuth();
@@ -551,14 +554,19 @@ export function AccountRootView({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <p className="truncate text-[16px] font-medium leading-snug tracking-[0.01em] text-brand-charcoal">{displayName}</p>
-              <span
-                className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10.5px] font-normal tracking-[0.02em] ${
+              <button
+                type="button"
+                onClick={() => onNavigateVip?.()}
+                title="前往会员中心"
+                aria-label={`${LEVEL_LABELS[profile?.membershipLevel ?? user.membershipLevel ?? ""] ?? "普通会员"}，前往会员中心`}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10.5px] font-normal tracking-[0.02em] transition-[filter,transform] hover:brightness-[0.97] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20 ${
                   LEVEL_PILL_STYLES[(profile?.membershipLevel ?? user.membershipLevel ?? "REGULAR")] ??
                   LEVEL_PILL_STYLES.REGULAR
                 }`}
               >
                 {LEVEL_LABELS[profile?.membershipLevel ?? user.membershipLevel ?? ""] ?? "普通会员"}
-              </span>
+                <ChevronRight className="h-3 w-3 opacity-55" strokeWidth={1.8} aria-hidden="true" />
+              </button>
             </div>
             <p className="mt-1.5 text-[12px] font-light tracking-[0.01em] text-brand-ink-soft">
               会籍时长

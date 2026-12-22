@@ -1,6 +1,14 @@
 "use client";
 
-import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
@@ -83,10 +91,10 @@ interface AccountModalProps {
 
 /** 侧边栏 / 底部 Tab 的一级菜单（不含安全中心） */
 const MENU_ITEMS: { key: AccountTab; label: string; icon: typeof Crown }[] = [
-  { key: "profile", label: "个人信息", icon: User },
-  { key: "diary", label: "护肤档案", icon: NotebookPen },
   { key: "vip", label: "会员中心", icon: Crown },
+  { key: "diary", label: "护肤档案", icon: NotebookPen },
   { key: "mall", label: "积分商城", icon: Gift },
+  { key: "profile", label: "个人中心", icon: User },
 ];
 
 /** 侧边栏等级徽标样式（四档，与主站用户中心一致） */
@@ -214,6 +222,31 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
     setActiveTab(tab);
     setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
     onTabChange?.(tab);
+  };
+
+  const handleBottomTabKeyDown = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    key: AccountTab,
+  ) => {
+    const currentIndex = MENU_ITEMS.findIndex((item) => item.key === key);
+    if (currentIndex < 0) return;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % MENU_ITEMS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (currentIndex - 1 + MENU_ITEMS.length) % MENU_ITEMS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = MENU_ITEMS.length - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextKey = MENU_ITEMS[nextIndex].key;
+    activateTab(nextKey);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`account-tab-${nextKey}`)?.focus();
+    });
   };
 
   // 遮罩防误触：记录打开时刻，打开后 350ms 内忽略遮罩点击关闭——
@@ -502,6 +535,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             return (
                               <button
                                 key={item.key}
+                                id={`account-tab-${item.key}`}
                                 type="button"
                                 onClick={() => activateTab(item.key)}
                                 aria-current={isActive ? "page" : undefined}
@@ -629,6 +663,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             <div
                               role="tabpanel"
                               id="account-tabpanel-profile"
+                              aria-labelledby="account-tab-profile"
                               hidden={activeTab !== "profile"}
                               className="h-full"
                             >
@@ -639,6 +674,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                 subView={profileSubView}
                                 onSubViewChange={setProfileSubView}
                                 onRequestLogout={handleLogout}
+                                onNavigateVip={() => activateTab("vip")}
                                 onRequestLogin={requestLogin}
                               />
                             </div>
@@ -648,6 +684,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             <div
                               role="tabpanel"
                               id="account-tabpanel-diary"
+                              aria-labelledby="account-tab-diary"
                               hidden={activeTab !== "diary"}
                               className="h-full"
                             >
@@ -666,6 +703,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             <div
                               role="tabpanel"
                               id="account-tabpanel-vip"
+                              aria-labelledby="account-tab-vip"
                               hidden={activeTab !== "vip"}
                               className="h-full"
                             >
@@ -682,6 +720,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                             <div
                               role="tabpanel"
                               id="account-tabpanel-mall"
+                              aria-labelledby="account-tab-mall"
                               hidden={activeTab !== "mall"}
                               className="h-full"
                             >
@@ -700,25 +739,34 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                       {isMobile && (
                         <nav
                           aria-label="用户中心导航"
-                          className="shrink-0 border-t border-border/40 bg-card/95 backdrop-blur-xl md:hidden"
+                          className="shrink-0 border-t border-border/40 bg-card/95 shadow-[0_-6px_20px_-18px_rgba(23,62,85,0.25)] backdrop-blur-xl md:hidden"
                           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
                         >
-                          <div className="grid h-[60px] grid-cols-4 gap-1 px-6">
+                          <div
+                            role="tablist"
+                            aria-label="用户中心功能切换"
+                            className="grid h-[60px] grid-cols-4 gap-1 px-6"
+                          >
                             {MENU_ITEMS.map(({ key, label, icon: Icon }) => {
                               const isActive = activeTab === key;
                               return (
                                 <button
                                   key={key}
+                                  id={`account-tab-${key}`}
                                   type="button"
+                                  role="tab"
+                                  aria-selected={isActive}
+                                  aria-controls={`account-tabpanel-${key}`}
+                                  tabIndex={isActive ? 0 : -1}
                                   onClick={() => activateTab(key)}
-                                  aria-current={isActive ? "page" : undefined}
-                                  className={`group flex touch-manipulation select-none items-center justify-center transition-[color,transform] duration-200 active:scale-[0.96] cursor-pointer ${
+                                  onKeyDown={(event) => handleBottomTabKeyDown(event, key)}
+                                  className={`group flex touch-manipulation select-none items-center justify-center rounded-[18px] transition-[color,transform] duration-200 active:scale-[0.96] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/25 ${
                                     isActive
                                       ? "text-brand-charcoal"
-                                      : "text-brand-ink-soft/80 hover:text-brand-charcoal"
+                                      : "text-brand-ink-soft hover:text-brand-charcoal"
                                   }`}
                                 >
-                                  <span className="relative flex flex-col items-center justify-center gap-1 rounded-[18px] px-2.5 py-1.5">
+                                  <span className="relative flex min-w-[64px] flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-2">
                                     {isActive && (
                                       <m.span
                                         aria-hidden="true"
@@ -733,12 +781,12 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                     )}
                                     <Icon
                                       aria-hidden="true"
-                                      className="relative z-10 h-[19px] w-[19px] transition-transform duration-200 group-active:scale-95"
-                                      strokeWidth={isActive ? 1.9 : 1.6}
+                                      className="relative z-10 h-5 w-5 transition-transform duration-200 group-active:scale-95"
+                                      strokeWidth={isActive ? 1.9 : 1.65}
                                     />
                                     <span
-                                      className={`relative z-10 text-[11px] leading-none tracking-[0.01em] transition-colors ${
-                                        isActive ? "font-medium" : "font-light"
+                                      className={`relative z-10 text-[11.5px] leading-none tracking-[0.01em] transition-colors ${
+                                        isActive ? "font-medium" : "font-normal"
                                       }`}
                                     >
                                       {label}
