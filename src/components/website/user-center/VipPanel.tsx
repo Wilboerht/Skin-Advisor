@@ -1212,132 +1212,128 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   return (
                     <div
                       key={level.level}
-                      className={`relative overflow-hidden rounded-[18px] border ${
+                      className={`rounded-[16px] p-3.5 ${
                         isCurrent
-                          ? "border-brand-border/70 bg-white/80 shadow-[0_1px_4px_rgba(23,62,85,0.08)]"
+                          ? "bg-brand-surface-warm/65"
                           : isUnlocked
-                            ? "border-brand-border/70 bg-brand-surface-warm/55 shadow-[0_1px_2px_rgba(23,62,85,0.06)]"
-                            : "border-brand-border/60 bg-brand-surface-warm/35"
+                            ? "bg-brand-surface-warm/50"
+                            : "bg-brand-surface-warm/35"
                       }`}
                     >
-                      <div className="relative p-4">
-                        {/* 等级名 + 当前标记 + 门槛 */}
-                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-                          <div className="flex items-center gap-2">
-                            <span
-                              aria-hidden="true"
-                              className={`h-2 w-2 shrink-0 rounded-full ${
-                                TIER_CARD_STYLES[level.level]?.bar ?? "bg-brand-charcoal/50"
-                              }`}
-                            />
-                            <p
-                              className={`text-[15px] font-medium tracking-[0.01em] ${
-                                isLocked ? "text-brand-ink-soft" : "text-brand-charcoal"
-                              }`}
-                            >
-                              {level.name}
+                      {/* 等级名 + 当前标记 + 门槛 */}
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <h4
+                            className={`text-[14.5px] font-medium leading-[1.5] tracking-[0.01em] ${
+                              isLocked ? "text-brand-ink-soft" : "text-brand-charcoal"
+                            }`}
+                          >
+                            {level.name}
+                          </h4>
+                          {isCurrent && (
+                            <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-white/70 px-2 text-[10.5px] font-medium text-brand-bronze-dark ring-1 ring-brand-bronze/15">
+                              <Crown className="h-3 w-3" strokeWidth={1.7} />
+                              当前
+                            </span>
+                          )}
+                        </div>
+                        <p className="shrink-0 text-[12px] font-light text-brand-ink-soft">
+                          {level.minSpent > 0
+                            ? `消费满 ¥${level.minSpent.toLocaleString()}`
+                            : "注册即享"}
+                        </p>
+                      </div>
+
+                      {/* 权益列表：与会员中心「当前等级权益」卡片同款排版 */}
+                      <div className="mt-3 grid grid-cols-1 gap-x-5 gap-y-3.5 border-t border-brand-border/50 pt-3 md:grid-cols-2">
+                        {level.benefits.map((b, i) => {
+                          const BenefitIcon = benefitIcon(b.title);
+                          return (
+                            <div key={i} className="flex items-start gap-2.5">
+                              <BenefitIcon
+                                className={`mt-1 h-3.5 w-3.5 shrink-0 ${
+                                  isLocked ? "text-brand-ink-soft/50" : "text-brand-bronze-dark/70"
+                                }`}
+                                strokeWidth={1.6}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p
+                                  className={`text-[13.5px] font-medium leading-[1.6] ${
+                                    isLocked ? "text-brand-ink-soft" : "text-brand-charcoal"
+                                  }`}
+                                >
+                                  {b.title}
+                                </p>
+                                <p
+                                  className={`mt-0.5 text-[12.5px] font-light leading-[1.85] ${
+                                    isLocked ? "text-brand-ink-soft/80" : "text-brand-charcoal-light"
+                                  }`}
+                                >
+                                  {b.desc}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* 未达档等级：解锁进度 + 补录引导（直达录入表单） */}
+                      {isLocked && (
+                        <div className="mt-3 border-t border-brand-border/50 pt-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-light text-brand-ink-soft">
+                              <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
+                              <span>
+                                还差{" "}
+                                <span className="font-medium tabular-nums text-brand-charcoal">
+                                  ¥{(level.minSpent - totalSpent).toLocaleString()}
+                                </span>{" "}
+                                解锁该等级
+                              </span>
                             </p>
-                            {isCurrent && (
-                              <span className="flex shrink-0 items-center gap-1 rounded-full bg-brand-surface-warm/75 px-2.5 py-0.5 text-[11px] font-medium text-brand-charcoal">
-                                <Crown className="h-3 w-3" strokeWidth={1.7} />
-                                当前
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11.5px] font-light text-brand-ink-soft">
-                            {level.minSpent > 0
-                              ? `消费满 ¥${level.minSpent.toLocaleString()}`
-                              : "注册即享"}
-                          </p>
-                        </div>
-
-                        {/* 权益列表：适配图标 + 标题 + 描述；宽卡片两列（窄屏单列） */}
-                        <div className="mt-3.5 grid grid-cols-1 gap-x-5 gap-y-3 md:grid-cols-2">
-                          {level.benefits.map((b, i) => {
-                            const BenefitIcon = benefitIcon(b.title);
-                            return (
-                              <div key={i} className="flex items-start gap-2">
-                                <BenefitIcon
-                                  className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                                    isLocked ? "text-brand-ink-soft/55" : "text-brand-ink-soft/80"
-                                  }`}
-                                  strokeWidth={1.6}
-                                />
-                                <div className="min-w-0">
-                                  <p
-                                    className={`text-[13.5px] font-medium leading-[1.5] ${
-                                      isLocked ? "text-brand-ink-soft" : "text-brand-charcoal"
-                                    }`}
-                                  >
-                                    {b.title}
-                                  </p>
-                                  <p className="mt-0.5 text-[12.5px] font-light leading-[1.7] text-brand-ink-soft">
-                                    {b.desc}
-                                  </p>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        {/* 未达档等级：解锁进度 + 补录引导（直达录入表单） */}
-                        {isLocked && (
-                          <div className="mt-3.5 rounded-[14px] bg-white/55 p-3.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-light text-brand-ink-soft">
-                                <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
-                                <span>
-                                  还差{" "}
-                                  <span className="font-medium tabular-nums text-brand-charcoal">
-                                    ¥{(level.minSpent - totalSpent).toLocaleString()}
-                                  </span>{" "}
-                                  解锁该等级
-                                </span>
-                              </p>
-                              <button
-                                type="button"
-                                onClick={focusSpentForm}
-                                className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand-border/70 bg-white/70 px-3.5 text-[12px] font-normal whitespace-nowrap text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
-                              >
-                                补录消费
-                              </button>
-                            </div>
-                            <div className="mt-2.5 flex items-center gap-2.5">
-                              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-brand-charcoal/[0.08]">
-                                <div
-                                  className={`h-full w-full origin-left rounded-full transition-transform duration-500 motion-reduce:transition-none ${
-                                    TIER_CARD_STYLES[level.level]?.bar ?? "bg-brand-charcoal/80"
-                                  }`}
-                                  style={{ transform: `scaleX(${Math.max(0, Math.min(100, tierProgress)) / 100})` }}
-                                />
-                              </div>
-                              <span className="shrink-0 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
-                                {tierProgress}%
-                              </span>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* 当前为普通档：升级引导（解锁银卡全部权益） */}
-                        {isCurrent && level.level === "REGULAR" && (
-                          <div className="mt-3.5 rounded-[14px] bg-white/55 p-3.5">
-                            <div className="flex items-start gap-2">
-                              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-ink-soft/75" strokeWidth={1.6} />
-                              <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">
-                                累计消费满 ¥1,000 升级银卡会员，解锁档案保留、AI
-                                顾问、积分兑礼与生日礼遇等权益
-                              </p>
-                            </div>
                             <button
                               type="button"
                               onClick={focusSpentForm}
-                              className="mt-3 inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/70 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                              className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand-border/70 bg-white/70 px-3.5 text-[12px] font-normal whitespace-nowrap text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
                             >
                               补录消费
                             </button>
                           </div>
-                        )}
-                      </div>
+                          <div className="mt-2.5 flex items-center gap-2.5">
+                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-brand-charcoal/[0.08]">
+                              <div
+                                className={`h-full w-full origin-left rounded-full transition-transform duration-500 motion-reduce:transition-none ${
+                                  TIER_CARD_STYLES[level.level]?.bar ?? "bg-brand-charcoal/80"
+                                }`}
+                                style={{ transform: `scaleX(${Math.max(0, Math.min(100, tierProgress)) / 100})` }}
+                              />
+                            </div>
+                            <span className="shrink-0 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
+                              {tierProgress}%
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 当前为普通档：升级引导（解锁银卡全部权益） */}
+                      {isCurrent && level.level === "REGULAR" && (
+                        <div className="mt-3 border-t border-brand-border/50 pt-3">
+                          <div className="flex items-start gap-2.5">
+                            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark/70" strokeWidth={1.6} />
+                            <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">
+                              累计消费满 ¥1,000 升级银卡会员，解锁档案保留、AI
+                              顾问、积分兑礼与生日礼遇等权益
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={focusSpentForm}
+                            className="mt-3 inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/70 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                          >
+                            补录消费
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

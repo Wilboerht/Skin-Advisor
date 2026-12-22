@@ -116,7 +116,7 @@ export function SkinTypeModal({
             }
             size="4xl"
             className="max-sm:h-[85dvh] sm:max-w-[1208px] sm:h-[min(736px,calc(100dvh-3rem))]"
-            headerClassName="px-6 py-4 md:px-8 md:py-5"
+            headerClassName="px-6 py-2.5 md:px-8"
             bodyClassName="overflow-hidden p-0"
             footer={
                 hideTestCTA ? undefined : (
@@ -163,7 +163,7 @@ export function SkinTypeModal({
                     </aside>
 
                     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide">
-                        <div className="mx-auto w-full max-w-[780px] px-6 pb-10 pt-4 sm:px-8 sm:pb-20 md:pt-5 pc:px-12 pc:pb-20">
+                        <div className="mx-auto w-full max-w-[780px] px-6 pb-10 pt-5 sm:px-8 sm:pb-20 pc:px-12 pc:pb-20">
                             <div className="flex flex-col items-center text-center pc:hidden">
                                 <FactionPortrait
                                     data={renderedData}

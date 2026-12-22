@@ -14,7 +14,7 @@ export const PANEL_HEADER_CLASS =
   "hidden flex-shrink-0 border-b border-border/60 px-6 pb-8 md:flex md:px-16";
 export const PANEL_TITLE_CLASS = ACCOUNT_PANEL_TITLE;
 export const PANEL_SCROLL_CLASS =
-  "scrollbar-hide flex-1 overflow-y-auto overscroll-contain px-6 pb-3 pt-4 md:px-16 md:pb-8 md:pt-8";
+  "scrollbar-hide flex-1 overflow-y-auto overscroll-contain px-6 pb-3 pt-5 md:px-16 md:pb-8 md:pt-8";
 
 interface PanelShellProps {
   /** 桌面端标题行文字 */

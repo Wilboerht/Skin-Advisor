@@ -19,6 +19,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Coins,
   Copy,
   Gift,
   Loader2,
@@ -847,16 +848,21 @@ export function PointsMallPanel({
         {/* 积分余额概览：余额 + 明细入口；展开后显示流水 */}
         <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
-                积分余额
-              </p>
-              <p className="mt-1.5 flex items-baseline gap-1.5">
-                <span className="text-[32px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
-                  {giftsData ? giftsData.available.toLocaleString() : "—"}
-                </span>
-                <span className="text-[12px] font-light text-brand-ink-soft">积分</span>
-              </p>
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-bronze-dark ring-1 ring-brand-bronze/15">
+                <Coins className="h-[18px] w-[18px]" strokeWidth={1.65} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
+                  积分余额
+                </p>
+                <p className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-[32px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                    {giftsData ? giftsData.available.toLocaleString() : "—"}
+                  </span>
+                  <span className="text-[12px] font-light text-brand-ink-soft">积分</span>
+                </p>
+              </div>
             </div>
             <button
               type="button"

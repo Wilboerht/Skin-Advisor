@@ -135,7 +135,7 @@ export function LegalDocModal() {
             }}
             title={content?.title}
             size="lg"
-            bodyClassName="px-6 pb-6 pt-4"
+            bodyClassName="px-6 pb-6 pt-5"
         >
             {content && <LegalDocContent doc={content} />}
         </ResponsiveDialog>

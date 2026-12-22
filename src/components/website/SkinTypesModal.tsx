@@ -85,7 +85,7 @@ export function SkinTypesModal({
             description="肌因觉醒 智成一派"
             size="4xl"
             className="sm:max-w-[1100px]"
-            bodyClassName="px-6 pb-3 pt-4"
+            bodyClassName="px-6 pb-3 pt-5"
             footer={
                 hideTestCTA ? undefined : onStartTest ? (
                     <button

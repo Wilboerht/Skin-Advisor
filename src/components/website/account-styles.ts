@@ -17,7 +17,7 @@ export const ACCOUNT_ENTRY_ROW =
 
 /** 面板标题（用户面板顶部） */
 export const ACCOUNT_PANEL_TITLE =
-  "text-[18px] md:text-[22px] font-medium tracking-wide text-foreground";
+  "text-[18px] md:text-[22px] font-medium leading-none tracking-wide text-foreground";
 
 /** 区块标题（与全站弹层统一：16–17px medium） */
 export const ACCOUNT_SECTION_TITLE =

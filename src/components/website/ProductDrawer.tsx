@@ -194,7 +194,7 @@ export function ProductDrawer({
             {/* 滚动内容区 */}
             <div
               ref={contentRef}
-              className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4 lg:px-8 lg:py-6 [&::-webkit-scrollbar]:hidden"
+              className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-4 pt-5 lg:px-8 lg:pb-6 lg:pt-7 [&::-webkit-scrollbar]:hidden"
             >
               <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start lg:gap-8">
                 {/* 产品图片 */}

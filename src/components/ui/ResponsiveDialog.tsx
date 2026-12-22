@@ -147,7 +147,7 @@ export function ResponsiveDialog({
                     <DialogHeader
                         {...swipe.handlers}
                         className={cn(
-                            "shrink-0 gap-0 border-b border-border/70 px-6 py-4 text-left",
+                            "shrink-0 gap-0 border-b border-border/70 px-6 py-2.5 text-left",
                             isMobileBottomSheetViewport && "touch-none select-none",
                             headerClassName,
                         )}
@@ -187,7 +187,7 @@ export function ResponsiveDialog({
 
                 <div
                     className={cn(
-                        "min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-6 py-4",
+                        "min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-6 pb-4 pt-5",
                         bodyClassName,
                     )}
                 >

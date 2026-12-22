@@ -24,6 +24,7 @@ import { DiaryTimeline, STATE_META, type DiaryEntry } from "@/components/website
 import { TrendChart, type TrendsData, type TrendMetric } from "@/components/website/TrendChart";
 import { CheckInTrend } from "@/components/website/CheckInTrend";
 import { CheckInModal } from "@/components/website/CheckInModal";
+import { SpecularButton } from "@/components/ui/SpecularButton";
 import {
   ProductFeedbackEntry,
   ProductFeedbackSection,
@@ -638,11 +639,25 @@ export function DiaryPanel({
   const nextCheckinPoints = checkinPointsForStreak((summary?.currentStreak ?? 0) + 1);
 
   const mobileCheckInButton = !isDesktop && showCheckInSection ? (
-    <button
+    <SpecularButton
       type="button"
       onClick={() => setCheckIn({ open: true, existing: manualTodayEntry, dateStr: todayStr })}
       aria-label={manualTodayEntry ? "编辑今日打卡" : "今日打卡"}
-      className={`mb-5 flex h-12 w-full items-center justify-between gap-3 rounded-[18px] border border-white/70 bg-[#C8D1DE] px-4 text-left shadow-[0_1px_2px_rgba(23,62,85,0.08)] transition-transform active:scale-[0.99] motion-reduce:transition-none cursor-pointer ${
+      radius={18}
+      lineColor="#FFFFFF"
+      baseColor="#FFFFFF"
+      intensity={0.9}
+      idleIntensity={0.35}
+      shineSize={10}
+      shineFade={34}
+      thickness={1.2}
+      glow={0.9}
+      speed={0.35}
+      followMouse
+      autoAnimate
+      proximity={250}
+      labelClassName="flex w-full items-center justify-between gap-3"
+      className={`mb-5 h-12 w-full rounded-[18px] border border-white/70 bg-[#C8D1DE] px-4 text-left shadow-[0_1px_2px_rgba(23,62,85,0.08)] ${
         manualTodayEntry ? "opacity-85" : ""
       }`}
     >
@@ -667,7 +682,7 @@ export function DiaryPanel({
         )}
         <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
       </span>
-    </button>
+    </SpecularButton>
   ) : null;
 
   const rangeTabs = aggregatedTrends ? (
