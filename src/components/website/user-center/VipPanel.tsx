@@ -471,7 +471,6 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
       null
     : null;
   const nextBenefits = nextLevelInfo?.benefits ?? [];
-  const targetSpent = nextLevel ? totalSpent + nextLevel.spentNeeded : totalSpent;
   const skinTestExhausted = !skinCanTest;
   const aiUnlimited = skinTestUsage?.remaining === null;
   const aiLifetimeLimit = skinTestUsage?.quota.lifetimeLimit ?? null;
@@ -673,29 +672,36 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
               transition={{ duration: 0.2 }}
             >
               {renderBackRow()}
-              <div className="mx-auto max-w-xl space-y-3">
-                <section className="rounded-[20px] border border-brand-border/70 bg-brand-surface-warm/55 p-5 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+              <div className="mx-auto max-w-xl space-y-4">
+                <section className="rounded-[22px] border border-brand-border/50 bg-white/65 p-5 shadow-[0_2px_12px_-10px_rgba(23,62,85,0.18)]">
                   <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="text-[11.5px] font-light tracking-[0.06em] text-brand-ink-soft">
-                        当前等级
-                      </p>
-                      <p className="mt-1 text-[19px] font-medium leading-[1.35] text-brand-charcoal">
-                        {currentLevel.name}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F6EFE4] text-brand-bronze-dark">
+                        <Crown className="h-4 w-4" strokeWidth={1.6} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11.5px] font-light tracking-[0.04em] text-brand-ink-soft">
+                          当前等级
+                        </p>
+                        <p className="mt-0.5 truncate text-[15.5px] font-medium leading-[1.4] text-brand-charcoal">
+                          {currentLevel.name}
+                        </p>
+                      </div>
                     </div>
                     {nextLevel ? (
-                      <div className="shrink-0 text-right">
+                      <div className="shrink-0 pb-0.5 text-right">
                         <p className="text-[11.5px] font-light text-brand-ink-soft">
                           距{nextLevel.name}还差
                         </p>
-                        <p className="mt-1 text-[24px] font-medium leading-none tracking-[-0.01em] tabular-nums text-brand-charcoal">
-                          <span className="mr-0.5 text-[14px] font-normal text-brand-ink-soft">¥</span>
-                          {nextLevel.spentNeeded.toLocaleString()}
+                        <p className="mt-1 flex items-baseline justify-end gap-0.5 text-brand-bronze-dark">
+                          <span className="text-[12px] font-normal">¥</span>
+                          <span className="text-[18px] font-medium leading-none tabular-nums">
+                            {nextLevel.spentNeeded.toLocaleString()}
+                          </span>
                         </p>
                       </div>
                     ) : (
-                      <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-white/70 px-2.5 text-[11px] font-medium text-brand-bronze-dark ring-1 ring-brand-bronze/20">
+                      <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-[#F6EFE4] px-2.5 text-[11px] font-medium text-brand-bronze-dark">
                         <Crown className="h-3 w-3" strokeWidth={1.7} />
                         已达最高等级
                       </span>
@@ -704,62 +710,61 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
 
                   {nextLevel ? (
                     <>
+                      <div className="mt-6">
+                        <p className="text-[11.5px] font-light tracking-[0.04em] text-brand-ink-soft">
+                          累计消费
+                        </p>
+                        <p className="mt-1.5 flex items-baseline gap-1 text-brand-charcoal">
+                          <span className="text-[14px] font-normal text-brand-ink-soft">¥</span>
+                          <span className="text-[30px] font-medium leading-none tracking-[-0.02em] tabular-nums">
+                            {totalSpent.toLocaleString()}
+                          </span>
+                        </p>
+                      </div>
+
                       <div className="mt-5">
-                        <div className="flex items-center justify-between gap-3">
-                          <p className="flex items-center gap-1.5 text-[11.5px] font-light text-brand-ink-soft">
-                            <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.7} />
-                            升级进度
-                          </p>
-                          <p className="text-[13px] font-medium tabular-nums text-brand-charcoal">
-                            {nextLevel.progress}%
-                          </p>
-                        </div>
-                        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/70 ring-1 ring-brand-border/40">
+                        <div className="h-2 overflow-hidden rounded-full bg-[#EFE9DE]">
                           <div
-                            className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand-charcoal to-brand-ink-soft transition-transform duration-500 motion-reduce:transition-none"
+                            className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#CDB38C] to-brand-bronze transition-transform duration-500 motion-reduce:transition-none"
                             style={{
                               transform: `scaleX(${Math.max(0, Math.min(100, nextLevel.progress)) / 100})`,
                             }}
                           />
                         </div>
-                        <div className="mt-2.5 flex items-center justify-between gap-3 text-[11.5px] font-light text-brand-ink-soft">
-                          <span>
-                            已累计消费{" "}
-                            <span className="font-medium tabular-nums text-brand-charcoal">
-                              ¥{totalSpent.toLocaleString()}
-                            </span>
+                        <div className="mt-2 flex items-center justify-between gap-3 text-[11.5px] font-light text-brand-ink-soft">
+                          <span>{currentLevel.name}</span>
+                          <span className="font-medium tabular-nums text-brand-bronze-dark">
+                            {nextLevel.progress}%
                           </span>
-                          <span className="shrink-0 tabular-nums">
-                            目标 ¥{targetSpent.toLocaleString()}
-                          </span>
+                          <span>{nextLevel.name}</span>
                         </div>
                       </div>
 
                       {nextBenefits.length > 0 && (
-                        <div className="mt-4 border-t border-brand-border/45 pt-3.5">
+                        <div className="mt-5 border-t border-brand-border/40 pt-4">
                           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                            <p className="text-[11.5px] font-light text-brand-ink-soft">
+                            <p className="text-[12px] font-light text-brand-ink-soft">
                               升级至{nextLevel.name}可享
                             </p>
                             <button
                               type="button"
                               onClick={() => openLevels("upgrade")}
-                              className="inline-flex cursor-pointer items-center gap-0.5 text-[11.5px] font-normal text-brand-charcoal transition-colors hover:text-brand-primary"
+                              className="inline-flex cursor-pointer items-center gap-0.5 text-[12px] font-normal text-brand-bronze-dark transition-colors hover:text-brand-bronze"
                             >
                               全部 {nextBenefits.length} 项权益
-                              <ChevronRight className="h-3 w-3 text-brand-ink-soft/70" strokeWidth={1.7} />
+                              <ChevronRight className="h-3 w-3" strokeWidth={1.7} />
                             </button>
                           </div>
-                          <ul className="mt-2.5 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+                          <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5">
                             {nextBenefits.slice(0, 4).map((benefit, i) => {
                               const BenefitIcon = benefitIcon(benefit.title);
                               return (
                                 <li
                                   key={i}
-                                  className="flex items-start gap-2 text-[12.5px] font-light leading-[1.6] text-brand-charcoal-light"
+                                  className="flex items-start gap-1.5 text-[12.5px] font-light leading-[1.55] text-brand-charcoal-light"
                                 >
                                   <BenefitIcon
-                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/70"
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/60"
                                     strokeWidth={1.6}
                                   />
                                   <span>{benefit.title}</span>
@@ -771,7 +776,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                       )}
                     </>
                   ) : (
-                    <p className="mt-4 border-t border-brand-border/45 pt-3.5 text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
+                    <p className="mt-5 text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
                       累计消费{" "}
                       <span className="font-medium tabular-nums text-brand-charcoal">
                         ¥{totalSpent.toLocaleString()}
@@ -785,7 +790,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   <button
                     type="button"
                     onClick={focusSpentForm}
-                    className="inline-flex h-11 cursor-pointer items-center justify-center gap-1 rounded-full bg-brand-charcoal px-4 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.16)] transition-colors hover:bg-brand-primary active:scale-[0.98]"
+                    className="inline-flex h-11 cursor-pointer items-center justify-center gap-1 rounded-full bg-brand-bronze px-4 text-[13px] font-medium text-white shadow-[0_6px_16px_-10px_rgba(111,90,65,0.55)] transition-colors hover:bg-brand-bronze-dark active:scale-[0.98]"
                   >
                     录入消费
                     <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -793,16 +798,15 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   <button
                     type="button"
                     onClick={openSpentHistory}
-                    className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-brand-border/70 bg-white/55 px-4 text-[13px] font-light text-brand-charcoal-light transition-colors hover:border-brand-charcoal/20 hover:bg-white/85 hover:text-brand-charcoal active:scale-[0.98]"
+                    className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-brand-border/60 bg-white/55 px-4 text-[13px] font-normal text-brand-charcoal-light transition-colors hover:border-brand-bronze/30 hover:bg-white/85 hover:text-brand-charcoal active:scale-[0.98]"
                   >
                     查看录入历史
                   </button>
                 </div>
 
-                <section className="rounded-[20px] border border-brand-border/70 bg-brand-surface-warm/55 p-5 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+                <section className="px-1 pt-2">
                   <div className="flex items-center justify-between gap-3">
-                    <h4 className="flex items-center gap-2 text-[14.5px] font-medium leading-[1.5] text-brand-charcoal">
-                      <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-brand-bronze/60" />
+                    <h4 className="text-[14px] font-medium leading-[1.5] text-brand-charcoal">
                       如何提升等级
                     </h4>
                     <button
@@ -810,7 +814,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                       onClick={toggleChannelTip}
                       aria-expanded={showChannelTip}
                       aria-label="查看官方渠道说明"
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-[11.5px] font-light text-brand-ink-soft transition-colors hover:text-brand-charcoal"
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-[12px] font-light text-brand-ink-soft transition-colors hover:text-brand-bronze-dark"
                     >
                       <CircleHelp className="h-3.5 w-3.5" strokeWidth={1.7} />
                       官方渠道
@@ -820,10 +824,10 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   <ol className="mt-4 space-y-3">
                     {UPGRADE_STEPS.map((step, i) => (
                       <li key={step} className="flex items-start gap-3">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/75 text-[10px] font-medium tabular-nums text-brand-bronze-dark ring-1 ring-brand-bronze/15">
+                        <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#F6EFE4] text-[11px] font-medium tabular-nums text-brand-bronze-dark">
                           {i + 1}
                         </span>
-                        <p className="pt-0.5 text-[13px] font-light leading-[1.7] text-brand-ink-soft">
+                        <p className="pt-0.5 text-[12.5px] font-light leading-[1.7] text-brand-ink-soft">
                           {step}
                         </p>
                       </li>
@@ -841,7 +845,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                         className="overflow-hidden"
                       >
                         <div className="pt-3.5">
-                          <p className="rounded-[14px] bg-white/55 px-3.5 py-3 text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
+                          <p className="rounded-[14px] border border-brand-border/40 bg-white/55 px-3.5 py-3 text-[12px] font-light leading-[1.8] text-brand-ink-soft">
                             {CHANNEL_TIP_TEXT}
                           </p>
                         </div>
