@@ -36,11 +36,11 @@ export function TrendChart({
     setActiveIndex(null);
   }, [trends]);
   const W = 640;
-  const H = 190;
-  const PAD_L = 12;
-  const PAD_R = 12;
-  const PAD_TOP = 14;
-  const PAD_BOTTOM = 30;
+  const H = 230;
+  const PAD_L = 36;
+  const PAD_R = 16;
+  const PAD_TOP = 18;
+  const PAD_BOTTOM = 34;
 
   const scores = trends.scores;
   const n = scores.length;
@@ -94,6 +94,12 @@ export function TrendChart({
 
   const linePath = smoothPath(points);
   const areaPath = `${linePath} L ${points[n - 1].x},${H - PAD_BOTTOM} L ${points[0].x},${H - PAD_BOTTOM} Z`;
+  const midValue = Math.round((hi + lo) / 2);
+  const gridTicks = [
+    { value: hi, label: hi },
+    { value: midValue, label: midValue },
+    { value: lo, label: lo },
+  ];
 
   const latest = scores[n - 1];
   const delta = n >= 2 ? latest - scores[n - 2] : 0;
@@ -145,6 +151,7 @@ export function TrendChart({
           )}
         </div>
       </div>
+      <div className="rounded-[14px] bg-white/40 px-1.5 pb-1 pt-1.5">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto outline-none" role="group" aria-label={`近几次测肤${label}趋势`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -153,6 +160,33 @@ export function TrendChart({
             <stop offset="100%" stopColor={TREND_LINE_COLOR} stopOpacity="0" />
           </linearGradient>
         </defs>
+
+        {/* 刻度参考线与分值刻度 */}
+        {gridTicks.map((tick, index) => (
+          <g key={tick.label}>
+            <line
+              x1={PAD_L}
+              y1={yOf(tick.value)}
+              x2={W - PAD_R}
+              y2={yOf(tick.value)}
+              stroke={TREND_LINE_COLOR}
+              strokeOpacity={index === 2 ? 0.18 : 0.1}
+              strokeDasharray={index === 2 ? undefined : "2 6"}
+              pointerEvents="none"
+            />
+            <text
+              x={PAD_L - 8}
+              y={yOf(tick.value) + 1}
+              textAnchor="end"
+              dominantBaseline="middle"
+              fill="var(--color-brand-ink-soft)"
+              fontSize="20"
+              opacity="0.72"
+            >
+              {tick.label}
+            </text>
+          </g>
+        ))}
 
         {/* 面积 + 曲线 */}
         <path d={areaPath} fill={`url(#${gradientId})`} />
@@ -264,6 +298,7 @@ export function TrendChart({
           );
         })}
       </svg>
+      </div>
     </div>
   );
 }

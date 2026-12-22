@@ -780,7 +780,7 @@ export function DiaryPanel({
       <div aria-hidden="true" className="animate-pulse">
         <div className="mb-2 h-3 w-24 rounded-full bg-white/70" />
         <div className="mb-4 h-8 w-24 rounded-lg bg-white/75" />
-        <div className="h-20 rounded-[14px] bg-white/45" />
+        <div className="h-24 rounded-[14px] bg-white/45" />
       </div>
     </div>
   );
@@ -814,7 +814,7 @@ export function DiaryPanel({
         ) : aggregatedTrends ? (
           <div>
             {(metricSelect || rangeTabs) && (
-              <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="mb-3 flex items-center justify-between gap-2 border-b border-brand-border/45 pb-2.5">
                 <div className="min-w-0">{metricSelect}</div>
                 {rangeTabs && <div className="shrink-0">{rangeTabs}</div>}
               </div>
@@ -901,7 +901,7 @@ export function DiaryPanel({
 
   const checkInRecordsSection = showCheckInSection && summary ? (
     <section className="mb-7">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-x-2 gap-y-2">
         <h3 className={`${sectionTitleClass} whitespace-nowrap`}>
           <Flame className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           打卡记录
