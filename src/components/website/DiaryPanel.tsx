@@ -785,6 +785,14 @@ export function DiaryPanel({
     </div>
   );
 
+  const trendFilterBar =
+    metricSelect || rangeTabs ? (
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">{metricSelect}</div>
+        {rangeTabs && <div className="shrink-0">{rangeTabs}</div>}
+      </div>
+    ) : null;
+
   const trendSection = (
     <section className="mb-7 pc:mb-0">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -794,68 +802,74 @@ export function DiaryPanel({
         </h3>
       </div>
 
-      <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
-        {!trendsLoaded ? (
-          trendSkeleton
-        ) : trendsError ? (
-          <div className="flex items-center justify-between gap-3 rounded-[16px] bg-brand-warning/10 px-4 py-3">
-            <span className="text-[13px] font-light leading-relaxed text-brand-ink-soft">
-              肌肤变化加载失败，请稍后重试
-            </span>
-            <button
-              type="button"
-              onClick={retryTrends}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
-            >
-              <RefreshCw className="h-3 w-3" strokeWidth={1.8} />
-              重试
-            </button>
+      {!trendsLoaded ? (
+        <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+          {trendSkeleton}
+        </div>
+      ) : trendsError ? (
+        <div className="flex items-center justify-between gap-3 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-4 py-3 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+          <span className="text-[13px] font-light leading-relaxed text-brand-ink-soft">
+            肌肤变化加载失败，请稍后重试
+          </span>
+          <button
+            type="button"
+            onClick={retryTrends}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white"
+          >
+            <RefreshCw className="h-3 w-3" strokeWidth={1.8} />
+            重试
+          </button>
+        </div>
+      ) : aggregatedTrends ? (
+        rangeCutoff === null ? (
+          <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+            {trendFilterBar && (
+              <div className="mb-3 border-b border-brand-border/45 pb-2.5">{trendFilterBar}</div>
+            )}
+            {trendSkeleton}
           </div>
-        ) : aggregatedTrends ? (
-          <div>
-            {(metricSelect || rangeTabs) && (
-              <div className="mb-3 flex items-center justify-between gap-2 border-b border-brand-border/45 pb-2.5">
-                <div className="min-w-0">{metricSelect}</div>
-                {rangeTabs && <div className="shrink-0">{rangeTabs}</div>}
-              </div>
-            )}
-            {rangeCutoff === null ? (
-              trendSkeleton
-            ) : rangeTrends ? (
-              <div
-                key={`${trendRange}-${trendMetric}`}
-                className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
-              >
-                <TrendChart trends={rangeTrends} label={trendMetricLabel} />
-              </div>
-            ) : (
-              <div className="flex min-h-[150px] w-full flex-col items-center justify-center gap-3 text-center">
-                <p className="text-[13px] font-light text-brand-ink-soft">
-                  近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
-                </p>
-                {trendRange !== 90 && (
-                  <button
-                    type="button"
-                    onClick={() => switchTrendRange(90)}
-                    className="inline-flex h-8 cursor-pointer items-center rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white"
-                  >
-                    查看近 90 天
-                  </button>
-                )}
-              </div>
-            )}
+        ) : rangeTrends ? (
+          <div
+            key={`${trendRange}-${trendMetric}`}
+            className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
+          >
+            <TrendChart
+              trends={rangeTrends}
+              label={trendMetricLabel}
+              filters={trendFilterBar}
+            />
           </div>
         ) : (
-          <div className="py-8 text-center">
-            <p className="mb-1.5 text-[13px] font-light leading-[1.8] tracking-[0.04em] text-brand-charcoal">
-              完成两次不同日期的测肤后解锁肌肤变化
-            </p>
-            <p className="text-[12.5px] font-light leading-[1.8] tracking-[0.04em] text-brand-ink-soft">
-              定期测肤，看见肌肤的真实变化
-            </p>
+          <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+            {trendFilterBar && (
+              <div className="mb-3 border-b border-brand-border/45 pb-2.5">{trendFilterBar}</div>
+            )}
+            <div className="flex min-h-[140px] w-full flex-col items-center justify-center gap-3 text-center">
+              <p className="text-[13px] font-light text-brand-ink-soft">
+                近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
+              </p>
+              {trendRange !== 90 && (
+                <button
+                  type="button"
+                  onClick={() => switchTrendRange(90)}
+                  className="inline-flex h-8 cursor-pointer items-center rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white"
+                >
+                  查看近 90 天
+                </button>
+              )}
+            </div>
           </div>
-        )}
-      </div>
+        )
+      ) : (
+        <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 py-8 text-center shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+          <p className="mb-1.5 text-[13px] font-light leading-[1.8] tracking-[0.04em] text-brand-charcoal">
+            完成两次不同日期的测肤后解锁肌肤变化
+          </p>
+          <p className="text-[12.5px] font-light leading-[1.8] tracking-[0.04em] text-brand-ink-soft">
+            定期测肤，看见肌肤的真实变化
+          </p>
+        </div>
+      )}
     </section>
   );
 
@@ -901,7 +915,7 @@ export function DiaryPanel({
 
   const checkInRecordsSection = showCheckInSection && summary ? (
     <section className="mb-7">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-x-2 gap-y-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
         <h3 className={`${sectionTitleClass} whitespace-nowrap`}>
           <Flame className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           打卡记录

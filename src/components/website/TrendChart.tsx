@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -22,10 +22,13 @@ const TREND_LINE_COLOR = "#9C7B56";
 export function TrendChart({
   trends,
   label = "综合评分",
+  filters,
 }: {
   trends: TrendsData;
   totalTests?: number;
   label?: string;
+  /** 筛选工具栏（指标下拉 + 时间范围），展示在摘要卡片顶部 */
+  filters?: ReactNode;
 }) {
   // 实例级唯一 ID，避免同页多图表实例的渐变 defs 互相覆盖
   const gradientId = `trendArea-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -113,10 +116,16 @@ export function TrendChart({
   // 少于 2 个点无法构成趋势（曲线/面积无意义），不渲染（置于所有 hooks 之后，保证 hooks 调用顺序一致）
   if (n < 2) return null;
 
+  const cardClass =
+    "rounded-[18px] border border-brand-border/70 shadow-[0_1px_2px_rgba(23,62,85,0.06)]";
+
   return (
-    <div>
-      {/* 摘要：最新指标/日期 + 大号分数与较上次变化；点选数据点后就地显示当日分数 */}
-      <div className="mb-3">
+    <div className="space-y-3">
+      {/* 摘要卡片：筛选栏 + 最新/选中指标与较上次变化 */}
+      <div className={`${cardClass} bg-brand-surface-warm/55 p-4`}>
+        {filters && (
+          <div className="mb-3 border-b border-brand-border/45 pb-2.5">{filters}</div>
+        )}
         <p
           className="min-w-0 truncate text-[12px] font-light tracking-[0.03em] text-brand-ink-soft"
           aria-live="polite"
@@ -151,7 +160,9 @@ export function TrendChart({
           )}
         </div>
       </div>
-      <div className="rounded-[14px] bg-white/40 px-1.5 pb-1 pt-1.5">
+
+      {/* 折线图单独成卡 */}
+      <div className={`${cardClass} bg-white/45 px-3 py-3.5`}>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto outline-none" role="group" aria-label={`近几次测肤${label}趋势`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
