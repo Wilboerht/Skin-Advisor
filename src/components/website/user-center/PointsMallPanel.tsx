@@ -157,6 +157,8 @@ interface GiftsData {
 
 interface PointsData {
   available: number;
+  /** 官网全量统计的即将过期批次（取最早到期批次），旧接口或开发预览无此字段时按 recent 兜底 */
+  expiringSoon?: { points: number; date: string } | null;
   recent: {
     id: string;
     type: string;
@@ -216,6 +218,7 @@ const POINT_TYPE_LABELS: Record<string, string> = {
   BIRTHDAY: "生日礼遇",
   CHECKIN: "打卡奖励",
   REDEEM: "积分兑礼",
+  REDEEM_REFUND: "兑换撤销退分",
   EXPIRE: "积分过期",
   ADJUST: "人工调整",
 };
@@ -303,10 +306,17 @@ function normalizeGiftImages(data: GiftsData): GiftsData {
 
 /**
  * 计算 30 天内即将过期的积分（加载时调用，避免渲染期取当前时间）
- * 仅统计仍有剩余（remaining>0）的发放类流水：FIFO 消耗后仍有效的部分才是真实可损失积分。
+ * 优先使用官网返回的全量统计（expiringSoon，仅最早到期批次且按可用余额封顶）；
+ * 仅当旧接口/开发预览无该字段时，按 recent 统计仍有剩余（remaining>0）的发放流水兜底。
  */
 function computeExpiringSoon(data: PointsData): { points: number; date: number } | null {
   const now = Date.now();
+  if (data.expiringSoon) {
+    const date = new Date(data.expiringSoon.date).getTime();
+    if (data.expiringSoon.points > 0 && !Number.isNaN(date)) {
+      return { points: data.expiringSoon.points, date };
+    }
+  }
   const deadline = now + EXPIRING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   let points = 0;
   let earliest: number | null = null;
@@ -864,9 +874,9 @@ export function PointsMallPanel({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/55 via-white/35 to-white/15"
           />
-          <div className="relative flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-start gap-3">
-              <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-bronze-dark ring-1 ring-brand-bronze/15">
+          <div className="relative flex items-start justify-between gap-2 min-[360px]:gap-3">
+            <div className="flex min-w-0 items-start gap-2.5 min-[360px]:gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-bronze-dark ring-1 ring-brand-bronze/15 min-[360px]:h-10 min-[360px]:w-10">
                 <Coins className="h-[18px] w-[18px]" strokeWidth={1.65} aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -874,10 +884,12 @@ export function PointsMallPanel({
                   积分余额
                 </p>
                 <p className="mt-1.5 flex items-baseline gap-1.5">
-                  <span className="text-[32px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                  <span className="text-[clamp(25px,8vw,32px)] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
                     {giftsData ? giftsData.available.toLocaleString() : "—"}
                   </span>
-                  <span className="text-[12px] font-light text-brand-ink-soft">积分</span>
+                  <span className="shrink-0 whitespace-nowrap text-[12px] font-light text-brand-ink-soft">
+                    积分
+                  </span>
                 </p>
               </div>
             </div>
@@ -885,7 +897,8 @@ export function PointsMallPanel({
               type="button"
               onClick={toggleLedger}
               aria-expanded={showLedger}
-              className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+              aria-controls="points-mall-ledger"
+              className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand-border/70 bg-white/65 px-2.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer min-[360px]:px-3.5"
             >
               {showLedger ? "收起" : "明细"}
             </button>
@@ -895,8 +908,12 @@ export function PointsMallPanel({
           {expiringSoon && (
             <p className="relative mt-3 flex items-start gap-1.5 text-[11.5px] font-light leading-relaxed text-brand-bronze-dark">
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
-              {expiringSoon.points.toLocaleString()} 积分将于{" "}
-              {formatDate(new Date(expiringSoon.date).toISOString())} 过期，请尽快使用
+              <span className="min-w-0 flex-1">
+                {expiringSoon.points.toLocaleString()} 积分将于{" "}
+                {formatDate(new Date(expiringSoon.date).toISOString())} 过期，
+                <br className="min-[360px]:hidden" aria-hidden="true" />
+                请尽快使用
+              </span>
             </p>
           )}
 
@@ -909,9 +926,10 @@ export function PointsMallPanel({
                 animate={{ height: "auto", opacity: 1 }}
                 exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
                 transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                id="points-mall-ledger"
                 className="relative overflow-hidden"
               >
-                <div className="mt-3 overflow-hidden rounded-[14px] bg-white/45 px-3.5 py-1">
+                <div className="mt-3 overflow-hidden rounded-[14px] bg-white/65 px-3.5 py-1">
                   {pointsError ? (
                     <div className="flex min-h-[80px] flex-col items-center justify-center gap-2.5 text-[12px] font-light text-brand-ink-soft">
                       明细加载失败
@@ -938,26 +956,26 @@ export function PointsMallPanel({
                     pointsData.recent.map((r) => (
                       <div
                         key={r.id}
-                        className="flex items-center justify-between gap-3 py-2.5 text-[12px]"
+                        className="flex items-center justify-between gap-3 border-b border-brand-charcoal/[0.06] py-2.5 last:border-b-0"
                       >
-                        <span className="min-w-0 truncate font-light text-brand-ink-soft">
-                          {POINT_TYPE_LABELS[r.type] ?? r.type}
-                          {r.note && (r.type === "CONSUME" || r.type === "CHECKIN" || r.type === "ADJUST")
-                            ? `（${r.note.slice(0, 20)}）`
-                            : ""}
-                        </span>
-                        <span className="flex shrink-0 items-center gap-3">
-                          <span className="text-[11.5px] font-light tabular-nums text-brand-ink-soft">
+                        <div className="min-w-0">
+                          <p className="truncate text-[12.5px] font-light leading-[1.5] text-brand-charcoal">
+                            {POINT_TYPE_LABELS[r.type] ?? r.type}
+                            {r.note && (r.type === "CONSUME" || r.type === "CHECKIN" || r.type === "ADJUST")
+                              ? `（${r.note.slice(0, 20)}）`
+                              : ""}
+                          </p>
+                          <p className="mt-0.5 text-[11px] font-light leading-none tabular-nums text-brand-ink-soft">
                             {formatDate(r.createdAt)}
-                          </span>
-                          <span
-                            className={`font-medium tabular-nums ${
-                              r.amount >= 0 ? "text-brand-charcoal" : "text-brand-ink-soft"
-                            }`}
-                          >
-                            {r.amount >= 0 ? "+" : ""}
-                            {r.amount.toLocaleString()}
-                          </span>
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 text-[13px] font-medium tabular-nums ${
+                            r.amount >= 0 ? "text-brand-charcoal" : "text-brand-ink-soft"
+                          }`}
+                        >
+                          {r.amount >= 0 ? "+" : ""}
+                          {r.amount.toLocaleString()}
                         </span>
                       </div>
                     ))

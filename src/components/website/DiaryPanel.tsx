@@ -698,19 +698,19 @@ export function DiaryPanel({
             type="button"
             onClick={() => switchTrendRange(r)}
             aria-pressed={selected}
-            className={`relative inline-flex h-full cursor-pointer items-center gap-0.5 whitespace-nowrap transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
+            className={`relative inline-flex h-full cursor-pointer items-end gap-0.5 whitespace-nowrap pb-[5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
               selected ? "text-brand-charcoal" : "text-brand-ink-soft hover:text-brand-charcoal"
             }`}
           >
             <span
-              className={`text-[14px] leading-none tabular-nums text-brand-primary ${
+              className={`text-[16px] leading-none tabular-nums text-brand-primary ${
                 selected ? "font-semibold" : "font-medium"
               }`}
             >
               {r}
             </span>
             <span
-              className={`text-[11.5px] leading-none ${
+              className={`text-[12px] leading-none ${
                 selected ? "font-medium" : "font-light"
               }`}
             >
@@ -919,7 +919,7 @@ export function DiaryPanel({
         </button>
         <p className="flex items-center gap-2 text-[13px] font-light tracking-[0.02em] text-brand-ink-soft">
           <Gift className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
-          打卡领积分，积分兑好礼
+          每日打卡领取积分，使用积分可兑换护肤礼品
         </p>
       </div>
 
@@ -939,9 +939,8 @@ export function DiaryPanel({
         </h3>
         {mobileCheckInButton}
       </div>
-      <p className="mb-3 flex items-center gap-1.5 text-[12px] font-light text-brand-ink-soft">
-        <Gift className="h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/70" strokeWidth={1.6} aria-hidden="true" />
-        打卡领积分，积分兑好礼
+      <p className="mb-3 text-[12px] font-light text-brand-ink-soft">
+        每日打卡领取积分，使用积分可兑换护肤礼品
       </p>
 
       {recentCheckInCount > 0 ? (

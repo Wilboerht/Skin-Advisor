@@ -1193,7 +1193,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                 </span>
               </div>
 
-              {/* 四档权益一页式对比：当前档白底突出，已解锁暖色次之，未解锁淡化 */}
+              {/* 四档权益一页式对比：各档使用对应会员卡面背景，当前档最清晰，已解锁适淡，未解锁淡化 */}
               <div className="mt-3.5 space-y-3">
                 {allLevels.map((level) => {
                   const isCurrent = level.level === currentLevel.level;
@@ -1321,7 +1321,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                                         </p>
                                         <p
                                           className={`mt-0.5 text-[12.5px] font-light leading-[1.85] ${
-                                            isLocked ? "text-brand-ink-soft/80" : "text-brand-charcoal-light"
+                                            isLocked ? "text-brand-ink-soft" : "text-brand-charcoal-light"
                                           }`}
                                         >
                                           {b.desc}

@@ -128,10 +128,14 @@ export function buildDevPointsOverview() {
             available: 2680,
             frozen: 0,
             nextReleaseAt: null,
+            expiringSoon: {
+                points: 120,
+                date: new Date(now + 12 * day).toISOString(),
+            },
             recent: [
                 {
                     id: "dev-points-1",
-                    type: "EARN",
+                    type: "CHECKIN",
                     amount: 120,
                     remaining: 120,
                     note: "每日打卡",
@@ -140,16 +144,16 @@ export function buildDevPointsOverview() {
                 },
                 {
                     id: "dev-points-2",
-                    type: "EARN",
+                    type: "CONSUME",
                     amount: 30,
                     remaining: 0,
-                    note: "完成 AI 测肤",
+                    note: "官方渠道消费",
                     expiresAt: null,
                     createdAt: new Date(now - 3 * day).toISOString(),
                 },
                 {
                     id: "dev-points-3",
-                    type: "SPEND",
+                    type: "REDEEM",
                     amount: -800,
                     remaining: null,
                     note: "兑换礼品",

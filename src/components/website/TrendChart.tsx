@@ -16,7 +16,8 @@ export interface TrendsData {
   metrics?: TrendMetric[];
 }
 
-const TREND_LINE_COLOR = "#9C7B56";
+const TREND_LINE_COLOR = "#5B7CAE";
+const TREND_LABEL_COLOR = "#173E55";
 
 /** 肌肤变化图（纯 SVG，无图表库依赖）：平滑曲线 + 渐变面积 + 最新评分摘要 */
 export function TrendChart({
@@ -263,7 +264,7 @@ export function TrendChart({
                   y={H - 8}
                   textAnchor={isLatest ? "end" : "start"}
                   fontWeight={isLatest ? 600 : 400}
-                  fill={isLatest ? TREND_LINE_COLOR : "var(--color-brand-ink-soft)"}
+                  fill={isLatest ? TREND_LABEL_COLOR : "var(--color-brand-ink-soft)"}
                   className="trend-chart-date"
                 >
                   {crossYear && isFirst ? `${firstYear}.${fmtDay(p.date)}` : fmtDay(p.date)}
@@ -274,36 +275,39 @@ export function TrendChart({
         })}
       </svg>
 
-        {/* 最新/选中指标摘要框 */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[12px] border border-brand-border/60 bg-brand-surface-warm/45 px-3.5 py-2.5">
+        {/* 最新/选中指标摘要胶囊 */}
+        <div className="mt-2.5 flex items-center justify-between gap-3 rounded-full border border-brand-bronze/15 bg-brand-selected/70 py-2.5 pl-4 pr-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1px_2px_rgba(23,62,85,0.04)]">
           <p
-            className="min-w-0 truncate text-[12px] font-light tracking-[0.03em] text-brand-ink-soft"
+            className="min-w-0 truncate text-[11.5px] font-light tracking-[0.03em] text-brand-ink-soft"
             aria-live="polite"
           >
             {activePoint ? `${fmtDay(activePoint.date)} 测` : `最新${label}`}
           </p>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <span className="inline-flex h-8 items-center rounded-[10px] bg-white/70 px-3 text-[16px] font-medium leading-none tabular-nums tracking-[0.01em] text-brand-charcoal ring-1 ring-brand-border/50">
+          <div className="flex shrink-0 items-center gap-2.5">
+            <span className="text-[16px] font-semibold leading-none tabular-nums tracking-[0.01em] text-brand-primary">
               {activePoint ? activePoint.score : latest} 分
             </span>
             {!activePoint && delta !== 0 && (
-              <span
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-1 text-[12px] font-normal tabular-nums",
-                  Math.abs(delta) <= 2
-                    ? "text-brand-ink-soft"
-                    : delta > 0
-                      ? "text-brand-success"
-                      : "text-brand-danger",
-                )}
-              >
-                {delta > 0 ? (
-                  <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-                ) : (
-                  <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-                )}
-                较上次 {delta > 0 ? `+${delta}` : delta}
-              </span>
+              <>
+                <span aria-hidden="true" className="h-3.5 w-px bg-brand-bronze/20" />
+                <span
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1 text-[11.5px] font-normal leading-none tabular-nums",
+                    Math.abs(delta) <= 2
+                      ? "text-brand-ink-soft"
+                      : delta > 0
+                        ? "text-brand-success"
+                        : "text-brand-danger",
+                  )}
+                >
+                  {delta > 0 ? (
+                    <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                  ) : (
+                    <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                  )}
+                  较上次 {delta > 0 ? `+${delta}` : delta}
+                </span>
+              </>
             )}
           </div>
         </div>
