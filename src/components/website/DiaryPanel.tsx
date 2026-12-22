@@ -743,7 +743,7 @@ export function DiaryPanel({
     "flex items-center gap-2 text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal sm:text-[16px] pc:text-[17px]";
 
   const checkInStats = summary ? (
-    <div className="grid grid-cols-3 divide-x divide-brand-border/45 rounded-[14px] bg-brand-surface-warm/35 py-3">
+    <div className="grid grid-cols-3 divide-x divide-brand-bronze/15 rounded-[14px] bg-brand-selected/70 py-3">
       <div className="flex flex-col items-center gap-1 px-2">
         <p className="flex items-baseline gap-1 font-sans text-[19px] font-normal leading-none tabular-nums text-brand-charcoal">
           {summary.currentStreak}

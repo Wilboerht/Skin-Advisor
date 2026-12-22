@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Clock, ScanFace } from "lucide-react";
-import { STATE_META } from "@/components/website/DiaryTimeline";
-import { scoreToSkinState } from "@/lib/diary-utils";
 
 /**
  * TestHistoryList — 测肤记录列表（含数据拉取与分页）
@@ -45,10 +43,6 @@ interface TestHistoryListProps {
   onRequestLogin?: () => void;
 }
 
-function formatDay(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" });
-}
-
 export function TestHistoryList({
   title,
   pageSize = 10,
@@ -64,8 +58,6 @@ export function TestHistoryList({
   const [loading, setLoading] = useState(!hasInitial);
   const [error, setError] = useState(false);
   const [authExpired, setAuthExpired] = useState(false);
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => setNow(Date.now()), []);
   const [page, setPage] = useState(initialPage ?? 1);
   const [totalPages, setTotalPages] = useState(initialTotal > 0 ? Math.ceil(initialTotal / pageSize) : 0);
   const [total, setTotal] = useState(initialTotal);
@@ -127,26 +119,27 @@ export function TestHistoryList({
     onPageChange?.(page);
   }, [page, onPageChange]);
 
-  const latestYear = history.length > 0 ? new Date(history[0].completedAt).getFullYear() : 0;
   const dayGroups: Array<{
     key: string;
-    day: string;
-    year: number;
-    weekday: string;
+    dayLabel: string;
+    monthKey: string;
+    monthLabel: string;
     sessions: HistorySession[];
   }> = [];
   for (const session of history) {
     const date = new Date(session.completedAt);
-    const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+    const year = date.getFullYear();
+    const month = date.getMonth() + 1;
+    const key = `${year}-${month}-${date.getDate()}`;
     const last = dayGroups[dayGroups.length - 1];
     if (last && last.key === key) {
       last.sessions.push(session);
     } else {
       dayGroups.push({
         key,
-        day: formatDay(session.completedAt),
-        year: date.getFullYear(),
-        weekday: date.toLocaleDateString("zh-CN", { weekday: "short" }),
+        dayLabel: `${date.getDate()}日`,
+        monthKey: `${year}-${month}`,
+        monthLabel: `${year} 年 ${month} 月`,
         sessions: [session],
       });
     }
@@ -227,94 +220,88 @@ export function TestHistoryList({
           </Link>
         </div>
       ) : (
-        <div className="flex flex-col gap-5">
-          {dayGroups.map((group) => (
-            <section key={group.key}>
-              <div className="mb-2.5 flex items-baseline gap-2 px-1">
-                <p className="text-[13px] font-medium tabular-nums tracking-[0.01em] text-brand-charcoal">
-                  {group.year !== latestYear ? `${group.year}.${group.day}` : group.day}
-                </p>
-                <span className="text-[11.5px] font-light text-brand-ink-soft">
-                  {group.weekday}
-                </span>
-              </div>
-              <div className="space-y-2.5">
-                {group.sessions.map((session) => {
-                  const result = session.analysisResult;
-                  const score = result?.faceAnalysis?.overallScore;
-                  const skinType =
-                    result?.skinProfile?.typeLabel || result?.skinType?.typeLabel;
-                  const time = new Date(session.completedAt).toLocaleTimeString("zh-CN", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  });
-                  const scoreState =
-                    typeof score === "number" && score > 0 ? scoreToSkinState(score) : null;
-                  const hasScore = typeof score === "number" && score > 0;
-                  const scoreTone = !hasScore
-                    ? "bg-white/75 text-brand-ink-soft/65"
-                    : score >= 80
-                      ? "bg-brand-success/15 text-brand-success"
-                      : score >= 60
-                        ? "bg-brand-warning/20 text-brand-bronze-dark"
-                        : "bg-brand-danger/10 text-brand-danger";
-                  const isExpired =
-                    !!session.expiresAt && now !== null && new Date(session.expiresAt).getTime() < now;
+        <div className="flex flex-col">
+          {dayGroups.map((group, gi) => {
+            const showMonth = gi === 0 || dayGroups[gi - 1].monthKey !== group.monthKey;
+            return (
+              <div key={group.key}>
+                {showMonth && (
+                  <div className={gi === 0 ? "mb-3" : "mb-3 mt-4"}>
+                    <span className="px-1 text-[12px] font-light tracking-[0.06em] text-brand-ink-soft">
+                      {group.monthLabel}
+                    </span>
+                  </div>
+                )}
+                <div className="flex gap-3 md:gap-4">
+                  <div className="relative w-10 shrink-0 pt-3 text-center">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-0 left-1/2 top-[38px] w-px -translate-x-1/2 bg-brand-charcoal/[0.14]"
+                    />
+                    <div className="relative z-10 font-sans text-[14px] leading-tight text-brand-ink-soft">
+                      {group.dayLabel}
+                    </div>
+                  </div>
+                  <div className="relative min-w-0 flex-1 space-y-2.5 pb-5">
+                    {group.sessions.map((session) => {
+                      const result = session.analysisResult;
+                      const score = result?.faceAnalysis?.overallScore;
+                      const skinType =
+                        result?.skinProfile?.typeLabel || result?.skinType?.typeLabel;
+                      const time = new Date(session.completedAt).toLocaleTimeString("zh-CN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                      });
+                      const hasScore = typeof score === "number" && score > 0;
+                      const scoreTone = !hasScore
+                        ? "bg-white/75 text-brand-charcoal/70"
+                        : score >= 80
+                          ? "bg-brand-success/15 text-brand-success"
+                          : score >= 60
+                            ? "bg-brand-warning/20 text-brand-bronze-dark"
+                            : "bg-brand-danger/10 text-brand-danger";
 
-                  return (
-                    <Link
-                      key={session.sessionId}
-                      href={`/reports/${session.sessionId}?skipCover=1`}
-                      className="group flex items-center gap-3 rounded-[16px] border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 py-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80"
-                    >
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${scoreTone}`}
-                      >
-                        <ScanFace className="h-4 w-4" strokeWidth={1.7} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <p className="truncate text-[14px] font-medium tracking-[0.01em] text-brand-charcoal">
-                            {skinType || "肌肤分析"}
-                          </p>
-                          {isExpired && (
-                            <span className="inline-flex items-center rounded-full bg-brand-warning/15 px-2 py-0.5 text-[10.5px] font-normal tracking-[0.02em] text-brand-bronze-dark">
-                              已过期
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 flex items-center gap-1.5 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
-                          <Clock className="h-3 w-3 text-brand-ink-soft/65" strokeWidth={1.6} />
-                          {time} 完成测肤
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-baseline gap-0.5">
-                        {hasScore ? (
-                          <>
+                      return (
+                        <Link
+                          key={session.sessionId}
+                          href={`/reports/${session.sessionId}?skipCover=1`}
+                          className="group flex items-center justify-between gap-3 rounded-[16px] border border-brand-border/70 bg-brand-surface-warm/55 px-3 py-2.5 shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
                             <span
-                              className="text-[22px] font-medium leading-none tabular-nums tracking-[-0.01em]"
-                              style={
-                                scoreState ? { color: STATE_META[scoreState].color } : undefined
-                              }
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${scoreTone}`}
                             >
-                              {score}
+                              <ScanFace className="h-3.5 w-3.5" strokeWidth={1.7} />
                             </span>
-                            <span className="text-[11px] font-light text-brand-ink-soft">分</span>
-                          </>
-                        ) : (
-                          <span className="text-[14px] font-light text-brand-ink-soft">—</span>
-                        )}
-                      </div>
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
-                        <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.7} />
-                      </span>
-                    </Link>
-                  );
-                })}
+                            <div className="min-w-0 flex-1">
+                              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-light text-brand-ink-soft">
+                                <span className="truncate font-normal text-brand-charcoal">
+                                  {skinType || "肌肤分析"}
+                                </span>
+                                <span className="shrink-0 tabular-nums">{time}</span>
+                              </p>
+                              {hasScore && (
+                                <p className="mt-1 flex items-baseline gap-1">
+                                  <span className="text-[20px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                                    {score}
+                                  </span>
+                                  <span className="text-[11px] font-light text-brand-ink-soft">分</span>
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
+                            <ChevronRight className="h-4 w-4" strokeWidth={1.7} />
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </section>
-          ))}
+            );
+          })}
         </div>
       )}
 

@@ -86,53 +86,53 @@ export function CheckInTrend({
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-[11.5px] font-light tabular-nums tracking-[0.02em] text-brand-ink-soft/80">
+      <div className="mb-3">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-[11.5px] font-light tabular-nums tracking-[0.02em] text-brand-ink-soft/80">
             近 {rangeDays} 天 · {firstLabel} – {lastLabel}
           </p>
-          <p
-            className="mt-1 truncate text-[12px] font-light"
-            style={activeInfo && activeMeta ? { color: activeMeta.color } : undefined}
-            aria-live="polite"
+          <div
+            role="group"
+            aria-label="打卡记录时间范围"
+            className="grid w-[104px] shrink-0 grid-cols-2 rounded-full bg-brand-surface-warm/60 p-0.5 ring-1 ring-brand-border/50"
           >
-            {activeInfo ? (
-              `${fmtShort(activeInfo.dateStr)} · ${activeMeta ? activeMeta.label : "未打卡"}`
-            ) : (
-              <>
-                已打卡{" "}
-                <span className="font-normal tabular-nums text-brand-charcoal">
-                  {recentCount}
-                </span>{" "}
-                天
-              </>
-            )}
-          </p>
+            {RANGE_OPTIONS.map((option) => {
+              const selected = rangeDays === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => changeRange(option)}
+                  aria-pressed={selected}
+                  className={`inline-flex h-6 cursor-pointer items-center justify-center rounded-full text-[11px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
+                    selected
+                      ? "bg-white font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
+                      : "font-light text-brand-ink-soft hover:text-brand-charcoal"
+                  }`}
+                >
+                  {option} 天
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div
-          role="group"
-          aria-label="打卡记录时间范围"
-          className="inline-flex shrink-0 items-center rounded-full bg-brand-surface-warm/60 p-0.5 ring-1 ring-brand-border/50"
+        <p
+          className="mt-1.5 truncate text-[12px] font-light"
+          style={activeInfo && activeMeta ? { color: activeMeta.color } : undefined}
+          aria-live="polite"
         >
-          {RANGE_OPTIONS.map((option) => {
-            const selected = rangeDays === option;
-            return (
-              <button
-                key={option}
-                type="button"
-                onClick={() => changeRange(option)}
-                aria-pressed={selected}
-                className={`h-6 cursor-pointer rounded-full px-2.5 text-[11px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
-                  selected
-                    ? "bg-white font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
-                    : "font-light text-brand-ink-soft hover:text-brand-charcoal"
-                }`}
-              >
-                {option} 天
-              </button>
-            );
-          })}
-        </div>
+          {activeInfo ? (
+            `${fmtShort(activeInfo.dateStr)} · ${activeMeta ? activeMeta.label : "未打卡"}`
+          ) : (
+            <>
+              已打卡{" "}
+              <span className="font-normal tabular-nums text-brand-charcoal">
+                {recentCount}
+              </span>{" "}
+              天
+            </>
+          )}
+        </p>
       </div>
 
       <div

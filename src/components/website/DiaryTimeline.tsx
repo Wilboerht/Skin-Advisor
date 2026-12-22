@@ -492,29 +492,36 @@ export function DiaryTimeline({
                         : score >= 60
                           ? "bg-brand-warning/20 text-brand-bronze-dark"
                           : "bg-brand-danger/10 text-brand-danger";
+                    const testTime = new Date(ev.test.completedAt).toLocaleTimeString("zh-CN", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: false,
+                    });
                     return (
                       <Link
                         key={`t-${ev.test.sessionId}-${i}`}
                         href={`/reports/${ev.test.sessionId}?skipCover=1`}
-                        className="group flex items-center justify-between gap-3 rounded-[16px] border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 py-3 shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80"
+                        className="group flex items-center justify-between gap-3 rounded-[16px] border border-brand-border/70 bg-brand-surface-warm/55 px-3 py-2.5 shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80"
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                           <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${scoreTone}`}
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${scoreTone}`}
                           >
-                            <ScanFace className="h-4 w-4" strokeWidth={1.7} />
+                            <ScanFace className="h-3.5 w-3.5" strokeWidth={1.7} />
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-light text-brand-ink-soft">
-                              <span className="font-normal text-brand-charcoal">完成测肤</span>
-                              {skinType && <span className="truncate">{skinType}</span>}
+                              <span className="truncate font-normal text-brand-charcoal">
+                                {skinType || "肌肤分析"}
+                              </span>
+                              <span className="shrink-0 tabular-nums">{testTime}</span>
                             </p>
                             {hasScore && (
                               <p className="mt-1 flex items-baseline gap-1">
-                                <span className="text-[22px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                                <span className="text-[20px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
                                   {score}
                                 </span>
-                                <span className="text-[11.5px] font-light text-brand-ink-soft">分</span>
+                                <span className="text-[11px] font-light text-brand-ink-soft">分</span>
                               </p>
                             )}
                           </div>
