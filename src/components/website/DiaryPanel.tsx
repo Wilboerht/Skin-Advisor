@@ -683,7 +683,7 @@ export function DiaryPanel({
 
   const rangeTabs = aggregatedTrends ? (
     <div
-      className="flex h-7 shrink-0 items-center gap-4"
+      className="flex h-8 shrink-0 items-center gap-5"
       role="group"
       aria-label="趋势时间范围"
     >
@@ -695,13 +695,24 @@ export function DiaryPanel({
             type="button"
             onClick={() => switchTrendRange(r)}
             aria-pressed={selected}
-            className={`relative inline-flex h-full cursor-pointer items-center whitespace-nowrap text-[11.5px] tabular-nums transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
-              selected
-                ? "font-medium text-brand-charcoal"
-                : "font-light text-brand-ink-soft hover:text-brand-charcoal"
+            className={`relative inline-flex h-full cursor-pointer items-center gap-0.5 whitespace-nowrap transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
+              selected ? "text-brand-charcoal" : "text-brand-ink-soft hover:text-brand-charcoal"
             }`}
           >
-            {r}天
+            <span
+              className={`text-[14px] leading-none tabular-nums ${
+                selected ? "font-semibold" : "font-medium"
+              }`}
+            >
+              {r}
+            </span>
+            <span
+              className={`text-[11.5px] leading-none ${
+                selected ? "font-medium" : "font-light"
+              }`}
+            >
+              天
+            </span>
             {selected && (
               <span
                 aria-hidden="true"
@@ -915,7 +926,7 @@ export function DiaryPanel({
 
   const checkInRecordsSection = showCheckInSection && summary ? (
     <section className="mb-7">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
         <h3 className={`${sectionTitleClass} whitespace-nowrap`}>
           <Flame className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           打卡记录
@@ -925,6 +936,10 @@ export function DiaryPanel({
         </h3>
         {mobileCheckInButton}
       </div>
+      <p className="mb-3 flex items-center gap-1.5 text-[12px] font-light text-brand-ink-soft">
+        <Gift className="h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/70" strokeWidth={1.6} aria-hidden="true" />
+        打卡领积分，积分兑好礼
+      </p>
 
       {recentCheckInCount > 0 ? (
         <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
