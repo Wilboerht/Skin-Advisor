@@ -32,7 +32,6 @@ const TIPS = [
     "摘掉眼镜、口罩，确保单人入镜",
     "面向光源，避免逆光或强阴影",
     "头发不遮挡额头与脸颊",
-    "接下来会引导完成 4 个角度拍摄",
 ];
 
 export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: FaceScanIntroProps) {
@@ -65,20 +64,20 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
 
     return (
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-            <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))] pt-5 md:pb-10 md:pt-8">
-                {/* 紧凑页头：图标 + 标题 + 说明，左对齐减少零散留白 */}
-                <div className="flex w-full items-start gap-3.5">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-surface-warm/70 text-brand-bronze-dark ring-1 ring-brand-border/60">
-                        <ScanFace className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 pt-0.5">
-                        <h1 className="text-[22px] font-medium leading-[1.35] tracking-[0.02em] text-brand-charcoal md:text-[24px]">
+            <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))] pt-14 md:pb-10 pc:pt-20">
+                {/* 页头：避让顶栏返回按钮，说明文字独占整行避免孤字换行 */}
+                <div className="w-full">
+                    <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/65 text-brand-bronze-dark ring-1 ring-brand-border/60">
+                            <ScanFace className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
+                        </span>
+                        <h1 className="min-w-0 text-[22px] font-medium leading-[1.3] tracking-[0.02em] text-brand-charcoal md:text-[24px]">
                             开始面部扫描
                         </h1>
-                        <p className="mt-1 text-[12.5px] font-light leading-[1.7] text-brand-ink-soft md:text-[13px]">
-                            保持正对镜头、光线充足，按提示完成 4 个角度拍摄
-                        </p>
                     </div>
+                    <p className="mt-2 text-[12.5px] font-light leading-[1.7] text-brand-ink-soft md:text-[13px]">
+                        保持正对镜头、光线充足，按提示完成拍摄
+                    </p>
                 </div>
 
                 {previousError && (
