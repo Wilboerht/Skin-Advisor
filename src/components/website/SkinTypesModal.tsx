@@ -42,7 +42,7 @@ export function SkinTypesModal({
 }: SkinTypesModalProps) {
     const isDesktop = useIsDesktop();
     const mobileCtaClass =
-        "inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 text-[15px] font-medium tracking-[0.04em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.18)] transition-[background-color,transform] hover:bg-brand-primary active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 focus-visible:ring-offset-2";
+        "group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-brand-bronze/25 bg-gradient-to-r from-[#F1E7D8] to-[#E5D3BB] px-6 text-[15px] font-medium tracking-[0.04em] text-brand-bronze-dark shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_2px_rgba(111,90,65,0.12)] transition-[background-color,transform,box-shadow] hover:from-[#F4EBDE] hover:to-[#EBDFCE] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2";
 
     const typesForDialog = useMemo(
         () => (isDesktop ? showcaseTypes : orderedTypes),
@@ -97,12 +97,18 @@ export function SkinTypesModal({
                         className={mobileCtaClass}
                     >
                         测一测我的派系
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
+                        <ArrowRight
+                            className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                            strokeWidth={1.9}
+                        />
                     </button>
                 ) : (
                     <Link href="/" onClick={onClose} className={mobileCtaClass}>
                         测一测我的派系
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
+                        <ArrowRight
+                            className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                            strokeWidth={1.9}
+                        />
                     </Link>
                 )
             }

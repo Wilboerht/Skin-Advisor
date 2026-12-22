@@ -500,26 +500,34 @@ export function TopBarShell({
             )}
 
             {group.kind === "legal" && (
-                <div className="flex items-center justify-center">
-                    {group.entries.map(({ item }, index) => {
-                        const legalClass =
-                            "inline-flex h-9 cursor-pointer items-center rounded-full px-2.5 text-[12px] font-light tracking-[0.03em] text-brand-ink-soft transition-colors hover:text-brand-charcoal active:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20";
-                        return (
-                            <Fragment key={item.key}>
-                                {index > 0 && (
-                                    <span
-                                        aria-hidden="true"
-                                        className="h-3 w-px shrink-0 bg-brand-border/70"
-                                    />
-                                )}
-                                {renderMobileItemControl(
-                                    item,
-                                    legalClass,
-                                    <span className="truncate">{item.label}</span>,
-                                )}
-                            </Fragment>
-                        );
-                    })}
+                <div className="flex flex-col items-center gap-1.5">
+                    <div className="flex items-center justify-center">
+                        {group.entries.map(({ item }, index) => {
+                            const legalClass =
+                                "inline-flex h-9 cursor-pointer items-center rounded-full px-2.5 text-[12.5px] font-normal tracking-[0.03em] text-brand-charcoal-light transition-colors hover:text-brand-charcoal active:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20";
+                            return (
+                                <Fragment key={item.key}>
+                                    {index > 0 && (
+                                        <span
+                                            aria-hidden="true"
+                                            className="h-3.5 w-px shrink-0 bg-brand-border/80"
+                                        />
+                                    )}
+                                    {renderMobileItemControl(
+                                        item,
+                                        legalClass,
+                                        <span className="truncate">{item.label}</span>,
+                                    )}
+                                </Fragment>
+                            );
+                        })}
+                    </div>
+                    <p
+                        suppressHydrationWarning
+                        className="text-center text-[11px] font-light leading-[1.4] tracking-[0.03em] text-brand-ink-soft/80"
+                    >
+                        &copy; {new Date().getFullYear()} NIHPLOD. All Rights Reserved.
+                    </p>
                 </div>
             )}
         </m.div>
@@ -683,13 +691,13 @@ export function TopBarShell({
                                             探索更多
                                         </h2>
                                     </div>
-                                    <div className="w-full overflow-hidden rounded-[26px] border border-brand-charcoal/[0.06] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_16px_36px_-28px_rgba(23,62,85,0.3)]">
+                                    <div className="w-full overflow-hidden rounded-[26px] border border-brand-charcoal/[0.07] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.05),0_6px_16px_-14px_rgba(23,62,85,0.18)]">
                                         {mobileNavGroups.map((group, groupIndex) =>
                                             renderMobileGroup(group, groupIndex),
                                         )}
                                     </div>
                                 </div>
-                                <div className="shrink-0 space-y-3 pb-1">
+                                <div className="shrink-0 space-y-2 pb-1">
                                     {mobileUtilityGroups.map((group, groupIndex) =>
                                         renderMobileUtilityGroup(group, groupIndex + 1),
                                     )}

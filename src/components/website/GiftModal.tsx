@@ -94,7 +94,17 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
 
 function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
     const ctaClassName =
-        "inline-flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-bronze px-8 text-[15px] font-semibold tracking-[0.04em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(139,115,85,0.18)] transition-[background-color,transform] hover:bg-brand-bronze-dark active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2";
+        "group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-brand-bronze/25 bg-gradient-to-r from-[#F1E7D8] to-[#E5D3BB] px-8 text-[15px] font-medium tracking-[0.04em] text-brand-bronze-dark shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_2px_rgba(111,90,65,0.12)] transition-[background-color,transform,box-shadow] hover:from-[#F4EBDE] hover:to-[#EBDFCE] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2";
+    const ctaContent = (
+        <>
+            <span>开始测肤</span>
+            <ArrowRight
+                className="h-4 w-4 text-brand-bronze-dark/85 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                strokeWidth={1.9}
+                aria-hidden="true"
+            />
+        </>
+    );
 
     return (
         <>
@@ -140,13 +150,11 @@ function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
             <div className="flex w-full justify-center">
                 {onStartTest ? (
                     <button type="button" onClick={onStartTest} className={ctaClassName}>
-                        开始测肤
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                        {ctaContent}
                     </button>
                 ) : (
                     <Link href="/" className={ctaClassName}>
-                        开始测肤
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                        {ctaContent}
                     </Link>
                 )}
             </div>

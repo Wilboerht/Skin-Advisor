@@ -173,7 +173,7 @@ function AdvisorMobileBody({ hasAccess }: { hasAccess: boolean }) {
                     </div>
                 </section>
 
-                <p className="text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
+                <p className="text-left text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
                     添加专属顾问，获取报告解读与一对一护肤建议。
                 </p>
             </div>
@@ -210,7 +210,7 @@ function AdvisorMobileBody({ hasAccess }: { hasAccess: boolean }) {
                 </ul>
             </section>
 
-            <p className="text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
+            <p className="text-left text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
                 升级银卡及以上会员，即可解锁专属顾问一对一服务。
             </p>
         </div>

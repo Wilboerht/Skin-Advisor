@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Coins, Loader2 } from "lucide-react";
+import { CalendarCheck, Check, Coins, Loader2 } from "lucide-react";
 import { fetchWithCsrf, POINTS_CHANGED_EVENT } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { localDateStr } from "@/lib/local-date";
@@ -168,13 +168,20 @@ export function CheckInModal({
                 if (!open) onClose();
             }}
             title={
-                existing
-                    ? isToday
-                        ? "编辑今日记录"
-                        : `编辑记录 · ${targetLabel}`
-                    : isToday
-                      ? "今日打卡"
-                      : `补打卡 · ${targetLabel}`
+                <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
+                    <CalendarCheck
+                        className="size-5 shrink-0 text-brand-bronze-dark"
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                    />
+                    {existing
+                        ? isToday
+                            ? "编辑今日记录"
+                            : `编辑记录 · ${targetLabel}`
+                        : isToday
+                          ? "今日打卡"
+                          : `补打卡 · ${targetLabel}`}
+                </span>
             }
             size="md"
             footer={
@@ -237,7 +244,7 @@ export function CheckInModal({
                         value={skinState}
                         onValueChange={setSkinState}
                         aria-label="肌肤状态"
-                        className="grid grid-cols-5 gap-1 rounded-[18px] border border-brand-border/40 bg-brand-surface-warm/60 p-1.5 shadow-[inset_0_2px_4px_rgba(23,62,85,0.09),inset_0_1px_1px_rgba(23,62,85,0.05)]"
+                        className="grid grid-cols-5 gap-1 rounded-[18px] border border-brand-border/50 bg-brand-surface-warm/55 p-1.5"
                     >
                         {STATE_KEYS.map((key) => {
                             const meta = STATE_META[key];
@@ -251,7 +258,7 @@ export function CheckInModal({
                                     className={cn(
                                         "flex h-[66px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] text-center transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-charcoal/20",
                                         selected
-                                            ? "bg-card text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.12),inset_0_1px_0_rgba(255,255,255,0.7)] ring-1 ring-brand-bronze/25"
+                                            ? "bg-card text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.1)] ring-1 ring-brand-bronze/30"
                                             : "text-brand-ink-soft hover:bg-white/55",
                                     )}
                                 >
@@ -300,9 +307,20 @@ export function CheckInModal({
                                     {group.caption}
                                 </h3>
                                 {groupIndex === 0 && (
-                                    <span className="text-[11px] font-light tabular-nums text-brand-ink-soft/75">
-                                        已选 {tags.length}/5
-                                    </span>
+                                    <div className="flex items-center gap-1.5">
+                                        {tags.length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setTags([])}
+                                                className="inline-flex h-6 cursor-pointer items-center rounded-full px-2 text-[11px] font-light text-brand-ink-soft transition-colors hover:bg-brand-surface-warm/70 hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20"
+                                            >
+                                                清空
+                                            </button>
+                                        )}
+                                        <span className="text-[11px] font-light tabular-nums text-brand-ink-soft">
+                                            已选标签 {tags.length}/5
+                                        </span>
+                                    </div>
                                 )}
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -315,9 +333,9 @@ export function CheckInModal({
                                             onClick={() => toggleTag(tag)}
                                             aria-pressed={selected}
                                             className={cn(
-                                                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[12.5px] transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98]",
+                                                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[12.5px] transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20",
                                                 selected
-                                                    ? "bg-card font-normal text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.08)] ring-1 ring-brand-bronze/35"
+                                                    ? "bg-white font-medium text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.08)] ring-1 ring-brand-bronze/40"
                                                     : "bg-brand-surface-warm/50 font-light text-brand-charcoal-light hover:bg-brand-surface-warm/80 hover:text-brand-charcoal",
                                             )}
                                         >
@@ -345,7 +363,7 @@ export function CheckInModal({
                         >
                             备注（选填）
                         </label>
-                        <span className="text-[11px] font-light tabular-nums text-brand-ink-soft/75">
+                        <span className="text-[11px] font-light tabular-nums text-brand-ink-soft">
                             {note.length}/200
                         </span>
                     </div>
@@ -356,9 +374,10 @@ export function CheckInModal({
                             setNote(event.target.value.slice(0, 200))
                         }
                         rows={3}
+                        maxLength={200}
                         aria-label="肌肤备注"
                         placeholder="今天用了什么、肌肤有什么变化…"
-                        className="w-full resize-none rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/35 px-3.5 py-3 text-[14px] font-light leading-[1.8] text-brand-charcoal outline-none transition-colors placeholder:text-brand-ink-soft/50 focus:border-brand-bronze/45 focus:bg-white/60 focus:ring-2 focus:ring-brand-bronze/10"
+                        className="w-full resize-none rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/35 px-3.5 py-3 text-[14px] font-light leading-[1.8] text-brand-charcoal outline-none transition-colors placeholder:text-brand-ink-soft/60 focus:border-brand-bronze/45 focus:bg-white/60 focus:ring-2 focus:ring-brand-bronze/10"
                     />
                 </section>
             </div>

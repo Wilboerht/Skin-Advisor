@@ -583,7 +583,7 @@ export function DiaryPanel({
     entries.length === 0 && tests.length === 0;
 
   // 面板级操作区：去测肤（站内测肤流程）+ 今日打卡 CTA。
-  // 桌面端由标题行 headerExtra 承载（滚动时常驻可见），移动端在「打卡记录」区标题右侧；
+  // 桌面端由标题行 headerExtra 承载（滚动时常驻可见），移动端在「打卡记录」标题下方单独一行、内容宽度；
   // 仅有过打卡记录时显示（新用户由时间线空态引导，避免同屏重复 CTA）
   const actionPillClass =
     "shrink-0 inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer";
@@ -660,7 +660,7 @@ export function DiaryPanel({
       autoAnimate
       proximity={250}
       labelClassName="gap-2"
-      className={`h-10 shrink-0 gap-2 rounded-full border border-white/70 bg-[#C8D1DE] px-4 shadow-[0_1px_2px_rgba(23,62,85,0.08)] ${
+      className={`h-10 w-fit shrink-0 gap-2 rounded-full border border-white/70 bg-[#C8D1DE] px-4 shadow-[0_1px_2px_rgba(23,62,85,0.08)] ${
         manualTodayEntry ? "opacity-90" : ""
       }`}
     >
@@ -960,17 +960,17 @@ export function DiaryPanel({
 
   const checkInRecordsSection = showCheckInSection && summary ? (
     <section className="mb-7">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+      <div className="mb-3 flex items-center">
         <h3 className={`${sectionTitleClass} whitespace-nowrap`}>
           <Flame className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
-          打卡记录
+          每日打卡
           <span className="inline-flex h-5 items-center rounded-full bg-brand-warning/20 px-2 text-[10.5px] font-medium tracking-[0.04em] text-brand-bronze-dark">
             得积分
           </span>
         </h3>
-        {mobileCheckInButton}
       </div>
-      <p className="mb-3 text-[12px] font-light text-brand-ink-soft">
+      {mobileCheckInButton && <div className="mb-3 flex justify-center">{mobileCheckInButton}</div>}
+      <p className="mb-3 text-center text-[12px] font-light text-brand-ink-soft">
         每日打卡领取积分，使用积分可兑换护肤礼品
       </p>
 

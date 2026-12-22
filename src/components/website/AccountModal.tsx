@@ -745,7 +745,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                           <div
                             role="tablist"
                             aria-label="用户中心功能切换"
-                            className="grid h-[60px] grid-cols-4 gap-1 px-6"
+                            className="grid h-[60px] grid-cols-4 gap-1 px-4"
                           >
                             {MENU_ITEMS.map(({ key, label, icon: Icon }) => {
                               const isActive = activeTab === key;
@@ -763,29 +763,17 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                   className={`group flex touch-manipulation select-none items-center justify-center rounded-[18px] transition-[color,transform] duration-200 active:scale-[0.96] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/25 ${
                                     isActive
                                       ? "text-brand-charcoal"
-                                      : "text-brand-ink-soft hover:text-brand-charcoal"
+                                      : "text-[#5A7483] hover:text-brand-charcoal"
                                   }`}
                                 >
-                                  <span className="relative flex min-w-[60px] flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-1">
-                                    {isActive && (
-                                      <m.span
-                                        aria-hidden="true"
-                                        layoutId="activeBottomTab"
-                                        className="absolute inset-0 rounded-[18px] bg-brand-selected/90"
-                                        transition={
-                                          reduceMotion
-                                            ? { duration: 0 }
-                                            : { type: "spring", stiffness: 420, damping: 34 }
-                                        }
-                                      />
-                                    )}
+                                  <span className="flex min-w-[60px] flex-col items-center justify-center gap-1.5 px-2 py-1">
                                     <Icon
                                       aria-hidden="true"
-                                      className="relative z-10 h-5 w-5 transition-transform duration-200 group-active:scale-95"
+                                      className="h-5 w-5 transition-transform duration-200 group-active:scale-95"
                                       strokeWidth={isActive ? 1.9 : 1.65}
                                     />
                                     <span
-                                      className={`relative z-10 text-[11.5px] leading-none tracking-[0.01em] transition-colors ${
+                                      className={`text-[12px] leading-none tracking-[0.01em] transition-colors ${
                                         isActive ? "font-medium" : "font-normal"
                                       }`}
                                     >
