@@ -448,18 +448,13 @@ export function TopBarShell({
                 )}
 
                 {group.kind === "legal" && (
-                    <div className="flex flex-wrap items-center justify-center gap-x-1">
+                    <div className="flex divide-x divide-brand-border/40">
                         {entries.map(({ item }) => {
                             const legalClass =
-                                "inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-light tracking-[0.02em] text-brand-ink-soft transition-colors hover:bg-white/50 hover:text-brand-charcoal active:bg-white/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-current";
-                            const content = (
-                                <>
-                                    {item.icon}
-                                    <span>{item.label}</span>
-                                </>
-                            );
+                                "inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 px-3 text-[12.5px] font-normal tracking-[0.02em] text-brand-ink-soft transition-colors hover:bg-white/65 hover:text-brand-charcoal active:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/20";
+                            const content = <span className="truncate">{item.label}</span>;
                             return (
-                                <div key={item.key}>
+                                <div key={item.key} className="min-w-0 flex-1">
                                     {renderMobileItemControl(item, legalClass, content)}
                                 </div>
                             );
@@ -468,24 +463,24 @@ export function TopBarShell({
                 )}
 
                 {group.kind === "secondary" && (
-                    <div className="flex flex-col items-center gap-0.5">
+                    <div className="flex flex-col divide-y divide-brand-border/40">
                         {entries.map(({ item }) => {
                             const secondaryClass =
-                                "group inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-light tracking-[0.02em] text-brand-ink-soft transition-colors hover:bg-white/50 hover:text-brand-charcoal active:bg-white/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-current";
+                                "group flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 px-3 text-[12.5px] font-normal tracking-[0.02em] text-brand-ink-soft transition-colors hover:bg-white/65 hover:text-brand-charcoal active:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/20 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-current";
                             const content = (
                                 <>
                                     {item.icon}
-                                    <span>{item.label}</span>
+                                    <span className="truncate">{item.label}</span>
                                     {item.kind === "link" && item.external ? (
                                         <ArrowUpRight
                                             aria-hidden="true"
-                                            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                                            className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                                             strokeWidth={1.8}
                                         />
                                     ) : (
                                         <ChevronRight
                                             aria-hidden="true"
-                                            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                                            className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
                                             strokeWidth={1.8}
                                         />
                                     )}
@@ -661,7 +656,7 @@ export function TopBarShell({
                                         )}
                                     </div>
 
-                                    <div className="flex flex-col gap-1.5">
+                                    <div className="w-full divide-y divide-brand-border/40 overflow-hidden rounded-[16px] border border-brand-border/50 bg-white/45 shadow-[0_1px_2px_rgba(23,62,85,0.03)]">
                                         {mobileGroups.map((group, groupIndex) =>
                                             group.kind !== "primary"
                                                 ? renderMobileGroup(group, groupIndex)
