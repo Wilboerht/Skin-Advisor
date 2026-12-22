@@ -397,82 +397,50 @@ export function TopBarShell({
                 className="w-full"
             >
                 {group.kind === "primary" && (
-                    <div className="grid grid-cols-2 gap-3">
-                        {entries.map(({ item, index }, entryIndex) => {
-                            const isWide = entries.length % 2 === 1 && entryIndex === entries.length - 1;
-                            const isGift = item.key === "gift";
-                            const isExternal = item.kind === "link" && item.external;
-                            const arrow = (
-                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-canvas/75 text-brand-ink-soft/55 transition-colors duration-200 group-hover:bg-brand-charcoal group-hover:text-white">
-                                    {isExternal ? (
+                    <div className="divide-y divide-brand-border/45 overflow-hidden rounded-[22px] border border-brand-charcoal/[0.07] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_10px_24px_-20px_rgba(23,62,85,0.28)]">
+                        {entries.map(({ item, index }) => {
+                            const rowClass =
+                                "group flex min-h-[62px] w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors active:bg-brand-selected/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/25 disabled:cursor-not-allowed disabled:opacity-50";
+                            const content = (
+                                <>
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-1 ring-brand-charcoal/[0.04] [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:text-current",
+                                            MOBILE_ICON_TINTS[item.key] ??
+                                                MOBILE_ICON_TINT_FALLBACK[
+                                                    index % MOBILE_ICON_TINT_FALLBACK.length
+                                                ],
+                                        )}
+                                    >
+                                        {item.icon}
+                                    </span>
+                                    <span className="min-w-0 flex-1 truncate text-[15.5px] font-medium tracking-[0.015em] text-brand-charcoal">
+                                        {item.label}
+                                    </span>
+                                    {item.key === "gift" && (
+                                        <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand-bronze/10 px-2 text-[10px] font-medium tracking-[0.04em] text-brand-bronze-dark ring-1 ring-brand-bronze/15">
+                                            有礼
+                                        </span>
+                                    )}
+                                    {item.kind === "link" && item.external ? (
                                         <ArrowUpRight
                                             aria-hidden="true"
-                                            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                                            className="h-4 w-4 shrink-0 text-brand-ink-soft/45 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                                             strokeWidth={1.8}
                                         />
                                     ) : (
                                         <ChevronRight
                                             aria-hidden="true"
-                                            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                                            className="h-4 w-4 shrink-0 text-brand-ink-soft/40 transition-transform duration-200 group-hover:translate-x-0.5"
                                             strokeWidth={1.8}
                                         />
                                     )}
-                                </span>
-                            );
-                            const badge = isGift ? (
-                                <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand-bronze/10 px-2 text-[10px] font-medium tracking-[0.04em] text-brand-bronze-dark ring-1 ring-brand-bronze/15">
-                                    有礼
-                                </span>
-                            ) : null;
-                            const iconBox = (
-                                <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-full [&_svg]:h-[19px] [&_svg]:w-[19px] [&_svg]:text-current",
-                                        MOBILE_ICON_TINTS[item.key] ??
-                                            MOBILE_ICON_TINT_FALLBACK[
-                                                index % MOBILE_ICON_TINT_FALLBACK.length
-                                            ],
-                                    )}
-                                >
-                                    {item.icon}
-                                </span>
-                            );
-                            const tileClass = cn(
-                                "group flex h-full w-full cursor-pointer border text-left shadow-[0_1px_2px_rgba(23,62,85,0.04),0_10px_24px_-20px_rgba(23,62,85,0.28)] transition-[transform,background-color,border-color,box-shadow] duration-200 active:scale-[0.98] active:bg-brand-selected/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:cursor-not-allowed disabled:opacity-50",
-                                isGift
-                                    ? "border-brand-bronze/20 bg-gradient-to-br from-[#FBF4E9] to-card"
-                                    : "border-brand-charcoal/[0.07] bg-card",
-                                isWide
-                                    ? "min-h-[76px] items-center gap-3.5 rounded-[20px] px-4 py-3.5"
-                                    : "min-h-[124px] flex-col rounded-[22px] p-4",
-                            );
-                            const content = isWide ? (
-                                <>
-                                    {iconBox}
-                                    <span className="min-w-0 flex-1 truncate text-[15.5px] font-medium tracking-[0.015em] text-brand-charcoal">
-                                        {item.label}
-                                    </span>
-                                    {badge}
-                                    {arrow}
-                                </>
-                            ) : (
-                                <>
-                                    <span className="flex w-full items-center justify-between gap-2">
-                                        {iconBox}
-                                        <span className="flex shrink-0 items-center gap-2">
-                                            {badge}
-                                            {arrow}
-                                        </span>
-                                    </span>
-                                    <span className="mt-4 block text-[15.5px] font-medium leading-[1.35] tracking-[0.015em] text-brand-charcoal">
-                                        {item.label}
-                                    </span>
                                 </>
                             );
                             return (
-                                <div key={item.key} className={isWide ? "col-span-2" : "min-w-0"}>
-                                    {renderMobileItemControl(item, tileClass, content)}
+                                <div key={item.key}>
+                                    {renderMobileItemControl(item, rowClass, content)}
                                 </div>
                             );
                         })}
@@ -480,7 +448,7 @@ export function TopBarShell({
                 )}
 
                 {group.kind === "legal" && (
-                    <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5">
+                    <div className="flex flex-wrap items-center justify-center gap-x-1">
                         {entries.map(({ item }) => {
                             const legalClass =
                                 "inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-light tracking-[0.02em] text-brand-ink-soft transition-colors hover:bg-white/50 hover:text-brand-charcoal active:bg-white/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-current";
@@ -500,28 +468,24 @@ export function TopBarShell({
                 )}
 
                 {group.kind === "secondary" && (
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col items-center gap-0.5">
                         {entries.map(({ item }) => {
                             const secondaryClass =
-                                "group flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 rounded-[16px] border border-brand-border/60 bg-white/45 px-4 text-left text-[13px] font-light tracking-[0.02em] text-brand-charcoal-light shadow-[0_1px_2px_rgba(23,62,85,0.04)] transition-colors hover:border-brand-charcoal/15 hover:bg-white/75 hover:text-brand-charcoal active:bg-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25";
+                                "group inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-light tracking-[0.02em] text-brand-ink-soft transition-colors hover:bg-white/50 hover:text-brand-charcoal active:bg-white/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-current";
                             const content = (
                                 <>
-                                    <span className="flex min-w-0 items-center gap-2.5">
-                                        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-brand-ink-soft/80 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-current">
-                                            {item.icon}
-                                        </span>
-                                        <span className="truncate">{item.label}</span>
-                                    </span>
+                                    {item.icon}
+                                    <span>{item.label}</span>
                                     {item.kind === "link" && item.external ? (
                                         <ArrowUpRight
                                             aria-hidden="true"
-                                            className="h-4 w-4 shrink-0 text-brand-ink-soft/55 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                                            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                                             strokeWidth={1.8}
                                         />
                                     ) : (
                                         <ChevronRight
                                             aria-hidden="true"
-                                            className="h-4 w-4 shrink-0 text-brand-ink-soft/45 transition-transform duration-200 group-hover:translate-x-0.5"
+                                            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
                                             strokeWidth={1.8}
                                         />
                                     )}
@@ -697,7 +661,7 @@ export function TopBarShell({
                                         )}
                                     </div>
 
-                                    <div className="flex flex-col gap-3">
+                                    <div className="flex flex-col gap-1.5">
                                         {mobileGroups.map((group, groupIndex) =>
                                             group.kind !== "primary"
                                                 ? renderMobileGroup(group, groupIndex)
