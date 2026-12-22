@@ -125,8 +125,8 @@ const MOBILE_STEPS = [
 function MobileSectionTitle({ children }: { children: string }) {
     return (
         <div className="mb-3 flex items-center gap-2.5">
-            <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-[#C9A46A]" />
-            <h3 className="text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-[#F7F1E6]">
+            <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-brand-bronze/60" />
+            <h3 className="text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
                 {children}
             </h3>
         </div>
@@ -143,13 +143,13 @@ function AdvisorMobileBody({
     if (hasAccess) {
         return (
             <div className="flex flex-col gap-4">
-                <p className="text-[13px] font-light leading-[1.8] text-white/80">
-                    添加专属顾问，获取报告解读与一对一建议。
+                <p className="text-[13px] font-light leading-[1.8] text-brand-ink-soft">
+                    添加专属顾问，获取报告解读与一对一护肤建议。
                 </p>
 
                 <BorderGlow
                     className="p-4"
-                    backgroundColor="#FFFDF7"
+                    backgroundColor="#F6F0E5"
                     borderRadius={24}
                     edgeSensitivity={24}
                     glowColor="215 60 72"
@@ -164,21 +164,21 @@ function AdvisorMobileBody({
                 >
                     <div className="mb-4 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F4EEE3] text-brand-bronze-dark ring-1 ring-brand-bronze/15">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/60 text-brand-bronze-dark/80 ring-1 ring-brand-bronze/15">
                                 <QrCode className="h-3.5 w-3.5" strokeWidth={1.7} />
                             </span>
                             <h3 className="text-[14.5px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
                                 扫码添加顾问
                             </h3>
                         </div>
-                        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-brand-bronze/25 bg-[#F6F0E5] px-2.5 text-[11px] font-medium leading-none tracking-[0.05em] text-brand-bronze-dark shadow-[0_1px_2px_rgba(111,90,65,0.08)]">
+                        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-brand-bronze/25 bg-white/70 px-2.5 text-[11px] font-medium leading-none tracking-[0.05em] text-brand-bronze-dark shadow-[0_1px_2px_rgba(111,90,65,0.08)]">
                             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-bronze" />
                             微信扫码
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-4 max-[359px]:flex-col max-[359px]:gap-3">
-                        <div className="shrink-0 rounded-[20px] border border-[#E9DFCD] bg-white p-2.5 shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)]">
+                    <div className="flex items-center gap-4">
+                        <div className="shrink-0 rounded-[20px] border border-brand-border/80 bg-white p-2.5 shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)]">
                             <AdvisorQr
                                 variant="placeholder"
                                 size={112}
@@ -186,10 +186,10 @@ function AdvisorMobileBody({
                                 showPlaceholderLabel={false}
                             />
                         </div>
-                        <ol className="min-w-0 flex-1 space-y-3 max-[359px]:w-full">
+                        <ol className="min-w-0 flex-1 space-y-3">
                             {MOBILE_STEPS.map((step, index) => (
                                 <li key={step} className="flex items-center gap-2.5">
-                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F4EEE3] text-[10px] font-medium tabular-nums text-brand-ink-soft">
+                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-surface-warm/80 text-[10px] font-medium tabular-nums text-brand-ink-soft">
                                         {index + 1}
                                     </span>
                                     <span className="text-[13px] font-light leading-[1.5] text-brand-charcoal-light">
@@ -201,7 +201,7 @@ function AdvisorMobileBody({
                     </div>
                 </BorderGlow>
 
-                <p className="text-center text-[11.5px] font-light leading-relaxed text-white/65">
+                <p className="text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
                     添加后可随时查看历史对话与护肤档案
                 </p>
             </div>
@@ -210,19 +210,19 @@ function AdvisorMobileBody({
 
     return (
         <div className="flex flex-col gap-5">
-            <p className="text-[13.5px] font-light leading-[1.85] text-white/85">
+            <p className="text-[13.5px] font-light leading-[1.85] text-brand-charcoal-light">
                 银卡及以上会员可使用专属护肤顾问，获得报告解读、护理方案与产品搭配的一对一建议。
             </p>
 
             <section>
                 <MobileSectionTitle>专属权益</MobileSectionTitle>
-                <ul className="divide-y divide-white/12">
+                <ul className="divide-y divide-border/60">
                     {ADVISOR_SERVICES.map((service) => (
                         <li key={service} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/12 text-[#F7F1E6]">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-selected text-brand-charcoal">
                                 <Check className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                             </span>
-                            <span className="text-[13.5px] font-light leading-[1.6] text-white/85">
+                            <span className="text-[13.5px] font-light leading-[1.6] text-brand-charcoal-light">
                                 {service}
                             </span>
                         </li>
@@ -230,9 +230,9 @@ function AdvisorMobileBody({
                 </ul>
             </section>
 
-            <div className="flex items-center justify-between rounded-[16px] border border-white/12 bg-white/[0.07] px-4 py-3">
-                <span className="text-[12.5px] font-light text-white/65">当前会员等级</span>
-                <span className="text-[13px] font-medium text-[#F7F1E6]">{levelLabel}</span>
+            <div className="flex items-center justify-between rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/60 px-4 py-3">
+                <span className="text-[12.5px] font-light text-brand-ink-soft">当前会员等级</span>
+                <span className="text-[13px] font-medium text-brand-charcoal">{levelLabel}</span>
             </div>
         </div>
     );
@@ -289,25 +289,17 @@ export function AdvisorContactModal({
             onOpenChange={(next) => {
                 if (!next) onClose();
             }}
-            className="border-[#173E55] bg-[#173E55] text-[#F7F1E6]"
-            mobileSurfaceFill="#173E55"
-            closeButtonClassName="text-white/75 hover:bg-white/10 hover:text-white focus-visible:ring-white/40"
-            headerClassName="border-b border-white/12"
             title={
-                <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em] text-[#F7F1E6]">
+                <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
                     <MessageCircleHeart
-                        className="size-5 shrink-0 text-[#E4C79D]"
+                        className="size-5 shrink-0 text-brand-bronze-dark"
                         strokeWidth={1.6}
                         aria-hidden="true"
                     />
                     专属护肤顾问
                 </span>
             }
-            description={
-                <span className="text-white/70">
-                    {hasAccess ? "NIHPLOD 肌智派 · 1 对 1 服务" : "银卡及以上会员专享"}
-                </span>
-            }
+            description={hasAccess ? "NIHPLOD 肌智派 · 1 对 1 服务" : "银卡及以上会员专享"}
             size="sm"
             bodyClassName="px-6 pb-6 pt-5"
             footer={
@@ -315,14 +307,14 @@ export function AdvisorContactModal({
                     <button
                         type="button"
                         onClick={handleOpenMembership}
-                        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-bronze px-6 text-[15px] font-semibold tracking-[0.04em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(139,115,85,0.18)] transition-[background-color,transform] hover:bg-brand-bronze-dark active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#173E55]"
+                        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-bronze px-6 text-[15px] font-semibold tracking-[0.04em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(139,115,85,0.18)] transition-[background-color,transform] hover:bg-brand-bronze-dark active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2"
                     >
                         去会员中心
                         <ArrowRight className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
                     </button>
                 )
             }
-            footerClassName="border-t border-white/12 px-6 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] pt-3.5"
+            footerClassName="border-t border-border/60 px-6 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] pt-3.5"
         >
             <AdvisorMobileBody hasAccess={hasAccess} levelLabel={levelLabel} />
         </ResponsiveDialog>
