@@ -254,9 +254,15 @@ export function DiaryTimeline({
             )}
             <div className="flex gap-3 md:gap-4">
               {/* 左轴：日号（极简，无星期）；今天以「今日」字面标注 */}
-              <div className={`w-10 shrink-0 text-center ${testsOnly ? "pt-3" : "pt-0.5"}`}>
+              <div className={`relative w-10 shrink-0 text-center ${testsOnly ? "pt-3" : "pt-0.5"}`}>
+                {testsOnly && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-0 left-1/2 top-[38px] w-px -translate-x-1/2 bg-brand-charcoal/[0.14]"
+                  />
+                )}
                 <div
-                  className={`font-sans leading-tight ${
+                  className={`relative z-10 font-sans leading-tight ${
                     testsOnly ? "text-[14px]" : "text-base"
                   } ${isToday ? "font-medium text-brand-charcoal" : "font-normal text-brand-ink-soft"}`}
                 >

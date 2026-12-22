@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { STATE_META, type DiaryEntry } from "@/components/website/DiaryTimeline";
 import { isAutoDiaryEntry, parseClientDate } from "@/lib/diary-utils";
 
@@ -11,7 +12,16 @@ const TREND_DAYS = 30;
  * 每日一格按肌肤状态着色，缺卡日显示为浅色空位；
  * 网格填满整行，避免记录较少时出现大面积空白。
  */
-export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; todayStr: string }) {
+export function CheckInTrend({
+  entries,
+  todayStr,
+  onCheckIn,
+}: {
+  entries: DiaryEntry[];
+  todayStr: string;
+  /** 点击今日未打卡格：直接打开当日打卡抽屉 */
+  onCheckIn?: (existing: DiaryEntry | null, dateStr: string) => void;
+}) {
   const [activeDay, setActiveDay] = useState<string | null>(null);
   const dayMap = new Map<string, DiaryEntry>();
   for (const entry of entries) {
@@ -36,6 +46,18 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
 
   const toggleDay = (dateStr: string) => {
     setActiveDay((prev) => (prev === dateStr ? null : dateStr));
+  };
+
+  const todayEntry = dayMap.get(todayStr);
+  const canQuickCheckInToday = !todayEntry && Boolean(onCheckIn);
+
+  const activateDay = (dateStr: string, entry?: DiaryEntry) => {
+    if (!entry && dateStr === todayStr && onCheckIn) {
+      setActiveDay(null);
+      onCheckIn(null, dateStr);
+      return;
+    }
+    toggleDay(dateStr);
   };
 
   const focusDay = (index: number) => {
@@ -86,16 +108,19 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
             ? `${fmtShort(dateStr)} · ${meta ? meta.label : entry.skinState}`
             : `${fmtShort(dateStr)} · 未打卡`;
           const active = activeDay === dateStr;
+          const quickCheckIn = !entry && dateStr === todayStr && Boolean(onCheckIn);
+          const displayLabel = quickCheckIn ? `${label}，点击打卡` : label;
           return (
             <button
               key={dateStr}
               id={`checkin-day-${dateStr}`}
               type="button"
               tabIndex={i === tabbableIndex ? 0 : -1}
-              aria-label={label}
+              aria-label={displayLabel}
               aria-pressed={active}
-              title={label}
-              onClick={() => toggleDay(dateStr)}
+              aria-haspopup={quickCheckIn ? "dialog" : undefined}
+              title={displayLabel}
+              onClick={() => activateDay(dateStr, entry)}
               onKeyDown={(event) => {
                 if (event.key === "ArrowLeft") {
                   event.preventDefault();
@@ -117,13 +142,15 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
                   focusDay(TREND_DAYS - 1);
                 } else if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  toggleDay(dateStr);
+                  activateDay(dateStr, entry);
                 }
               }}
               className={`relative aspect-square w-full rounded-[8px] outline-none transition-[transform,box-shadow,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-brand-charcoal/35 cursor-pointer ${
                 entry
                   ? "hover:scale-[1.05]"
-                  : "bg-brand-charcoal/[0.07] hover:bg-brand-charcoal/[0.12]"
+                  : quickCheckIn
+                    ? "bg-brand-charcoal/[0.07] ring-1 ring-inset ring-brand-charcoal/10 hover:bg-brand-charcoal/[0.12]"
+                    : "bg-brand-charcoal/[0.07] hover:bg-brand-charcoal/[0.12]"
               } ${
                 active
                   ? "scale-[1.04] ring-2 ring-brand-charcoal/40 ring-offset-2 ring-offset-transparent"
@@ -138,10 +165,11 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
                   : undefined
               }
             >
-              {!entry && dateStr === todayStr && (
-                <span
+              {quickCheckIn && (
+                <Plus
                   aria-hidden="true"
-                  className="absolute inset-0 m-auto h-1 w-1 rounded-full bg-brand-charcoal/25"
+                  className="absolute inset-0 m-auto h-3.5 w-3.5 text-brand-charcoal/30"
+                  strokeWidth={1.8}
                 />
               )}
             </button>
@@ -167,7 +195,9 @@ export function CheckInTrend({ entries, todayStr }: { entries: DiaryEntry[]; tod
         </div>
       </div>
       <p className="mt-1.5 text-center text-[11px] font-light text-brand-ink-soft/65">
-        点按日期格查看当日状态
+        {canQuickCheckInToday
+          ? "点按日期格查看状态，今日空格可直接打卡"
+          : "点按日期格查看当日状态"}
       </p>
     </div>
   );

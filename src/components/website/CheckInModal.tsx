@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { fetchWithCsrf, POINTS_CHANGED_EVENT } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { localDateStr } from "@/lib/local-date";
@@ -204,73 +204,78 @@ export function CheckInModal({
             }
         >
             <div className="space-y-5">
-                <RadioGroup
-                    value={skinState}
-                    onValueChange={setSkinState}
-                    aria-label="肌肤状态"
-                    className="grid grid-cols-5 gap-1 rounded-[16px] bg-brand-surface-warm/55 p-1.5"
-                >
-                    {STATE_KEYS.map((key) => {
-                        const meta = STATE_META[key];
-                        const Icon = meta.icon;
-                        const selected = skinState === key;
-                        const id = `checkin-state-${key}`;
-                        return (
-                            <label
-                                key={key}
-                                htmlFor={id}
-                                className={cn(
-                                    "flex h-[64px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] text-center transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-charcoal/20",
-                                    selected
-                                        ? "bg-card text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.10)]"
-                                        : "text-brand-ink-soft hover:bg-white/45",
-                                )}
-                            >
-                                <RadioGroupItem
-                                    value={key}
-                                    id={id}
-                                    className="sr-only"
-                                />
-                                <span
-                                    style={{
-                                        color: selected ? meta.color : undefined,
-                                    }}
-                                >
-                                    <Icon
-                                        className={cn(
-                                            "h-[21px] w-[21px]",
-                                            !selected && "text-brand-ink-soft/70",
-                                        )}
-                                        strokeWidth={1.6}
-                                    />
-                                </span>
-                                <span
+                <section className="space-y-2.5">
+                    <h3 className="text-[13px] font-medium tracking-[0.01em] text-brand-charcoal">
+                        肌肤状态
+                    </h3>
+                    <RadioGroup
+                        value={skinState}
+                        onValueChange={setSkinState}
+                        aria-label="肌肤状态"
+                        className="grid grid-cols-5 gap-1 rounded-[18px] bg-brand-surface-warm/50 p-1.5"
+                    >
+                        {STATE_KEYS.map((key) => {
+                            const meta = STATE_META[key];
+                            const Icon = meta.icon;
+                            const selected = skinState === key;
+                            const id = `checkin-state-${key}`;
+                            return (
+                                <label
+                                    key={key}
+                                    htmlFor={id}
                                     className={cn(
-                                        "text-[11.5px] leading-none tracking-[0.01em] transition-colors",
+                                        "flex h-[66px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] text-center transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-charcoal/20",
                                         selected
-                                            ? "font-medium text-brand-charcoal"
-                                            : "font-light",
+                                            ? "bg-card text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.10)] ring-1 ring-brand-charcoal/[0.04]"
+                                            : "text-brand-ink-soft hover:bg-white/50",
                                     )}
                                 >
-                                    {meta.label}
-                                </span>
-                            </label>
-                        );
-                    })}
-                </RadioGroup>
+                                    <RadioGroupItem
+                                        value={key}
+                                        id={id}
+                                        className="sr-only"
+                                    />
+                                    <span
+                                        style={{
+                                            color: selected ? meta.color : undefined,
+                                        }}
+                                    >
+                                        <Icon
+                                            className={cn(
+                                                "h-[22px] w-[22px]",
+                                                !selected && "text-brand-ink-soft/70",
+                                            )}
+                                            strokeWidth={1.6}
+                                        />
+                                    </span>
+                                    <span
+                                        className={cn(
+                                            "text-[12px] leading-none tracking-[0.01em] transition-colors",
+                                            selected
+                                                ? "font-medium text-brand-charcoal"
+                                                : "font-light",
+                                        )}
+                                    >
+                                        {meta.label}
+                                    </span>
+                                </label>
+                            );
+                        })}
+                    </RadioGroup>
+                </section>
 
                 <div className="space-y-4">
                     {[
                         { caption: "肌肤表现", list: SKIN_TAGS },
                         { caption: "今日情况", list: SITUATION_TAGS },
                     ].map((group, groupIndex) => (
-                        <div key={group.caption}>
-                            <div className="mb-2 flex items-center justify-between gap-2">
-                                <p className="text-[12px] font-light tracking-[0.02em] text-brand-ink-soft">
+                        <section key={group.caption}>
+                            <div className="mb-2.5 flex items-center justify-between gap-2">
+                                <h3 className="text-[13px] font-medium tracking-[0.01em] text-brand-charcoal">
                                     {group.caption}
-                                </p>
+                                </h3>
                                 {groupIndex === 0 && (
-                                    <span className="text-[11px] font-light tabular-nums text-brand-ink-soft/70">
+                                    <span className="text-[11px] font-light tabular-nums text-brand-ink-soft/75">
                                         已选 {tags.length}/5
                                     </span>
                                 )}
@@ -285,30 +290,37 @@ export function CheckInModal({
                                             onClick={() => toggleTag(tag)}
                                             aria-pressed={selected}
                                             className={cn(
-                                                "inline-flex h-8 cursor-pointer items-center rounded-full px-3.5 text-[12px] transition-colors active:scale-[0.98]",
+                                                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[12.5px] transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98]",
                                                 selected
-                                                    ? "bg-brand-charcoal font-medium text-white shadow-[0_1px_2px_rgba(23,62,85,0.12)]"
-                                                    : "bg-brand-surface-warm/55 font-light text-brand-charcoal-light hover:bg-brand-surface-warm/85 hover:text-brand-charcoal",
+                                                    ? "bg-card font-normal text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.08)] ring-1 ring-brand-bronze/35"
+                                                    : "bg-brand-surface-warm/50 font-light text-brand-charcoal-light hover:bg-brand-surface-warm/80 hover:text-brand-charcoal",
                                             )}
                                         >
+                                            {selected && (
+                                                <Check
+                                                    className="h-3 w-3 shrink-0 text-brand-bronze-dark"
+                                                    strokeWidth={2.2}
+                                                    aria-hidden="true"
+                                                />
+                                            )}
                                             {tag}
                                         </button>
                                     );
                                 })}
                             </div>
-                        </div>
+                        </section>
                     ))}
                 </div>
 
-                <div className="space-y-2">
+                <section className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                         <label
                             htmlFor="checkin-note"
-                            className="text-[12px] font-light tracking-[0.02em] text-brand-ink-soft"
+                            className="text-[13px] font-medium tracking-[0.01em] text-brand-charcoal"
                         >
                             备注（选填）
                         </label>
-                        <span className="text-[11px] font-light tabular-nums text-brand-ink-soft/70">
+                        <span className="text-[11px] font-light tabular-nums text-brand-ink-soft/75">
                             {note.length}/200
                         </span>
                     </div>
@@ -321,9 +333,9 @@ export function CheckInModal({
                         rows={3}
                         aria-label="肌肤备注"
                         placeholder="今天用了什么、肌肤有什么变化…"
-                        className="w-full resize-none rounded-[14px] border border-brand-border/70 bg-brand-surface-warm/45 px-3.5 py-3 text-[14px] font-light leading-[1.8] text-brand-charcoal outline-none transition-colors placeholder:text-brand-ink-soft/55 focus:border-brand-charcoal/35 focus:ring-2 focus:ring-brand-charcoal/10"
+                        className="w-full resize-none rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/35 px-3.5 py-3 text-[14px] font-light leading-[1.8] text-brand-charcoal outline-none transition-colors placeholder:text-brand-ink-soft/50 focus:border-brand-bronze/45 focus:bg-white/60 focus:ring-2 focus:ring-brand-bronze/10"
                     />
-                </div>
+                </section>
             </div>
         </ResponsiveDialog>
     );

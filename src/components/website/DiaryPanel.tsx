@@ -911,7 +911,11 @@ export function DiaryPanel({
 
       {recentCheckInCount > 0 ? (
         <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
-          <CheckInTrend entries={entries} todayStr={todayStr} />
+          <CheckInTrend
+            entries={entries}
+            todayStr={todayStr}
+            onCheckIn={(existing, dateStr) => setCheckIn({ open: true, existing, dateStr })}
+          />
         </div>
       ) : (
         <div className="flex aspect-[640/92] w-full items-center justify-center rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-4 text-center shadow-[0_1px_2px_rgba(23,62,85,0.06)]">

@@ -394,10 +394,10 @@ export function TopBarShell({
                 key={`${group.kind}-${groupIndex}`}
                 custom={{ index: groupIndex }}
                 variants={mobileGroupVariants}
-                className="w-full"
+                className={cn("w-full", group.kind !== "primary" && "bg-brand-surface-warm/25")}
             >
                 {group.kind === "primary" && (
-                    <div className="divide-y divide-brand-border/45 overflow-hidden rounded-[22px] border border-brand-charcoal/[0.07] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_10px_24px_-20px_rgba(23,62,85,0.28)]">
+                    <div className="divide-y divide-brand-border/45">
                         {entries.map(({ item, index }) => {
                             const rowClass =
                                 "group flex min-h-[62px] w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors active:bg-brand-selected/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/25 disabled:cursor-not-allowed disabled:opacity-50";
@@ -647,22 +647,10 @@ export function TopBarShell({
                                 className="relative z-10 flex w-full max-w-[380px] flex-1 flex-col pc:hidden"
                                 onClick={(event) => event.stopPropagation()}
                             >
-                                <div className="my-auto flex flex-col gap-5">
-                                    <div className="flex flex-col gap-3">
-                                        {mobileGroups.map((group, groupIndex) =>
-                                            group.kind === "primary"
-                                                ? renderMobileGroup(group, groupIndex)
-                                                : null,
-                                        )}
-                                    </div>
-
-                                    <div className="w-full divide-y divide-brand-border/40 overflow-hidden rounded-[16px] border border-brand-border/50 bg-white/45 shadow-[0_1px_2px_rgba(23,62,85,0.03)]">
-                                        {mobileGroups.map((group, groupIndex) =>
-                                            group.kind !== "primary"
-                                                ? renderMobileGroup(group, groupIndex)
-                                                : null,
-                                        )}
-                                    </div>
+                                <div className="my-auto w-full divide-y divide-brand-border/45 overflow-hidden rounded-[24px] border border-brand-charcoal/[0.07] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_10px_24px_-20px_rgba(23,62,85,0.28)]">
+                                    {mobileGroups.map((group, groupIndex) =>
+                                        renderMobileGroup(group, groupIndex),
+                                    )}
                                 </div>
                             </div>
 
