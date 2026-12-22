@@ -86,53 +86,34 @@ export function CheckInTrend({
 
   return (
     <div>
-      <div className="mb-3">
-        <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-[11.5px] font-light tabular-nums tracking-[0.02em] text-brand-ink-soft/80">
-            近 {rangeDays} 天 · {firstLabel} – {lastLabel}
-          </p>
-          <div
-            role="group"
-            aria-label="打卡记录时间范围"
-            className="grid w-[104px] shrink-0 grid-cols-2 rounded-full bg-brand-surface-warm/60 p-0.5 ring-1 ring-brand-border/50"
-          >
-            {RANGE_OPTIONS.map((option) => {
-              const selected = rangeDays === option;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => changeRange(option)}
-                  aria-pressed={selected}
-                  className={`inline-flex h-6 cursor-pointer items-center justify-center rounded-full text-[11px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
-                    selected
-                      ? "bg-white font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
-                      : "font-light text-brand-ink-soft hover:text-brand-charcoal"
-                  }`}
-                >
-                  {option} 天
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <p
-          className="mt-1.5 truncate text-[12px] font-light"
-          style={activeInfo && activeMeta ? { color: activeMeta.color } : undefined}
-          aria-live="polite"
-        >
-          {activeInfo ? (
-            `${fmtShort(activeInfo.dateStr)} · ${activeMeta ? activeMeta.label : "未打卡"}`
-          ) : (
-            <>
-              已打卡{" "}
-              <span className="font-normal tabular-nums text-brand-charcoal">
-                {recentCount}
-              </span>{" "}
-              天
-            </>
-          )}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-[11.5px] font-light tabular-nums tracking-[0.02em] text-brand-ink-soft/80">
+          近 {rangeDays} 天 · {firstLabel} – {lastLabel}
         </p>
+        <div
+          role="group"
+          aria-label="打卡记录时间范围"
+          className="grid w-24 shrink-0 grid-cols-2 rounded-full bg-brand-surface-warm/60 p-0.5 ring-1 ring-brand-border/50"
+        >
+          {RANGE_OPTIONS.map((option) => {
+            const selected = rangeDays === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                onClick={() => changeRange(option)}
+                aria-pressed={selected}
+                className={`inline-flex h-6 cursor-pointer items-center justify-center rounded-full text-[11px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
+                  selected
+                    ? "bg-white font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
+                    : "font-light text-brand-ink-soft hover:text-brand-charcoal"
+                }`}
+              >
+                {option} 天
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div
@@ -218,21 +199,37 @@ export function CheckInTrend({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <div className="flex items-center gap-1.5">
-          <span className="mr-0.5 text-[11.5px] font-light text-brand-ink-soft">很好</span>
-          {(["great", "good", "normal", "bad", "terrible"] as const).map((key) => (
-            <span
-              key={key}
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: STATE_META[key].color }}
-            />
-          ))}
-          <span className="ml-0.5 text-[11.5px] font-light text-brand-ink-soft">很差</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <span className="mr-0.5 text-[11.5px] font-light text-brand-ink-soft">很好</span>
+            {(["great", "good", "normal", "bad", "terrible"] as const).map((key) => (
+              <span
+                key={key}
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: STATE_META[key].color }}
+              />
+            ))}
+            <span className="ml-0.5 text-[11.5px] font-light text-brand-ink-soft">很差</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-brand-charcoal/10" />
+            <span className="text-[11.5px] font-light text-brand-ink-soft">未打卡</span>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-brand-charcoal/10" />
-          <span className="text-[11.5px] font-light text-brand-ink-soft">未打卡</span>
-        </div>
+        <p
+          className="shrink-0 text-[11.5px] font-light tabular-nums"
+          style={activeInfo && activeMeta ? { color: activeMeta.color } : undefined}
+          aria-live="polite"
+        >
+          {activeInfo ? (
+            `${fmtShort(activeInfo.dateStr)} · ${activeMeta ? activeMeta.label : "未打卡"}`
+          ) : (
+            <span className="text-brand-ink-soft/80">
+              已打卡{" "}
+              <span className="font-normal text-brand-charcoal">{recentCount}</span> 天
+            </span>
+          )}
+        </p>
       </div>
     </div>
   );
