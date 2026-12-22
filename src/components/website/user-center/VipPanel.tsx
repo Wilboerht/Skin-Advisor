@@ -723,109 +723,125 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
             >
               {renderBackRow()}
               <div className="mx-auto max-w-xl space-y-4">
-                <section className="rounded-[22px] border border-brand-border/50 bg-white/70 p-5 shadow-[0_2px_12px_-10px_rgba(23,62,85,0.18)]">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F6EFE4] text-brand-bronze-dark ring-1 ring-brand-bronze/10">
-                        <Crown className="h-4 w-4" strokeWidth={1.6} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-light tracking-[0.04em] text-brand-ink-soft">
-                          当前等级
-                        </p>
-                        <p className="mt-0.5 truncate text-[15px] font-medium leading-[1.4] text-brand-charcoal">
-                          {currentLevel.name}
-                        </p>
+                <section className="relative overflow-hidden rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+                  {cardBgImage && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-cover bg-center"
+                      style={{ backgroundImage: `url(${cardBgImage})` }}
+                    />
+                  )}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/55 via-white/35 to-white/15"
+                  />
+
+                  <div className="relative">
+                    <div className="flex items-start justify-between gap-2 min-[360px]:gap-3">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-bronze-dark ring-1 ring-brand-bronze/15 min-[360px]:h-10 min-[360px]:w-10">
+                          <Crown className="h-[18px] w-[18px]" strokeWidth={1.65} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
+                            当前等级
+                          </p>
+                          <p className="mt-1 truncate text-[15px] font-medium leading-[1.4] text-brand-charcoal">
+                            {currentLevel.name}
+                          </p>
+                        </div>
                       </div>
+
+                      {nextLevel ? (
+                        <>
+                          <ArrowRight
+                            aria-hidden="true"
+                            className="mt-3 h-4 w-4 shrink-0 text-brand-ink-soft/35"
+                            strokeWidth={1.7}
+                          />
+                          <div className="flex min-w-0 items-center justify-end gap-2.5 text-right">
+                            <div className="min-w-0">
+                              <p className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
+                                下一等级
+                              </p>
+                              <p className="mt-1 truncate text-[15px] font-medium leading-[1.4] text-brand-ink-soft">
+                                {nextLevel.name}
+                              </p>
+                            </div>
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/55 text-brand-ink-soft/60 ring-1 ring-brand-border/50 min-[360px]:h-10 min-[360px]:w-10">
+                              <Crown className="h-[18px] w-[18px]" strokeWidth={1.65} />
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <span className="mt-2 inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-white/70 px-2.5 text-[11px] font-medium text-brand-bronze-dark ring-1 ring-brand-bronze/15">
+                          <Crown className="h-3 w-3" strokeWidth={1.7} />
+                          已达最高等级
+                        </span>
+                      )}
                     </div>
 
                     {nextLevel ? (
                       <>
-                        <ArrowRight
-                          aria-hidden="true"
-                          className="h-4 w-4 shrink-0 text-brand-ink-soft/30"
-                          strokeWidth={1.7}
-                        />
-                        <div className="flex min-w-0 items-center justify-end gap-2.5 text-right">
+                        <div className="mt-5 flex items-end justify-between gap-4">
                           <div className="min-w-0">
-                            <p className="text-[11px] font-light tracking-[0.04em] text-brand-ink-soft">
-                              下一等级
+                            <p className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
+                              累计消费
                             </p>
-                            <p className="mt-0.5 truncate text-[15px] font-medium leading-[1.4] text-brand-ink-soft">
-                              {nextLevel.name}
+                            <p className="mt-1.5 flex items-baseline gap-1.5">
+                              <span className="text-[13px] font-normal text-brand-ink-soft">¥</span>
+                              <span className="text-[clamp(23px,6.5vw,28px)] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                                {totalSpent.toLocaleString()}
+                              </span>
                             </p>
                           </div>
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-surface-warm/45 text-brand-ink-soft/50 ring-1 ring-brand-border/50">
-                            <Crown className="h-4 w-4" strokeWidth={1.6} />
-                          </span>
+                          <div className="shrink-0 pb-0.5 text-right">
+                            <p className="text-[12px] font-light text-brand-ink-soft">
+                              距{nextLevel.name}还差
+                            </p>
+                            <p className="mt-1 text-[16px] font-medium leading-none tabular-nums text-brand-bronze-dark">
+                              <span className="mr-0.5 text-[12px] font-normal">¥</span>
+                              {nextLevel.spentNeeded.toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-4">
+                          <div className="flex items-center justify-between gap-3 text-[11.5px] font-light text-brand-ink-soft">
+                            <span>升级进度</span>
+                            <span className="font-medium tabular-nums text-brand-bronze-dark">
+                              已完成 {nextLevel.progress}%
+                            </span>
+                          </div>
+                          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/70 ring-1 ring-brand-border/30">
+                            <div
+                              className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#CDB38C] to-brand-bronze transition-transform duration-500 motion-reduce:transition-none"
+                              style={{
+                                transform: `scaleX(${Math.max(0, Math.min(100, nextLevel.progress)) / 100})`,
+                              }}
+                            />
+                          </div>
                         </div>
                       </>
                     ) : (
-                      <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-[#F6EFE4] px-2.5 text-[11px] font-medium text-brand-bronze-dark">
-                        <Crown className="h-3 w-3" strokeWidth={1.7} />
-                        已达最高等级
-                      </span>
-                    )}
-                  </div>
-
-                  {nextLevel ? (
-                    <div className="mt-5 rounded-[16px] bg-brand-surface-warm/45 p-4">
-                      <div className="flex items-end justify-between gap-4">
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-light tracking-[0.04em] text-brand-ink-soft">
+                      <>
+                        <div className="mt-5">
+                          <p className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
                             累计消费
                           </p>
-                          <p className="mt-1.5 flex items-baseline gap-1 text-brand-charcoal">
-                            <span className="text-[14px] font-normal text-brand-ink-soft">¥</span>
-                            <span className="text-[28px] font-medium leading-none tracking-[-0.015em] tabular-nums">
+                          <p className="mt-1.5 flex items-baseline gap-1.5">
+                            <span className="text-[13px] font-normal text-brand-ink-soft">¥</span>
+                            <span className="text-[clamp(23px,6.5vw,28px)] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
                               {totalSpent.toLocaleString()}
                             </span>
                           </p>
-                        </div>
-                        <div className="shrink-0 pb-0.5 text-right">
-                          <p className="text-[11px] font-light text-brand-ink-soft">
-                            距{nextLevel.name}还差
-                          </p>
-                          <p className="mt-1 text-[16px] font-medium leading-none tabular-nums text-brand-bronze-dark">
-                            <span className="mr-0.5 text-[12px] font-normal">¥</span>
-                            {nextLevel.spentNeeded.toLocaleString()}
+                          <p className="mt-3 text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
+                            已达最高等级，全渠道消费记录仍可随时补录留存。
                           </p>
                         </div>
-                      </div>
-
-                      <div className="mt-4">
-                        <div className="flex items-center justify-between gap-3 text-[11.5px] font-light text-brand-ink-soft">
-                          <span>升级进度</span>
-                          <span className="font-medium tabular-nums text-brand-bronze-dark">
-                            已完成 {nextLevel.progress}%
-                          </span>
-                        </div>
-                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/70 ring-1 ring-brand-border/30">
-                          <div
-                            className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#CDB38C] to-brand-bronze transition-transform duration-500 motion-reduce:transition-none"
-                            style={{
-                              transform: `scaleX(${Math.max(0, Math.min(100, nextLevel.progress)) / 100})`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-5 rounded-[16px] bg-brand-surface-warm/45 p-4">
-                      <p className="text-[11px] font-light tracking-[0.04em] text-brand-ink-soft">
-                        累计消费
-                      </p>
-                      <p className="mt-1.5 flex items-baseline gap-1 text-brand-charcoal">
-                        <span className="text-[14px] font-normal text-brand-ink-soft">¥</span>
-                        <span className="text-[28px] font-medium leading-none tracking-[-0.015em] tabular-nums">
-                          {totalSpent.toLocaleString()}
-                        </span>
-                      </p>
-                      <p className="mt-3 text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
-                        已达最高等级，全渠道消费记录仍可随时补录留存。
-                      </p>
-                    </div>
-                  )}
+                      </>
+                    )}
+                  </div>
                 </section>
 
                 <div className="grid grid-cols-2 gap-2.5">
@@ -840,13 +856,13 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   <button
                     type="button"
                     onClick={openSpentHistory}
-                    className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-brand-border/60 bg-white/55 px-4 text-[13px] font-normal text-brand-charcoal-light transition-colors hover:border-brand-bronze/30 hover:bg-white/85 hover:text-brand-charcoal active:scale-[0.98]"
+                    className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-brand-border/70 bg-white/65 px-4 text-[13px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98]"
                   >
                     查看录入历史
                   </button>
                 </div>
 
-                <div className="px-1 pt-1">
+                <div className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
                   <p className="text-[12px] font-light leading-[1.8] text-brand-ink-soft">
                     在官方渠道下单，签收后复制订单编号，在会员中心录入消费并提交凭证。
                     <button
@@ -854,7 +870,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                       onClick={toggleChannelTip}
                       aria-expanded={showChannelTip}
                       aria-label="查看官方渠道说明"
-                      className="ml-1 inline-flex cursor-pointer items-center gap-0.5 align-middle text-[12px] font-normal text-brand-bronze-dark underline decoration-brand-bronze/30 underline-offset-2 transition-colors hover:text-brand-bronze focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/30 rounded-sm"
+                      className="ml-1 inline-flex cursor-pointer items-center gap-0.5 align-middle rounded-sm text-[12px] font-normal text-brand-bronze-dark underline decoration-brand-bronze/30 underline-offset-2 transition-colors hover:text-brand-bronze focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/30"
                     >
                       <CircleHelp className="h-3.5 w-3.5" strokeWidth={1.7} />
                       官方渠道
@@ -871,7 +887,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                         transition={{ duration: 0.2, ease: "easeOut" }}
                         className="overflow-hidden"
                       >
-                        <p className="mt-2.5 rounded-[14px] border border-brand-border/40 bg-white/55 px-3.5 py-3 text-[12px] font-light leading-[1.8] text-brand-ink-soft">
+                        <p className="mt-2.5 rounded-[14px] bg-white/55 px-3.5 py-3 text-[12px] font-light leading-[1.8] text-brand-ink-soft">
                           {CHANNEL_TIP_TEXT}
                         </p>
                       </m.div>

@@ -5,7 +5,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
 import { AdvisorQr } from "@/components/website/AdvisorQr";
-import BorderGlow from "@/components/website/BorderGlow";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { MODAL_BODY_TEXT_CLASS } from "@/components/ui/modal-styles";
 
@@ -147,37 +146,23 @@ function AdvisorMobileBody({
                     添加专属顾问，获取报告解读与一对一护肤建议。
                 </p>
 
-                <BorderGlow
-                    className="p-4"
-                    backgroundColor="#F6F0E5"
-                    borderRadius={24}
-                    edgeSensitivity={24}
-                    glowColor="215 60 72"
-                    glowRadius={12}
-                    glowIntensity={0.5}
-                    coneSpread={20}
-                    colors={["#2E4D9E", "#C9A46A", "#173E59"]}
-                    fillOpacity={0.035}
-                    idleGlow={0.14}
-                    animated={false}
-                    interactive={false}
-                >
+                <div className="rounded-[20px] border border-brand-border/70 bg-white p-4 shadow-[0_1px_2px_rgba(23,62,85,0.04)]">
                     <div className="mb-4 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/60 text-brand-bronze-dark/80 ring-1 ring-brand-bronze/15">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-surface-warm text-brand-bronze-dark ring-1 ring-brand-bronze/15">
                                 <QrCode className="h-3.5 w-3.5" strokeWidth={1.7} />
                             </span>
                             <h3 className="text-[14.5px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
                                 扫码添加顾问
                             </h3>
                         </div>
-                        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-brand-bronze/25 bg-white/70 px-2.5 text-[11px] font-medium leading-none tracking-[0.05em] text-brand-bronze-dark shadow-[0_1px_2px_rgba(111,90,65,0.08)]">
+                        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-brand-bronze/25 bg-brand-surface-warm/70 px-2.5 text-[11px] font-medium leading-none tracking-[0.05em] text-brand-bronze-dark">
                             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-bronze" />
                             微信扫码
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 max-[359px]:flex-col max-[359px]:gap-3">
                         <div className="shrink-0 rounded-[20px] border border-brand-border/80 bg-white p-2.5 shadow-[inset_0_1px_2px_rgba(23,62,85,0.04)]">
                             <AdvisorQr
                                 variant="placeholder"
@@ -186,10 +171,10 @@ function AdvisorMobileBody({
                                 showPlaceholderLabel={false}
                             />
                         </div>
-                        <ol className="min-w-0 flex-1 space-y-3">
+                        <ol className="min-w-0 flex-1 space-y-3 max-[359px]:w-full">
                             {MOBILE_STEPS.map((step, index) => (
                                 <li key={step} className="flex items-center gap-2.5">
-                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-surface-warm/80 text-[10px] font-medium tabular-nums text-brand-ink-soft">
+                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-surface-warm text-[10px] font-medium tabular-nums text-brand-ink-soft">
                                         {index + 1}
                                     </span>
                                     <span className="text-[13px] font-light leading-[1.5] text-brand-charcoal-light">
@@ -199,7 +184,7 @@ function AdvisorMobileBody({
                             ))}
                         </ol>
                     </div>
-                </BorderGlow>
+                </div>
 
                 <p className="text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
                     添加后可随时查看历史对话与护肤档案
@@ -216,9 +201,9 @@ function AdvisorMobileBody({
 
             <section>
                 <MobileSectionTitle>专属权益</MobileSectionTitle>
-                <ul className="divide-y divide-border/60">
+                <ul className="divide-y divide-brand-charcoal/[0.06] overflow-hidden rounded-[20px] border border-brand-border/70 bg-white px-4 py-1 shadow-[0_1px_2px_rgba(23,62,85,0.04)]">
                     {ADVISOR_SERVICES.map((service) => (
-                        <li key={service} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                        <li key={service} className="flex items-center gap-3 py-3">
                             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-selected text-brand-charcoal">
                                 <Check className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                             </span>
@@ -230,8 +215,8 @@ function AdvisorMobileBody({
                 </ul>
             </section>
 
-            <div className="flex items-center justify-between rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/60 px-4 py-3">
-                <span className="text-[12.5px] font-light text-brand-ink-soft">当前会员等级</span>
+            <div className="flex items-center justify-between px-1 text-[12.5px]">
+                <span className="font-light text-brand-ink-soft">当前会员等级</span>
                 <span className="text-[13px] font-medium text-brand-charcoal">{levelLabel}</span>
             </div>
         </div>
