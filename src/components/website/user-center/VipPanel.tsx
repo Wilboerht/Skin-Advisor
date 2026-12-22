@@ -659,6 +659,51 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                     </span>
                   </button>
                 </div>
+
+                <section className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <h4 className="text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
+                      当前等级权益
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => changeView("benefits")}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 text-[12px] font-light text-brand-ink-soft transition-colors hover:text-brand-charcoal"
+                    >
+                      查看全部
+                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.7} />
+                    </button>
+                  </div>
+                  {currentLevel.benefits.length === 0 ? (
+                    <p className="text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light">
+                      暂无权益信息
+                    </p>
+                  ) : (
+                    <ul className="space-y-3">
+                      {currentLevel.benefits.map((benefit, i) => {
+                        const BenefitIcon = benefitIcon(benefit.title);
+                        return (
+                          <li key={i} className="flex items-start gap-2.5">
+                            <BenefitIcon
+                              className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/70"
+                              strokeWidth={1.6}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[13.5px] font-medium leading-[1.6] text-brand-charcoal">
+                                {benefit.title}
+                              </p>
+                              {benefit.desc && (
+                                <p className="mt-0.5 text-[12.5px] font-light leading-[1.85] text-brand-charcoal-light">
+                                  {benefit.desc}
+                                </p>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
               </div>
             </m.div>
           )}

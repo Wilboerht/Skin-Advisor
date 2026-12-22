@@ -236,7 +236,7 @@ export default function FaceScanPage() {
         <>
             <FlowChrome
                 back={{
-                    label: "上一题",
+                    label: "返回问卷",
                     onClick: () => {
                         if (isSubmitting) return;
                         if (hasStarted) {

@@ -557,7 +557,7 @@ export function TopBarShell({
                     {showSecondaryAccount && (
                         <button
                             type="button"
-                            onClick={onOpenAccount}
+                            onClick={() => onOpenAccount?.()}
                             aria-label="打开我的账户"
                             aria-haspopup="dialog"
                             className="relative z-50 hidden h-[100px] w-[120px] cursor-pointer items-center justify-center text-brand-charcoal/75 transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal pc:flex"
@@ -590,7 +590,7 @@ export function TopBarShell({
                 {showMobileAccount && (
                     <button
                         type="button"
-                        onClick={onOpenAccount}
+                        onClick={() => onOpenAccount?.()}
                         aria-label="打开我的账户"
                         aria-haspopup="dialog"
                         className="absolute right-0 top-0 z-50 flex h-16 w-14 cursor-pointer items-center justify-center text-brand-charcoal/75 transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal pc:hidden"
