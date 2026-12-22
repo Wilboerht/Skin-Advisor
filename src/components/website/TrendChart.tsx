@@ -116,53 +116,53 @@ export function TrendChart({
   // 少于 2 个点无法构成趋势（曲线/面积无意义），不渲染（置于所有 hooks 之后，保证 hooks 调用顺序一致）
   if (n < 2) return null;
 
-  const cardClass =
-    "rounded-[18px] border border-brand-border/70 shadow-[0_1px_2px_rgba(23,62,85,0.06)]";
-
   return (
-    <div className="space-y-3">
-      {/* 摘要卡片：筛选栏 + 最新/选中指标与较上次变化 */}
-      <div className={`${cardClass} bg-brand-surface-warm/55 p-4`}>
+    <div className="overflow-hidden rounded-[18px] border border-brand-border/70 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+      {/* 上半区：筛选栏 + 最新/选中指标与较上次变化 */}
+      <div className="bg-brand-surface-warm/55 p-4">
         {filters && (
-          <div className="mb-3 border-b border-brand-border/45 pb-2.5">{filters}</div>
+          <div className="border-b border-brand-border/45 pb-2.5">{filters}</div>
         )}
-        <p
-          className="min-w-0 truncate text-[12px] font-light tracking-[0.03em] text-brand-ink-soft"
-          aria-live="polite"
+        <div
+          className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 ${
+            filters ? "mt-3" : ""
+          }`}
         >
-          {activePoint ? `${fmtDay(activePoint.date)} 测` : `最新${label}`}
-        </p>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <p className="flex items-baseline gap-1.5">
-            <span className="text-[28px] font-medium leading-none tabular-nums tracking-[-0.015em] text-brand-charcoal">
-              {activePoint ? activePoint.score : latest}
-            </span>
-            <span className="text-[12px] font-light text-brand-ink-soft">分</span>
+          <p
+            className="min-w-0 truncate text-[12px] font-light tracking-[0.03em] text-brand-ink-soft"
+            aria-live="polite"
+          >
+            {activePoint ? `${fmtDay(activePoint.date)} 测` : `最新${label}`}
           </p>
-          {!activePoint && delta !== 0 && (
-            <span
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1 text-[12px] font-normal tabular-nums",
-                Math.abs(delta) <= 2
-                  ? "text-brand-ink-soft"
-                  : delta > 0
-                    ? "text-brand-success"
-                    : "text-brand-danger",
-              )}
-            >
-              {delta > 0 ? (
-                <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-              ) : (
-                <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-              )}
-              较上次 {delta > 0 ? `+${delta}` : delta}
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <span className="inline-flex h-8 items-center rounded-[10px] bg-white/70 px-3 text-[16px] font-medium leading-none tabular-nums tracking-[0.01em] text-brand-charcoal ring-1 ring-brand-border/50">
+              {activePoint ? activePoint.score : latest} 分
             </span>
-          )}
+            {!activePoint && delta !== 0 && (
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1 text-[12px] font-normal tabular-nums",
+                  Math.abs(delta) <= 2
+                    ? "text-brand-ink-soft"
+                    : delta > 0
+                      ? "text-brand-success"
+                      : "text-brand-danger",
+                )}
+              >
+                {delta > 0 ? (
+                  <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                ) : (
+                  <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                )}
+                较上次 {delta > 0 ? `+${delta}` : delta}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* 折线图单独成卡 */}
-      <div className={`${cardClass} bg-white/45 px-3 py-3.5`}>
+      {/* 下半区：折线图，分割线上下使用不同底色 */}
+      <div className="border-t border-brand-border/55 bg-white/45 px-3 py-3.5">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto outline-none" role="group" aria-label={`近几次测肤${label}趋势`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
