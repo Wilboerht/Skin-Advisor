@@ -763,7 +763,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                   className={`group flex touch-manipulation select-none items-center justify-center rounded-[18px] transition-[color,transform] duration-200 active:scale-[0.96] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/25 ${
                                     isActive
                                       ? "text-brand-charcoal"
-                                      : "text-[#5A7483] hover:text-brand-charcoal"
+                                      : "text-[#647E8C] hover:text-brand-charcoal"
                                   }`}
                                 >
                                   <span className="flex min-w-[60px] flex-col items-center justify-center gap-1.5 px-2 py-1">

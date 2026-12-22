@@ -960,7 +960,7 @@ export function DiaryPanel({
 
   const checkInRecordsSection = showCheckInSection && summary ? (
     <section className="mb-7">
-      <div className="mb-3 flex items-center">
+      <div className="mb-4 flex items-center">
         <h3 className={`${sectionTitleClass} whitespace-nowrap`}>
           <Flame className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           每日打卡
@@ -969,7 +969,7 @@ export function DiaryPanel({
           </span>
         </h3>
       </div>
-      {mobileCheckInButton && <div className="mb-3 flex justify-center">{mobileCheckInButton}</div>}
+      {mobileCheckInButton && <div className="mb-4 flex justify-center">{mobileCheckInButton}</div>}
       <p className="mb-3 text-center text-[12px] font-light text-brand-ink-soft">
         每日打卡领取积分，使用积分可兑换护肤礼品
       </p>
