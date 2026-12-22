@@ -743,34 +743,34 @@ export function DiaryPanel({
     "flex items-center gap-2 text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal sm:text-[16px] pc:text-[17px]";
 
   const checkInStats = summary ? (
-    <div className="grid grid-cols-3 gap-2">
-      <div className="flex flex-col items-center gap-1.5 rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/55 py-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.05)]">
-        <p className="font-sans text-[22px] font-light leading-none tabular-nums text-brand-charcoal">
+    <div className="grid grid-cols-3 divide-x divide-brand-border/45 rounded-[14px] bg-brand-surface-warm/35 py-3">
+      <div className="flex flex-col items-center gap-1 px-2">
+        <p className="flex items-baseline gap-1 font-sans text-[19px] font-normal leading-none tabular-nums text-brand-charcoal">
           {summary.currentStreak}
-          <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">天</span>
+          <span className="text-[11px] font-light text-brand-ink-soft">天</span>
         </p>
         <p className="flex items-center gap-1 text-[11.5px] font-light text-brand-ink-soft">
-          <Flame className="h-3 w-3 text-brand-ember" strokeWidth={1.8} />
+          <Flame className="h-3 w-3 text-brand-ember/80" strokeWidth={1.7} />
           连续打卡
         </p>
       </div>
-      <div className="flex flex-col items-center gap-1.5 rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/55 py-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.05)]">
-        <p className="font-sans text-[22px] font-light leading-none tabular-nums text-brand-charcoal">
+      <div className="flex flex-col items-center gap-1 px-2">
+        <p className="flex items-baseline gap-1 font-sans text-[19px] font-normal leading-none tabular-nums text-brand-charcoal">
           {summary.totalCheckins}
-          <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">次</span>
+          <span className="text-[11px] font-light text-brand-ink-soft">次</span>
         </p>
         <p className="flex items-center gap-1 text-[11.5px] font-light text-brand-ink-soft">
-          <CalendarCheck className="h-3 w-3" strokeWidth={1.8} />
+          <CalendarCheck className="h-3 w-3 text-brand-ink-soft/70" strokeWidth={1.7} />
           累计打卡
         </p>
       </div>
-      <div className="flex flex-col items-center gap-1.5 rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/55 py-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.05)]">
-        <p className="font-sans text-[22px] font-light leading-none tabular-nums text-brand-charcoal">
+      <div className="flex flex-col items-center gap-1 px-2">
+        <p className="flex items-baseline gap-1 font-sans text-[19px] font-normal leading-none tabular-nums text-brand-charcoal">
           {summary.longestStreak}
-          <span className="ml-0.5 text-[12px] font-light text-brand-ink-soft">天</span>
+          <span className="text-[11px] font-light text-brand-ink-soft">天</span>
         </p>
         <p className="flex items-center gap-1 text-[11.5px] font-light text-brand-ink-soft">
-          <Trophy className="h-3 w-3 text-brand-gold" strokeWidth={1.8} />
+          <Trophy className="h-3 w-3 text-brand-gold/80" strokeWidth={1.7} />
           最长连续
         </p>
       </div>
@@ -913,7 +913,7 @@ export function DiaryPanel({
   ) : null;
 
   const checkInRecordsSection = showCheckInSection && summary ? (
-    <section className="mt-7">
+    <section className="mb-7">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className={`${sectionTitleClass} whitespace-nowrap`}>
           <Flame className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
@@ -1189,8 +1189,8 @@ export function DiaryPanel({
                   <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-10">
                     <div className="min-w-0">
                       {mobileCheckInButton}
-                      {trendSection}
                       {checkInRecordsSection}
+                      {trendSection}
                     </div>
                     <div className="mt-7 min-w-0 lg:mt-0">
                       {timelineSection}

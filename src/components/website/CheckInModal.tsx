@@ -153,14 +153,13 @@ export function CheckInModal({
         }
     };
 
+    const rewardAmount =
+        !existing && isToday && rewardPoints && rewardPoints > 0 ? rewardPoints : null;
     const noteHint = existing
         ? "编辑已有记录不重复发放积分"
         : !isToday
           ? "补打卡不发放积分"
-          : rewardPoints && rewardPoints > 0
-            ? `今日打卡可得 +${rewardPoints} 积分`
-            : null;
-    const noteHintHighlight = !existing && isToday && !!rewardPoints && rewardPoints > 0;
+          : null;
 
     return (
         <ResponsiveDialog
@@ -179,26 +178,7 @@ export function CheckInModal({
             }
             size="md"
             footer={
-                <div className="w-full space-y-2.5">
-                    {noteHint && (
-                        <p
-                            className={cn(
-                                "mx-auto flex w-fit items-center justify-center gap-1.5 text-[11.5px] leading-none",
-                                noteHintHighlight
-                                    ? "rounded-full bg-white/65 px-3 py-1 font-normal text-[#4A5A6E] ring-1 ring-brand-border/50"
-                                    : "font-light text-brand-ink-soft",
-                            )}
-                        >
-                            {noteHintHighlight && (
-                                <Coins
-                                    className="h-3 w-3 shrink-0 text-brand-bronze-dark"
-                                    strokeWidth={1.8}
-                                    aria-hidden="true"
-                                />
-                            )}
-                            {noteHint}
-                        </p>
-                    )}
+                <div className="w-full">
                     <SpecularButton
                         type="button"
                         onClick={() => void handleSave()}
@@ -219,9 +199,32 @@ export function CheckInModal({
                         labelClassName="gap-2"
                         className="h-12 w-full gap-2 rounded-full border border-white/70 bg-[#C8D1DE] px-6 text-[14px] font-medium tracking-[0.02em] text-brand-primary shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
                     >
-                        {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {saving ? "保存中..." : existing ? "保存修改" : "完成打卡"}
+                        {saving ? (
+                            <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                保存中...
+                            </>
+                        ) : (
+                            <>
+                                <span>{existing ? "保存修改" : "完成打卡"}</span>
+                                {rewardAmount != null && (
+                                    <span className="inline-flex h-6 items-center gap-1 rounded-full bg-white/55 px-2.5 text-[11.5px] font-medium tabular-nums text-brand-primary">
+                                        <Coins
+                                            className="h-3 w-3 shrink-0 text-brand-bronze-dark"
+                                            strokeWidth={1.8}
+                                            aria-hidden="true"
+                                        />
+                                        +{rewardAmount} 积分
+                                    </span>
+                                )}
+                            </>
+                        )}
                     </SpecularButton>
+                    {noteHint && (
+                        <p className="mt-2.5 text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
+                            {noteHint}
+                        </p>
+                    )}
                 </div>
             }
         >
@@ -234,7 +237,7 @@ export function CheckInModal({
                         value={skinState}
                         onValueChange={setSkinState}
                         aria-label="肌肤状态"
-                        className="grid grid-cols-5 gap-1 rounded-[18px] bg-brand-surface-warm/50 p-1.5"
+                        className="grid grid-cols-5 gap-1 rounded-[18px] border border-brand-border/40 bg-brand-surface-warm/60 p-1.5 shadow-[inset_0_2px_4px_rgba(23,62,85,0.09),inset_0_1px_1px_rgba(23,62,85,0.05)]"
                     >
                         {STATE_KEYS.map((key) => {
                             const meta = STATE_META[key];
@@ -248,7 +251,7 @@ export function CheckInModal({
                                     className={cn(
                                         "flex h-[66px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] text-center transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-charcoal/20",
                                         selected
-                                            ? "bg-card text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.10)] ring-1 ring-brand-bronze/30"
+                                            ? "bg-card text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.12),inset_0_1px_0_rgba(255,255,255,0.7)] ring-1 ring-brand-bronze/25"
                                             : "text-brand-ink-soft hover:bg-white/55",
                                     )}
                                 >
