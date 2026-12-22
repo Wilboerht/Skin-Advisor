@@ -600,10 +600,13 @@ export function DiaryPanel({
         pendingScrollResetRef.current = true;
         onHistoryViewChange(true);
       }}
-      className={actionPillClass}
+      className="group inline-flex h-7 shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1 text-[12px] font-normal text-brand-charcoal-light transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25"
     >
       查看全部记录
-      <ChevronRight className="w-3.5 h-3.5 text-brand-ink-soft/70" strokeWidth={1.8} />
+      <ChevronRight
+        className="h-3.5 w-3.5 text-brand-ink-soft/65 transition-transform group-hover:translate-x-0.5"
+        strokeWidth={1.7}
+      />
     </button>
   );
 

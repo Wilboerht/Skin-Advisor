@@ -568,7 +568,7 @@ export function DiaryTimeline({
             if (!testsOnly) onLoadMoreEntries?.();
           }}
           disabled={testsLoadingMore || (!testsOnly && entriesLoadingMore)}
-          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-brand-charcoal/15 bg-brand-surface-warm/55 text-[12px] font-normal tracking-[0.03em] text-brand-charcoal transition-colors hover:border-brand-charcoal/25 hover:bg-brand-surface-warm cursor-pointer disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-brand-border/70 bg-white/45 text-[12px] font-normal tracking-[0.02em] text-brand-charcoal-light transition-colors hover:border-brand-charcoal/20 hover:bg-white/70 hover:text-brand-charcoal disabled:cursor-wait disabled:opacity-60"
         >
           {(testsLoadingMore || (!testsOnly && entriesLoadingMore)) && (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
