@@ -884,7 +884,7 @@ export function PointsMallPanel({
                   积分余额
                 </p>
                 <p className="mt-1.5 flex items-baseline gap-1.5">
-                  <span className="text-[clamp(25px,8vw,32px)] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                  <span className="text-[clamp(23px,6.5vw,28px)] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
                     {giftsData ? giftsData.available.toLocaleString() : "—"}
                   </span>
                   <span className="shrink-0 whitespace-nowrap text-[12px] font-light text-brand-ink-soft">

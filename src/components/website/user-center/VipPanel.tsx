@@ -472,6 +472,22 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const aiUnlimited = skinTestUsage?.remaining === null;
   const aiLifetimeLimit = skinTestUsage?.quota.lifetimeLimit ?? null;
   const aiDailyLimit = skinTestUsage?.quota.dailyLimit ?? null;
+  const aiEntryText = !skinTestUsage
+    ? "暂不可用"
+    : skinTestUsage.remaining === null
+      ? "不限次"
+      : skinTestUsage.remaining <= 0
+        ? skinDailyExhausted && !skinLifetimeExhausted
+          ? "今日已用完"
+          : "已用完"
+        : `剩余 ${skinTestUsage.remaining} 次`;
+  const aiEntryTone = !skinTestUsage
+    ? "font-light text-brand-ink-soft/70"
+    : skinTestUsage.remaining === null
+      ? "font-medium text-brand-charcoal"
+      : skinTestUsage.remaining <= 0
+        ? "font-normal text-brand-bronze-dark"
+        : "font-light text-brand-ink-soft";
 
   /** 进入补录视图：从主视图/等级对比进入时需等退出动画完成再显示（onExitComplete 揭示） */
   const enterSpentView = (target: "spent-form" | "spent-history") => {
@@ -603,15 +619,20 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   <button
                     type="button"
                     onClick={() => changeView("upgrade")}
-                    className="group flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-2 py-4 text-center shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80 active:scale-[0.98] cursor-pointer"
+                    className="group flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-brand-border/60 bg-white/55 px-2 py-3.5 text-center shadow-[0_1px_2px_rgba(23,62,85,0.05)] transition-[background-color,transform,box-shadow] hover:bg-white/80 hover:shadow-[0_2px_6px_rgba(23,62,85,0.07)] active:scale-[0.98] cursor-pointer"
                   >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/75 text-brand-ink-soft/80 transition-colors group-hover:text-brand-charcoal">
-                      <TrendingUp className="h-4 w-4" strokeWidth={1.7} />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-surface-warm text-brand-bronze-dark ring-1 ring-brand-bronze/10">
+                      <TrendingUp className="h-[18px] w-[18px]" strokeWidth={1.7} />
                     </span>
-                    <span className="text-[13px] font-medium leading-[1.4] text-brand-charcoal">
-                      升级进度
+                    <span className="flex max-w-full items-center justify-center gap-0.5 text-[13.5px] font-medium leading-[1.4] text-brand-charcoal">
+                      <span className="truncate">升级进度</span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="h-3 w-3 shrink-0 text-brand-ink-soft/45 transition-transform duration-200 group-hover:translate-x-0.5"
+                        strokeWidth={1.9}
+                      />
                     </span>
-                    <span className="text-[10.5px] font-light leading-none text-brand-ink-soft">
+                    <span className="max-w-full truncate text-[11.5px] font-light leading-none tabular-nums text-brand-ink-soft">
                       {nextLevel ? `${nextLevel.progress}%` : "已达最高"}
                     </span>
                   </button>
@@ -619,15 +640,20 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   <button
                     type="button"
                     onClick={() => changeView("benefits")}
-                    className="group flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-2 py-4 text-center shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80 active:scale-[0.98] cursor-pointer"
+                    className="group flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-brand-border/60 bg-white/55 px-2 py-3.5 text-center shadow-[0_1px_2px_rgba(23,62,85,0.05)] transition-[background-color,transform,box-shadow] hover:bg-white/80 hover:shadow-[0_2px_6px_rgba(23,62,85,0.07)] active:scale-[0.98] cursor-pointer"
                   >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/75 text-brand-ink-soft/80 transition-colors group-hover:text-brand-charcoal">
-                      <Crown className="h-4 w-4" strokeWidth={1.7} />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-warning/15 text-brand-bronze-dark ring-1 ring-brand-warning/15">
+                      <Crown className="h-[18px] w-[18px]" strokeWidth={1.7} />
                     </span>
-                    <span className="text-[13px] font-medium leading-[1.4] text-brand-charcoal">
-                      会员权益
+                    <span className="flex max-w-full items-center justify-center gap-0.5 text-[13.5px] font-medium leading-[1.4] text-brand-charcoal">
+                      <span className="truncate">会员权益</span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="h-3 w-3 shrink-0 text-brand-ink-soft/45 transition-transform duration-200 group-hover:translate-x-0.5"
+                        strokeWidth={1.9}
+                      />
                     </span>
-                    <span className="text-[10.5px] font-light leading-none text-brand-ink-soft">
+                    <span className="max-w-full truncate text-[11.5px] font-light leading-none tabular-nums text-brand-ink-soft">
                       {currentLevel.benefits.length} 项权益
                     </span>
                   </button>
@@ -635,24 +661,21 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   <button
                     type="button"
                     onClick={() => changeView("ai")}
-                    className="group flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-2 py-4 text-center shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80 active:scale-[0.98] cursor-pointer"
+                    className="group flex flex-col items-center justify-center gap-1.5 rounded-[18px] border border-brand-border/60 bg-white/55 px-2 py-3.5 text-center shadow-[0_1px_2px_rgba(23,62,85,0.05)] transition-[background-color,transform,box-shadow] hover:bg-white/80 hover:shadow-[0_2px_6px_rgba(23,62,85,0.07)] active:scale-[0.98] cursor-pointer"
                   >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/75 text-brand-ink-soft/80 transition-colors group-hover:text-brand-charcoal">
-                      <ScanFace className="h-4 w-4" strokeWidth={1.7} />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-azure/10 text-brand-primary/80 ring-1 ring-brand-azure/10">
+                      <ScanFace className="h-[18px] w-[18px]" strokeWidth={1.7} />
                     </span>
-                    <span className="text-[13px] font-medium leading-[1.4] text-brand-charcoal">
-                      AI 测肤
+                    <span className="flex max-w-full items-center justify-center gap-0.5 text-[13.5px] font-medium leading-[1.4] text-brand-charcoal">
+                      <span className="truncate">AI 测肤</span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="h-3 w-3 shrink-0 text-brand-ink-soft/45 transition-transform duration-200 group-hover:translate-x-0.5"
+                        strokeWidth={1.9}
+                      />
                     </span>
-                    <span className="text-[10.5px] font-light leading-none text-brand-ink-soft">
-                      {!skinTestUsage
-                        ? "暂不可用"
-                        : skinTestUsage.remaining === null
-                          ? "不限次"
-                          : skinTestUsage.remaining <= 0
-                            ? skinDailyExhausted && !skinLifetimeExhausted
-                              ? "今日已用完"
-                              : "已用完"
-                            : `剩余 ${skinTestUsage.remaining} 次`}
+                    <span className={`max-w-full truncate text-[11.5px] leading-none tabular-nums ${aiEntryTone}`}>
+                      {aiEntryText}
                     </span>
                   </button>
                 </div>

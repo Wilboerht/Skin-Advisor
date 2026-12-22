@@ -686,7 +686,7 @@ export function DiaryPanel({
 
   const rangeTabs = aggregatedTrends ? (
     <div
-      className="flex h-8 shrink-0 items-center gap-5"
+      className="flex h-9 shrink-0 items-center gap-5"
       role="group"
       aria-label="趋势时间范围"
     >
@@ -698,12 +698,12 @@ export function DiaryPanel({
             type="button"
             onClick={() => switchTrendRange(r)}
             aria-pressed={selected}
-            className={`relative inline-flex h-full cursor-pointer items-end gap-0.5 whitespace-nowrap pb-[5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
+            className={`relative inline-flex h-full cursor-pointer items-end gap-0.5 whitespace-nowrap pb-[6px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
               selected ? "text-brand-charcoal" : "text-brand-ink-soft hover:text-brand-charcoal"
             }`}
           >
             <span
-              className={`text-[16px] leading-none tabular-nums text-brand-primary ${
+              className={`text-[18px] leading-none tabular-nums text-brand-primary ${
                 selected ? "font-semibold" : "font-medium"
               }`}
             >
@@ -929,7 +929,7 @@ export function DiaryPanel({
 
   const checkInRecordsSection = showCheckInSection && summary ? (
     <section className="mb-7">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
         <h3 className={`${sectionTitleClass} whitespace-nowrap`}>
           <Flame className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           打卡记录
