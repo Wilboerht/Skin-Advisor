@@ -64,7 +64,7 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
 
     return (
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-            <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))] pt-14 md:pb-10 pc:pt-20">
+            <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))] pt-14 md:pb-10 pc:pt-24">
                 {/* 页头：避让顶栏返回按钮，说明文字独占整行避免孤字换行 */}
                 <div className="w-full">
                     <div className="flex items-center gap-3">
@@ -94,36 +94,33 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                 )}
 
                 {/* 单一主卡片：准备清单 + 面部状态，用细分割线区分，避免多卡片堆叠阴影 */}
-                <div className="mt-5 w-full overflow-hidden rounded-[20px] border border-brand-border/70 bg-brand-surface-warm/55 shadow-[0_1px_2px_rgba(23,62,85,0.05)]">
+                <div className="mt-5 w-full overflow-hidden rounded-[22px] border border-brand-border/60 bg-card/80 shadow-[0_2px_12px_-10px_rgba(23,62,85,0.16)]">
                     <section className="p-4">
                         <div className="flex items-center justify-between gap-2">
-                            <h2 className="text-[12.5px] font-medium text-brand-charcoal">拍摄前准备</h2>
-                            <span className="text-[11px] font-light text-brand-ink-soft/70">4 个角度</span>
+                            <h2 className="text-[13px] font-medium tracking-[0.01em] text-brand-charcoal">拍摄前准备</h2>
+                            <span className="inline-flex h-5 items-center rounded-full bg-white/65 px-2.5 text-[10.5px] font-normal tracking-[0.02em] text-brand-bronze-dark ring-1 ring-brand-bronze/15">
+                                4 个角度
+                            </span>
                         </div>
-                        <ul className="mt-3 space-y-2.5">
+                        <ul className="mt-3.5 space-y-3">
                             {TIPS.map((tip) => (
                                 <li
                                     key={tip}
-                                    className="flex items-start gap-2.5 text-[12.5px] font-light leading-[1.65] text-brand-charcoal-light"
+                                    className="flex items-start gap-2.5 text-[13px] font-light leading-[1.65] text-brand-charcoal-light"
                                 >
-                                    <Check
-                                        className="mt-[3px] h-3.5 w-3.5 shrink-0 text-brand-bronze-dark"
-                                        strokeWidth={1.9}
-                                        aria-hidden="true"
-                                    />
+                                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-surface-warm/70 text-brand-bronze-dark">
+                                        <Check className="h-2.5 w-2.5" strokeWidth={2} aria-hidden="true" />
+                                    </span>
                                     <span>{tip}</span>
                                 </li>
                             ))}
                         </ul>
                     </section>
 
-                    <div className="mx-4 border-t border-brand-border/60" />
+                    <div className="mx-4 border-t border-brand-border/50" />
 
                     <section className="p-4">
-                        <div className="flex items-center justify-between gap-2">
-                            <h2 className="text-[12.5px] font-medium text-brand-charcoal">拍摄时面部状态</h2>
-                            <span className="text-[11px] font-light text-brand-ink-soft/70">点击选择</span>
-                        </div>
+                        <h2 className="text-[13px] font-medium tracking-[0.01em] text-brand-charcoal">拍摄时面部状态</h2>
                         <div
                             role="radiogroup"
                             aria-label="拍摄时面部状态"
@@ -136,7 +133,7 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                                     moveSelection(-1);
                                 }
                             }}
-                            className="mt-3 grid grid-cols-5 gap-1 rounded-[16px] border border-brand-border/60 bg-white/55 p-1"
+                            className="mt-3.5 grid grid-cols-5 gap-1 rounded-[16px] bg-brand-surface-warm/50 p-1.5"
                         >
                             {SKIN_STATE_OPTIONS.map((option) => {
                                 const selected = skinState === option.value;
@@ -150,15 +147,15 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                                         aria-label={option.label}
                                         onClick={() => setSkinState(option.value)}
                                         className={cn(
-                                            "flex h-[54px] cursor-pointer touch-manipulation flex-col items-center justify-center gap-1 rounded-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20 active:scale-[0.97]",
+                                            "flex h-[56px] cursor-pointer touch-manipulation flex-col items-center justify-center gap-1 rounded-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20 active:scale-[0.97]",
                                             selected
-                                                ? "bg-card text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)] ring-1 ring-brand-charcoal/10"
-                                                : "text-brand-ink-soft hover:bg-white/70",
+                                                ? "bg-card text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.10)] ring-1 ring-brand-charcoal/[0.04]"
+                                                : "text-brand-ink-soft hover:bg-white/50",
                                         )}
                                     >
                                         <Icon
                                             className={cn(
-                                                "h-[17px] w-[17px]",
+                                                "h-[18px] w-[18px]",
                                                 selected ? "text-brand-charcoal" : "text-brand-ink-soft/70",
                                             )}
                                             strokeWidth={1.7}

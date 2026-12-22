@@ -647,10 +647,15 @@ export function TopBarShell({
                                 className="relative z-10 flex w-full max-w-[380px] flex-1 flex-col pc:hidden"
                                 onClick={(event) => event.stopPropagation()}
                             >
-                                <div className="my-auto w-full divide-y divide-brand-border/45 overflow-hidden rounded-[24px] border border-brand-charcoal/[0.07] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_10px_24px_-20px_rgba(23,62,85,0.28)]">
-                                    {mobileGroups.map((group, groupIndex) =>
-                                        renderMobileGroup(group, groupIndex),
-                                    )}
+                                <div className="my-auto w-full">
+                                    <h2 className="mb-3.5 px-1 text-[20px] font-medium leading-[1.3] tracking-[0.02em] text-brand-charcoal">
+                                        探索更多
+                                    </h2>
+                                    <div className="w-full divide-y divide-brand-border/45 overflow-hidden rounded-[24px] border border-brand-charcoal/[0.07] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_10px_24px_-20px_rgba(23,62,85,0.28)]">
+                                        {mobileGroups.map((group, groupIndex) =>
+                                            renderMobileGroup(group, groupIndex),
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 

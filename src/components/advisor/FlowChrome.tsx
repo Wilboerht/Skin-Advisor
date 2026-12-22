@@ -91,7 +91,7 @@ function FlowTopRow({
     if (!progress) {
         return back ? (
             <div className="pointer-events-none absolute inset-x-0 top-[calc(64px+env(safe-area-inset-top,0px))] z-30 pc:top-[calc(100px+env(safe-area-inset-top,0px))]">
-                <div className="px-4 pt-4 pb-2 md:px-12 pc:pt-12 pointer-events-auto">
+                <div className="px-6 pt-4 pb-2 md:px-12 pc:pt-12 pointer-events-auto">
                     {backButton}
                 </div>
             </div>
