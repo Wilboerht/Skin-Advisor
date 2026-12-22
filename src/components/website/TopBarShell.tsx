@@ -269,9 +269,6 @@ export function TopBarShell({
         }
         if (run.length > 0) mobileGroups.push({ kind: runTone, entries: run });
     }
-    const primaryMobileGroups = mobileGroups.filter((group) => group.kind === "primary");
-    const utilityMobileGroups = mobileGroups.filter((group) => group.kind !== "primary");
-
     const renderMobileItemControl = (
         item: NonDividerMenuEntry,
         className: string,
@@ -396,11 +393,7 @@ export function TopBarShell({
                 key={`${group.kind}-${groupIndex}`}
                 custom={{ index: groupIndex }}
                 variants={mobileGroupVariants}
-                className={cn(
-                    "w-full",
-                    group.kind === "primary" &&
-                        "overflow-hidden rounded-[24px] border border-brand-charcoal/[0.07] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_10px_24px_-20px_rgba(23,62,85,0.28)]",
-                )}
+                className={cn("w-full", group.kind !== "primary" && "bg-brand-surface-warm/25")}
             >
                 {group.kind === "primary" && (
                     <div className="divide-y divide-brand-border/45">
@@ -657,16 +650,9 @@ export function TopBarShell({
                                     <h2 className="mb-4 text-center text-[20px] font-medium leading-[1.3] tracking-[0.02em] text-brand-charcoal">
                                         探索更多
                                     </h2>
-                                    <div className="flex w-full flex-col gap-3">
-                                        {primaryMobileGroups.map((group, groupIndex) =>
+                                    <div className="w-full divide-y divide-brand-border/45 overflow-hidden rounded-[24px] border border-brand-charcoal/[0.07] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_10px_24px_-20px_rgba(23,62,85,0.28)]">
+                                        {mobileGroups.map((group, groupIndex) =>
                                             renderMobileGroup(group, groupIndex),
-                                        )}
-                                        {utilityMobileGroups.length > 0 && (
-                                            <div className="w-full divide-y divide-brand-border/40 overflow-hidden rounded-[18px] border border-brand-charcoal/[0.06] bg-card/65 shadow-[0_1px_2px_rgba(23,62,85,0.03)]">
-                                                {utilityMobileGroups.map((group, groupIndex) =>
-                                                    renderMobileGroup(group, groupIndex),
-                                                )}
-                                            </div>
                                         )}
                                     </div>
                                 </div>
