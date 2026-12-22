@@ -6,6 +6,7 @@ import { fetchWithCsrf, fetchWithTimeout } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { Button } from "@/components/ui/Button";
+import { SpecularButton } from "@/components/ui/SpecularButton";
 import { Textarea } from "@/components/ui/Textarea";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { cn } from "@/lib/utils";
@@ -76,11 +77,25 @@ export function ProductFeedbackEntry({
               : "暂无待反馈产品";
 
     return (
-        <button
+        <SpecularButton
             type="button"
             onClick={onClick}
+            radius={18}
+            lineColor="#FFFFFF"
+            baseColor="#FFFFFF"
+            intensity={0.9}
+            idleIntensity={0.35}
+            shineSize={10}
+            shineFade={34}
+            thickness={1.2}
+            glow={0.9}
+            speed={0.35}
+            followMouse
+            autoAnimate
+            proximity={250}
+            labelClassName="flex w-full items-center justify-between gap-3"
             className={cn(
-                "flex w-full items-center justify-between gap-3 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-4 py-3.5 text-left shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80 active:scale-[0.99] cursor-pointer",
+                "w-full rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-4 py-3.5 text-left shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80",
                 className,
             )}
         >
@@ -100,7 +115,7 @@ export function ProductFeedbackEntry({
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors">
                 <ChevronRight className="h-4 w-4" strokeWidth={1.7} />
             </span>
-        </button>
+        </SpecularButton>
     );
 }
 

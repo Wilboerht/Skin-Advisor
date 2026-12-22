@@ -32,6 +32,7 @@ import {
 import dynamic from "next/dynamic";
 import { AnimatePresence, m } from "framer-motion";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/Toast";
 import type { ProductData } from "@/components/website/ProductDrawer";
 import { officialImageSrc } from "@/lib/official-assets";
@@ -165,6 +166,15 @@ interface PointsData {
     createdAt: string;
   }[];
 }
+
+/** 会员等级卡面背景图（与会员中心保持一致） */
+const MEMBERSHIP_CARD_BG_IMAGES: Record<string, string> = {
+  REGULAR: "/images/membership-card-regular.png",
+  SILVER: "/images/membership-card-silver.jpg",
+  GOLD: "/images/membership-card-gold.png",
+  ADVANCED: "/images/membership-card-gold.png",
+  DIAMOND: "/images/membership-card-diamond.png",
+};
 
 /** 即将过期提示窗口（天） */
 const EXPIRING_WINDOW_DAYS = 30;
@@ -376,6 +386,7 @@ export function PointsMallPanel({
   onTitleChange?: (title: string | null) => void;
   onNavigateVip?: () => void;
 }) {
+  const { user } = useAuth();
   const [giftsData, setGiftsData] = useState<GiftsData | null>(null);
   const [giftsLoading, setGiftsLoading] = useState(true);
   const [giftsExpanded, setGiftsExpanded] = useState(false);
@@ -846,8 +857,23 @@ export function PointsMallPanel({
         )}
 
         {/* 积分余额概览：余额 + 明细入口；展开后显示流水 */}
-        <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
-          <div className="flex items-start justify-between gap-3">
+        <div className="relative overflow-hidden rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-cover bg-center"
+            style={{
+              backgroundImage: `url(${
+                MEMBERSHIP_CARD_BG_IMAGES[
+                  String(giftsData?.membershipLevel ?? user?.membershipLevel ?? "REGULAR").toUpperCase()
+                ] ?? MEMBERSHIP_CARD_BG_IMAGES.REGULAR
+              })`,
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/55 via-white/35 to-white/15"
+          />
+          <div className="relative flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-start gap-3">
               <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-bronze-dark ring-1 ring-brand-bronze/15">
                 <Coins className="h-[18px] w-[18px]" strokeWidth={1.65} aria-hidden="true" />
@@ -876,7 +902,7 @@ export function PointsMallPanel({
 
           {/* 即将过期提醒（常显，不依赖明细展开） */}
           {expiringSoon && (
-            <p className="mt-3 flex items-start gap-1.5 text-[11.5px] font-light leading-relaxed text-brand-bronze-dark">
+            <p className="relative mt-3 flex items-start gap-1.5 text-[11.5px] font-light leading-relaxed text-brand-bronze-dark">
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
               {expiringSoon.points.toLocaleString()} 积分将于{" "}
               {formatDate(new Date(expiringSoon.date).toISOString())} 过期，请尽快使用
@@ -892,7 +918,7 @@ export function PointsMallPanel({
                 animate={{ height: "auto", opacity: 1 }}
                 exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
                 transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="overflow-hidden"
+                className="relative overflow-hidden"
               >
                 <div className="mt-3 overflow-hidden rounded-[14px] bg-white/45 px-3.5 py-1">
                   {pointsError ? (

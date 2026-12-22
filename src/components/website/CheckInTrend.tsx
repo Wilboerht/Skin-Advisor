@@ -48,9 +48,6 @@ export function CheckInTrend({
     setActiveDay((prev) => (prev === dateStr ? null : dateStr));
   };
 
-  const todayEntry = dayMap.get(todayStr);
-  const canQuickCheckInToday = !todayEntry && Boolean(onCheckIn);
-
   const activateDay = (dateStr: string, entry?: DiaryEntry) => {
     if (!entry && dateStr === todayStr && onCheckIn) {
       setActiveDay(null);
@@ -177,7 +174,7 @@ export function CheckInTrend({
         })}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <div className="flex items-center gap-1.5">
           <span className="mr-0.5 text-[11.5px] font-light text-brand-ink-soft">很好</span>
           {(["great", "good", "normal", "bad", "terrible"] as const).map((key) => (
@@ -194,11 +191,6 @@ export function CheckInTrend({
           <span className="text-[11.5px] font-light text-brand-ink-soft">未打卡</span>
         </div>
       </div>
-      <p className="mt-1.5 text-center text-[11px] font-light text-brand-ink-soft/65">
-        {canQuickCheckInToday
-          ? "点按日期格查看状态，今日空格可直接打卡"
-          : "点按日期格查看当日状态"}
-      </p>
     </div>
   );
 }

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Coins, Loader2 } from "lucide-react";
 import { fetchWithCsrf, POINTS_CHANGED_EVENT } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { localDateStr } from "@/lib/local-date";
 import { STATE_META, type DiaryEntry } from "./DiaryTimeline";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
+import { SpecularButton } from "@/components/ui/SpecularButton";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
@@ -178,28 +179,49 @@ export function CheckInModal({
             }
             size="md"
             footer={
-                <div className="w-full space-y-2">
-                    <button
-                        type="button"
-                        onClick={() => void handleSave()}
-                        disabled={saving}
-                        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-charcoal px-6 text-[14px] font-medium tracking-[0.02em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.14)] transition-colors hover:bg-brand-primary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                    >
-                        {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {saving ? "保存中..." : existing ? "保存修改" : "完成打卡"}
-                    </button>
+                <div className="w-full space-y-2.5">
                     {noteHint && (
                         <p
                             className={cn(
-                                "text-center text-[11.5px] leading-relaxed",
+                                "mx-auto flex w-fit items-center justify-center gap-1.5 text-[11.5px] leading-none",
                                 noteHintHighlight
-                                    ? "font-normal text-brand-bronze-dark"
+                                    ? "rounded-full bg-white/65 px-3 py-1 font-normal text-[#4A5A6E] ring-1 ring-brand-border/50"
                                     : "font-light text-brand-ink-soft",
                             )}
                         >
+                            {noteHintHighlight && (
+                                <Coins
+                                    className="h-3 w-3 shrink-0 text-brand-bronze-dark"
+                                    strokeWidth={1.8}
+                                    aria-hidden="true"
+                                />
+                            )}
                             {noteHint}
                         </p>
                     )}
+                    <SpecularButton
+                        type="button"
+                        onClick={() => void handleSave()}
+                        disabled={saving}
+                        radius={18}
+                        lineColor="#FFFFFF"
+                        baseColor="#FFFFFF"
+                        intensity={0.9}
+                        idleIntensity={0.35}
+                        shineSize={10}
+                        shineFade={34}
+                        thickness={1.2}
+                        glow={0.9}
+                        speed={0.35}
+                        followMouse
+                        autoAnimate
+                        proximity={250}
+                        labelClassName="gap-2"
+                        className="h-12 w-full gap-2 rounded-full border border-white/70 bg-[#C8D1DE] px-6 text-[14px] font-medium tracking-[0.02em] text-brand-primary shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
+                    >
+                        {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                        {saving ? "保存中..." : existing ? "保存修改" : "完成打卡"}
+                    </SpecularButton>
                 </div>
             }
         >
@@ -226,8 +248,8 @@ export function CheckInModal({
                                     className={cn(
                                         "flex h-[66px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] text-center transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-charcoal/20",
                                         selected
-                                            ? "bg-card text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.10)] ring-1 ring-brand-charcoal/[0.04]"
-                                            : "text-brand-ink-soft hover:bg-white/50",
+                                            ? "bg-card text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.10)] ring-1 ring-brand-bronze/30"
+                                            : "text-brand-ink-soft hover:bg-white/55",
                                     )}
                                 >
                                     <RadioGroupItem

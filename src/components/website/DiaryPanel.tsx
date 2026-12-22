@@ -943,12 +943,6 @@ export function DiaryPanel({
       )}
 
       {summary.totalCheckins > 0 && <div className="mt-3">{checkInStats}</div>}
-
-      {summary.testCount > 0 && (
-        <p className="mt-2.5 text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
-          累计测肤 {summary.testCount} 次 · 测肤自动记录计入护肤历程，不计入打卡
-        </p>
-      )}
     </section>
   ) : null;
 
