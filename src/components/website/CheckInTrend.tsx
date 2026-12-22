@@ -5,12 +5,10 @@ import { Plus } from "lucide-react";
 import { STATE_META, type DiaryEntry } from "@/components/website/DiaryTimeline";
 import { isAutoDiaryEntry, parseClientDate } from "@/lib/diary-utils";
 
-const RANGE_OPTIONS = [7, 30] as const;
-type CheckInRange = (typeof RANGE_OPTIONS)[number];
+const TREND_DAYS = 7;
 
 /**
- * CheckInTrend — 近 7 / 30 天打卡状态色格
- * 默认展示近 7 天（单行大格），可切换近 30 天；
+ * CheckInTrend — 近 7 天打卡状态色格（单行大格）
  * 每日一格按肌肤状态着色，缺卡日显示为浅色空位。
  */
 export function CheckInTrend({
@@ -24,7 +22,6 @@ export function CheckInTrend({
   onCheckIn?: (existing: DiaryEntry | null, dateStr: string) => void;
 }) {
   const [activeDay, setActiveDay] = useState<string | null>(null);
-  const [rangeDays, setRangeDays] = useState<CheckInRange>(7);
   const dayMap = new Map<string, DiaryEntry>();
   for (const entry of entries) {
     if (isAutoDiaryEntry(entry)) continue;
@@ -32,11 +29,11 @@ export function CheckInTrend({
     if (STATE_META[entry.skinState] && !dayMap.has(day)) dayMap.set(day, entry);
   }
 
-  // 以 todayStr 快照（本地日历日的 UTC 零点）为基准向前推，保持纯渲染
+  // 以 todayStr 快照（本地日历日的 UTC 零点）为基准向前推 7 天，保持纯渲染
   const base = parseClientDate(todayStr);
   if (!base) return null;
   const days: { dateStr: string; entry?: DiaryEntry }[] = [];
-  for (let i = rangeDays - 1; i >= 0; i--) {
+  for (let i = TREND_DAYS - 1; i >= 0; i--) {
     const dateStr = new Date(base.getTime() - i * 86_400_000).toISOString().slice(0, 10);
     days.push({ dateStr, entry: dayMap.get(dateStr) });
   }
@@ -45,7 +42,7 @@ export function CheckInTrend({
   const activeMeta = activeInfo?.entry ? STATE_META[activeInfo.entry.skinState] : null;
   const activeIndex = activeDay ? days.findIndex((d) => d.dateStr === activeDay) : -1;
   const tabbableIndex = activeIndex >= 0 ? activeIndex : days.length - 1;
-  const columns = rangeDays === 7 ? 7 : 10;
+  const columns = TREND_DAYS;
 
   const toggleDay = (dateStr: string) => {
     setActiveDay((prev) => (prev === dateStr ? null : dateStr));
@@ -69,57 +66,19 @@ export function CheckInTrend({
     });
   };
 
-  const changeRange = (next: CheckInRange) => {
-    if (next === rangeDays) return;
-    setActiveDay(null);
-    setRangeDays(next);
-  };
-
   const fmtShort = (dateStr: string) => {
     const d = new Date(`${dateStr}T00:00:00.000Z`);
     return d.toLocaleDateString("zh-CN", { month: "numeric", day: "numeric", timeZone: "UTC" });
   };
 
-  const firstLabel = fmtShort(days[0].dateStr);
-  const lastLabel = fmtShort(days[days.length - 1].dateStr);
   const recentCount = days.filter((d) => d.entry).length;
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-[11.5px] font-light tabular-nums tracking-[0.02em] text-brand-ink-soft/80">
-          近 {rangeDays} 天 · {firstLabel} – {lastLabel}
-        </p>
-        <div
-          role="group"
-          aria-label="打卡记录时间范围"
-          className="grid w-24 shrink-0 grid-cols-2 rounded-full bg-brand-surface-warm/60 p-0.5 ring-1 ring-brand-border/50"
-        >
-          {RANGE_OPTIONS.map((option) => {
-            const selected = rangeDays === option;
-            return (
-              <button
-                key={option}
-                type="button"
-                onClick={() => changeRange(option)}
-                aria-pressed={selected}
-                className={`inline-flex h-6 cursor-pointer items-center justify-center rounded-full text-[11px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
-                  selected
-                    ? "bg-white font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
-                    : "font-light text-brand-ink-soft hover:text-brand-charcoal"
-                }`}
-              >
-                {option} 天
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       <div
-        className={`grid ${rangeDays === 7 ? "grid-cols-7 gap-2" : "grid-cols-10 gap-1.5"}`}
+        className="grid grid-cols-7 gap-2"
         role="group"
-        aria-label={`近 ${rangeDays} 天打卡状态`}
+        aria-label="近 7 天打卡状态"
       >
         {days.map(({ dateStr, entry }, i) => {
           const meta = entry ? STATE_META[entry.skinState] : null;
@@ -164,9 +123,7 @@ export function CheckInTrend({
                   activateDay(dateStr, entry);
                 }
               }}
-              className={`relative aspect-square w-full ${
-                rangeDays === 7 ? "rounded-[10px]" : "rounded-[8px]"
-              } outline-none transition-[transform,box-shadow,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-brand-charcoal/35 cursor-pointer ${
+              className={`relative aspect-square w-full rounded-[10px] outline-none transition-[transform,box-shadow,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-brand-charcoal/35 cursor-pointer ${
                 entry
                   ? "hover:scale-[1.05]"
                   : quickCheckIn

@@ -643,7 +643,7 @@ export function DiaryPanel({
       type="button"
       onClick={() => setCheckIn({ open: true, existing: manualTodayEntry, dateStr: todayStr })}
       aria-label={manualTodayEntry ? "编辑今日打卡" : "今日打卡"}
-      radius={18}
+      radius={20}
       lineColor="#FFFFFF"
       baseColor="#FFFFFF"
       intensity={0.9}
@@ -656,64 +656,61 @@ export function DiaryPanel({
       followMouse
       autoAnimate
       proximity={250}
-      labelClassName="flex w-full items-center justify-between gap-3"
-      className={`mb-5 h-12 w-full rounded-[18px] border border-white/70 bg-[#C8D1DE] px-4 text-left shadow-[0_1px_2px_rgba(23,62,85,0.08)] ${
-        manualTodayEntry ? "opacity-85" : ""
+      labelClassName="gap-2"
+      className={`h-10 shrink-0 gap-2 rounded-full border border-white/70 bg-[#C8D1DE] px-4 shadow-[0_1px_2px_rgba(23,62,85,0.08)] ${
+        manualTodayEntry ? "opacity-90" : ""
       }`}
     >
-      <span className="flex items-center gap-2 text-brand-primary">
+      <span className="flex items-center gap-1.5 text-brand-primary">
         {manualTodayEntry ? (
           <Check className="h-4 w-4" strokeWidth={2} />
         ) : (
           <CalendarCheck className="h-4 w-4" strokeWidth={1.8} />
         )}
-        <span className="text-[14px] font-medium tracking-[0.02em]">
-          {manualTodayEntry ? "今日已打卡" : "今日打卡"}
+        <span className="text-[13px] font-medium tracking-[0.02em]">
+          {manualTodayEntry ? "已打卡" : "今日打卡"}
         </span>
       </span>
-      <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-normal text-[#4A5A6E]">
-        {manualTodayEntry ? (
-          "点击编辑今日记录"
-        ) : (
-          <>
-            打卡领积分
-            <span className="tabular-nums text-brand-primary">+{nextCheckinPoints}</span>
-          </>
-        )}
-        <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
-      </span>
+      {manualTodayEntry ? (
+        <ChevronRight className="h-3.5 w-3.5 text-brand-primary/55" strokeWidth={1.8} />
+      ) : (
+        <span className="inline-flex h-5 items-center rounded-full bg-white/55 px-2 text-[11px] font-medium tabular-nums text-brand-primary">
+          +{nextCheckinPoints}
+        </span>
+      )}
     </SpecularButton>
   ) : null;
 
   const rangeTabs = aggregatedTrends ? (
     <div
-      className="relative flex shrink-0 items-center gap-0.5 rounded-full border border-brand-border/60 bg-brand-selected/45 p-1"
+      className="flex h-7 shrink-0 items-center gap-4"
       role="group"
       aria-label="趋势时间范围"
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-full bg-white shadow-[0_1px_2px_rgba(23,62,85,0.08)] ring-1 ring-brand-border/50 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{
-          width: "calc((100% - 0.5rem - 0.25rem) / 3)",
-          transform: `translateX(calc(${([7, 30, 90] as const).indexOf(trendRange)} * (100% + 0.125rem)))`,
-        }}
-      />
-      {([7, 30, 90] as const).map((r) => (
-        <button
-          key={r}
-          type="button"
-          onClick={() => switchTrendRange(r)}
-          aria-pressed={trendRange === r}
-          className={`relative z-10 inline-flex w-11 items-center justify-center whitespace-nowrap rounded-full px-0 py-1.5 text-[12px] tabular-nums transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-1 ${
-            trendRange === r
-              ? "font-medium text-brand-primary"
-              : "font-light text-brand-ink-soft hover:text-brand-charcoal"
-          }`}
-        >
-          {r}天
-        </button>
-      ))}
+      {([7, 30, 90] as const).map((r) => {
+        const selected = trendRange === r;
+        return (
+          <button
+            key={r}
+            type="button"
+            onClick={() => switchTrendRange(r)}
+            aria-pressed={selected}
+            className={`relative inline-flex h-full cursor-pointer items-center whitespace-nowrap text-[11.5px] tabular-nums transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
+              selected
+                ? "font-medium text-brand-charcoal"
+                : "font-light text-brand-ink-soft hover:text-brand-charcoal"
+            }`}
+          >
+            {r}天
+            {selected && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-[1.5px] rounded-full bg-brand-bronze"
+              />
+            )}
+          </button>
+        );
+      })}
     </div>
   ) : null;
 
@@ -781,11 +778,8 @@ export function DiaryPanel({
     <div role="status" aria-live="polite">
       <span className="sr-only">肌肤变化加载中</span>
       <div aria-hidden="true" className="animate-pulse">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div className="h-3 w-32 rounded-full bg-white/70" />
-          <div className="h-8 w-24 rounded-full bg-white/70" />
-        </div>
-        <div className="mb-4 h-9 w-24 rounded-lg bg-white/75" />
+        <div className="mb-2 h-3 w-24 rounded-full bg-white/70" />
+        <div className="mb-4 h-8 w-24 rounded-lg bg-white/75" />
         <div className="h-20 rounded-[14px] bg-white/45" />
       </div>
     </div>
@@ -798,7 +792,6 @@ export function DiaryPanel({
           <TrendingUp className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           肌肤变化
         </h3>
-        {rangeTabs && <div className="shrink-0">{rangeTabs}</div>}
       </div>
 
       <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
@@ -820,6 +813,12 @@ export function DiaryPanel({
           </div>
         ) : aggregatedTrends ? (
           <div>
+            {(metricSelect || rangeTabs) && (
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">{metricSelect}</div>
+                {rangeTabs && <div className="shrink-0">{rangeTabs}</div>}
+              </div>
+            )}
             {rangeCutoff === null ? (
               trendSkeleton
             ) : rangeTrends ? (
@@ -827,22 +826,10 @@ export function DiaryPanel({
                 key={`${trendRange}-${trendMetric}`}
                 className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
               >
-                <TrendChart
-                  trends={rangeTrends}
-                  label={trendMetricLabel}
-                  summaryAction={metricSelect}
-                />
+                <TrendChart trends={rangeTrends} label={trendMetricLabel} />
               </div>
             ) : (
               <div className="flex min-h-[150px] w-full flex-col items-center justify-center gap-3 text-center">
-                {metricSelect && (
-                  <div className="mb-1 flex w-full items-center justify-between gap-2">
-                    <span className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
-                      近 {trendRange} 天
-                    </span>
-                    {metricSelect}
-                  </div>
-                )}
                 <p className="text-[13px] font-light text-brand-ink-soft">
                   近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
                 </p>
@@ -914,7 +901,7 @@ export function DiaryPanel({
 
   const checkInRecordsSection = showCheckInSection && summary ? (
     <section className="mb-7">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
         <h3 className={`${sectionTitleClass} whitespace-nowrap`}>
           <Flame className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           打卡记录
@@ -922,6 +909,7 @@ export function DiaryPanel({
             得积分
           </span>
         </h3>
+        {mobileCheckInButton}
       </div>
 
       {recentCheckInCount > 0 ? (
@@ -937,7 +925,7 @@ export function DiaryPanel({
           <p className="text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
             {summary.totalCheckins === 0
               ? "还没有手动打卡记录，测肤记录不计入打卡"
-              : "近 30 天暂无手动打卡记录"}
+              : "近 7 天暂无手动打卡记录"}
           </p>
         </div>
       )}
@@ -1188,7 +1176,6 @@ export function DiaryPanel({
                 ) : (
                   <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-10">
                     <div className="min-w-0">
-                      {mobileCheckInButton}
                       {checkInRecordsSection}
                       {trendSection}
                     </div>

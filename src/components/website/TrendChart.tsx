@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
+import { TrendingDown, TrendingUp } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export interface TrendMetric {
   key: string;
@@ -20,13 +22,10 @@ const TREND_LINE_COLOR = "#9C7B56";
 export function TrendChart({
   trends,
   label = "综合评分",
-  summaryAction,
 }: {
   trends: TrendsData;
   totalTests?: number;
   label?: string;
-  /** 摘要行右侧的操作区（如趋势指标下拉） */
-  summaryAction?: ReactNode;
 }) {
   // 实例级唯一 ID，避免同页多图表实例的渐变 defs 互相覆盖
   const gradientId = `trendArea-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -110,34 +109,37 @@ export function TrendChart({
 
   return (
     <div>
-      {/* 摘要：最新指标/日期 + 指标切换 + 大号分数与较上次变化；点选数据点后就地显示当日分数 */}
+      {/* 摘要：最新指标/日期 + 大号分数与较上次变化；点选数据点后就地显示当日分数 */}
       <div className="mb-3">
-        <div className="flex items-center justify-between gap-3">
-          <p
-            className="min-w-0 truncate text-[12px] font-light tracking-[0.03em] text-brand-ink-soft"
-            aria-live="polite"
-          >
-            {activePoint ? `${fmtDay(activePoint.date)} 测` : `最新${label}`}
-          </p>
-          {summaryAction && <div className="shrink-0">{summaryAction}</div>}
-        </div>
+        <p
+          className="min-w-0 truncate text-[12px] font-light tracking-[0.03em] text-brand-ink-soft"
+          aria-live="polite"
+        >
+          {activePoint ? `${fmtDay(activePoint.date)} 测` : `最新${label}`}
+        </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <p className="flex items-baseline gap-1.5">
-            <span className="text-[34px] font-medium leading-none tabular-nums tracking-[-0.02em] text-brand-charcoal">
+            <span className="text-[28px] font-medium leading-none tabular-nums tracking-[-0.015em] text-brand-charcoal">
               {activePoint ? activePoint.score : latest}
             </span>
-            <span className="text-[13px] font-light text-brand-ink-soft">分</span>
+            <span className="text-[12px] font-light text-brand-ink-soft">分</span>
           </p>
           {!activePoint && delta !== 0 && (
             <span
-              className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-[12px] font-medium tabular-nums ${
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1 text-[12px] font-normal tabular-nums",
                 Math.abs(delta) <= 2
-                  ? "bg-brand-charcoal/[0.06] text-brand-ink-soft"
+                  ? "text-brand-ink-soft"
                   : delta > 0
-                    ? "bg-brand-success/15 text-brand-success"
-                    : "bg-brand-danger/10 text-brand-danger"
-              }`}
+                    ? "text-brand-success"
+                    : "text-brand-danger",
+              )}
             >
+              {delta > 0 ? (
+                <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+              ) : (
+                <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+              )}
               较上次 {delta > 0 ? `+${delta}` : delta}
             </span>
           )}
@@ -146,8 +148,8 @@ export function TrendChart({
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto outline-none" role="group" aria-label={`近几次测肤${label}趋势`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={TREND_LINE_COLOR} stopOpacity="0.14" />
-            <stop offset="55%" stopColor={TREND_LINE_COLOR} stopOpacity="0.04" />
+            <stop offset="0%" stopColor={TREND_LINE_COLOR} stopOpacity="0.18" />
+            <stop offset="55%" stopColor={TREND_LINE_COLOR} stopOpacity="0.05" />
             <stop offset="100%" stopColor={TREND_LINE_COLOR} stopOpacity="0" />
           </linearGradient>
         </defs>
@@ -158,7 +160,7 @@ export function TrendChart({
           d={linePath}
           fill="none"
           stroke={TREND_LINE_COLOR}
-          strokeWidth="2"
+          strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -229,7 +231,7 @@ export function TrendChart({
                 <circle
                   cx={p.x}
                   cy={p.y}
-                  r={isActive ? 9 : 8}
+                  r={isActive ? 11 : 9.5}
                   fill={TREND_LINE_COLOR}
                   fillOpacity={isActive ? 0.16 : 0.12}
                   className="pointer-events-none"
@@ -239,10 +241,10 @@ export function TrendChart({
                 <circle
                   cx={p.x}
                   cy={p.y}
-                  r={isLatest || isActive ? 4.5 : 2.8}
+                  r={isLatest || isActive ? 5.5 : 3.4}
                   fill={isLatest || isActive ? TREND_LINE_COLOR : "#FBF8F1"}
                   stroke={isLatest || isActive ? "#FFFFFF" : TREND_LINE_COLOR}
-                  strokeWidth="2"
+                  strokeWidth="2.2"
                   className="pointer-events-none"
                 />
               )}
