@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { ChevronRight, Loader2, Star } from "lucide-react";
 import { fetchWithCsrf, fetchWithTimeout } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
@@ -93,29 +94,35 @@ export function ProductFeedbackEntry({
             followMouse
             autoAnimate
             proximity={250}
-            labelClassName="flex w-full items-center justify-between gap-3"
-            className={cn(
-                "w-full rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-4 py-3.5 text-left shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80",
-                className,
-            )}
-        >
-            <span className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/75">
-                    <Star className="h-4 w-4" strokeWidth={1.6} />
-                </span>
-                <span className="min-w-0">
-                    <span className="block text-[14px] font-medium tracking-[0.01em] text-brand-charcoal">
-                        产品使用反馈
-                    </span>
-                    <span className="mt-0.5 block text-[11.5px] font-light text-brand-ink-soft">
-                        {subtitle}
-                    </span>
-                </span>
-            </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors">
-                <ChevronRight className="h-4 w-4" strokeWidth={1.7} />
-            </span>
-        </SpecularButton>
+      labelClassName="flex w-full items-center justify-between gap-3"
+      className={cn(
+        "w-full rounded-[18px] border border-white/70 bg-gradient-to-br from-[#E1EBF5] to-[#CFDFED] px-3.5 py-3 text-left shadow-[0_1px_3px_rgba(23,62,85,0.08)] transition-[filter] hover:brightness-[1.02]",
+        className,
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="flex h-10 w-[72px] shrink-0 items-center justify-center rounded-[12px] bg-white/80 px-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
+          <Image
+            src="/NIHPLOD-logo.svg"
+            alt="NIHPLOD"
+            width={128}
+            height={36}
+            className="h-auto w-full object-contain"
+          />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[14px] font-medium tracking-[0.01em] text-brand-primary">
+            产品使用反馈
+          </span>
+          <span className="mt-0.5 block text-[11.5px] font-light text-[#48617A]">
+            {subtitle}
+          </span>
+        </span>
+      </span>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-primary/65 transition-colors">
+        <ChevronRight className="h-4 w-4" strokeWidth={1.7} />
+      </span>
+    </SpecularButton>
     );
 }
 

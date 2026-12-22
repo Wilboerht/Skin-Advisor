@@ -686,7 +686,7 @@ export function DiaryPanel({
 
   const rangeTabs = aggregatedTrends ? (
     <div
-      className="flex h-9 shrink-0 items-center gap-5"
+      className="flex h-8 shrink-0 items-center gap-4"
       role="group"
       aria-label="趋势时间范围"
     >
@@ -698,12 +698,12 @@ export function DiaryPanel({
             type="button"
             onClick={() => switchTrendRange(r)}
             aria-pressed={selected}
-            className={`relative inline-flex h-full cursor-pointer items-end gap-0.5 whitespace-nowrap pb-[6px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
+            className={`relative inline-flex h-full cursor-pointer items-end gap-0.5 whitespace-nowrap pb-[8px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
               selected ? "text-brand-charcoal" : "text-brand-ink-soft hover:text-brand-charcoal"
             }`}
           >
             <span
-              className={`text-[18px] leading-none tabular-nums text-brand-primary ${
+              className={`text-[16px] leading-none tabular-nums text-brand-primary ${
                 selected ? "font-semibold" : "font-medium"
               }`}
             >
@@ -1219,9 +1219,9 @@ export function DiaryPanel({
                       {checkInRecordsSection}
                       {trendSection}
                     </div>
-                    <div className="mt-7 min-w-0 lg:mt-0">
+                    <div className="min-w-0">
                       {timelineSection}
-                      <div className="mt-6">
+                      <div className="mt-7">
                         <ProductFeedbackEntry onClick={openFeedbackView} />
                       </div>
                     </div>
