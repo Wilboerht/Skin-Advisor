@@ -34,6 +34,12 @@ interface AddressSectionProps {
   onSessionExpired: () => void;
   /** 地址数量变化上报（父级「收货地址」行展示 已设置/未设置 用） */
   onCountChange?: (count: number) => void;
+  /** 仅新增模式（积分兑换「使用新地址」复用）：直接展示新增表单，不加载地址簿 */
+  createOnly?: boolean;
+  /** createOnly 保存成功回调（新建地址） */
+  onCreated?: (address: UserAddressItem) => void | Promise<void>;
+  /** createOnly 取消回调 */
+  onCancel?: () => void;
 }
 
 const MAX_ADDRESSES = 20;
@@ -44,17 +50,23 @@ type AddressListResponse = {
   error?: { code?: string; message?: string };
 };
 
-export function AddressSection({ onSessionExpired, onCountChange }: AddressSectionProps) {
+export function AddressSection({
+  onSessionExpired,
+  onCountChange,
+  createOnly = false,
+  onCreated,
+  onCancel,
+}: AddressSectionProps) {
   const toast = useToast();
   const reduceMotion = useReducedMotion();
   const fadeEnter = reduceMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" as const };
   const fadeExit = reduceMotion ? { duration: 0 } : { duration: 0.1, ease: "easeIn" as const };
   const [addresses, setAddresses] = useState<UserAddressItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!createOnly);
   const [loadError, setLoadError] = useState(false);
 
   // 表单（新增/编辑共用）
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(createOnly);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [recipient, setRecipient] = useState("");
   const [phone, setPhone] = useState("");
@@ -100,8 +112,9 @@ export function AddressSection({ onSessionExpired, onCountChange }: AddressSecti
   }, [request, onCountChange]);
 
   useEffect(() => {
+    if (createOnly) return;
     void load();
-  }, [load]);
+  }, [load, createOnly]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -115,6 +128,16 @@ export function AddressSection({ onSessionExpired, onCountChange }: AddressSecti
   const closeForm = () => {
     setShowForm(false);
     resetForm();
+  };
+
+  const cancelForm = () => {
+    if (saving) return;
+    if (createOnly) {
+      resetForm();
+      onCancel?.();
+      return;
+    }
+    closeForm();
   };
 
   const startEdit = (a: UserAddressItem) => {
@@ -164,6 +187,22 @@ export function AddressSection({ onSessionExpired, onCountChange }: AddressSecti
       if (!data) return; // 401 已处理
       if (!data.success) {
         toast.error(data.error?.message || "保存失败，请稍后重试");
+        return;
+      }
+      const created = data.data?.address;
+      if (createOnly) {
+        toast.success("地址已添加");
+        await onCreated?.(
+          created ?? {
+            id: "",
+            recipient: payload.recipient,
+            phone: payload.phone,
+            region: payload.region,
+            detail: payload.detail,
+            isDefault: payload.isDefault,
+          }
+        );
+        resetForm();
         return;
       }
       setShowForm(false);
@@ -319,7 +358,7 @@ export function AddressSection({ onSessionExpired, onCountChange }: AddressSecti
             <div className="flex items-center gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={closeForm}
+                onClick={cancelForm}
                 disabled={saving}
                 className={ACCOUNT_FORM_SECONDARY_BUTTON_CLASS}
               >
@@ -332,7 +371,7 @@ export function AddressSection({ onSessionExpired, onCountChange }: AddressSecti
                 className={ACCOUNT_FORM_PRIMARY_BUTTON_CLASS}
               >
                 {saving && <Loader2 className="size-4 animate-spin" />}
-                {saving ? "保存中..." : editingId ? "保存修改" : "保存地址"}
+                {saving ? "保存中..." : createOnly ? "保存并使用" : editingId ? "保存修改" : "保存地址"}
               </button>
             </div>
           </motion.div>

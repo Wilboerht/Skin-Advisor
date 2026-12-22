@@ -85,7 +85,7 @@ export function SkinTypesModal({
             description="肌因觉醒 智成一派"
             size="4xl"
             className="sm:max-w-[1100px]"
-            bodyClassName="px-6 pb-3 pt-5"
+            bodyClassName="px-6 pb-3 pt-3.5"
             footer={
                 hideTestCTA ? undefined : onStartTest ? (
                     <button
@@ -108,7 +108,7 @@ export function SkinTypesModal({
             }
             footerClassName="border-t border-border/60 px-6 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] pt-3.5"
         >
-            <div className="md:hidden">
+            <div className="md:hidden [&_ul>li:first-child>button]:pt-0">
                 <SkinTypesMobileList
                     types={orderedTypes}
                     hideTestCTA={hideTestCTA}

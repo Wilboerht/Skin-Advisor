@@ -32,13 +32,13 @@ import {
 import dynamic from "next/dynamic";
 import { AnimatePresence, m } from "framer-motion";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/Toast";
 import type { ProductData } from "@/components/website/ProductDrawer";
 import { officialImageSrc } from "@/lib/official-assets";
-import { PanelShell } from "@/components/website/user-center/PanelShell";
-import { POINTS_CHANGED_EVENT, SESSION_EXPIRED_EVENT, fetchWithCsrf } from "@/lib/fetch-client";
 import { MEMBERSHIP_CARD_BG_IMAGES, getMembershipCardBgImage } from "@/lib/membership-card-bg";
+import { PanelShell } from "@/components/website/user-center/PanelShell";
+import { AddressSection } from "@/components/website/account-sections/AddressSection";
+import { POINTS_CHANGED_EVENT, SESSION_EXPIRED_EVENT, fetchWithCsrf } from "@/lib/fetch-client";
 
 /** 与官网 api-client 同语义的轻量封装：非 2xx / success=false 抛错（message 取服务端文案） */
 function buildUrl(path: string, params?: Record<string, string | number | undefined>): string {
@@ -370,12 +370,13 @@ function createRedeemRequestId(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-type MallView = "main" | "records" | "detail" | "redeem";
+type MallView = "main" | "records" | "detail" | "redeem" | "redeem-address";
 
 function mallViewTitle(view: MallView): string | null {
   if (view === "records") return "我的兑换记录";
   if (view === "detail") return "兑换详情";
   if (view === "redeem") return "确认兑换";
+  if (view === "redeem-address") return "新增收货地址";
   return null;
 }
 
@@ -388,7 +389,6 @@ export function PointsMallPanel({
   onTitleChange?: (title: string | null) => void;
   onNavigateVip?: () => void;
 }) {
-  const { user } = useAuth();
   const [giftsData, setGiftsData] = useState<GiftsData | null>(null);
   const [giftsLoading, setGiftsLoading] = useState(true);
   const [giftsExpanded, setGiftsExpanded] = useState(false);
@@ -421,12 +421,6 @@ export function PointsMallPanel({
   const [addressesLoading, setAddressesLoading] = useState(false);
   const [addressesError, setAddressesError] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
-  const [showNewAddress, setShowNewAddress] = useState(false);
-  const [newRecipient, setNewRecipient] = useState("");
-  const [newPhone, setNewPhone] = useState("");
-  const [newRegion, setNewRegion] = useState("");
-  const [newDetail, setNewDetail] = useState("");
-  const [creatingAddress, setCreatingAddress] = useState(false);
   // 面板视图：主视图 / 全部兑换记录 / 兑换详情 / 确认兑换（整版淡入淡出）
   const [view, setView] = useState<MallView>("main");
   const [pendingScrollReset, setPendingScrollReset] = useState(false);
@@ -446,9 +440,21 @@ export function PointsMallPanel({
       changeView(detailFrom);
       return true;
     }
+    if (view === "redeem-address") {
+      changeView("redeem");
+      return true;
+    }
+    if (view === "redeem") {
+      if (!redeeming) {
+        setConfirmGift(null);
+        setRedeemRequestId(null);
+        changeView("main");
+      }
+      return true;
+    }
     changeView("main");
     return true;
-  }, [view, detailFrom, changeView]);
+  }, [view, detailFrom, changeView, redeeming]);
   useAccountBackHandler(active && view !== "main" ? handleSubViewBack : null, active);
   const [selectedRedemption, setSelectedRedemption] = useState<RedemptionRecord | null>(null);
   const [tracking, setTracking] = useState<TrackingData | null>(null);
@@ -614,11 +620,6 @@ export function PointsMallPanel({
     setConfirmGift(g);
     // 幂等键在打开确认视图时生成一次：失败后重试复用，避免重复扣分/发货
     setRedeemRequestId(createRedeemRequestId());
-    setShowNewAddress(false);
-    setNewRecipient("");
-    setNewPhone("");
-    setNewRegion("");
-    setNewDetail("");
     changeView("redeem");
     void loadAddresses();
   };
@@ -632,48 +633,7 @@ export function PointsMallPanel({
 
     setRedeeming(true);
     try {
-      let addressId = selectedAddressId;
-
-      // 内联新增地址：先创建地址再兑换
-      if (showNewAddress) {
-        if (!newRecipient.trim()) {
-          showError("请填写收货人姓名");
-          setRedeeming(false);
-          return;
-        }
-        if (!/^1[3-9]\d{9}$/.test(newPhone)) {
-          showError("请输入正确的手机号");
-          setRedeeming(false);
-          return;
-        }
-        if (!newRegion.trim()) {
-          showError("请填写省市区");
-          setRedeeming(false);
-          return;
-        }
-        if (!newDetail.trim()) {
-          showError("请填写详细地址");
-          setRedeeming(false);
-          return;
-        }
-        setCreatingAddress(true);
-        try {
-          const created = await apiPost<{ address: AddressItem }>("/api/account/addresses", {
-            recipient: newRecipient.trim(),
-            phone: newPhone,
-            region: newRegion.trim(),
-            detail: newDetail.trim(),
-            // 地址簿为空时后端自动设为默认
-          });
-          addressId = created.address.id;
-          setSelectedAddressId(created.address.id);
-          setShowNewAddress(false);
-          await loadAddresses();
-        } finally {
-          setCreatingAddress(false);
-        }
-      }
-
+      const addressId = selectedAddressId;
       if (!addressId) {
         showError("请选择收货地址");
         setRedeeming(false);
@@ -687,7 +647,6 @@ export function PointsMallPanel({
       });
       setConfirmGift(null);
       setRedeemRequestId(null);
-      setShowNewAddress(false);
       changeView("main");
       // 成功提示：5 秒后自动消失
       setRedeemSuccess(true);
@@ -808,9 +767,9 @@ export function PointsMallPanel({
     </div>
   );
 
-  const redeemFieldClass =
-    "h-11 w-full rounded-[14px] border border-brand-border/70 bg-brand-surface-warm/45 px-3.5 text-[14px] font-medium text-brand-charcoal shadow-none outline-none transition-colors placeholder:font-light placeholder:text-brand-ink-soft/60 focus:border-brand-charcoal/35 focus:ring-2 focus:ring-brand-charcoal/10";
-  const redeemLabelClass = "text-[12px] font-light tracking-[0.02em] text-brand-ink-soft";
+  const balanceBgImage =
+    getMembershipCardBgImage(giftsData?.membershipLevel) ??
+    MEMBERSHIP_CARD_BG_IMAGES.REGULAR;
 
   return (
     <>
@@ -859,24 +818,23 @@ export function PointsMallPanel({
         )}
 
         {/* 积分余额概览：余额 + 明细入口；展开后显示流水 */}
-        <div className="relative overflow-hidden rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+        <div className="group relative isolate overflow-hidden rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.05),0_12px_26px_-20px_rgba(23,62,85,0.2)] transition-shadow duration-300 hover:shadow-[0_1px_2px_rgba(23,62,85,0.06),0_16px_32px_-22px_rgba(23,62,85,0.24)]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-cover bg-center"
-            style={{
-              backgroundImage: `url(${
-                getMembershipCardBgImage(giftsData?.membershipLevel ?? user?.membershipLevel) ??
-                MEMBERSHIP_CARD_BG_IMAGES.REGULAR
-              })`,
-            }}
+            className="pointer-events-none absolute inset-0 -z-10 bg-cover bg-center opacity-80 transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+            style={{ backgroundImage: `url(${balanceBgImage})` }}
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/55 via-white/35 to-white/15"
+            className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-[#FBF8F1]/85 via-[#FBF8F1]/50 to-[#FBF8F1]/15"
           />
-          <div className="relative flex items-start justify-between gap-2 min-[360px]:gap-3">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 rounded-[18px] ring-1 ring-inset ring-white/40"
+          />
+          <div className="flex items-start justify-between gap-2 min-[360px]:gap-3">
             <div className="flex min-w-0 items-start gap-2.5 min-[360px]:gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-bronze-dark ring-1 ring-brand-bronze/15 min-[360px]:h-10 min-[360px]:w-10">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-brand-bronze-dark shadow-[0_2px_6px_-3px_rgba(23,62,85,0.12)] ring-1 ring-white/70 min-[360px]:h-10 min-[360px]:w-10">
                 <Coins className="h-[18px] w-[18px]" strokeWidth={1.65} aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -898,7 +856,7 @@ export function PointsMallPanel({
               onClick={toggleLedger}
               aria-expanded={showLedger}
               aria-controls="points-mall-ledger"
-              className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand-border/70 bg-white/65 px-2.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer min-[360px]:px-3.5"
+              className="inline-flex h-8 shrink-0 items-center rounded-full border border-white/70 bg-white/70 px-2.5 text-[12px] font-normal text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.05)] transition-colors hover:border-white hover:bg-white active:scale-[0.98] cursor-pointer min-[360px]:px-3.5"
             >
               {showLedger ? "收起" : "明细"}
             </button>
@@ -1440,6 +1398,39 @@ export function PointsMallPanel({
                 )}
               </div>
             </m.div>
+          ) : view === "redeem-address" ? (
+            <m.div
+              key="redeem-address"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="max-w-xl"
+            >
+              <div className="mb-4 hidden items-center md:flex">
+                <button
+                  type="button"
+                  onClick={() => changeView("redeem")}
+                  className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98]"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  返回确认兑换
+                </button>
+              </div>
+
+              <AddressSection
+                createOnly
+                onSessionExpired={() => {
+                  window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+                }}
+                onCancel={() => changeView("redeem")}
+                onCreated={async (address) => {
+                  setSelectedAddressId(address.id || null);
+                  await loadAddresses();
+                  changeView("redeem");
+                }}
+              />
+            </m.div>
           ) : (
             confirmGift && (
               <m.div
@@ -1456,10 +1447,9 @@ export function PointsMallPanel({
                     onClick={() => {
                       setConfirmGift(null);
                       setRedeemRequestId(null);
-                      setShowNewAddress(false);
                       changeView("main");
                     }}
-                    disabled={redeeming || creatingAddress}
+                    disabled={redeeming}
                     className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -1517,7 +1507,7 @@ export function PointsMallPanel({
                         重试
                       </button>
                     </div>
-                  ) : !showNewAddress && addresses.length > 0 ? (
+                  ) : addresses.length > 0 ? (
                     <div className="space-y-2">
                       {addresses.map((a) => {
                         const isSelected = selectedAddressId === a.id;
@@ -1569,112 +1559,39 @@ export function PointsMallPanel({
                         );
                       })}
                     </div>
-                  ) : showNewAddress ? null : (
+                  ) : (
                     <p className="rounded-[16px] bg-brand-surface-warm/50 px-4 py-5 text-center text-[12.5px] font-light text-brand-ink-soft">
-                      暂无收货地址，请先填写寄送地址
+                      暂无收货地址，请先新增收货地址
                     </p>
                   )}
 
-                  {/* 内联新增地址：浅底描边胶囊入口 */}
                   <button
                     type="button"
-                    onClick={() => setShowNewAddress((v) => !v)}
-                    aria-expanded={showNewAddress}
-                    aria-controls="new-redeem-address"
-                    className="mt-2.5 inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
+                    onClick={() => changeView("redeem-address")}
+                    className="mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-full border border-brand-bronze/25 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-bronze/40 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer"
                   >
-                    {showNewAddress ? (
-                      <>
-                        <ChevronDown className="h-3.5 w-3.5 rotate-180 text-brand-ink-soft/70" strokeWidth={1.7} />
-                        取消新增
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="h-3.5 w-3.5 text-brand-ink-soft/70" strokeWidth={1.7} />
-                        使用新地址
-                      </>
-                    )}
+                    <Plus className="h-3.5 w-3.5 text-brand-bronze-dark/70" strokeWidth={1.7} />
+                    {addresses.length > 0 ? "使用新地址" : "新增收货地址"}
+                    <ChevronRight className="h-3 w-3 text-brand-ink-soft/50" strokeWidth={1.8} />
                   </button>
-                  {showNewAddress && (
-                    <div id="new-redeem-address" className="mt-3 max-w-md space-y-3">
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                          <label htmlFor="redeem-recipient" className={`mb-1.5 block ${redeemLabelClass}`}>
-                            收货人<span className="ml-0.5 text-destructive">*</span>
-                          </label>
-                          <input
-                            id="redeem-recipient"
-                            type="text"
-                            maxLength={20}
-                            value={newRecipient}
-                            onChange={(e) => setNewRecipient(e.target.value)}
-                            placeholder="收货人姓名"
-                            className={redeemFieldClass}
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="redeem-phone" className={`mb-1.5 block ${redeemLabelClass}`}>
-                            手机号<span className="ml-0.5 text-destructive">*</span>
-                          </label>
-                          <input
-                            id="redeem-phone"
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={11}
-                            value={newPhone}
-                            onChange={(e) => setNewPhone(e.target.value.replace(/\D/g, ""))}
-                            placeholder="收货手机号"
-                            className={redeemFieldClass}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label htmlFor="redeem-region" className={`mb-1.5 block ${redeemLabelClass}`}>
-                          省市区<span className="ml-0.5 text-destructive">*</span>
-                        </label>
-                        <input
-                          id="redeem-region"
-                          type="text"
-                          maxLength={50}
-                          value={newRegion}
-                          onChange={(e) => setNewRegion(e.target.value)}
-                          placeholder="如：上海市 浦东新区"
-                          className={redeemFieldClass}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="redeem-detail" className={`mb-1.5 block ${redeemLabelClass}`}>
-                          详细地址<span className="ml-0.5 text-destructive">*</span>
-                        </label>
-                        <input
-                          id="redeem-detail"
-                          type="text"
-                          maxLength={120}
-                          value={newDetail}
-                          onChange={(e) => setNewDetail(e.target.value)}
-                          placeholder="街道、门牌号等"
-                          className={redeemFieldClass}
-                        />
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {/* 提交 */}
                 <div className="mt-5">
                   {(() => {
-                    const busy = redeeming || creatingAddress;
-                    const missingAddress = !busy && !showNewAddress && !selectedAddressId;
+                    const busy = redeeming;
+                    const missingAddress = !busy && !selectedAddressId;
                     return (
                       <>
                         <button
                           type="button"
                           onClick={handleRedeem}
                           disabled={busy || missingAddress}
-                          className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border px-6 text-[14px] font-medium tracking-[0.01em] transition-all active:scale-[0.99] disabled:cursor-not-allowed cursor-pointer ${
+                          aria-busy={busy}
+                          className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-[14px] font-medium tracking-[0.02em] transition-[background-color,transform,box-shadow,opacity] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2 ${
                             missingAddress
-                              ? "border-brand-border/50 bg-brand-surface-warm/70 text-brand-ink-soft/75"
-                              : "border-transparent bg-brand-bronze text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(139,115,85,0.20)] hover:bg-brand-bronze-dark disabled:opacity-70"
+                              ? "cursor-not-allowed border border-brand-border/60 bg-brand-surface-warm/55 text-brand-ink-soft/85"
+                              : "cursor-pointer border border-brand-bronze/25 bg-gradient-to-r from-[#F1E7D8] to-[#E5D3BB] text-brand-bronze-dark shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_2px_rgba(111,90,65,0.12)] hover:from-[#F4EBDE] hover:to-[#EBDFCE] disabled:cursor-wait disabled:opacity-75"
                           }`}
                         >
                           {busy ? (
@@ -1682,11 +1599,17 @@ export function PointsMallPanel({
                               <Loader2 className="h-4 w-4 animate-spin" />
                               提交中...
                             </>
+                          ) : missingAddress ? (
+                            <>
+                              <MapPin className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
+                              请先选择收货地址
+                            </>
                           ) : (
                             <>
-                              确认兑换
-                              {!missingAddress && confirmGift.cost != null && (
-                                <span className="inline-flex h-5 items-center rounded-full bg-white/18 px-2 text-[11.5px] font-normal tabular-nums text-white/90">
+                              <span>确认兑换</span>
+                              {confirmGift.cost != null && (
+                                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-white/65 px-2.5 text-[11.5px] font-normal leading-none tabular-nums text-brand-bronze-dark ring-1 ring-brand-bronze/15">
+                                  <Coins className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
                                   {confirmGift.cost.toLocaleString()} 积分
                                 </span>
                               )}
@@ -1695,8 +1618,10 @@ export function PointsMallPanel({
                         </button>
                         <p className="mt-2.5 text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
                           {missingAddress
-                            ? "请先选择收货地址，或新增一个地址"
-                            : "兑换成功后可在「我的兑换记录」查看物流进度"}
+                            ? "请先选择收货地址，或点击下方新增地址"
+                            : busy
+                              ? "正在提交兑换申请，请稍候"
+                              : "兑换成功后可在「我的兑换记录」查看物流进度"}
                         </p>
                       </>
                     );
@@ -1740,10 +1665,10 @@ export function PointsMallPanel({
                   setDetailGift(null);
                   openRedeem(gift);
                 }}
-                className={`inline-flex h-11 shrink-0 items-center justify-center rounded-full px-7 text-[14px] font-medium tracking-[0.01em] transition-all active:scale-[0.99] ${
+                className={`inline-flex h-11 shrink-0 items-center justify-center rounded-full px-6 text-[14px] font-medium tracking-[0.02em] transition-[background-color,transform,box-shadow,opacity] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2 ${
                   detailGift.affordable
-                    ? "bg-brand-charcoal text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(23,62,85,0.16)] hover:bg-brand-primary cursor-pointer"
-                    : "cursor-not-allowed bg-brand-surface-warm/80 text-brand-ink-soft/65"
+                    ? "cursor-pointer border border-brand-bronze/25 bg-gradient-to-r from-[#F1E7D8] to-[#E5D3BB] text-brand-bronze-dark shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_2px_rgba(111,90,65,0.12)] hover:from-[#F4EBDE] hover:to-[#EBDFCE]"
+                    : "cursor-not-allowed border border-brand-border/60 bg-brand-surface-warm/55 text-brand-ink-soft/75"
                 }`}
               >
                 {detailGift.affordable ? "立即兑换" : "积分不足"}

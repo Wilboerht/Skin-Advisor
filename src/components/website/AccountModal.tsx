@@ -766,7 +766,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                       : "text-brand-ink-soft hover:text-brand-charcoal"
                                   }`}
                                 >
-                                  <span className="relative flex min-w-[64px] flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-2">
+                                  <span className="relative flex min-w-[60px] flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-1">
                                     {isActive && (
                                       <m.span
                                         aria-hidden="true"

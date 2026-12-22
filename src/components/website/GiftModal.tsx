@@ -192,7 +192,7 @@ export function GiftModal({ isOpen, onClose, onStartTest }: GiftModalProps) {
             title="肌智派送好礼"
             description="完成测肤并分享形象海报，赢取好礼"
             size="lg"
-            bodyClassName="px-6 pb-6 pt-5"
+            bodyClassName="px-6 pb-6 pt-3.5"
         >
             <GiftMobileBody onStartTest={onStartTest} />
         </ResponsiveDialog>

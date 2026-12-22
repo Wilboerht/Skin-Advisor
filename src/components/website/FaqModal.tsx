@@ -19,7 +19,7 @@ function MobileFaqList() {
     const reduceMotion = usePrefersReducedMotion();
 
     return (
-        <div className="divide-y divide-border/60">
+        <div className="divide-y divide-border/60 [&>div:first-child>button]:pt-0">
             {faqs.map((faq, index) => {
                 const open = openIndex === index;
                 const panelId = `faq-mobile-panel-${index}`;
@@ -173,7 +173,7 @@ export function FaqModal({ isOpen, onClose }: FaqModalProps) {
             description="关于测肤、照片隐私与会员权益的常见疑问"
             size="lg"
             className="h-[min(82dvh,680px)]"
-            bodyClassName="px-6 pb-6 pt-5"
+            bodyClassName="px-6 pb-6 pt-3.5"
         >
             <MobileFaqList />
         </ResponsiveDialog>

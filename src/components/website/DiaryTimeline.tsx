@@ -158,19 +158,20 @@ export function DiaryTimeline({
         <span className="sr-only">护肤记录加载中</span>
         {testsOnly ? (
           <div aria-hidden="true" className="animate-pulse space-y-4 pt-1">
-            <div className="h-3 w-20 rounded-full bg-white/65" />
+            <div className="h-3 w-20 rounded-full bg-brand-charcoal/[0.07]" />
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex gap-3 md:gap-4">
-                <div className="w-10 shrink-0 pt-3">
-                  <div className="mx-auto h-4 w-8 rounded-full bg-brand-charcoal/[0.07]" />
+                <div className="relative w-10 shrink-0 pt-3">
+                  <span className="absolute bottom-[-16px] left-1/2 top-[38px] w-px -translate-x-1/2 bg-brand-charcoal/[0.07] last:hidden" />
+                  <div className="relative z-10 mx-auto h-4 w-8 rounded-full bg-brand-charcoal/[0.07]" />
                 </div>
-                <div className="flex flex-1 items-center gap-3 rounded-[16px] border border-brand-border/50 bg-brand-surface-warm/45 px-3 py-2.5">
-                  <div className="h-8 w-8 shrink-0 rounded-full bg-white/70" />
+                <div className="flex flex-1 items-center gap-3 rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/55 px-3 py-2.5">
+                  <div className="h-8 w-8 shrink-0 rounded-full bg-white/75" />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="h-3 w-2/5 rounded-full bg-brand-charcoal/[0.07]" />
                     <div className="h-2.5 w-1/2 rounded-full bg-brand-charcoal/[0.05]" />
                   </div>
-                  <div className="h-8 w-8 shrink-0 rounded-full bg-white/65" />
+                  <div className="h-8 w-8 shrink-0 rounded-full bg-white/70" />
                 </div>
               </div>
             ))}

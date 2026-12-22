@@ -686,7 +686,7 @@ export function DiaryPanel({
 
   const rangeTabs = aggregatedTrends ? (
     <div
-      className="flex h-8 shrink-0 items-center gap-4"
+      className="flex h-8 shrink-0 items-center gap-3"
       role="group"
       aria-label="趋势时间范围"
     >
@@ -699,19 +699,19 @@ export function DiaryPanel({
             onClick={() => switchTrendRange(r)}
             aria-pressed={selected}
             className={`relative inline-flex h-full cursor-pointer items-end gap-0.5 whitespace-nowrap pb-[8px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
-              selected ? "text-brand-charcoal" : "text-brand-ink-soft hover:text-brand-charcoal"
+              selected ? "text-brand-charcoal" : "text-brand-ink-soft/80 hover:text-brand-charcoal"
             }`}
           >
             <span
-              className={`text-[16px] leading-none tabular-nums text-brand-primary ${
-                selected ? "font-semibold" : "font-medium"
+              className={`text-[14px] leading-none tabular-nums ${
+                selected ? "font-medium" : "font-normal"
               }`}
             >
               {r}
             </span>
             <span
-              className={`text-[12px] leading-none ${
-                selected ? "font-medium" : "font-light"
+              className={`text-[11px] leading-none ${
+                selected ? "font-medium" : "font-normal"
               }`}
             >
               天
@@ -719,7 +719,7 @@ export function DiaryPanel({
             {selected && (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-[1.5px] rounded-full bg-brand-bronze"
+                className="absolute bottom-0 left-1/2 h-[1.5px] w-3 -translate-x-1/2 rounded-full bg-brand-bronze/70"
               />
             )}
           </button>
@@ -788,13 +788,36 @@ export function DiaryPanel({
     </div>
   ) : null;
 
-  const trendSkeleton = (
+  const trendSkeletonBody = (
     <div role="status" aria-live="polite">
       <span className="sr-only">肌肤变化加载中</span>
-      <div aria-hidden="true" className="animate-pulse">
-        <div className="mb-2 h-3 w-24 rounded-full bg-white/70" />
-        <div className="mb-4 h-8 w-24 rounded-lg bg-white/75" />
-        <div className="h-24 rounded-[14px] bg-white/45" />
+      <div aria-hidden="true" className="animate-pulse bg-white/45 px-3 pb-3 pt-3.5">
+        <div className="relative h-[122px] overflow-hidden rounded-[12px] bg-white/35 px-3 py-3">
+          <div className="absolute inset-x-4 top-4 h-px bg-brand-border/40" />
+          <div className="absolute inset-x-4 top-1/2 h-px bg-brand-border/30" />
+          <div className="absolute inset-x-4 bottom-4 h-px bg-brand-border/40" />
+          <svg
+            viewBox="0 0 300 100"
+            preserveAspectRatio="none"
+            className="absolute inset-0 h-full w-full text-brand-charcoal/[0.09]"
+          >
+            <path
+              d="M 14 72 C 52 58, 82 78, 118 63 S 186 38, 218 48 S 266 28, 288 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <circle cx="288" cy="24" r="5" fill="currentColor" />
+          </svg>
+        </div>
+        <div className="mt-2.5 flex h-[46px] items-center justify-between gap-3 rounded-full border border-brand-border/50 bg-brand-surface-warm/45 px-4">
+          <div className="h-3 w-20 rounded-full bg-brand-charcoal/[0.06]" />
+          <div className="flex items-center gap-2.5">
+            <div className="h-4 w-12 rounded-full bg-brand-charcoal/[0.08]" />
+            <div className="h-3 w-14 rounded-full bg-brand-charcoal/[0.05]" />
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -817,8 +840,16 @@ export function DiaryPanel({
       </div>
 
       {!trendsLoaded ? (
-        <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
-          {trendSkeleton}
+        <div className="overflow-hidden rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+          <div aria-hidden="true" className="flex animate-pulse items-center justify-between gap-3 border-b border-brand-border/45 p-4">
+            <div className="h-8 w-24 rounded-full bg-white/70" />
+            <div className="flex items-center gap-4">
+              <div className="h-4 w-6 rounded-full bg-white/65" />
+              <div className="h-4 w-7 rounded-full bg-white/65" />
+              <div className="h-4 w-7 rounded-full bg-white/65" />
+            </div>
+          </div>
+          {trendSkeletonBody}
         </div>
       ) : trendsError ? (
         <div className="flex items-center justify-between gap-3 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 px-4 py-3 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
@@ -836,11 +867,11 @@ export function DiaryPanel({
         </div>
       ) : aggregatedTrends ? (
         rangeCutoff === null ? (
-          <div className="rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+          <div className="overflow-hidden rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
             {trendFilterBar && (
-              <div className="mb-3 border-b border-brand-border/45 pb-2.5">{trendFilterBar}</div>
+              <div className="border-b border-brand-border/45 p-4">{trendFilterBar}</div>
             )}
-            {trendSkeleton}
+            {trendSkeletonBody}
           </div>
         ) : rangeTrends ? (
           <div
