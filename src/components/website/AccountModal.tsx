@@ -601,7 +601,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                                     <ChevronLeft className="h-5 w-5" strokeWidth={1.6} />
                                   </button>
                                 )}
-                                <h2 className="min-w-0 flex-1 truncate text-left text-[18px] font-medium tracking-[0.02em] text-brand-charcoal">
+                                <h2 className="min-w-0 flex-1 truncate text-left text-[18px] font-medium leading-6 tracking-[0.02em] text-brand-charcoal">
                                   {headerTitle}
                                 </h2>
                               </m.div>

@@ -153,7 +153,7 @@ export function ResponsiveDialog({
                         )}
                     >
                         <div className="flex items-center justify-between gap-3">
-                            <DialogTitle className="min-w-0 flex-1 leading-[1.4]">
+                            <DialogTitle className="min-w-0 flex-1 leading-9">
                                 {title}
                             </DialogTitle>
                             {showCloseButton && (

@@ -681,11 +681,11 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                       暂无权益信息
                     </p>
                   ) : (
-                    <ul className="mt-3 divide-y divide-brand-border/50 border-t border-brand-border/50">
+                    <ul className="mt-3 space-y-3.5 border-t border-brand-border/50 pt-3">
                       {currentLevel.benefits.map((benefit, i) => {
                         const BenefitIcon = benefitIcon(benefit.title);
                         return (
-                          <li key={i} className="flex items-start gap-2.5 py-3 last:pb-0">
+                          <li key={i} className="flex items-start gap-2.5">
                             <BenefitIcon
                               className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/70"
                               strokeWidth={1.6}

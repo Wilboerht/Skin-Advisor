@@ -173,7 +173,7 @@ export function FaqModal({ isOpen, onClose }: FaqModalProps) {
             description="关于测肤、照片隐私与会员权益的常见疑问"
             size="lg"
             className="h-[min(82dvh,680px)]"
-            bodyClassName="px-6 pb-6 pt-2"
+            bodyClassName="px-6 pb-6 pt-4"
         >
             <MobileFaqList />
         </ResponsiveDialog>

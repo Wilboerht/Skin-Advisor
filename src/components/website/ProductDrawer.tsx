@@ -177,8 +177,8 @@ export function ProductDrawer({
             onClick={(e) => e.stopPropagation()}
           >
             {/* 统一标题栏 */}
-            <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/50 px-6">
-              <h2 className="min-w-0 flex-1 truncate text-left text-[18px] font-medium tracking-[0.02em] text-brand-charcoal">
+            <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/50 px-6 lg:h-[72px]">
+              <h2 className="min-w-0 flex-1 truncate text-left text-[18px] font-medium leading-6 tracking-[0.02em] text-brand-charcoal">
                 {headerTitle}
               </h2>
               <button

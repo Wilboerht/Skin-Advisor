@@ -301,7 +301,7 @@ export function AdvisorContactModal({
             }
             description={hasAccess ? "NIHPLOD 肌智派 · 1 对 1 服务" : "银卡及以上会员专享"}
             size="sm"
-            bodyClassName="px-6 pb-6 pt-3"
+            bodyClassName="px-6 pb-6 pt-4"
             footer={
                 hasAccess ? undefined : (
                     <button
