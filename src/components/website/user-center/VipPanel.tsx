@@ -45,15 +45,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { POINTS_CHANGED_EVENT } from "@/lib/fetch-client";
 import { SpentAdjustmentPanel, type SpentPanelView } from "@/components/website/user-center/SpentAdjustmentPanel";
 import { PanelShell } from "@/components/website/user-center/PanelShell";
-
-// 会员卡背景图（四档）：会员卡铺满作卡面底色，等级对比卡做虚化淡化处理
-const CARD_BG_IMAGES: Partial<Record<string, string>> = {
-  REGULAR: "/images/membership-card-regular.png",
-  SILVER: "/images/membership-card-silver.jpg",
-  GOLD: "/images/membership-card-gold.png",
-  ADVANCED: "/images/membership-card-gold.png",
-  DIAMOND: "/images/membership-card-diamond.png",
-};
+import { getMembershipCardBgImage } from "@/lib/membership-card-bg";
 
 // 四档卡片配色（border/gradient/文字）
 const TIER_CARD_STYLES: Record<string, { card: string; title: string; bar: string }> = {
@@ -458,7 +450,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
 
   const { currentLevel, nextLevel, totalSpent, allLevels, memberId } = vipData;
   const tierStyle = TIER_CARD_STYLES[currentLevel.level] ?? TIER_CARD_STYLES.REGULAR;
-  const cardBgImage = CARD_BG_IMAGES[currentLevel.level];
+  const cardBgImage = getMembershipCardBgImage(currentLevel.level);
   const skinDailyExhausted =
     skinTestUsage != null && skinTestUsage.dailyRemaining === 0;
   const skinLifetimeExhausted =
@@ -1216,6 +1208,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                     ? Boolean(expandedLevels[level.level])
                     : isCurrent;
                   const bodyId = `level-benefits-${level.level}`;
+                  const tierBgImage = getMembershipCardBgImage(level.level);
                   const toggleExpanded = () =>
                     setExpandedLevels((prev) => {
                       const base =
@@ -1228,20 +1221,37 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   return (
                     <div
                       key={level.level}
-                      className={`rounded-[16px] p-3.5 ${
+                      className={`relative overflow-hidden rounded-[16px] border p-3.5 ${
                         isCurrent
-                          ? "bg-brand-surface-warm/65"
+                          ? "border-brand-bronze/35"
                           : isUnlocked
-                            ? "bg-brand-surface-warm/50"
-                            : "bg-brand-surface-warm/35"
+                            ? "border-brand-border/60"
+                            : "border-brand-border/40"
                       }`}
                     >
+                      {tierBgImage && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-cover bg-center"
+                          style={{ backgroundImage: `url(${tierBgImage})` }}
+                        />
+                      )}
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-0 ${
+                          isCurrent
+                            ? "bg-gradient-to-br from-white/40 via-white/25 to-white/15"
+                            : isUnlocked
+                              ? "bg-white/55"
+                              : "bg-white/70"
+                        }`}
+                      />
                       <button
                         type="button"
                         onClick={toggleExpanded}
                         aria-expanded={expanded}
                         aria-controls={bodyId}
-                        className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[10px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20"
+                        className="group relative z-10 flex w-full cursor-pointer items-center justify-between gap-3 rounded-[10px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20"
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -1286,7 +1296,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                             animate={{ height: "auto", opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
                             transition={{ duration: 0.2, ease: "easeOut" }}
-                            className="overflow-hidden"
+                            className="relative z-10 overflow-hidden"
                           >
                             <div id={bodyId}>
                               {/* 权益列表：与会员中心「当前等级权益」卡片同款排版 */}

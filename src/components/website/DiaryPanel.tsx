@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import {
   CalendarCheck,
+  ChartSpline,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -13,7 +14,6 @@ import {
   RefreshCw,
   ScanFace,
   Sparkles,
-  TrendingUp,
   Trophy,
 } from "lucide-react";
 import Link from "next/link";
@@ -808,7 +808,7 @@ export function DiaryPanel({
     <section className="mb-7 pc:mb-0">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className={sectionTitleClass}>
-          <TrendingUp className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
+          <ChartSpline className="h-4 w-4 text-brand-ink-soft/80" strokeWidth={1.6} />
           肌肤变化
         </h3>
       </div>

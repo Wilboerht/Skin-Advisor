@@ -38,6 +38,7 @@ import type { ProductData } from "@/components/website/ProductDrawer";
 import { officialImageSrc } from "@/lib/official-assets";
 import { PanelShell } from "@/components/website/user-center/PanelShell";
 import { POINTS_CHANGED_EVENT, SESSION_EXPIRED_EVENT, fetchWithCsrf } from "@/lib/fetch-client";
+import { MEMBERSHIP_CARD_BG_IMAGES, getMembershipCardBgImage } from "@/lib/membership-card-bg";
 
 /** 与官网 api-client 同语义的轻量封装：非 2xx / success=false 抛错（message 取服务端文案） */
 function buildUrl(path: string, params?: Record<string, string | number | undefined>): string {
@@ -166,15 +167,6 @@ interface PointsData {
     createdAt: string;
   }[];
 }
-
-/** 会员等级卡面背景图（与会员中心保持一致） */
-const MEMBERSHIP_CARD_BG_IMAGES: Record<string, string> = {
-  REGULAR: "/images/membership-card-regular.png",
-  SILVER: "/images/membership-card-silver.jpg",
-  GOLD: "/images/membership-card-gold.png",
-  ADVANCED: "/images/membership-card-gold.png",
-  DIAMOND: "/images/membership-card-diamond.png",
-};
 
 /** 即将过期提示窗口（天） */
 const EXPIRING_WINDOW_DAYS = 30;
@@ -863,9 +855,8 @@ export function PointsMallPanel({
             className="pointer-events-none absolute inset-0 bg-cover bg-center"
             style={{
               backgroundImage: `url(${
-                MEMBERSHIP_CARD_BG_IMAGES[
-                  String(giftsData?.membershipLevel ?? user?.membershipLevel ?? "REGULAR").toUpperCase()
-                ] ?? MEMBERSHIP_CARD_BG_IMAGES.REGULAR
+                getMembershipCardBgImage(giftsData?.membershipLevel ?? user?.membershipLevel) ??
+                MEMBERSHIP_CARD_BG_IMAGES.REGULAR
               })`,
             }}
           />
