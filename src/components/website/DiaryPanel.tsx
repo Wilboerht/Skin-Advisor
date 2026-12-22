@@ -700,7 +700,7 @@ export function DiaryPanel({
             }`}
           >
             <span
-              className={`text-[14px] leading-none tabular-nums ${
+              className={`text-[14px] leading-none tabular-nums text-brand-primary ${
                 selected ? "font-semibold" : "font-medium"
               }`}
             >
