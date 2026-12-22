@@ -618,7 +618,7 @@ export function TopBarShell({
                             aria-label={menuAriaLabel}
                             tabIndex={-1}
                             className={cn(
-                                "fixed inset-0 z-30 flex flex-col items-center justify-start overflow-y-auto overscroll-contain bg-brand-canvas px-6 pt-[calc(4rem+env(safe-area-inset-top,0px))] outline-none pc:justify-center pc:pt-[100px]",
+                                "fixed inset-x-0 bottom-0 top-[calc(4rem+env(safe-area-inset-top,0px))] z-30 flex flex-col items-center justify-start overflow-y-auto overscroll-contain bg-brand-canvas px-6 outline-none pc:top-[calc(100px+env(safe-area-inset-top,0px))] pc:justify-center",
                                 menuBottomPad,
                             )}
                             variants={menuOverlayVariants}
