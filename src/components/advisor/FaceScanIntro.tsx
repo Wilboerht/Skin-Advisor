@@ -60,24 +60,6 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
         onConfirm(skinState);
     };
 
-    const actionCardClass =
-        "group flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-left text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] motion-reduce:transition-none pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0";
-    const actionLabelClass =
-        "text-sm leading-5 font-normal text-foreground pc:text-[18px] pc:leading-[1.5]";
-    const actionIconClass =
-        "flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-bronze-dark pc:size-[28px]";
-    const actionContent = (
-        <>
-            <span className={actionLabelClass}>开始扫描</span>
-            <span aria-hidden="true" className={actionIconClass}>
-                <ArrowRight
-                    className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none pc:size-4"
-                    strokeWidth={1.8}
-                />
-            </span>
-        </>
-    );
-
     return (
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
             <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-8 pt-14 md:pb-10 pc:pt-24">
@@ -209,15 +191,22 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                     </AnimatePresence>
                 </section>
 
-                <button
-                    type="button"
-                    onClick={handleConfirm}
-                    className={cn(actionCardClass, "mt-6")}
-                >
-                    {actionContent}
-                </button>
+                <div className="mt-6 flex justify-center">
+                    <button
+                        type="button"
+                        onClick={handleConfirm}
+                        className="group inline-flex h-[52px] min-w-[220px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand-selected px-8 text-[15px] font-medium tracking-[0.03em] text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-2"
+                    >
+                        <span>开始扫描</span>
+                        <ArrowRight
+                            aria-hidden="true"
+                            className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                            strokeWidth={1.9}
+                        />
+                    </button>
+                </div>
 
-                <div className="mt-3.5 hidden w-full items-start gap-2 px-1 text-left sm:flex">
+                <div className="mt-3.5 hidden w-full items-start justify-center gap-2 px-1 text-left sm:flex">
                     <ShieldCheck
                         className="mt-[2px] h-3.5 w-3.5 shrink-0 text-brand-success/85"
                         strokeWidth={1.6}
