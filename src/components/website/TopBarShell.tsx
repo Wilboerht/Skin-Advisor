@@ -305,10 +305,10 @@ export function TopBarShell({
 
     const mobileNavGroups = mobileGroups.filter((group) => group.kind === "primary");
     const mobileExitGroups = mobileGroups.filter((group) => group.kind === "exit");
-    const mobileUtilityGroups = [
-        ...mobileGroups.filter((group) => group.kind === "secondary"),
-        ...mobileGroups.filter((group) => group.kind === "legal"),
-    ];
+    const mobileUtilityLinks = mobileGroups
+        .filter((group) => group.kind === "secondary" || group.kind === "legal")
+        .flatMap((group) => group.entries);
+    const hasMobileCopyright = mobileGroups.some((group) => group.kind === "legal");
     const menuBottomPad = "pb-[calc(1rem+env(safe-area-inset-bottom,0px))]";
 
     const showSecondaryAccount = (variant === "home" || variant === "flow") && Boolean(onOpenAccount);
@@ -461,76 +461,44 @@ export function TopBarShell({
         );
     };
 
-    const renderMobileUtilityGroup = (group: MobileMenuGroup, motionIndex: number) => (
+    const renderMobileUtilityLinks = () => (
         <m.div
-            key={`${group.kind}-${motionIndex}`}
-            custom={{ index: motionIndex }}
+            custom={{ index: 1 }}
             variants={mobileGroupVariants}
-            className="w-full"
+            className="flex w-full flex-col items-center gap-1.5"
         >
-            {group.kind === "secondary" && (
-                <div className="flex flex-col gap-2">
-                    {group.entries.map(({ item }) => {
-                        const secondaryClass =
-                            "group flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-brand-charcoal/[0.08] bg-white/55 px-5 text-[13px] font-normal tracking-[0.02em] text-brand-charcoal transition-colors hover:border-brand-charcoal/15 hover:bg-white active:scale-[0.99] active:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-current";
-                        const content = (
-                            <>
-                                {item.icon}
-                                <span className="truncate">{item.label}</span>
-                                {item.kind === "link" && item.external ? (
-                                    <ArrowUpRight
+            {mobileUtilityLinks.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center">
+                    {mobileUtilityLinks.map(({ item }, index) => {
+                        const utilityClass =
+                            "inline-flex h-9 cursor-pointer items-center rounded-full px-2.5 text-[12.5px] font-normal tracking-[0.03em] text-brand-charcoal-light transition-colors hover:text-brand-charcoal active:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20";
+                        return (
+                            <Fragment key={item.key}>
+                                {index > 0 && (
+                                    <span
                                         aria-hidden="true"
-                                        className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                                        strokeWidth={1.8}
-                                    />
-                                ) : (
-                                    <ChevronRight
-                                        aria-hidden="true"
-                                        className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-                                        strokeWidth={1.8}
+                                        className="h-3.5 w-px shrink-0 bg-brand-border/80"
                                     />
                                 )}
-                            </>
-                        );
-                        return (
-                            <div key={item.key}>
-                                {renderMobileItemControl(item, secondaryClass, content)}
-                            </div>
+                                {renderMobileItemControl(
+                                    item,
+                                    utilityClass,
+                                    <span className="truncate">
+                                        {item.key === "back-home" ? "中国官网" : item.label}
+                                    </span>,
+                                )}
+                            </Fragment>
                         );
                     })}
                 </div>
             )}
-
-            {group.kind === "legal" && (
-                <div className="flex flex-col items-center gap-1.5">
-                    <div className="flex items-center justify-center">
-                        {group.entries.map(({ item }, index) => {
-                            const legalClass =
-                                "inline-flex h-9 cursor-pointer items-center rounded-full px-2.5 text-[12.5px] font-normal tracking-[0.03em] text-brand-charcoal-light transition-colors hover:text-brand-charcoal active:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20";
-                            return (
-                                <Fragment key={item.key}>
-                                    {index > 0 && (
-                                        <span
-                                            aria-hidden="true"
-                                            className="h-3.5 w-px shrink-0 bg-brand-border/80"
-                                        />
-                                    )}
-                                    {renderMobileItemControl(
-                                        item,
-                                        legalClass,
-                                        <span className="truncate">{item.label}</span>,
-                                    )}
-                                </Fragment>
-                            );
-                        })}
-                    </div>
-                    <p
-                        suppressHydrationWarning
-                        className="text-center text-[11px] font-light leading-[1.4] tracking-[0.03em] text-brand-ink-soft/80"
-                    >
-                        &copy; {new Date().getFullYear()} NIHPLOD. All Rights Reserved.
-                    </p>
-                </div>
+            {hasMobileCopyright && (
+                <p
+                    suppressHydrationWarning
+                    className="text-center text-[11px] font-light leading-[1.4] tracking-[0.03em] text-brand-ink-soft/80"
+                >
+                    &copy; {new Date().getFullYear()} NIHPLOD. All Rights Reserved.
+                </p>
             )}
         </m.div>
     );
@@ -723,11 +691,7 @@ export function TopBarShell({
                                         </m.div>
                                     ))}
                                 </div>
-                                <div className="shrink-0 space-y-2 pb-1">
-                                    {mobileUtilityGroups.map((group, groupIndex) =>
-                                        renderMobileUtilityGroup(group, groupIndex + 1),
-                                    )}
-                                </div>
+                                <div className="shrink-0 pb-1">{renderMobileUtilityLinks()}</div>
                             </div>
 
                             <div
