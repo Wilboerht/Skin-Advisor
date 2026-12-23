@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Loader2, MapPin, ShieldCheck, ArrowRight, LogOut, ChevronDown } from "lucide-react";
+import { Loader2, MapPin, ShieldCheck, ArrowRight, LogOut, ChevronDown, ChevronRight } from "lucide-react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { useToast } from "@/components/ui/Toast";
@@ -11,7 +11,7 @@ import { useLegalDocModal } from "@/components/website/LegalDocModalContext";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const consentCheckboxClass =
-    "mt-0.5 size-5 shrink-0 rounded-[5px] border-brand-bronze/30 bg-card shadow-none focus-visible:ring-brand-bronze/30 data-[state=checked]:border-brand-bronze data-[state=checked]:bg-brand-bronze";
+    "mt-0.5 size-[22px] shrink-0 rounded-full border-control bg-transparent text-white shadow-none focus-visible:ring-ring/30 data-[state=checked]:border-transparent data-[state=checked]:bg-brand-bronze-light data-[state=checked]:text-white [&_svg]:size-3.5 pc:size-[28px] pc:[&_svg]:size-4";
 
 interface OnboardingFlowProps {
     isOpen: boolean;
@@ -435,33 +435,43 @@ export function OnboardingFlowModal({
                                             授权后可结合当地气候生成更贴合的建议；跳过将使用默认气候参数，不影响完成测肤。
                                         </p>
 
-                                        <div className="space-y-4">
+                                        <div className="grid w-full grid-cols-1 gap-4 text-left">
                                             <button
+                                                type="button"
                                                 onClick={handleLocationAcceptWrapper}
                                                 disabled={isLocating}
-                                                className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-wait cursor-pointer transition-colors duration-500 hover:bg-brand-bronze hover:text-white"
+                                                className="flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-70 pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0"
                                             >
-                                                {isLocating ? (
-                                                    <>
-                                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                                        <span>正在定位...</span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <span>允许定位</span>
-                                                        <ArrowRight className="w-4 h-4 transition-transform duration-500 group-hover:translate-x-2" />
-                                                    </>
-                                                )}
+                                                <span className="text-sm leading-5 font-normal text-foreground pc:text-[18px] pc:leading-[1.5]">
+                                                    {isLocating ? "正在定位..." : "允许定位"}
+                                                </span>
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-bronze-dark pc:size-[28px]"
+                                                >
+                                                    {isLocating ? (
+                                                        <Loader2 className="size-3.5 animate-spin pc:size-4" />
+                                                    ) : (
+                                                        <ArrowRight className="size-3.5 pc:size-4" strokeWidth={1.8} />
+                                                    )}
+                                                </span>
                                             </button>
 
-                                            <div>
-                                                <button
-                                                    onClick={handleDecline}
-                                                    className="py-2 text-[13px] tracking-[0.1em] text-muted-foreground hover:text-foreground transition-colors bg-transparent border-none cursor-pointer"
-                                                >
+                                            <button
+                                                type="button"
+                                                onClick={handleDecline}
+                                                className="flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0"
+                                            >
+                                                <span className="text-sm leading-5 font-normal text-foreground pc:text-[18px] pc:leading-[1.5]">
                                                     跳过，使用默认气候参数
-                                                </button>
-                                            </div>
+                                                </span>
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft pc:size-[28px]"
+                                                >
+                                                    <ChevronRight className="size-3.5 pc:size-4" strokeWidth={1.8} />
+                                                </span>
+                                            </button>
                                         </div>
                                     </m.div>
                                 ) : (
@@ -522,10 +532,12 @@ export function OnboardingFlowModal({
                                         {/* Skip */}
                                         <div className="shrink-0 mt-6 md:mt-8 text-center">
                                             <button
+                                                type="button"
                                                 onClick={handleSkipRegion}
-                                                className="text-[13px] tracking-[0.1em] text-muted-foreground hover:text-foreground transition-colors bg-transparent border-none cursor-pointer"
+                                                className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-base text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                             >
                                                 暂不提供
+                                                <ChevronRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                                             </button>
                                         </div>
                                     </m.div>
@@ -540,7 +552,7 @@ export function OnboardingFlowModal({
                                 data-onboarding-slide={currentScreen === "legal"}
                                 aria-hidden={currentScreen !== "legal"}
                                 inert={currentScreen !== "legal" ? true : undefined}
-                                className="h-full flex flex-col items-center justify-center overflow-y-auto overscroll-contain px-6 relative"
+                                className="h-full flex flex-col items-center overflow-y-auto overscroll-contain px-6 py-24 md:py-28 relative"
                                 style={{ backgroundColor: getBgColor(), flex: "0 0 100vw", backfaceVisibility: "hidden" }}
                             >
                                 <div
@@ -550,110 +562,126 @@ export function OnboardingFlowModal({
                                     }}
                                 />
                                 <m.div
-                                    className="relative z-10 w-full max-w-lg text-center"
+                                    className="relative z-10 my-auto w-full max-w-lg text-center"
                                     variants={contentVariants}
                                     initial="hidden"
                                     animate="visible"
                                 >
-                                    <div className="flex justify-center mb-8 text-brand-bronze">
-                                        <ShieldCheck className="h-10 w-10 md:h-12 md:w-12 opacity-90" strokeWidth={1.2} />
+                                    <div className="mb-6 flex justify-center text-brand-bronze">
+                                        <ShieldCheck className="h-10 w-10 opacity-90 md:h-12 md:w-12" strokeWidth={1.2} />
                                     </div>
 
-                                    <h3 className="mb-5 text-2xl md:text-3xl font-sans font-light text-foreground tracking-[0.02em]">
+                                    <h3 className="mb-6 text-2xl font-sans font-light tracking-[0.02em] text-foreground md:text-3xl">
                                         服务确认与授权
                                     </h3>
 
-                                    <label
-                                        className={`mb-7 block max-w-lg cursor-pointer rounded-xl border p-5 text-left transition-colors md:p-6 ${
-                                            isAgreed
-                                                ? "border-brand-bronze/40 bg-accent ring-1 ring-brand-bronze/10"
-                                                : "border-border/80 bg-card/60 hover:border-brand-bronze/20 hover:bg-accent/40"
-                                        }`}
-                                    >
-                                        <div className="flex items-start gap-3.5 md:gap-4">
-                                            <Checkbox
-                                                id="legal-agree"
-                                                checked={isAgreed}
-                                                onCheckedChange={(checked) =>
-                                                    setIsAgreed(checked === true)
-                                                }
-                                                className={consentCheckboxClass}
-                                            />
-                                            <span className="text-sm leading-relaxed text-muted-foreground select-none md:text-base">
-                                                根据相关法律法规，请确认您已年满 14 周岁，且已阅读并同意我们的
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.preventDefault();
-                                                        e.stopPropagation();
-                                                        openLegalDoc("privacy");
-                                                    }}
-                                                    className="mx-1 text-foreground/75 underline decoration-brand-charcoal/20 underline-offset-2 transition-colors hover:text-foreground cursor-pointer"
-                                                >
-                                                    隐私政策
-                                                </button>
-                                                与
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.preventDefault();
-                                                        e.stopPropagation();
-                                                        openLegalDoc("terms");
-                                                    }}
-                                                    className="mx-1 text-foreground/75 underline decoration-brand-charcoal/20 underline-offset-2 transition-colors hover:text-foreground cursor-pointer"
-                                                >
-                                                    服务条款
-                                                </button>
-                                                。
-                                            </span>
-                                        </div>
-                                    </label>
+                                    <div className="space-y-3.5">
+                                        <label
+                                            className={`block cursor-pointer rounded-[24px] px-5 py-4 text-left transition-colors pc:rounded-[32px] pc:px-7 pc:py-6 ${
+                                                isAgreed
+                                                    ? "bg-brand-selected hover:bg-brand-selected"
+                                                    : "bg-card hover:bg-brand-surface-warm"
+                                            }`}
+                                        >
+                                            <div className="flex items-start gap-3.5 md:gap-4">
+                                                <Checkbox
+                                                    id="legal-agree"
+                                                    checked={isAgreed}
+                                                    onCheckedChange={(checked) =>
+                                                        setIsAgreed(checked === true)
+                                                    }
+                                                    className={consentCheckboxClass}
+                                                />
+                                                <span className="min-w-0 flex-1 select-none">
+                                                    <span className="block text-[14.5px] font-medium leading-[1.5] text-brand-charcoal">
+                                                        年龄与条款确认
+                                                    </span>
+                                                    <span className="mt-1 block text-[13px] leading-[1.75] text-muted-foreground md:text-sm md:leading-[1.75]">
+                                                        根据相关法律法规，请确认您已年满 14 周岁，且已阅读并同意我们的
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                e.stopPropagation();
+                                                                openLegalDoc("privacy");
+                                                            }}
+                                                            className="mx-1 font-medium text-brand-charcoal underline decoration-brand-charcoal/25 underline-offset-[3px] transition-colors hover:text-brand-primary cursor-pointer"
+                                                        >
+                                                            隐私政策
+                                                        </button>
+                                                        与
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                e.stopPropagation();
+                                                                openLegalDoc("terms");
+                                                            }}
+                                                            className="mx-1 font-medium text-brand-charcoal underline decoration-brand-charcoal/25 underline-offset-[3px] transition-colors hover:text-brand-primary cursor-pointer"
+                                                        >
+                                                            服务条款
+                                                        </button>
+                                                        。
+                                                    </span>
+                                                </span>
+                                            </div>
+                                        </label>
 
-                                    <label
-                                        className={`mb-7 block max-w-lg cursor-pointer rounded-xl border p-5 text-left transition-colors md:p-6 ${
-                                            isSensitiveAgreed
-                                                ? "border-brand-bronze/40 bg-accent ring-1 ring-brand-bronze/10"
-                                                : "border-border/80 bg-card/60 hover:border-brand-bronze/20 hover:bg-accent/40"
-                                        }`}
-                                    >
-                                        <div className="flex items-start gap-3.5 md:gap-4">
-                                            <Checkbox
-                                                id="legal-sensitive-agree"
-                                                checked={isSensitiveAgreed}
-                                                onCheckedChange={(checked) =>
-                                                    setIsSensitiveAgreed(checked === true)
-                                                }
-                                                className={consentCheckboxClass}
-                                            />
-                                            <span className="text-sm leading-relaxed text-muted-foreground select-none md:text-base">
-                                                我单独同意处理我的面部照片、肤质与健康状况，并用于第三方 AI 服务（DeepSeek/Qwen）分析。
-                                                我理解此类信息属于敏感个人信息；如拒绝，将无法使用 AI 测肤，但不影响其他服务。
-                                            </span>
-                                        </div>
-                                    </label>
+                                        <label
+                                            className={`block cursor-pointer rounded-[24px] px-5 py-4 text-left transition-colors pc:rounded-[32px] pc:px-7 pc:py-6 ${
+                                                isSensitiveAgreed
+                                                    ? "bg-brand-selected hover:bg-brand-selected"
+                                                    : "bg-card hover:bg-brand-surface-warm"
+                                            }`}
+                                        >
+                                            <div className="flex items-start gap-3.5 md:gap-4">
+                                                <Checkbox
+                                                    id="legal-sensitive-agree"
+                                                    checked={isSensitiveAgreed}
+                                                    onCheckedChange={(checked) =>
+                                                        setIsSensitiveAgreed(checked === true)
+                                                    }
+                                                    className={consentCheckboxClass}
+                                                />
+                                                <span className="min-w-0 flex-1 select-none">
+                                                    <span className="block text-[14.5px] font-medium leading-[1.5] text-brand-charcoal">
+                                                        敏感信息处理授权
+                                                    </span>
+                                                    <span className="mt-1 block text-[13px] leading-[1.75] text-muted-foreground md:text-sm md:leading-[1.75]">
+                                                        我单独同意处理我的面部照片、肤质与健康状况，并用于第三方 AI 服务（DeepSeek/Qwen）分析。
+                                                        我理解此类信息属于敏感个人信息；如拒绝，将无法使用 AI 测肤，但不影响其他服务。
+                                                    </span>
+                                                </span>
+                                            </div>
+                                        </label>
+                                    </div>
 
-                                     <div className="flex flex-col items-center space-y-4">
+                                    <div className="mt-7 flex w-full flex-col items-center gap-2.5">
                                         <button
+                                            type="button"
                                             onClick={handleLegalSubmit}
                                             disabled={!isAgreed || !isSensitiveAgreed || isFinishing}
-                                            className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors duration-500 hover:bg-brand-bronze hover:text-white"
+                                            className="flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-left text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0"
                                         >
-                                            {isFinishing ? (
-                                                <>
-                                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                                    <span>处理中...</span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <span>开始测试</span>
-                                                    <ArrowRight className="w-4 h-4 transition-transform duration-500 group-hover:translate-x-2" />
-                                                </>
-                                            )}
+                                            <span className="text-sm leading-5 font-normal text-foreground pc:text-[18px] pc:leading-[1.5]">
+                                                {isFinishing ? "处理中..." : "开始测试"}
+                                            </span>
+                                            <span
+                                                aria-hidden="true"
+                                                className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-bronze-dark pc:size-[28px]"
+                                            >
+                                                {isFinishing ? (
+                                                    <Loader2 className="size-3.5 animate-spin pc:size-4" />
+                                                ) : (
+                                                    <ArrowRight className="size-3.5 pc:size-4" strokeWidth={1.8} />
+                                                )}
+                                            </span>
                                         </button>
 
                                         <button
+                                            type="button"
                                             onClick={onClose}
-                                            className="py-2 text-[13px] tracking-[0.1em] text-muted-foreground hover:text-foreground transition-colors bg-transparent border-none cursor-pointer"
+                                            className="inline-flex cursor-pointer items-center rounded-sm px-2 py-1.5 text-base text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         >
                                             暂不测试
                                         </button>

@@ -734,8 +734,8 @@ export function AccountRootView({
           </section>
         </div>
 
-        {/* 移动端退出登录（桌面端在用户中心侧边栏） */}
-        <div className="mt-6 md:hidden">
+        {/* 移动端退出登录（桌面端在用户中心侧边栏）；上下留白均为 24px（含 PanelShell 底部 pb-3） */}
+        <div className="mt-6 pb-3 md:hidden">
           <button
             type="button"
             onClick={onRequestLogout}
