@@ -20,7 +20,7 @@ const ITEM_TITLE_CLASS = "text-[14.5px] font-medium leading-[1.5] text-brand-cha
 const BODY_CLASS =
     "text-[13px] font-light leading-[1.8] text-brand-charcoal-light sm:text-[14px] sm:leading-[1.85]";
 const STEP_BADGE_CLASS =
-    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-bronze/25 bg-brand-surface text-[11.5px] font-medium tabular-nums text-brand-bronze-dark";
+    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[11.5px] font-medium tabular-nums";
 
 interface SkinTypeModalProps {
     data: SkinTypeData | null;
@@ -93,6 +93,11 @@ export function SkinTypeModal({
     }, [data]);
     const renderedData = data ?? lastData;
     const accent = renderedData ? getFactionAccent(renderedData.ipKey) : "#C9A86C";
+    const stepBadgeStyle = {
+        borderColor: `color-mix(in srgb, ${accent} 42%, transparent)`,
+        backgroundColor: `color-mix(in srgb, ${accent} 14%, #FBF8F1)`,
+        color: `color-mix(in srgb, ${accent} 26%, #173E55)`,
+    };
     const mobileCtaClass =
         "group inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-6 text-[15px] font-medium tracking-[0.03em] transition-[filter,transform] hover:brightness-[1.02] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-2";
     const mobileCtaStyle = {
@@ -163,7 +168,7 @@ export function SkinTypeModal({
         >
             {renderedData && (
                 <div className="flex h-full min-h-0">
-                    <aside className="hidden w-[340px] shrink-0 flex-col items-center justify-center gap-7 border-r border-border/60 bg-[#F7F2E9]/70 px-8 pc:flex">
+                    <aside className="hidden w-[340px] shrink-0 flex-col items-center justify-center gap-7 border-r border-border/60 bg-brand-surface-warm/60 px-8 pc:flex">
                         <FactionPortrait
                             data={renderedData}
                             className="w-full"
@@ -181,13 +186,13 @@ export function SkinTypeModal({
 
                     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide">
                         <div className="mx-auto w-full max-w-[780px] px-6 pb-10 pt-5 sm:px-8 sm:pb-20 pc:px-12 pc:pb-20">
-                            <div className="flex flex-col items-center text-center pc:hidden">
+                            <div className="flex flex-col items-center pc:hidden">
                                 <FactionPortrait
                                     data={renderedData}
-                                    className="mb-5"
-                                    frameClassName="h-[190px] sm:h-[210px]"
+                                    className="mb-4"
+                                    frameClassName="h-[160px] sm:h-[190px]"
                                 />
-                                <p className={cn("mx-auto max-w-3xl text-center", BODY_CLASS)}>
+                                <p className={cn("w-full max-w-3xl text-left", BODY_CLASS)}>
                                     {renderedData.m1.intro || renderedData.m1.persona}
                                 </p>
                             </div>
@@ -208,7 +213,7 @@ export function SkinTypeModal({
                                                     key={index}
                                                     className="flex gap-3.5 py-3.5 first:pt-0 last:pb-0"
                                                 >
-                                                    <span className={STEP_BADGE_CLASS}>
+                                                    <span className={STEP_BADGE_CLASS} style={stepBadgeStyle}>
                                                         {String(index + 1).padStart(2, "0")}
                                                     </span>
                                                     <div className="min-w-0 flex-1">
@@ -260,7 +265,7 @@ export function SkinTypeModal({
                                             )}
                                         </div>
                                         {renderedData.m4?.note && (
-                                            <p className="mt-3.5 rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/60 px-4 py-3 text-[12.5px] font-light leading-[1.75] text-brand-ink-soft">
+                                            <p className="mt-3.5 rounded-[18px] bg-brand-surface-warm/65 px-4 py-3 text-[12.5px] font-light leading-[1.75] text-brand-ink-soft">
                                                 {renderedData.m4.note}
                                             </p>
                                         )}
@@ -296,7 +301,7 @@ export function SkinTypeModal({
                                                             key={index}
                                                             className="flex gap-3.5 py-3.5 first:pt-0 last:pb-0"
                                                         >
-                                                            <span className={STEP_BADGE_CLASS}>
+                                                            <span className={STEP_BADGE_CLASS} style={stepBadgeStyle}>
                                                                 {String(index + 1).padStart(2, "0")}
                                                             </span>
                                                             <div className="min-w-0 flex-1">
@@ -313,7 +318,7 @@ export function SkinTypeModal({
                                             </div>
                                         )}
                                         {renderedData.m7.onlyOneSet && (
-                                            <div className="mt-4 rounded-[16px] border border-brand-border/60 bg-brand-surface/70 px-4 py-3.5">
+                                            <div className="mt-4 rounded-[18px] bg-brand-surface-warm/65 px-4 py-3.5">
                                                 <p className="text-[12px] font-medium tracking-[0.04em] text-brand-bronze-dark">
                                                     参考护理组合
                                                 </p>
