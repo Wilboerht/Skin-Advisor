@@ -384,8 +384,8 @@ export function AddressSection({
             className="space-y-2.5"
           >
             {addresses.length === 0 ? (
-              <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 px-4 py-7 text-center">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/65">
+              <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-[24px] bg-brand-surface-warm/65 px-4 py-7 text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-card/75 text-brand-ink-soft/65">
                   <MapPin className="h-[18px] w-[18px]" strokeWidth={1.6} />
                 </span>
                 <p className="text-[13px] font-medium text-brand-charcoal">暂无收货地址</p>
@@ -398,14 +398,14 @@ export function AddressSection({
                 {addresses.map((address) => (
                   <div
                     key={address.id}
-                    className="rounded-[18px] bg-brand-surface-warm/60 px-4 py-3.5"
+                    className="rounded-[24px] bg-brand-surface-warm/70 px-4 py-4"
                   >
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="text-[15px] font-medium tracking-[0.01em] text-brand-charcoal">
                         {address.recipient}
                       </span>
                       {address.isDefault && (
-                        <span className="inline-flex items-center rounded-full bg-brand-warning/15 px-2 py-0.5 text-[10.5px] font-normal tracking-[0.02em] text-brand-bronze-dark">
+                        <span className="inline-flex items-center rounded-full bg-card/75 px-2 py-0.5 text-[10.5px] font-normal tracking-[0.02em] text-brand-bronze-dark ring-1 ring-brand-bronze/15">
                           默认
                         </span>
                       )}
@@ -433,7 +433,7 @@ export function AddressSection({
                           type="button"
                           onClick={() => setConfirmingDeleteId(null)}
                           disabled={deleting}
-                          className="inline-flex h-8 items-center rounded-full bg-white/70 px-3 text-[12px] font-light text-brand-ink-soft transition-colors hover:bg-white hover:text-brand-charcoal disabled:opacity-50 cursor-pointer"
+                          className="inline-flex h-8 cursor-pointer items-center rounded-full border border-brand-border/70 bg-card/60 px-3 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           取消
                         </button>
@@ -446,7 +446,7 @@ export function AddressSection({
                             setConfirmingDeleteId(null);
                             startEdit(address);
                           }}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/70 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white active:scale-[0.98] cursor-pointer"
+                          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98]"
                         >
                           <Pencil className="size-3.5" strokeWidth={1.6} />
                           编辑
@@ -454,7 +454,7 @@ export function AddressSection({
                         <button
                           type="button"
                           onClick={() => setConfirmingDeleteId(address.id)}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/70 px-3.5 text-[12px] font-normal text-brand-ink-soft transition-colors hover:bg-white hover:text-destructive active:scale-[0.98] cursor-pointer"
+                          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12px] font-normal text-brand-ink-soft transition-colors hover:bg-destructive/10 hover:text-destructive active:scale-[0.98]"
                         >
                           <Trash2 className="size-3.5" strokeWidth={1.6} />
                           删除
@@ -477,7 +477,7 @@ export function AddressSection({
                 resetForm();
                 setShowForm(true);
               }}
-              className="flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-brand-charcoal/15 bg-brand-surface-warm/60 px-6 text-[13px] font-normal tracking-[0.02em] text-brand-charcoal transition-colors hover:border-brand-charcoal/25 hover:bg-brand-surface-warm/80 active:scale-[0.99] cursor-pointer md:w-auto"
+              className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand-selected px-6 text-[13px] font-medium tracking-[0.02em] text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-2 md:w-auto"
             >
               <Plus className="size-4" strokeWidth={1.8} />
               新增地址

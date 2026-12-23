@@ -73,7 +73,7 @@ export function PasswordSection({
     };
 
     const handleSendSetCode = async () => {
-        if (countdown > 0) return;
+        if (countdown > 0 || saving) return;
         try {
             const data = await request("/api/user/password/set-code", {
                 method: "POST",
@@ -171,6 +171,7 @@ export function PasswordSection({
                         type="password"
                         autoComplete="current-password"
                         value={oldPassword}
+                        disabled={saving}
                         onChange={(event) => setOldPassword(event.target.value)}
                         className={ACCOUNT_FORM_INPUT_CLASS}
                     />
@@ -189,6 +190,7 @@ export function PasswordSection({
                             inputMode="numeric"
                             maxLength={6}
                             value={setCode}
+                            disabled={saving}
                             onChange={(event) =>
                                 setSetCode(event.target.value.replace(/\D/g, ""))
                             }
@@ -199,7 +201,7 @@ export function PasswordSection({
                     <button
                         type="button"
                         onClick={() => void handleSendSetCode()}
-                        disabled={countdown > 0}
+                        disabled={saving || countdown > 0}
                         className={ACCOUNT_FORM_CODE_BUTTON_CLASS}
                     >
                         {countdown > 0
@@ -219,6 +221,7 @@ export function PasswordSection({
                     type="password"
                     autoComplete="new-password"
                     value={newPassword}
+                    disabled={saving}
                     onChange={(event) => setNewPassword(event.target.value)}
                     className={ACCOUNT_FORM_INPUT_CLASS}
                 />
@@ -234,6 +237,7 @@ export function PasswordSection({
                     type="password"
                     autoComplete="new-password"
                     value={confirmPassword}
+                    disabled={saving}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     className={ACCOUNT_FORM_INPUT_CLASS}
                 />

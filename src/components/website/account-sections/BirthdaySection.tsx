@@ -207,7 +207,7 @@ export function BirthdaySection({
         return (
             <div className="max-w-md space-y-3.5">
                 <p className={ACCOUNT_FORM_HINT_CLASS}>生日设置后不可修改。</p>
-                <div className="flex min-h-[140px] flex-col items-center justify-center gap-2 rounded-[20px] bg-brand-surface-warm/45 px-4 py-6 text-center">
+                <div className="flex min-h-[140px] flex-col items-center justify-center gap-2 rounded-[24px] bg-brand-surface-warm/65 px-4 py-6 text-center">
                     <Lock className="h-4 w-4 text-brand-ink-soft/70" strokeWidth={1.6} />
                     <p className="text-[17px] font-medium tabular-nums tracking-[0.02em] text-brand-charcoal">
                         {lockedDisplay || "日期暂不可见"}
@@ -221,7 +221,7 @@ export function BirthdaySection({
                         type="button"
                         onClick={onCancel}
                         disabled={saving}
-                        className={`${ACCOUNT_FORM_SECONDARY_BUTTON_CLASS} w-full border border-brand-charcoal/15`}
+                        className={`${ACCOUNT_FORM_SECONDARY_BUTTON_CLASS} w-full`}
                       >
                         返回
                       </button>
@@ -257,11 +257,11 @@ export function BirthdaySection({
                 生日仅可设置一次，设置后不可修改，请谨慎选择。
             </p>
 
-            <div className="overflow-hidden rounded-[20px] bg-brand-surface-warm/45 px-1 py-1">
+            <div className="overflow-hidden rounded-[24px] bg-brand-surface-warm/65 px-1 py-1">
                 <div className="relative h-[200px]">
                     <div
                         aria-hidden
-                        className="pointer-events-none absolute inset-x-2 top-1/2 z-0 h-10 -translate-y-1/2 rounded-[14px] bg-white/75 shadow-[0_1px_3px_rgba(23,62,85,0.05)]"
+                        className="pointer-events-none absolute inset-x-2 top-1/2 z-0 h-10 -translate-y-1/2 rounded-[14px] bg-card shadow-[0_1px_3px_rgba(23,62,85,0.06)] ring-1 ring-brand-charcoal/[0.04]"
                     />
                     <div
                         className="relative z-10 flex h-full"

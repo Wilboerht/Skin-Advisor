@@ -7,6 +7,7 @@ import {
     ACCOUNT_FORM_PRIMARY_BUTTON_CLASS,
     ACCOUNT_FORM_SECONDARY_BUTTON_CLASS,
 } from "@/components/website/account-styles";
+import { cn } from "@/lib/utils";
 
 type GenderValue = "male" | "female" | null;
 
@@ -38,7 +39,7 @@ export function GenderSection({
                 用于会员服务与个性化推荐，可随时修改。
             </p>
 
-            <div role="radiogroup" aria-label="性别" className="space-y-2">
+            <div role="radiogroup" aria-label="性别" className="space-y-2.5">
                 {GENDER_OPTIONS.map((option) => {
                     const active = selected === option.value;
                     return (
@@ -49,27 +50,30 @@ export function GenderSection({
                             aria-checked={active}
                             disabled={saving}
                             onClick={() => setSelected(option.value)}
-                            className={`flex h-12 w-full items-center justify-between rounded-full px-4 text-left transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer ${
+                            className={cn(
+                                "flex min-h-[60px] w-full cursor-pointer items-center justify-between rounded-[18px] px-4 py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50",
                                 active
-                                    ? "bg-brand-surface-warm text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)] ring-1 ring-brand-charcoal/10"
-                                    : "bg-brand-surface-warm/40 text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal"
-                            }`}
+                                    ? "bg-brand-selected text-brand-charcoal"
+                                    : "bg-brand-surface-warm/60 text-brand-charcoal-light hover:bg-brand-surface-warm/85",
+                            )}
                         >
                             <span
-                                className={`text-[14px] tracking-[0.01em] ${
-                                    active ? "font-medium" : "font-normal"
-                                }`}
+                                className={cn(
+                                    "text-[14.5px] tracking-[0.01em]",
+                                    active ? "font-medium" : "font-normal",
+                                )}
                             >
                                 {option.label}
                             </span>
                             <span
-                                className={`flex h-5 w-5 items-center justify-center rounded-full transition-colors ${
+                                className={cn(
+                                    "flex size-[22px] shrink-0 items-center justify-center rounded-full border transition-colors",
                                     active
-                                        ? "bg-brand-charcoal text-white"
-                                        : "bg-white/55 text-transparent"
-                                }`}
+                                        ? "border-transparent bg-brand-bronze-light text-white"
+                                        : "border-control bg-transparent text-transparent",
+                                )}
                             >
-                                <Check className="h-3 w-3" strokeWidth={2.4} />
+                                <Check className="size-3.5" strokeWidth={2.2} />
                             </span>
                         </button>
                     );

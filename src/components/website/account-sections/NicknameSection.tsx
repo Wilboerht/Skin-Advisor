@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/Input";
 import {
     ACCOUNT_FORM_HINT_CLASS,
     ACCOUNT_FORM_INPUT_CLASS,
+    ACCOUNT_FORM_LABEL_CLASS,
     ACCOUNT_FORM_PRIMARY_BUTTON_CLASS,
     ACCOUNT_FORM_SECONDARY_BUTTON_CLASS,
 } from "@/components/website/account-styles";
@@ -48,7 +49,7 @@ export function NicknameSection({
                 <div className="mb-1.5 flex items-center justify-between">
                     <label
                         htmlFor="acct-nickname"
-                        className="block text-[12px] font-light tracking-[0.02em] text-brand-ink-soft"
+                        className={ACCOUNT_FORM_LABEL_CLASS}
                     >
                         昵称<span className="ml-0.5 text-destructive">*</span>
                     </label>

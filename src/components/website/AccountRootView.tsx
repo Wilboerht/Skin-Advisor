@@ -591,7 +591,7 @@ export function AccountRootView({
             <button
               type="button"
               onClick={() => changeSubView("nickname")}
-              className="flex w-full items-center justify-between gap-3 rounded-[14px] px-3 py-3 text-left transition-colors active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/15 cursor-pointer"
+              className="flex w-full items-center justify-between gap-3 rounded-[18px] px-3 py-3.5 text-left transition-colors hover:bg-white/45 active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
               <div className="flex min-w-0 items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
@@ -601,8 +601,8 @@ export function AccountRootView({
                   <p className="truncate text-[14px] font-medium text-brand-charcoal">{displayName}</p>
                 </div>
               </div>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
-                <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
+                <ChevronRight className="size-3.5" strokeWidth={1.8} />
               </span>
             </button>
           </div>
@@ -612,7 +612,7 @@ export function AccountRootView({
             <button
               type="button"
               onClick={() => changeSubView("gender")}
-              className="flex w-full items-center justify-between gap-3 rounded-[14px] px-3 py-3 text-left transition-colors active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/15 cursor-pointer"
+              className="flex w-full items-center justify-between gap-3 rounded-[18px] px-3 py-3.5 text-left transition-colors hover:bg-white/45 active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
               <div className="flex min-w-0 items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
@@ -622,8 +622,8 @@ export function AccountRootView({
                   <p className="truncate text-[14px] font-medium text-brand-charcoal">{genderLabel}</p>
                 </div>
               </div>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
-                <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
+                <ChevronRight className="size-3.5" strokeWidth={1.8} />
               </span>
             </button>
           </div>
@@ -633,7 +633,7 @@ export function AccountRootView({
             <button
               type="button"
               onClick={() => changeSubView("birthday")}
-              className="flex w-full items-center justify-between gap-3 rounded-[14px] px-3 py-3 text-left transition-colors active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/15 cursor-pointer"
+              className="flex w-full items-center justify-between gap-3 rounded-[18px] px-3 py-3.5 text-left transition-colors hover:bg-white/45 active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
               <div className="flex min-w-0 items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
@@ -646,8 +646,8 @@ export function AccountRootView({
                   <p className="truncate text-[14px] font-medium text-brand-charcoal">{birthdayDisplay}</p>
                 </div>
               </div>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
-                <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
+                <ChevronRight className="size-3.5" strokeWidth={1.8} />
               </span>
             </button>
           </div>
@@ -665,7 +665,7 @@ export function AccountRootView({
             <button
               type="button"
               onClick={() => changeSubView("phone")}
-              className="flex w-full items-center justify-between gap-3 rounded-[14px] px-3 py-3 text-left transition-colors active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/15 cursor-pointer"
+              className="flex w-full items-center justify-between gap-3 rounded-[18px] px-3 py-3.5 text-left transition-colors hover:bg-white/45 active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
               <div className="flex min-w-0 items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
@@ -675,8 +675,8 @@ export function AccountRootView({
                   <p className="truncate text-[14px] font-medium text-brand-charcoal">{phoneLabel}</p>
                 </div>
               </div>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
-                <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
+                <ChevronRight className="size-3.5" strokeWidth={1.8} />
               </span>
             </button>
           </div>
@@ -686,7 +686,7 @@ export function AccountRootView({
             <button
               type="button"
               onClick={() => changeSubView("password")}
-              className="flex w-full items-center justify-between gap-3 rounded-[14px] px-3 py-3 text-left transition-colors active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/15 cursor-pointer"
+              className="flex w-full items-center justify-between gap-3 rounded-[18px] px-3 py-3.5 text-left transition-colors hover:bg-white/45 active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
               <div className="flex min-w-0 items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
@@ -696,8 +696,8 @@ export function AccountRootView({
                   <p className="truncate text-[14px] font-medium text-brand-charcoal">{passwordLabel}</p>
                 </div>
               </div>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
-                <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
+                <ChevronRight className="size-3.5" strokeWidth={1.8} />
               </span>
             </button>
           </div>
@@ -715,7 +715,7 @@ export function AccountRootView({
             <button
               type="button"
               onClick={() => changeSubView("address")}
-              className="flex w-full items-center justify-between gap-3 rounded-[14px] px-3 py-3 text-left transition-colors active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/15 cursor-pointer"
+              className="flex w-full items-center justify-between gap-3 rounded-[18px] px-3 py-3.5 text-left transition-colors hover:bg-white/45 active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
               <div className="flex min-w-0 items-center gap-3 md:gap-6">
                 <div className="w-[4.5rem] shrink-0 md:w-20">
@@ -725,8 +725,8 @@ export function AccountRootView({
                   <p className="truncate text-[14px] font-medium text-brand-charcoal">{addressLabel}</p>
                 </div>
               </div>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
-                <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
+                <ChevronRight className="size-3.5" strokeWidth={1.8} />
               </span>
             </button>
           </div>
@@ -739,7 +739,7 @@ export function AccountRootView({
           <button
             type="button"
             onClick={onRequestLogout}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-full text-[13px] font-light tracking-[0.04em] text-brand-ink-soft/80 transition-colors hover:bg-brand-surface-warm/55 hover:text-brand-charcoal active:bg-brand-surface-warm/70 cursor-pointer"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-full text-[13.5px] font-normal tracking-[0.02em] text-brand-ink-soft transition-colors hover:bg-brand-surface-warm/55 hover:text-brand-charcoal active:bg-brand-surface-warm/70 cursor-pointer"
           >
             <LogOut className="h-4 w-4" strokeWidth={1.6} />
             退出登录

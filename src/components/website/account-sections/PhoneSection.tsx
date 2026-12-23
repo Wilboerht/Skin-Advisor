@@ -152,6 +152,7 @@ export function PhoneSection({
                     inputMode="numeric"
                     maxLength={11}
                     value={newPhone}
+                    disabled={saving}
                     onChange={(event) =>
                         setNewPhone(event.target.value.replace(/\D/g, ""))
                     }
@@ -172,6 +173,7 @@ export function PhoneSection({
                             inputMode="numeric"
                             maxLength={6}
                             value={currentCode}
+                            disabled={saving}
                             onChange={(event) =>
                                 setCurrentCode(
                                     event.target.value.replace(/\D/g, ""),
@@ -185,7 +187,9 @@ export function PhoneSection({
                         type="button"
                         onClick={() => void sendCode("current")}
                         disabled={
-                            countdowns.current > 0 || sending === "current"
+                            saving ||
+                            countdowns.current > 0 ||
+                            sending === "current"
                         }
                         className={ACCOUNT_FORM_CODE_BUTTON_CLASS}
                     >
@@ -211,6 +215,7 @@ export function PhoneSection({
                         inputMode="numeric"
                         maxLength={6}
                         value={newCode}
+                        disabled={saving}
                         onChange={(event) =>
                             setNewCode(event.target.value.replace(/\D/g, ""))
                         }
@@ -221,7 +226,7 @@ export function PhoneSection({
                 <button
                     type="button"
                     onClick={() => void sendCode("new")}
-                    disabled={countdowns.new > 0 || sending === "new"}
+                    disabled={saving || countdowns.new > 0 || sending === "new"}
                     className={ACCOUNT_FORM_CODE_BUTTON_CLASS}
                 >
                     {sending === "new" ? (
