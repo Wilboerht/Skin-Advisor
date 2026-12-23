@@ -228,7 +228,7 @@ export function CheckInModal({
                         )}
                     </SpecularButton>
                     {noteHint && (
-                        <p className="mt-2.5 text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft">
+                        <p className="mt-2.5 text-center text-[12px] font-light leading-relaxed text-brand-ink-soft">
                             {noteHint}
                         </p>
                     )}
@@ -237,14 +237,14 @@ export function CheckInModal({
         >
             <div className="space-y-5">
                 <section className="space-y-2.5">
-                    <h3 className="text-[13px] font-medium tracking-[0.01em] text-brand-charcoal">
+                    <h3 className="text-[13.5px] font-medium tracking-[0.01em] text-brand-charcoal">
                         肌肤状态
                     </h3>
                     <RadioGroup
                         value={skinState}
                         onValueChange={setSkinState}
                         aria-label="肌肤状态"
-                        className="grid grid-cols-5 gap-1 rounded-[18px] border border-brand-border/50 bg-brand-surface-warm/55 p-1.5"
+                        className="grid grid-cols-5 gap-1 rounded-[20px] bg-brand-surface-warm/65 p-1.5 focus-within:ring-2 focus-within:ring-ring"
                     >
                         {STATE_KEYS.map((key) => {
                             const meta = STATE_META[key];
@@ -256,10 +256,10 @@ export function CheckInModal({
                                     key={key}
                                     htmlFor={id}
                                     className={cn(
-                                        "flex h-[66px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] text-center transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-charcoal/20",
+                                        "flex h-[66px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[16px] text-center transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-charcoal/20",
                                         selected
-                                            ? "bg-card text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.1)] ring-1 ring-brand-bronze/30"
-                                            : "text-brand-ink-soft hover:bg-white/55",
+                                            ? "bg-card text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.08)]"
+                                            : "text-brand-ink-soft hover:bg-card/50",
                                     )}
                                 >
                                     <RadioGroupItem
@@ -303,7 +303,7 @@ export function CheckInModal({
                     ].map((group, groupIndex) => (
                         <section key={group.caption}>
                             <div className="mb-2.5 flex items-center justify-between gap-2">
-                                <h3 className="text-[13px] font-medium tracking-[0.01em] text-brand-charcoal">
+                                <h3 className="text-[13.5px] font-medium tracking-[0.01em] text-brand-charcoal">
                                     {group.caption}
                                 </h3>
                                 {groupIndex === 0 && (
@@ -333,10 +333,10 @@ export function CheckInModal({
                                             onClick={() => toggleTag(tag)}
                                             aria-pressed={selected}
                                             className={cn(
-                                                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[12.5px] transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20",
+                                                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-[12.5px] transition-colors duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                                 selected
-                                                    ? "bg-white font-medium text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.08)] ring-1 ring-brand-bronze/40"
-                                                    : "bg-brand-surface-warm/50 font-light text-brand-charcoal-light hover:bg-brand-surface-warm/80 hover:text-brand-charcoal",
+                                                    ? "border-brand-bronze/25 bg-brand-selected font-medium text-brand-charcoal"
+                                                    : "border-brand-border/70 bg-card/55 font-light text-brand-charcoal-light hover:bg-brand-surface-warm hover:text-brand-charcoal",
                                             )}
                                         >
                                             {selected && (
@@ -359,7 +359,7 @@ export function CheckInModal({
                     <div className="flex items-center justify-between gap-2">
                         <label
                             htmlFor="checkin-note"
-                            className="text-[13px] font-medium tracking-[0.01em] text-brand-charcoal"
+                            className="text-[13.5px] font-medium tracking-[0.01em] text-brand-charcoal"
                         >
                             备注（选填）
                         </label>
@@ -377,7 +377,7 @@ export function CheckInModal({
                         maxLength={200}
                         aria-label="肌肤备注"
                         placeholder="今天用了什么、肌肤有什么变化…"
-                        className="w-full resize-none rounded-[16px] border border-brand-border/60 bg-brand-surface-warm/35 px-3.5 py-3 text-[14px] font-light leading-[1.8] text-brand-charcoal outline-none transition-colors placeholder:text-brand-ink-soft/60 focus:border-brand-bronze/45 focus:bg-white/60 focus:ring-2 focus:ring-brand-bronze/10"
+                        className="w-full resize-none rounded-[18px] border border-brand-border/60 bg-card/55 px-3.5 py-3 text-[14px] font-light leading-[1.8] text-brand-charcoal outline-none transition-colors placeholder:text-brand-ink-soft/60 focus:border-brand-charcoal/30 focus:bg-card focus:ring-2 focus:ring-brand-charcoal/10"
                     />
                 </section>
             </div>

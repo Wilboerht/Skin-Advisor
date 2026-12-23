@@ -593,7 +593,7 @@ export function DiaryPanel({
   // 桌面端由标题行 headerExtra 承载（滚动时常驻可见），移动端在「打卡记录」标题下方单独一行、内容宽度；
   // 仅有过打卡记录时显示（新用户由时间线空态引导，避免同屏重复 CTA）
   const actionPillClass =
-    "shrink-0 inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] cursor-pointer";
+    "shrink-0 inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98]";
   const goTestLink = (
     <Link href={testEntryHref} className={actionPillClass}>
       去测肤
@@ -1147,7 +1147,7 @@ export function DiaryPanel({
                             pendingScrollResetRef.current = true;
                             onHistoryViewChange(false);
                           }}
-                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm cursor-pointer"
+                          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm"
                         >
                           <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
                           返回护肤档案
@@ -1181,7 +1181,7 @@ export function DiaryPanel({
                             pendingScrollResetRef.current = true;
                             onFeedbackViewChange(false);
                           }}
-                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm cursor-pointer"
+                          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm"
                         >
                           <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
                           返回护肤档案

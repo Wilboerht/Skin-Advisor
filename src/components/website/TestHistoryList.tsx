@@ -190,32 +190,32 @@ export function TestHistoryList({
               <div className="w-10 shrink-0 pt-3">
                 <div className="mx-auto h-4 w-8 rounded-full bg-brand-charcoal/[0.07]" />
               </div>
-              <div className="flex flex-1 items-center gap-3 rounded-[16px] border border-brand-border/50 bg-brand-surface-warm/45 px-3 py-2.5">
-                <div className="h-8 w-8 shrink-0 rounded-full bg-white/70" />
+              <div className="flex flex-1 items-center gap-3 rounded-[20px] bg-brand-surface-warm/65 px-4 py-3.5">
+                <div className="h-9 w-9 shrink-0 rounded-full bg-card/75" />
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="h-3 w-2/5 rounded-full bg-brand-charcoal/[0.07]" />
                   <div className="h-2.5 w-1/2 rounded-full bg-brand-charcoal/[0.05]" />
                 </div>
-                <div className="h-8 w-8 shrink-0 rounded-full bg-white/65" />
+                <div className="h-[22px] w-[22px] shrink-0 rounded-full bg-card/70" />
               </div>
             </div>
           ))}
         </div>
       ) : authExpired ? (
-        <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center">
+        <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-[24px] bg-brand-surface-warm/65 px-4 py-8 text-center">
           <p className="text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
             登录状态已过期，请重新登录后查看
           </p>
           <button
             type="button"
             onClick={() => onRequestLogin?.()}
-            className="inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98]"
           >
             重新登录
           </button>
         </div>
       ) : error ? (
-        <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center">
+        <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-[24px] bg-brand-surface-warm/65 px-4 py-8 text-center">
           <p className="text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
             测肤记录加载失败，请检查网络后重试
           </p>
@@ -224,14 +224,14 @@ export function TestHistoryList({
             onClick={() => {
               if (!busyRef.current) fetchHistory();
             }}
-            className="inline-flex h-8 items-center gap-1 rounded-full border border-brand-border/70 bg-white/65 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98]"
           >
             重新加载
           </button>
         </div>
       ) : history.length === 0 ? (
-        <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/65">
+        <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[24px] bg-brand-surface-warm/65 px-4 py-8 text-center">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-card/75 text-brand-ink-soft/65">
             <Clock className="h-[18px] w-[18px]" strokeWidth={1.6} />
           </span>
           <h3 className="text-[13px] font-medium text-brand-charcoal">暂无测肤记录</h3>

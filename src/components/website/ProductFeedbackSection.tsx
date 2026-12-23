@@ -242,59 +242,59 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
     return (
         <section className={cn("mb-0", className)} aria-label="产品使用反馈">
             {loading ? (
-                <div className="flex min-h-[180px] items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 text-[12.5px] font-light text-brand-ink-soft">
+                <div className="flex min-h-[180px] items-center justify-center gap-2 rounded-[24px] bg-brand-surface-warm/65 text-[12.5px] font-light text-brand-ink-soft">
                     <Loader2 className="h-4 w-4 animate-spin text-brand-bronze-dark/70" />
                     正在查询待反馈产品...
                 </div>
             ) : error ? (
-                <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 px-4 text-center text-[12.5px] font-light text-brand-ink-soft">
+                <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-[24px] bg-brand-surface-warm/65 px-4 text-center text-[12.5px] font-light text-brand-ink-soft">
                     待反馈产品加载失败，请稍后重试
                     <button
                         type="button"
                         onClick={() => void load()}
-                        className="inline-flex h-8 items-center rounded-full border border-brand-border/70 bg-white/65 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-white cursor-pointer"
+                        className="inline-flex h-8 cursor-pointer items-center rounded-full border border-brand-border/70 bg-card/60 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm"
                     >
                         重新加载
                     </button>
                 </div>
             ) : items.length === 0 ? (
-                <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 rounded-[18px] bg-brand-surface-warm/50 px-4 py-8 text-center">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft/65">
+                <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 rounded-[24px] bg-brand-surface-warm/65 px-4 py-8 text-center">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-card/75 text-brand-ink-soft/65">
                         <Star className="h-[18px] w-[18px]" strokeWidth={1.6} />
                     </span>
                     <p className="text-[13px] font-medium text-brand-charcoal">暂无待反馈产品</p>
-                    <p className="text-[12px] font-light leading-relaxed text-brand-ink-soft">
+                    <p className="text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
                         使用满 28 天的推荐产品会出现在这里
                     </p>
                 </div>
             ) : (
                 <>
-                    <p className="mb-3 text-[12px] font-light leading-relaxed text-brand-ink-soft">
+                    <p className="mb-3 px-1 text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
                         共 {items.length} 款产品已完成 28 天使用，等待你的真实反馈
                     </p>
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                         {items.map((item) => (
                             <div
                                 key={`${item.sessionId}-${item.productId}`}
-                                className="flex items-center gap-3 rounded-[18px] border border-brand-border/70 bg-brand-surface-warm/55 p-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.06)]"
+                                className="flex items-center gap-3 rounded-[24px] bg-brand-surface-warm/65 p-4"
                             >
                                 {item.image ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                         src={item.image}
                                         alt=""
-                                        className="h-14 w-14 shrink-0 rounded-[14px] border border-white/70 object-cover"
+                                        className="h-14 w-14 shrink-0 rounded-[16px] border border-white/70 object-cover"
                                     />
                                 ) : (
-                                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] border border-white/70 bg-white/65 text-brand-ink-soft/55">
+                                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] border border-white/70 bg-card/70 text-brand-ink-soft/55">
                                         <Star className="h-5 w-5" strokeWidth={1.5} />
                                     </span>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[14px] font-medium tracking-[0.01em] text-brand-charcoal">
+                                    <p className="truncate text-[14.5px] font-medium tracking-[0.01em] text-brand-charcoal">
                                         {item.productName}
                                     </p>
-                                    <p className="mt-0.5 text-[12px] font-light text-brand-ink-soft">
+                                    <p className="mt-0.5 text-[12.5px] font-light text-brand-ink-soft/90">
                                         已使用 {item.daysSince} 天
                                         {item.category ? ` · ${item.category}` : ""}
                                     </p>
@@ -302,7 +302,7 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
                                 <button
                                     type="button"
                                     onClick={() => openForm(item)}
-                                    className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand-border/70 bg-white/70 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
+                                    className="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full bg-brand-selected px-3.5 text-[12px] font-medium text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98]"
                                 >
                                     填写反馈
                                 </button>
@@ -344,90 +344,92 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
                     </>
                 }
             >
-                <div className="space-y-4">
+                <div className="space-y-5">
                     <div>
-                        <p className="mb-2 text-sm font-medium">整体评分</p>
+                        <p className="mb-2 text-[13.5px] font-medium tracking-[0.01em] text-brand-charcoal">整体评分</p>
                         <div className="flex gap-1">
                             {[1, 2, 3, 4, 5].map((value) => (
-                                <Button
+                                <button
                                     key={value}
                                     type="button"
-                                    variant="ghost"
-                                    size="icon"
                                     onClick={() => setRating(value)}
                                     aria-label={`${value} 星`}
                                     aria-pressed={rating === value}
-                                    className="size-11"
+                                    className="flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-brand-surface-warm active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                     <Star
                                         className={cn(
-                                            "size-6",
+                                            "size-6 transition-colors",
                                             value <= rating
                                                 ? "fill-brand-gold text-brand-gold"
-                                                : "text-muted-foreground/30",
+                                                : "text-brand-ink-soft/25",
                                         )}
                                     />
-                                </Button>
+                                </button>
                             ))}
                         </div>
                     </div>
 
                     <div>
-                        <p className="mb-2 text-sm font-medium">肤感</p>
+                        <p className="mb-2 text-[13.5px] font-medium tracking-[0.01em] text-brand-charcoal">肤感</p>
                         <div className="flex flex-wrap gap-2">
                             {SKIN_FEEL_OPTIONS.map((option) => {
                                 const active = skinFeel === option.value;
                                 return (
-                                    <Button
+                                    <button
                                         key={option.value}
                                         type="button"
-                                        size="sm"
-                                        variant={
-                                            active ? "default" : "outline"
-                                        }
+                                        aria-pressed={active}
                                         onClick={() =>
                                             setSkinFeel(
                                                 active ? "" : option.value,
                                             )
                                         }
-                                        className="rounded-full"
+                                        className={cn(
+                                            "inline-flex h-9 cursor-pointer items-center justify-center rounded-full border px-3.5 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+                                            active
+                                                ? "border-brand-bronze/25 bg-brand-selected font-medium text-brand-charcoal"
+                                                : "border-brand-border/70 bg-card/60 font-normal text-brand-charcoal-light hover:bg-brand-surface-warm",
+                                        )}
                                     >
                                         {option.label}
-                                    </Button>
+                                    </button>
                                 );
                             })}
                         </div>
                     </div>
 
                     <div>
-                        <p className="mb-2 text-sm font-medium">效果变化</p>
+                        <p className="mb-2 text-[13.5px] font-medium tracking-[0.01em] text-brand-charcoal">效果变化</p>
                         <div className="flex flex-wrap gap-2">
                             {EFFECT_OPTIONS.map((option) => {
                                 const active = effect === option.value;
                                 return (
-                                    <Button
+                                    <button
                                         key={option.value}
                                         type="button"
-                                        size="sm"
-                                        variant={
-                                            active ? "default" : "outline"
-                                        }
+                                        aria-pressed={active}
                                         onClick={() =>
                                             setEffect(
                                                 active ? "" : option.value,
                                             )
                                         }
-                                        className="rounded-full"
+                                        className={cn(
+                                            "inline-flex h-9 cursor-pointer items-center justify-center rounded-full border px-3.5 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+                                            active
+                                                ? "border-brand-bronze/25 bg-brand-selected font-medium text-brand-charcoal"
+                                                : "border-brand-border/70 bg-card/60 font-normal text-brand-charcoal-light hover:bg-brand-surface-warm",
+                                        )}
                                     >
                                         {option.label}
-                                    </Button>
+                                    </button>
                                 );
                             })}
                         </div>
                     </div>
 
                     <div>
-                        <p className="mb-2 text-sm font-medium">是否愿意回购</p>
+                        <p className="mb-2 text-[13.5px] font-medium tracking-[0.01em] text-brand-charcoal">是否愿意回购</p>
                         <div className="flex gap-2">
                             {[
                                 { value: true, label: "愿意" },
@@ -435,20 +437,22 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
                             ].map((option) => {
                                 const active = repurchase === option.value;
                                 return (
-                                    <Button
+                                    <button
                                         key={option.label}
                                         type="button"
-                                        size="sm"
-                                        variant={
-                                            active ? "default" : "outline"
-                                        }
+                                        aria-pressed={active}
                                         onClick={() =>
                                             setRepurchase(option.value)
                                         }
-                                        className="rounded-full"
+                                        className={cn(
+                                            "inline-flex h-9 cursor-pointer items-center justify-center rounded-full border px-3.5 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+                                            active
+                                                ? "border-brand-bronze/25 bg-brand-selected font-medium text-brand-charcoal"
+                                                : "border-brand-border/70 bg-card/60 font-normal text-brand-charcoal-light hover:bg-brand-surface-warm",
+                                        )}
                                     >
                                         {option.label}
-                                    </Button>
+                                    </button>
                                 );
                             })}
                         </div>
@@ -460,7 +464,7 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
                         maxLength={200}
                         rows={3}
                         placeholder="补充说明（可选）"
-                        className="resize-none"
+                        className="resize-none rounded-[16px] border-brand-border/60 bg-brand-surface-warm/45 focus-visible:border-brand-charcoal/30 focus-visible:ring-brand-charcoal/10"
                     />
                 </div>
             </ResponsiveDialog>
