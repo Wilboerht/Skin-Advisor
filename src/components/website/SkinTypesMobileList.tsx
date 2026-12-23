@@ -49,7 +49,7 @@ export function SkinTypesMobileList({
 
   return (
     <>
-      <ul className="divide-y divide-border/60">
+      <ul className="space-y-3">
         {types.map((type) => {
           const Icon = getFactionIcon(type.ipKey);
           const accent = getFactionAccent(type.ipKey);
@@ -60,7 +60,7 @@ export function SkinTypesMobileList({
                 type="button"
                 onClick={() => setSelected(type)}
                 aria-label={`${type.typeName}（查看详情）`}
-                className="group -mx-2 flex w-[calc(100%+1rem)] items-center gap-3.5 rounded-2xl px-2 py-3.5 text-left transition-colors active:bg-brand-selected/40 focus-visible:bg-brand-selected/40 focus-visible:outline-none"
+                className="group flex w-full items-center gap-3.5 rounded-[24px] bg-brand-surface-warm px-4 py-3.5 text-left transition-colors active:bg-brand-selected/60 focus-visible:bg-brand-selected/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:hover:bg-brand-selected/35"
               >
                 <span className="relative block aspect-[3/4] w-16 shrink-0">
                   <span
@@ -79,7 +79,7 @@ export function SkinTypesMobileList({
                   />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-[15px] font-medium tracking-[0.02em] text-brand-charcoal">
+                  <span className="flex items-center gap-1.5 text-[15px] font-normal tracking-[0.01em] text-brand-charcoal">
                     <Icon
                       aria-hidden="true"
                       className="h-4 w-4 shrink-0"
@@ -88,14 +88,19 @@ export function SkinTypesMobileList({
                     />
                     {type.typeName}
                   </span>
-                  <span className="mt-1.5 line-clamp-2 block text-[12.5px] font-light leading-[1.65] text-brand-charcoal-light">
+                  <span className="mt-1 line-clamp-2 text-[12.5px] font-light leading-[1.65] text-brand-ink-soft/90">
                     {type.m1.persona}
                   </span>
                 </span>
-                <ArrowRight
+                <span
                   aria-hidden="true"
-                  className="h-4 w-4 shrink-0 text-brand-ink-soft/60 transition-transform duration-300 group-active:translate-x-0.5 motion-reduce:transition-none"
-                />
+                  className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal"
+                >
+                  <ArrowRight
+                    className="size-3.5 transition-transform duration-300 group-active:translate-x-0.5 motion-reduce:transition-none"
+                    strokeWidth={1.8}
+                  />
+                </span>
               </button>
             </li>
           );

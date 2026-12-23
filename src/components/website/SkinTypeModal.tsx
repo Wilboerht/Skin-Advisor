@@ -94,10 +94,10 @@ export function SkinTypeModal({
     const renderedData = data ?? lastData;
     const accent = renderedData ? getFactionAccent(renderedData.ipKey) : "#C9A86C";
     const mobileCtaClass =
-        "group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-6 text-[15px] font-medium tracking-[0.04em] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,62,85,0.05)] transition-[filter,transform] hover:brightness-[1.02] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-2";
+        "group inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-6 text-[15px] font-medium tracking-[0.03em] transition-[filter,transform] hover:brightness-[1.02] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-2";
     const mobileCtaStyle = {
-        background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 18%, #FFFDF8) 0%, color-mix(in srgb, ${accent} 38%, #F8F1E7) 100%)`,
-        borderColor: `color-mix(in srgb, ${accent} 48%, transparent)`,
+        background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 16%, #FFFDF8) 0%, color-mix(in srgb, ${accent} 34%, #F8F1E7) 100%)`,
+        borderColor: `color-mix(in srgb, ${accent} 40%, transparent)`,
         color: `color-mix(in srgb, ${accent} 24%, #173E55)`,
     };
 
@@ -136,7 +136,7 @@ export function SkinTypeModal({
                                 className={mobileCtaClass}
                                 style={mobileCtaStyle}
                             >
-                                测一测我的派系
+                                看看我的肌智派系
                                 <ArrowRight
                                     className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
                                     strokeWidth={1.9}
@@ -149,7 +149,7 @@ export function SkinTypeModal({
                                 className={mobileCtaClass}
                                 style={mobileCtaStyle}
                             >
-                                测一测我的派系
+                                看看我的肌智派系
                                 <ArrowRight
                                     className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
                                     strokeWidth={1.9}

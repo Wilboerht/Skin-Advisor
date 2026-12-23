@@ -402,10 +402,10 @@ export function TopBarShell({
                 variants={mobileGroupVariants}
                 className="w-full"
             >
-                <div className="divide-y divide-brand-border/40">
+                <div className="flex w-full flex-col gap-3">
                     {entries.map(({ item, index }) => {
                         const rowClass =
-                            "group flex min-h-[72px] w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-brand-surface-warm/30 active:bg-brand-selected/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/25 disabled:cursor-not-allowed disabled:opacity-50";
+                            "group flex min-h-[76px] w-full cursor-pointer items-center gap-3.5 rounded-[24px] bg-card px-5 py-4 text-left transition-colors hover:bg-brand-surface-warm active:bg-brand-selected/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
                         const content = (
                             <>
                                 <span
@@ -421,11 +421,11 @@ export function TopBarShell({
                                     {item.icon}
                                 </span>
                                 <span className="flex min-w-0 flex-1 flex-col">
-                                    <span className="truncate text-[15px] font-medium leading-[1.4] tracking-[0.015em] text-brand-charcoal">
+                                    <span className="truncate text-[15px] font-normal leading-[1.45] tracking-[0.01em] text-brand-charcoal">
                                         {item.label}
                                     </span>
                                     {item.description && (
-                                        <span className="mt-0.5 truncate text-[12px] font-light leading-[1.55] tracking-[0.015em] text-brand-ink-soft/90">
+                                        <span className="mt-0.5 truncate text-[12.5px] font-light leading-[1.55] tracking-[0.01em] text-brand-ink-soft/90">
                                             {item.description}
                                         </span>
                                     )}
@@ -435,19 +435,22 @@ export function TopBarShell({
                                         有礼
                                     </span>
                                 )}
-                                {item.kind === "link" && item.external ? (
-                                    <ArrowUpRight
-                                        aria-hidden="true"
-                                        className="h-4 w-4 shrink-0 text-brand-ink-soft/45 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                                        strokeWidth={1.8}
-                                    />
-                                ) : (
-                                    <ChevronRight
-                                        aria-hidden="true"
-                                        className="h-4 w-4 shrink-0 text-brand-ink-soft/40 transition-transform duration-200 group-hover:translate-x-0.5"
-                                        strokeWidth={1.8}
-                                    />
-                                )}
+                                <span
+                                    aria-hidden="true"
+                                    className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal"
+                                >
+                                    {item.kind === "link" && item.external ? (
+                                        <ArrowUpRight
+                                            className="size-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                                            strokeWidth={1.8}
+                                        />
+                                    ) : (
+                                        <ChevronRight
+                                            className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                                            strokeWidth={1.8}
+                                        />
+                                    )}
+                                </span>
                             </>
                         );
                         return (
@@ -653,15 +656,12 @@ export function TopBarShell({
                                 onClick={(event) => event.stopPropagation()}
                             >
                                 <div className="my-auto w-full py-5">
-                                    <div className="mb-3 px-1">
-                                        <p className="text-[10.5px] font-medium uppercase tracking-[0.2em] text-brand-bronze-dark/80">
-                                            NIHPLOD · 肌智派
-                                        </p>
-                                        <h2 className="mt-3 text-[24px] font-medium leading-[1.25] tracking-[0.01em] text-brand-charcoal">
+                                    <div className="mb-4 px-1 text-center">
+                                        <h2 className="text-2xl font-sans font-light leading-[1.3] tracking-[0.04em] text-brand-charcoal">
                                             探索更多
                                         </h2>
                                     </div>
-                                    <div className="w-full overflow-hidden rounded-[24px] border border-brand-border/60 bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_6px_16px_-14px_rgba(23,62,85,0.16)]">
+                                    <div className="w-full">
                                         {mobileNavGroups.map((group, groupIndex) =>
                                             renderMobileGroup(group, groupIndex),
                                         )}
