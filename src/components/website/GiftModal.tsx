@@ -94,12 +94,12 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
 
 function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
     const ctaClassName =
-        "group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-brand-bronze/25 bg-gradient-to-r from-[#F1E7D8] to-[#E5D3BB] px-8 text-[15px] font-medium tracking-[0.04em] text-brand-bronze-dark shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_2px_rgba(111,90,65,0.12)] transition-[background-color,transform,box-shadow] hover:from-[#F4EBDE] hover:to-[#EBDFCE] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 focus-visible:ring-offset-2";
+        "group inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand-selected px-8 text-[15px] font-medium tracking-[0.03em] text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-2";
     const ctaContent = (
         <>
             <span>开始测肤</span>
             <ArrowRight
-                className="h-4 w-4 text-brand-bronze-dark/85 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
                 strokeWidth={1.9}
                 aria-hidden="true"
             />
@@ -108,7 +108,7 @@ function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
 
     return (
         <>
-            <div className="relative mb-6 flex justify-center">
+            <div className="relative mb-5 flex justify-center">
                 <div
                     aria-hidden
                     className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-gold/15 blur-3xl sm:h-28 sm:w-44"
@@ -129,17 +129,17 @@ function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
                         {index < steps.length - 1 && (
                             <span
                                 aria-hidden="true"
-                                className="absolute -bottom-4 left-3.5 top-7 w-px -translate-x-1/2 bg-brand-border/70"
+                                className="absolute -bottom-4 left-3.5 top-7 w-px -translate-x-1/2 bg-brand-border/60"
                             />
                         )}
-                        <span className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-bronze/25 bg-brand-surface text-[11.5px] font-medium tabular-nums text-brand-bronze-dark shadow-[0_1px_2px_rgba(23,62,85,0.06)]">
+                        <span className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-surface-warm text-[11.5px] font-medium tabular-nums text-brand-bronze-dark">
                             {String(index + 1).padStart(2, "0")}
                         </span>
                         <div className="min-w-0 flex-1 pt-0.5">
                             <h3 className="text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
                                 {item.title}
                             </h3>
-                            <p className="mt-1 text-[12.5px] font-light leading-[1.75] text-brand-charcoal-light">
+                            <p className="mt-1 text-[12.5px] font-light leading-[1.7] text-brand-ink-soft/90">
                                 {item.desc}
                             </p>
                         </div>
@@ -159,7 +159,7 @@ function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
                 )}
             </div>
 
-            <p className="mt-3.5 w-full text-center text-[11.5px] font-light leading-[1.6] text-brand-ink-soft/80">
+            <p className="mx-auto mt-3.5 w-full max-w-[320px] text-balance text-center text-[11px] font-light leading-[1.65] text-brand-ink-soft/75">
                 具体活动时间、奖品与规则以 NIHPLOD 官方媒体账号发布的实际活动内容为准
             </p>
         </>
