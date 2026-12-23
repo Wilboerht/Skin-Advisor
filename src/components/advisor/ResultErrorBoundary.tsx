@@ -1,8 +1,12 @@
 "use client";
 
 import { Component, type ReactNode } from "react";
-import Link from "next/link";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, RefreshCw } from "lucide-react";
+import {
+    FlowActionButton,
+    FlowStateContent,
+    flowActionIconClass,
+} from "@/components/advisor/FlowState";
 
 interface Props {
     children: ReactNode;
@@ -49,29 +53,42 @@ export class ResultErrorBoundary extends Component<Props, State> {
     render() {
         if (this.state.hasError) {
             return (
-                <div className="flex min-h-screen items-center justify-center bg-brand-canvas px-4">
-                    <div className="text-center max-w-md">
-                        <AlertCircle className="w-12 h-12 text-brand-ink-soft mx-auto mb-4" />
-                        <h2 className="text-xl font-bold text-brand-charcoal-light mb-2">报告页面出现了问题</h2>
-                        <p className="text-sm text-brand-ink-soft mb-6">
-                            报告页面暂时无法显示。请重试或返回首页重新开始。
-                        </p>
-                        <div className="flex items-center justify-center gap-3">
-                            <button
-                                type="button"
-                                onClick={this.resetErrorBoundary}
-                                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-charcoal-light px-6 py-3 text-sm font-medium text-white shadow-lg hover:bg-brand-primary-dark transition-colors"
-                            >
-                                重试
-                            </button>
-                            <Link
-                                href="/"
-                                className="inline-flex items-center justify-center gap-2 rounded-full border border-brand-charcoal-light/30 bg-card px-6 py-3 text-sm font-medium text-brand-charcoal-light hover:bg-brand-charcoal-light/5 transition-colors"
-                            >
-                                返回首页
-                            </Link>
-                        </div>
-                    </div>
+                <div className="flex min-h-dvh flex-col items-center justify-center bg-brand-canvas px-6 py-10">
+                    <FlowStateContent
+                        icon={
+                            <AlertCircle
+                                className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                strokeWidth={1.2}
+                                aria-hidden="true"
+                            />
+                        }
+                        title="报告页出现异常"
+                        message="报告页加载时无法显示，请重试或返回首页重新开始。"
+                        actions={
+                            <>
+                                <FlowActionButton
+                                    label="重试"
+                                    onClick={this.resetErrorBoundary}
+                                    icon={
+                                        <RefreshCw
+                                            className={`${flowActionIconClass} group-hover:rotate-45`}
+                                            strokeWidth={1.8}
+                                        />
+                                    }
+                                />
+                                <FlowActionButton
+                                    label="返回首页"
+                                    href="/"
+                                    icon={
+                                        <ArrowRight
+                                            className={`${flowActionIconClass} group-hover:translate-x-0.5`}
+                                            strokeWidth={1.8}
+                                        />
+                                    }
+                                />
+                            </>
+                        }
+                    />
                 </div>
             );
         }

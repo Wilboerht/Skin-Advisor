@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { FaceCapture, type FaceCaptureImages } from "@/components/advisor/FaceCapture";
 import { m, AnimatePresence } from "framer-motion";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2, LogOut } from "lucide-react";
+import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { useToast } from "@/components/ui/Toast";
@@ -15,15 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useNavPush } from "@/hooks/use-nav-push";
-import { Button } from "@/components/ui/Button";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogActionButton } from "@/components/ui/DialogActionButton";
 import { useFaceModels } from "@/hooks/use-face-models";
 import { scheduleFaceModelPreload } from "@/lib/face-models";
 import { isSkinStateValue, type SkinStateValue } from "@/lib/skin-state";
@@ -225,10 +218,12 @@ export default function FaceScanPage() {
 
     if (!entryReady) {
         return (
-            <div className="fixed inset-0 z-0 flex flex-col items-center justify-center bg-brand-canvas-warm">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                <p className="mt-3 text-[13px] font-light text-muted-foreground">正在检查测肤状态…</p>
-            </div>
+            <FlowChrome>
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+                    <Loader2 className="h-6 w-6 animate-spin text-brand-bronze-dark/70" strokeWidth={1.8} aria-hidden="true" />
+                    <p className="text-[13px] font-light tracking-[0.03em] text-brand-ink-soft">正在检查测肤状态...</p>
+                </div>
+            </FlowChrome>
         );
     }
 
@@ -328,22 +323,26 @@ export default function FaceScanPage() {
             </AnimatePresence>
 
             {/* Exit Confirmation Modal —— 复用 /questions 风格 */}
-            <Dialog open={showExitConfirm} onOpenChange={setShowExitConfirm}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>退出测试？</DialogTitle>
-                        <DialogDescription>
-                            退出后将清除已拍摄的照片，下次进入需重新拍摄；问卷答案会保留。
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button
-                            variant="outline"
-                            onClick={() => setShowExitConfirm(false)}
-                        >
-                            继续测试
-                        </Button>
-                        <Button
+            <ResponsiveDialog
+                open={showExitConfirm}
+                onOpenChange={setShowExitConfirm}
+                title={
+                    <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
+                        <LogOut
+                            className="size-5 shrink-0 text-brand-bronze-dark"
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                        />
+                        退出测试？
+                    </span>
+                }
+                size="sm"
+                dismissible={!isSubmitting}
+                bodyClassName="px-6 pb-6 pt-3.5"
+                footer={
+                    <>
+                        <DialogActionButton
+                            variant="secondary"
                             onClick={async () => {
                                 // 仅清除人脸照片缓存，保留问卷答案和进度供用户返回修改
                                 const { advisorStorage } = await import("@/lib/advisor-storage");
@@ -352,13 +351,20 @@ export default function FaceScanPage() {
                             }}
                         >
                             {exitTarget === "/questions?edit=true" ? "离开并返回问卷" : "退出并返回首页"}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                        </DialogActionButton>
+                        <DialogActionButton onClick={() => setShowExitConfirm(false)}>
+                            继续测试
+                        </DialogActionButton>
+                    </>
+                }
+            >
+                <p className="text-sm font-light leading-[1.8] text-brand-ink-soft">
+                    退出后将清除已拍摄的照片，下次进入需重新拍摄；问卷答案会保留。
+                </p>
+            </ResponsiveDialog>
 
             {/* Storage Error Modal —— 存储空间不足时的逃生出口 */}
-            <Dialog
+            <ResponsiveDialog
                 open={storageError}
                 onOpenChange={(open) => {
                     if (!open) {
@@ -366,25 +372,23 @@ export default function FaceScanPage() {
                         setIsSubmitting(false);
                     }
                 }}
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>存储空间不足</DialogTitle>
-                        <DialogDescription>
-                            浏览器存储空间已满，无法保存照片。请清理浏览器缓存后重新尝试。
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button
-                            variant="outline"
-                            onClick={() => {
-                                setStorageError(false);
-                                setIsSubmitting(false);
-                            }}
-                        >
-                            重新尝试拍照
-                        </Button>
-                        <Button
+                title={
+                    <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
+                        <AlertTriangle
+                            className="size-5 shrink-0 text-brand-bronze-dark"
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                        />
+                        存储空间不足
+                    </span>
+                }
+                size="sm"
+                dismissible={!isSubmitting}
+                bodyClassName="px-6 pb-6 pt-3.5"
+                footer={
+                    <>
+                        <DialogActionButton
+                            variant="secondary"
                             onClick={async () => {
                                 // 仅清理人脸照片缓存，保留问卷答案/隐私同意
                                 const { advisorStorage } = await import("@/lib/advisor-storage");
@@ -393,10 +397,22 @@ export default function FaceScanPage() {
                             }}
                         >
                             退出并返回首页
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                        </DialogActionButton>
+                        <DialogActionButton
+                            onClick={() => {
+                                setStorageError(false);
+                                setIsSubmitting(false);
+                            }}
+                        >
+                            重新尝试拍照
+                        </DialogActionButton>
+                    </>
+                }
+            >
+                <p className="text-sm font-light leading-[1.8] text-brand-ink-soft">
+                    浏览器存储空间已满，无法保存照片。请清理浏览器缓存后重新尝试。
+                </p>
+            </ResponsiveDialog>
         </>
     );
 }

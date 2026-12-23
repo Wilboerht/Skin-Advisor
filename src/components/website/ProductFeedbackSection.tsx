@@ -7,6 +7,7 @@ import { fetchWithCsrf, fetchWithTimeout } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { Button } from "@/components/ui/Button";
+import { DialogActionButton } from "@/components/ui/DialogActionButton";
 import { SpecularButton } from "@/components/ui/SpecularButton";
 import { Textarea } from "@/components/ui/Textarea";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
@@ -327,21 +328,19 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
                 dismissible={!submitting}
                 footer={
                     <>
-                        <Button
-                            type="button"
-                            variant="outline"
+                        <DialogActionButton
+                            variant="secondary"
                             onClick={closeForm}
                             disabled={submitting}
                         >
                             取消
-                        </Button>
-                        <Button
-                            type="button"
+                        </DialogActionButton>
+                        <DialogActionButton
                             onClick={submit}
                             loading={submitting}
                         >
                             提交反馈
-                        </Button>
+                        </DialogActionButton>
                     </>
                 }
             >

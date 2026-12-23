@@ -3,9 +3,15 @@
 import { useCallback, useEffect, useState, useRef, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import dynamic from "next/dynamic";
-import { ArrowUp, AlertCircle, X, ScanFace, Info } from "lucide-react";
+import { ArrowRight, ArrowUp, AlertCircle, X, ScanFace, Info, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
+import { FlowChrome } from "@/components/advisor/FlowChrome";
+import {
+    FlowActionButton,
+    FlowLoadingScreen,
+    FlowStateContent,
+    flowActionIconClass,
+} from "@/components/advisor/FlowState";
 import { useAsyncAnalysis } from "@/hooks/useAsyncAnalysis";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
@@ -1141,38 +1147,53 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         return () => clearTimeout(timer);
     }, [showLoading]);
 
+    const actionArrowIcon = (
+        <ArrowRight
+            className={`${flowActionIconClass} group-hover:translate-x-0.5`}
+            strokeWidth={1.8}
+        />
+    );
+    const actionRetryIcon = (
+        <RefreshCw
+            className={`${flowActionIconClass} group-hover:rotate-45`}
+            strokeWidth={1.8}
+        />
+    );
+
     // 入口守卫判定未就绪（SSR 或挂载前）：渲染加载态，避免水合不一致（React #418）
     if (accessDenied === null) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-brand-canvas">
-                <ScanFace className="w-12 h-12 text-brand-bronze animate-pulse" />
-            </div>
+            <FlowChrome>
+                <FlowLoadingScreen label="正在确认访问权限..." />
+            </FlowChrome>
         );
     }
 
     // 入口守卫：拒绝访问时显示友好提示，而非静默跳转
     if (accessDenied) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                <div className="absolute inset-0 bg-brand-canvas-warm/80 backdrop-blur-sm" />
-                <div className="relative w-full max-w-lg bg-card/95 backdrop-blur-sm rounded-2xl p-8 border border-brand-charcoal/[0.08] shadow-sm">
-                    <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-                        <div className="sm:w-[60%] text-center sm:text-left">
-                            <h3 className="text-lg font-bold text-[var(--color-brand-charcoal)] mb-3 sm:mb-2">未授权访问</h3>
-                            <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em]">请从首页开始皮肤测评，完成问卷后即可查看您的分析报告。</p>
-                        </div>
-                        <div className="flex flex-col gap-3 sm:gap-2 shrink-0 w-full sm:w-[40%]">
-                            <button
+            <FlowChrome>
+                <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
+                    <FlowStateContent
+                        icon={
+                            <ShieldCheck
+                                className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                strokeWidth={1.2}
+                                aria-hidden="true"
+                            />
+                        }
+                        title="未授权访问"
+                        message="请从首页开始皮肤测评，完成问卷后即可查看您的分析报告。"
+                        actions={
+                            <FlowActionButton
+                                label="返回首页"
                                 onClick={() => navPush("/")}
-                                className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                            >
-                                返回首页
-                            </button>
-                        </div>
-                    </div>
+                                icon={actionArrowIcon}
+                            />
+                        }
+                    />
                 </div>
-                <Image src="/images/watermark.webp" alt="" width={200} height={200} className="absolute bottom-4 left-1/2 -translate-x-1/2 w-32 h-auto object-contain opacity-15 pointer-events-none" unoptimized />
-            </div>
+            </FlowChrome>
         );
     }
 
@@ -1182,31 +1203,35 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     const privacyGate = !isHistoricalReport && !isMock && authInitialized && !effectiveUser;
     if (privacyGate) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                <div className="absolute inset-0 bg-brand-canvas-warm/80 backdrop-blur-sm" />
-                <div className="relative w-full max-w-lg bg-card/95 backdrop-blur-sm rounded-2xl p-8 border border-brand-charcoal/[0.08] shadow-sm">
-                    <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-                        <div className="sm:w-[60%] text-center sm:text-left">
-                            <h3 className="text-lg font-bold text-[var(--color-brand-charcoal)] mb-3 sm:mb-2">登录后查看报告</h3>
-                            <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em]">测肤报告与您的账户绑定，请登录后查看属于您的分析结果。</p>
-                        </div>
-                        <div className="flex flex-col gap-3 sm:gap-2 shrink-0 w-full sm:w-[40%]">
-                            <button
-                                onClick={() => openAuthModal("login")}
-                                className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                            >
-                                登录 / 注册
-                            </button>
-                            <button
-                                onClick={() => navPush("/")}
-                                className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                            >
-                                返回首页
-                            </button>
-                        </div>
-                    </div>
+            <FlowChrome>
+                <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
+                    <FlowStateContent
+                        icon={
+                            <ShieldCheck
+                                className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                strokeWidth={1.2}
+                                aria-hidden="true"
+                            />
+                        }
+                        title="登录后查看报告"
+                        message="测肤报告与您的账户绑定，请登录后查看属于您的分析结果。"
+                        actions={
+                            <>
+                                <FlowActionButton
+                                    label="登录 / 注册"
+                                    onClick={() => openAuthModal("login")}
+                                    icon={actionArrowIcon}
+                                />
+                                <FlowActionButton
+                                    label="返回首页"
+                                    onClick={() => navPush("/")}
+                                    icon={actionArrowIcon}
+                                />
+                            </>
+                        }
+                    />
                 </div>
-            </div>
+            </FlowChrome>
         );
     }
 
@@ -1256,46 +1281,59 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                                         : isAnswersMissing
                                                             ? "答题数据缺失"
                                                             : "分析遇到了一些问题";
+        const showNetworkIcon =
+            isAiUnavailable || isRateLimited || analysisState.status === "error" && !errorCode;
         return (
-            <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4">
-                <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" />
-
-                <div className="relative w-full max-w-lg bg-card/95 backdrop-blur-sm rounded-2xl p-8 border border-brand-charcoal/[0.08] shadow-sm">
-                    <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-                        <div className="sm:w-[60%] text-center sm:text-left">
-                            <h3 className="text-lg font-bold text-[var(--color-brand-charcoal)] mb-3 sm:mb-2">
-                                {errorTitle}
-                            </h3>
-                            <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em]">
-                                {analysisState.error || "服务器暂时无法响应，请稍后再试。"}
-                            </p>
-                        </div>
-                        <div className="flex flex-col gap-3 sm:gap-2 shrink-0 w-full sm:w-[40%]">
-                            {isRequireLogin ? (
+            <FlowChrome>
+                <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
+                    <FlowStateContent
+                        icon={
+                            showNetworkIcon ? (
+                                <WifiOff
+                                    className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                    strokeWidth={1.2}
+                                    aria-hidden="true"
+                                />
+                            ) : isConsentRequired || isRequireLogin ? (
+                                <ShieldCheck
+                                    className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                    strokeWidth={1.2}
+                                    aria-hidden="true"
+                                />
+                            ) : (
+                                <AlertCircle
+                                    className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                    strokeWidth={1.2}
+                                    aria-hidden="true"
+                                />
+                            )
+                        }
+                        title={errorTitle}
+                        message={analysisState.error || "服务器暂时无法响应，请稍后再试。"}
+                        actions={
+                            isRequireLogin ? (
                                 <>
-                                    <button
+                                    <FlowActionButton
+                                        label="登录 / 注册"
                                         onClick={() => openAuthModal("login")}
-                                        className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                    >
-                                        登录 / 注册
-                                    </button>
-                                    <button
+                                        icon={actionArrowIcon}
+                                    />
+                                    <FlowActionButton
+                                        label="返回首页"
                                         onClick={() => navPush("/")}
-                                        className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                    >
-                                        返回首页
-                                    </button>
+                                        icon={actionArrowIcon}
+                                    />
                                 </>
                             ) : isConsentRequired ? (
-                                <button
+                                <FlowActionButton
+                                    label="返回首页重新授权"
                                     onClick={() => navPush("/")}
-                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                >
-                                    返回首页重新授权
-                                </button>
+                                    icon={actionArrowIcon}
+                                />
                             ) : isImageValidation || isFaceRequired ? (
                                 <>
-                                    <button
+                                    <FlowActionButton
+                                        label="重新拍摄"
                                         onClick={() => {
                                             try {
                                                 sessionStorage.setItem(
@@ -1305,62 +1343,54 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             } catch { /* ignore */ }
                                             navPush("/face-scan");
                                         }}
-                                        className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                    >
-                                        重新拍摄
-                                    </button>
-                                    <button
+                                        icon={actionRetryIcon}
+                                    />
+                                    <FlowActionButton
+                                        label="返回首页"
                                         onClick={() => navPush("/")}
-                                        className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                    >
-                                        返回首页
-                                    </button>
+                                        icon={actionArrowIcon}
+                                    />
                                 </>
                             ) : isFreeRetryUsed ? (
-                                <button
+                                <FlowActionButton
+                                    label="返回首页"
                                     onClick={() => navPush("/")}
-                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                >
-                                    返回首页
-                                </button>
+                                    icon={actionArrowIcon}
+                                />
                             ) : isFreeRetryInvalid ? (
-                                <button
+                                <FlowActionButton
+                                    label="重新填写问卷"
                                     onClick={() => navPush("/questions?edit=true")}
-                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                >
-                                    重新填写问卷
-                                </button>
+                                    icon={actionArrowIcon}
+                                />
                             ) : isAccountDisabled || isNotFound ? (
-                                <button
+                                <FlowActionButton
+                                    label="返回首页"
                                     onClick={() => navPush("/")}
-                                    className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                >
-                                    返回首页
-                                </button>
+                                    icon={actionArrowIcon}
+                                />
                             ) : isAnalysisCompleted ? (
-                                <button
+                                <FlowActionButton
+                                    label="查看测肤记录"
                                     onClick={() => navPush("/account?tab=diary")}
-                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                >
-                                    查看测肤记录
-                                </button>
+                                    icon={actionArrowIcon}
+                                />
                             ) : isAnswersMissing ? (
-                                <button
+                                <FlowActionButton
+                                    label="重新填写问卷"
                                     onClick={() => navPush("/questions?edit=true")}
-                                    className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                >
-                                    重新填写问卷
-                                </button>
+                                    icon={actionArrowIcon}
+                                />
                             ) : isQuotaError ? (
-                                <button
+                                <FlowActionButton
+                                    label="返回首页"
                                     onClick={() => navPush("/")}
-                                    className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                >
-                                    返回首页
-                                </button>
+                                    icon={actionArrowIcon}
+                                />
                             ) : (
                                 <>
-                                    <button
+                                    <FlowActionButton
+                                        label="重试分析"
                                         onClick={() => {
                                             // 失败会话已暂存 sessionId：服务端幂等，重试不会额外扣次。
                                             // 清掉“分析中”恢复标记，避免 effect 先去 recover 已失败的 pending 会话；
@@ -1373,49 +1403,47 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             analysisStartedRef.current = false;
                                             reset();
                                         }}
-                                        className="px-6 h-10 bg-brand-charcoal text-white hover:bg-brand-charcoal/90 text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                    >
-                                        重试分析
-                                    </button>
-                                    <button
+                                        icon={actionRetryIcon}
+                                    />
+                                    <FlowActionButton
+                                        label={errorRetryLabel}
                                         onClick={() => navPush(errorRetryTarget)}
-                                        className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                                    >
-                                        {errorRetryLabel}
-                                    </button>
+                                        icon={actionArrowIcon}
+                                    />
                                 </>
-                            )}
-                        </div>
-                    </div>
+                            )
+                        }
+                    />
                 </div>
-                <Image src="/images/watermark.webp" alt="" width={200} height={200} className="absolute bottom-4 left-1/2 -translate-x-1/2 w-32 h-auto object-contain opacity-15 pointer-events-none" unoptimized />
-            </div>
+            </FlowChrome>
         );
     }
 
     // Fallback if truly nothing to show (not loading, no result)
     if (!result && !showLoading) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                <div className="absolute inset-0 bg-brand-canvas-warm/80 backdrop-blur-sm" />
-                <div className="relative w-full max-w-lg bg-card/95 backdrop-blur-sm rounded-2xl p-8 border border-brand-charcoal/[0.08] shadow-sm">
-                    <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-                        <div className="sm:w-[60%] text-center sm:text-left">
-                            <h3 className="text-lg font-bold text-[var(--color-brand-charcoal)] mb-3 sm:mb-2">报告暂时无法加载</h3>
-                            <p className="text-[13px] text-foreground/75 font-light leading-[1.8] tracking-[0.06em]">请重新开始一次肌肤检测，获取您的专属分析报告。</p>
-                        </div>
-                        <div className="flex flex-col gap-3 sm:gap-2 shrink-0 w-full sm:w-[40%]">
-                            <button
+            <FlowChrome>
+                <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
+                    <FlowStateContent
+                        icon={
+                            <AlertCircle
+                                className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                strokeWidth={1.2}
+                                aria-hidden="true"
+                            />
+                        }
+                        title="报告暂时无法加载"
+                        message="请重新开始一次肌肤检测，获取您的专属分析报告。"
+                        actions={
+                            <FlowActionButton
+                                label={errorRetryLabel === "重新填写问卷" ? "重新测试" : errorRetryLabel}
                                 onClick={() => navPush(errorRetryTarget)}
-                                className="px-6 h-10 border border-brand-charcoal/60 text-foreground hover:bg-brand-charcoal/[0.07] hover:border-brand-charcoal text-[13px] font-light tracking-[0.1em] transition-colors duration-300 whitespace-nowrap w-full"
-                            >
-                                {errorRetryLabel === "重新填写问卷" ? "重新测试" : errorRetryLabel}
-                            </button>
-                        </div>
-                    </div>
+                                icon={actionArrowIcon}
+                            />
+                        }
+                    />
                 </div>
-                <Image src="/images/watermark.webp" alt="" width={200} height={200} className="absolute bottom-4 left-1/2 -translate-x-1/2 w-32 h-auto object-contain opacity-15 pointer-events-none" unoptimized />
-            </div>
+            </FlowChrome>
         );
     }
 

@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { AlertTriangle, Lightbulb, RotateCcw } from "lucide-react";
+import { AlertTriangle, Lightbulb } from "lucide-react";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
-import { Button } from "@/components/ui/Button";
+import { DialogActionButton } from "@/components/ui/DialogActionButton";
 import { Badge } from "@/components/ui/Badge";
 
 /* ------------------------- 性别不一致提示弹窗 ------------------------- */
@@ -34,21 +34,18 @@ export function GenderMismatchModal({
             size="md"
             footer={
                 <>
-                    <Button
-                        type="button"
+                    <DialogActionButton
                         onClick={onContinue}
-                        variant="outline"
+                        variant="secondary"
                     >
                         信息无误，继续查看
-                    </Button>
-                    <Button
-                        type="button"
+                    </DialogActionButton>
+                    <DialogActionButton
                         onClick={hasUsedFreeRetry ? onContinue : onRetry}
                         autoFocus
                     >
-                        {hasUsedFreeRetry ? "我已了解" : "重新填写问卷"}
-                        {!hasUsedFreeRetry && <RotateCcw />}
-                    </Button>
+                        {hasUsedFreeRetry ? "继续了解" : "重新填写问卷"}
+                    </DialogActionButton>
                 </>
             }
         >
@@ -120,12 +117,12 @@ export function ReTestConfirmModal({
             size="md"
             footer={
                 <>
-                    <Button type="button" variant="outline" onClick={onClose}>
+                    <DialogActionButton variant="secondary" onClick={onClose}>
                         取消
-                    </Button>
-                    <Button type="button" onClick={onConfirm}>
+                    </DialogActionButton>
+                    <DialogActionButton onClick={onConfirm}>
                         重新测试
-                    </Button>
+                    </DialogActionButton>
                 </>
             }
         >
@@ -166,15 +163,15 @@ export function PosterSaveModal({
             }
             size="md"
             footer={
-                <Button
-                    type="button"
+                <DialogActionButton
+                    className="sm:flex-none"
                     onClick={() => {
                         onSaved?.();
                         onClose();
                     }}
                 >
                     已保存，关闭
-                </Button>
+                </DialogActionButton>
             }
         >
             {imageUrl && (

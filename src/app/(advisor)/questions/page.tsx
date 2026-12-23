@@ -6,9 +6,18 @@ import { DEFAULT_QUESTIONS, type Question } from "@/config/questions";
 import { QuestionStep } from "@/components/advisor/QuestionStep";
 import { GenderSelection } from "@/components/advisor/GenderSelection";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
+import {
+    FlowActionButton,
+    FlowLoadingContent,
+    FlowLoadingScreen,
+    FlowStateContent,
+    flowActionIconClass,
+} from "@/components/advisor/FlowState";
+import { DialogActionButton } from "@/components/ui/DialogActionButton";
 
 import { m, AnimatePresence, type Variants } from "framer-motion";
-import { Loader2, ArrowRight, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
+import { Loader2, ArrowRight, CircleAlert, ClipboardCheck, Clock, LogOut, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
+import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { useToast } from "@/components/ui/Toast";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
@@ -26,15 +35,6 @@ import { clearFailedAnalysisRetry, readFailedAnalysisRetry } from "@/hooks/async
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { useNavPush } from "@/hooks/use-nav-push";
-import { Button } from "@/components/ui/Button";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
 
 const safeStorage = {
     get: (key: string) => {
@@ -838,99 +838,74 @@ export default function QuestionsPage() {
         // 守卫检查（localStorage + 登录态）尚未完成，先渲染加载态避免闪出性别选择页
         return (
             <FlowChrome>
-                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-                    <Loader2 className="h-6 w-6 animate-spin text-brand-bronze-dark/70" strokeWidth={1.8} />
-                    <p className="text-[13px] font-light tracking-[0.03em] text-brand-ink-soft">
-                        正在确认授权状态...
-                    </p>
-                </div>
+                <FlowLoadingScreen label="正在确认授权状态..." />
             </FlowChrome>
         );
     }
 
     if (accessDenied) {
         const isNetworkError = accessDeniedReason === "network";
-        const actionCardClass =
-            "group flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-left text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0";
-        const actionIconClass =
-            "flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-bronze-dark pc:size-[28px]";
-        const actionLabelClass =
-            "text-sm leading-5 font-normal text-foreground pc:text-[18px] pc:leading-[1.5]";
+        const stateIcon = isNetworkError ? (
+            <WifiOff
+                className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                strokeWidth={1.2}
+                aria-hidden="true"
+            />
+        ) : (
+            <ShieldCheck
+                className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                strokeWidth={1.2}
+                aria-hidden="true"
+            />
+        );
         return (
             <FlowChrome>
                 <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
-                    <div className="w-full max-w-lg text-center">
-                        <div className="mb-8 flex justify-center text-brand-bronze">
-                            {isNetworkError ? (
-                                <WifiOff
-                                    className="h-10 w-10 opacity-90 md:h-12 md:w-12"
-                                    strokeWidth={1.2}
-                                    aria-hidden="true"
-                                />
-                            ) : (
-                                <ShieldCheck
-                                    className="h-10 w-10 opacity-90 md:h-12 md:w-12"
-                                    strokeWidth={1.2}
-                                    aria-hidden="true"
-                                />
-                            )}
-                        </div>
-                        <h3 className="mb-5 text-2xl font-sans font-light tracking-[0.02em] text-foreground md:text-3xl">
-                            {isNetworkError ? "网络连接异常" : "需要完成授权"}
-                        </h3>
-                        <p className="mb-7 text-sm font-light leading-relaxed tracking-[0.06em] text-foreground/75 md:text-base md:tracking-[0.12em]">
-                            {accessDeniedMessage}
-                        </p>
-                        <div className="mx-auto grid w-full grid-cols-1 gap-4 text-left">
-                            {isNetworkError ? (
+                    <FlowStateContent
+                        icon={stateIcon}
+                        title={isNetworkError ? "网络连接异常" : "需要完成授权"}
+                        message={accessDeniedMessage}
+                        actions={
+                            isNetworkError ? (
                                 <>
-                                    <button
-                                        type="button"
+                                    <FlowActionButton
+                                        label="重新校验"
                                         onClick={() => {
                                             setAccessDenied(null);
                                             setAccessRetryKey((key) => key + 1);
                                         }}
-                                        className={actionCardClass}
-                                    >
-                                        <span className={actionLabelClass}>重新校验</span>
-                                        <span aria-hidden="true" className={actionIconClass}>
+                                        icon={
                                             <RefreshCw
-                                                className="size-3.5 transition-transform duration-200 group-hover:rotate-45 motion-reduce:transition-none pc:size-4"
+                                                className={`${flowActionIconClass} group-hover:rotate-45`}
                                                 strokeWidth={1.8}
                                             />
-                                        </span>
-                                    </button>
-                                    <button
-                                        type="button"
+                                        }
+                                    />
+                                    <FlowActionButton
+                                        label="返回首页授权"
                                         onClick={() => navPush("/?start=1")}
-                                        className={actionCardClass}
-                                    >
-                                        <span className={actionLabelClass}>返回首页授权</span>
-                                        <span aria-hidden="true" className={actionIconClass}>
+                                        icon={
                                             <ArrowRight
-                                                className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none pc:size-4"
+                                                className={`${flowActionIconClass} group-hover:translate-x-0.5`}
                                                 strokeWidth={1.8}
                                             />
-                                        </span>
-                                    </button>
+                                        }
+                                    />
                                 </>
                             ) : (
-                                <button
-                                    type="button"
+                                <FlowActionButton
+                                    label="返回首页授权"
                                     onClick={() => navPush("/?start=1")}
-                                    className={actionCardClass}
-                                >
-                                    <span className={actionLabelClass}>返回首页授权</span>
-                                    <span aria-hidden="true" className={actionIconClass}>
+                                    icon={
                                         <ArrowRight
-                                            className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none pc:size-4"
+                                            className={`${flowActionIconClass} group-hover:translate-x-0.5`}
                                             strokeWidth={1.8}
                                         />
-                                    </span>
-                                </button>
-                            )}
-                        </div>
-                    </div>
+                                    }
+                                />
+                            )
+                        }
+                    />
                 </div>
             </FlowChrome>
         );
@@ -941,9 +916,9 @@ export default function QuestionsPage() {
     // 避免先闪出"无预选"标题再切换为"个人账号信息"文案
     if (!gender && !isUserInitialized) {
         return (
-            <div className="fixed top-0 left-0 w-full h-dvh z-0 flex flex-col items-center justify-center bg-brand-canvas-warm">
-                <Loader2 className="w-6 h-6 text-muted-foreground animate-spin" />
-            </div>
+            <FlowChrome>
+                <FlowLoadingScreen label="正在检查登录状态..." />
+            </FlowChrome>
         );
     }
 
@@ -951,7 +926,11 @@ export default function QuestionsPage() {
         return (
             <FlowChrome
                 onExit={handleGenderExit}
-                back={{ label: "退出测试", onClick: handleGenderExit }}
+                back={
+                    aiConfigured === true
+                        ? { label: "退出测试", onClick: handleGenderExit }
+                        : undefined
+                }
             >
                 <div
                     ref={genderScrollRef}
@@ -959,82 +938,145 @@ export default function QuestionsPage() {
                 >
                     <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col items-center justify-center px-4 py-8 md:px-8 pc:pt-[68px]">
                         {aiConfigured === null ? (
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                正在检查服务状态...
-                            </div>
+                            <FlowLoadingContent label="正在检查服务状态..." />
                         ) : aiConfigured === false ? (
-                            <div className="w-full max-w-lg rounded-lg border bg-card p-6 text-center text-card-foreground shadow-sm">
-                                <h3 className="mb-2 text-lg font-semibold tracking-tight">
-                                    {configNetworkError ? "网络异常" : "敬请期待"}
-                                </h3>
-                                <p className="mb-6 text-sm text-muted-foreground">{configMessage}</p>
-                                <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                                    {configNetworkError && (
-                                        <Button onClick={checkAiConfig}>
-                                            重新检查
-                                        </Button>
-                                    )}
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => navPush("/")}
-                                    >
-                                        返回首页
-                                    </Button>
-                                </div>
-                            </div>
+                            <FlowStateContent
+                                icon={
+                                    configNetworkError ? (
+                                        <WifiOff
+                                            className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                            strokeWidth={1.2}
+                                            aria-hidden="true"
+                                        />
+                                    ) : (
+                                        <ShieldCheck
+                                            className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                            strokeWidth={1.2}
+                                            aria-hidden="true"
+                                        />
+                                    )
+                                }
+                                title={configNetworkError ? "网络连接异常" : "敬请期待"}
+                                message={
+                                    configNetworkError
+                                        ? "无法检查服务状态，请检查网络后重试。"
+                                        : configMessage
+                                }
+                                actions={
+                                    <>
+                                        {configNetworkError && (
+                                            <FlowActionButton
+                                                label="重新检查"
+                                                onClick={checkAiConfig}
+                                                icon={
+                                                    <RefreshCw
+                                                        className={`${flowActionIconClass} group-hover:rotate-45`}
+                                                        strokeWidth={1.8}
+                                                    />
+                                                }
+                                            />
+                                        )}
+                                        <FlowActionButton
+                                            label="返回首页"
+                                            onClick={() => navPush("/")}
+                                            icon={
+                                                <ArrowRight
+                                                    className={`${flowActionIconClass} group-hover:translate-x-0.5`}
+                                                    strokeWidth={1.8}
+                                                />
+                                            }
+                                        />
+                                    </>
+                                }
+                            />
                         ) : limitExceeded ? (
-                            <div className="w-full max-w-lg rounded-lg border bg-card p-6 text-center text-card-foreground shadow-sm">
-                                <h3 className="mb-2 text-lg font-semibold tracking-tight">
-                                    {limitAccountDisabled
+                            <FlowStateContent
+                                icon={
+                                    <ShieldCheck
+                                        className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                        strokeWidth={1.2}
+                                        aria-hidden="true"
+                                    />
+                                }
+                                title={
+                                    limitAccountDisabled
                                         ? "测肤功能已被限制"
                                         : limitRequireLogin
                                           ? "测肤需登录后使用"
                                           : limitQuotaPeriod === "lifetime"
                                             ? "测肤次数已用完"
-                                            : "今日次数已用完"}
-                                </h3>
-                                <p className="mb-6 text-sm text-muted-foreground">{limitMessage}</p>
-                                <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                                    {limitRequireLogin && (
-                                        <Button onClick={() => openAuthModal("login")}>
-                                            登录 / 注册
-                                        </Button>
-                                    )}
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => navPush("/")}
-                                    >
-                                        返回首页
-                                    </Button>
-                                </div>
-                            </div>
+                                            : "今日次数已用完"
+                                }
+                                message={limitMessage}
+                                actions={
+                                    <>
+                                        {limitRequireLogin && (
+                                            <FlowActionButton
+                                                label="登录 / 注册"
+                                                onClick={() => openAuthModal("login")}
+                                                icon={
+                                                    <ArrowRight
+                                                        className={`${flowActionIconClass} group-hover:translate-x-0.5`}
+                                                        strokeWidth={1.8}
+                                                    />
+                                                }
+                                            />
+                                        )}
+                                        <FlowActionButton
+                                            label="返回首页"
+                                            onClick={() => navPush("/")}
+                                            icon={
+                                                <ArrowRight
+                                                    className={`${flowActionIconClass} group-hover:translate-x-0.5`}
+                                                    strokeWidth={1.8}
+                                                />
+                                            }
+                                        />
+                                    </>
+                                }
+                            />
                         ) : queueBusy && !queueDismissed ? (
-                            <div className="w-full max-w-lg rounded-lg border bg-card p-6 text-center text-card-foreground shadow-sm">
-                                <h3 className="mb-2 text-base font-semibold tracking-tight">当前访问人数较多</h3>
-                                <p className="mb-4 text-sm text-muted-foreground">
-                                    预计分析等待{queueWaitSeconds >= 60
+                            <FlowStateContent
+                                icon={
+                                    <Clock
+                                        className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                        strokeWidth={1.2}
+                                        aria-hidden="true"
+                                    />
+                                }
+                                title="当前访问人数较多"
+                                message={`预计分析等待${
+                                    queueWaitSeconds >= 60
                                         ? `约 ${Math.ceil(queueWaitSeconds / 60)} 分钟`
-                                        : `约 ${queueWaitSeconds} 秒`}，
-                                    您仍可继续，但结果可能需要稍等。
-                                </p>
-                                <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                                    <Button onClick={() => setQueueDismissed(true)}>
-                                        继续测试
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => navPush("/")}
-                                    >
-                                        稍后再来
-                                    </Button>
-                                </div>
-                            </div>
+                                        : `约 ${queueWaitSeconds} 秒`
+                                }，您仍可继续，但结果可能需要稍等。`}
+                                actions={
+                                    <>
+                                        <FlowActionButton
+                                            label="继续测试"
+                                            onClick={() => setQueueDismissed(true)}
+                                            icon={
+                                                <ArrowRight
+                                                    className={`${flowActionIconClass} group-hover:translate-x-0.5`}
+                                                    strokeWidth={1.8}
+                                                />
+                                            }
+                                        />
+                                        <FlowActionButton
+                                            label="稍后再来"
+                                            onClick={() => navPush("/")}
+                                            icon={
+                                                <ArrowRight
+                                                    className={`${flowActionIconClass} group-hover:translate-x-0.5`}
+                                                    strokeWidth={1.8}
+                                                />
+                                            }
+                                        />
+                                    </>
+                                }
+                            />
                         ) : !profileGenderResolved ? (
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                正在检查服务状态...
-                            </div>
+                            <FlowLoadingContent label="正在检查服务状态..." />
                         ) : (
                             <GenderSelection
                                 onSelect={handleGenderSelect}
@@ -1051,15 +1093,33 @@ export default function QuestionsPage() {
 
     if (!currentQuestion) {
         return (
-            <div className="fixed top-0 left-0 w-full h-dvh z-0 flex flex-col items-center justify-center bg-brand-canvas-warm gap-4 px-4">
-                <p className="text-sm text-muted-foreground font-light tracking-wide">题目加载异常，请刷新页面或返回首页重试。</p>
-                <button
-                    onClick={() => navPush("/")}
-                    className="px-6 h-10 rounded-lg border border-brand-charcoal text-foreground hover:bg-brand-charcoal hover:text-white text-[13px] font-medium tracking-[0.1em] transition-all duration-300"
-                >
-                    返回首页
-                </button>
-            </div>
+            <FlowChrome>
+                <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
+                    <FlowStateContent
+                        icon={
+                            <CircleAlert
+                                className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                strokeWidth={1.2}
+                                aria-hidden="true"
+                            />
+                        }
+                        title="题目加载异常"
+                        message="请刷新页面或返回首页重试。"
+                        actions={
+                            <FlowActionButton
+                                label="返回首页"
+                                onClick={() => navPush("/")}
+                                icon={
+                                    <ArrowRight
+                                        className={`${flowActionIconClass} group-hover:translate-x-0.5`}
+                                        strokeWidth={1.8}
+                                    />
+                                }
+                            />
+                        }
+                    />
+                </div>
+            </FlowChrome>
         );
     }
 
@@ -1124,45 +1184,64 @@ export default function QuestionsPage() {
             </AnimatePresence>
 
             {/* Exit Modal */}
-            <Dialog open={showExitConfirm} onOpenChange={setShowExitConfirm}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>退出测试？</DialogTitle>
-                        <DialogDescription>
-                            您的进度已自动保存，下次返回可直接从此处继续。
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button
-                            variant="outline"
-                            onClick={() => setShowExitConfirm(false)}
-                        >
-                            继续测试
-                        </Button>
-                        <Button onClick={() => navPush("/")}>
+            <ResponsiveDialog
+                open={showExitConfirm}
+                onOpenChange={setShowExitConfirm}
+                title={
+                    <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
+                        <LogOut
+                            className="size-5 shrink-0 text-brand-bronze-dark"
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                        />
+                        退出测试？
+                    </span>
+                }
+                size="sm"
+                dismissible={!isSubmitting}
+                bodyClassName="px-6 pb-6 pt-3.5"
+                footer={
+                    <>
+                        <DialogActionButton variant="secondary" onClick={() => navPush("/")}>
                             退出并返回首页
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                        </DialogActionButton>
+                        <DialogActionButton onClick={() => setShowExitConfirm(false)}>
+                            继续测试
+                        </DialogActionButton>
+                    </>
+                }
+            >
+                <p className="text-sm font-light leading-[1.8] text-brand-ink-soft">
+                    您的进度已自动保存，下次返回可直接从此处继续。
+                </p>
+            </ResponsiveDialog>
 
             {/* Quality Check Modal */}
-            <Dialog open={showQualityWarning} onOpenChange={setShowQualityWarning}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>已完成，确认提交？</DialogTitle>
-                        <DialogDescription>
-                            您完成得很快，建议再核对关键题；确认无误也可以直接提交。
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button
-                            variant="outline"
+            <ResponsiveDialog
+                open={showQualityWarning}
+                onOpenChange={setShowQualityWarning}
+                title={
+                    <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
+                        <ClipboardCheck
+                            className="size-5 shrink-0 text-brand-bronze-dark"
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                        />
+                        已完成，确认提交？
+                    </span>
+                }
+                size="sm"
+                dismissible={!isSubmitting}
+                bodyClassName="px-6 pb-6 pt-3.5"
+                footer={
+                    <>
+                        <DialogActionButton
+                            variant="secondary"
                             onClick={() => setShowQualityWarning(false)}
                         >
                             返回检查
-                        </Button>
-                        <Button
+                        </DialogActionButton>
+                        <DialogActionButton
                             onClick={() => {
                                 setShowQualityWarning(false);
                                 sessionStartTime.current = Date.now();
@@ -1171,10 +1250,14 @@ export default function QuestionsPage() {
                             }}
                         >
                             确认无误，提交
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                        </DialogActionButton>
+                    </>
+                }
+            >
+                <p className="text-sm font-light leading-[1.8] text-brand-ink-soft">
+                    您完成得很快，建议再核对关键题；确认无误也可以直接提交。
+                </p>
+            </ResponsiveDialog>
         </>
     );
 }

@@ -15,7 +15,7 @@ import { ensureClientConsent, fetchConsentState, recordClientConsent } from "@/l
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
-import { Button } from "@/components/ui/Button";
+import { DialogActionButton } from "@/components/ui/DialogActionButton";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
 import { useNavPush } from "@/hooks/use-nav-push";
 import dynamic from "next/dynamic";
@@ -888,23 +888,21 @@ export default function HomeClient() {
         footer={
           <>
             {!user && (
-              <Button
-                type="button"
+              <DialogActionButton
                 onClick={() => {
                   setShowLimitModal(false);
                   openAuthModal("login");
                 }}
               >
                 登录 / 注册
-              </Button>
+              </DialogActionButton>
             )}
-            <Button
-              type="button"
-              variant={user ? "default" : "outline"}
+            <DialogActionButton
+              variant={user ? "primary" : "secondary"}
               onClick={() => setShowLimitModal(false)}
             >
               我知道了
-            </Button>
+            </DialogActionButton>
           </>
         }
       >

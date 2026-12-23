@@ -5,8 +5,9 @@ import { fetchWithCsrf } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
-import { Button } from "@/components/ui/Button";
+import { DialogActionButton } from "@/components/ui/DialogActionButton";
 import { Textarea } from "@/components/ui/Textarea";
+import { cn } from "@/lib/utils";
 
 interface FeedbackReasonDialogProps {
     open: boolean;
@@ -111,22 +112,20 @@ export function FeedbackReasonDialog({
             dismissible={!submitting}
             footer={
                 <>
-                    <Button
-                        type="button"
-                        variant="outline"
+                    <DialogActionButton
+                        variant="secondary"
                         onClick={handleClose}
                         disabled={submitting}
                     >
-                        暂不补充
-                    </Button>
-                    <Button
-                        type="button"
+                        暂不反馈
+                    </DialogActionButton>
+                    <DialogActionButton
                         onClick={submit}
                         loading={submitting}
                         disabled={!composed}
                     >
                         提交原因
-                    </Button>
+                    </DialogActionButton>
                 </>
             }
         >
@@ -135,19 +134,22 @@ export function FeedbackReasonDialog({
                     {REASON_OPTIONS.map((option) => {
                         const selected = reason === option;
                         return (
-                            <Button
+                            <button
                                 key={option}
                                 type="button"
-                                size="sm"
-                                variant={selected ? "default" : "outline"}
                                 aria-pressed={selected}
                                 onClick={() =>
                                     setReason(selected ? "" : option)
                                 }
-                                className="rounded-full"
+                                className={cn(
+                                    "inline-flex h-9 cursor-pointer items-center justify-center rounded-full border px-3.5 text-[12.5px] tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+                                    selected
+                                        ? "border-brand-bronze/25 bg-brand-selected font-medium text-brand-charcoal"
+                                        : "border-brand-border/70 bg-card/60 font-normal text-brand-charcoal-light hover:bg-brand-surface-warm",
+                                )}
                             >
                                 {option}
-                            </Button>
+                            </button>
                         );
                     })}
                 </div>

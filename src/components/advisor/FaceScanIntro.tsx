@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Brush, Droplets, Info, Palette, ShieldCheck, Smile, Sun } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { SKIN_STATE_OPTIONS, DEFAULT_SKIN_STATE, isMakeupState, type SkinStateValue } from "@/lib/skin-state";
 
@@ -30,6 +31,8 @@ const STATE_ICONS: Record<SkinStateValue, LucideIcon> = {
 
 export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: FaceScanIntroProps) {
     const [skinState, setSkinState] = useState<SkinStateValue>(initialSkinState ?? DEFAULT_SKIN_STATE);
+    const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+    const prefersReducedMotion = useReducedMotion();
 
     useEffect(() => {
         if (initialSkinState) setSkinState(initialSkinState);
@@ -41,6 +44,7 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
         const idx = SKIN_STATE_OPTIONS.findIndex((o) => o.value === skinState);
         const next = (idx + dir + SKIN_STATE_OPTIONS.length) % SKIN_STATE_OPTIONS.length;
         setSkinState(SKIN_STATE_OPTIONS[next].value);
+        optionRefs.current[next]?.focus();
     };
 
     const handleConfirm = () => {
@@ -81,7 +85,7 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                 {/* 页头：避让顶栏返回按钮，保持简洁 */}
                 <div className="w-full text-center">
                     <h1 className="text-2xl font-sans font-light leading-[1.35] tracking-[0.02em] text-foreground md:text-3xl">
-                        开始面部扫描
+                        准备开始面部扫描
                     </h1>
                     <p className="mt-3 text-sm font-light leading-relaxed tracking-[0.04em] text-foreground/75 md:text-base">
                         正对镜头，摘掉眼镜口罩，保持光线充足
@@ -108,6 +112,7 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                     <div
                         role="radiogroup"
                         aria-label="拍摄时面部状态"
+                        aria-describedby={isMakeup ? "face-scan-makeup-note" : undefined}
                         onKeyDown={(e) => {
                             if (e.key === "ArrowRight" || e.key === "ArrowDown") {
                                 e.preventDefault();
@@ -119,16 +124,20 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                         }}
                         className="mt-3.5 grid grid-cols-5 gap-1"
                     >
-                        {SKIN_STATE_OPTIONS.map((option) => {
+                        {SKIN_STATE_OPTIONS.map((option, index) => {
                             const selected = skinState === option.value;
                             const Icon = STATE_ICONS[option.value];
                             return (
                                 <button
                                     key={option.value}
+                                    ref={(node) => {
+                                        optionRefs.current[index] = node;
+                                    }}
                                     type="button"
                                     role="radio"
                                     aria-checked={selected}
                                     aria-label={option.label}
+                                    tabIndex={selected ? 0 : -1}
                                     onClick={() => setSkinState(option.value)}
                                     className={cn(
                                         "flex h-[62px] cursor-pointer touch-manipulation flex-col items-center justify-center gap-1 rounded-[16px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20 active:scale-[0.97]",
@@ -157,12 +166,47 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                             );
                         })}
                     </div>
-                    {isMakeup && (
-                        <p className="mt-3 flex items-start gap-1.5 text-[12px] font-light leading-[1.7] text-brand-bronze-dark">
-                            <Info className="mt-[3px] h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                            <span>带妆会掩盖色斑与泛红，相关结论仅供参考。</span>
-                        </p>
-                    )}
+                    <AnimatePresence initial={false}>
+                        {isMakeup && (
+                            <m.div
+                                key="face-scan-makeup-note"
+                                id="face-scan-makeup-note"
+                                role="status"
+                                aria-live="polite"
+                                initial={prefersReducedMotion ? false : { height: 0, opacity: 0 }}
+                                animate={{
+                                    height: "auto",
+                                    opacity: 1,
+                                    transition: prefersReducedMotion
+                                        ? { duration: 0 }
+                                        : {
+                                              height: { duration: 0.26, ease: [0.22, 1, 0.36, 1] },
+                                              opacity: { duration: 0.18, ease: "easeOut", delay: 0.05 },
+                                          },
+                                }}
+                                exit={{
+                                    height: 0,
+                                    opacity: 0,
+                                    transition: prefersReducedMotion
+                                        ? { duration: 0 }
+                                        : {
+                                              height: { duration: 0.2, ease: [0.4, 0, 1, 1] },
+                                              opacity: { duration: 0.12, ease: "easeIn" },
+                                          },
+                                }}
+                                className="overflow-hidden"
+                            >
+                                <p className="flex items-start gap-1.5 pt-3 text-[12px] font-light leading-[1.7] text-brand-bronze-dark">
+                                    <Info
+                                        className="mt-[3px] h-3.5 w-3.5 shrink-0"
+                                        strokeWidth={1.75}
+                                        aria-hidden="true"
+                                    />
+                                    <span>带妆会掩盖色斑与泛红，相关结论仅供参考。</span>
+                                </p>
+                            </m.div>
+                        )}
+                    </AnimatePresence>
                 </section>
 
                 <button
