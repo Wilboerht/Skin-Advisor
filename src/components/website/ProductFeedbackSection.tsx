@@ -6,7 +6,6 @@ import { ChevronRight, Loader2, Star } from "lucide-react";
 import { fetchWithCsrf, fetchWithTimeout } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
-import { Button } from "@/components/ui/Button";
 import { DialogActionButton } from "@/components/ui/DialogActionButton";
 import { SpecularButton } from "@/components/ui/SpecularButton";
 import { Textarea } from "@/components/ui/Textarea";

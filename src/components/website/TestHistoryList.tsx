@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Clock, ScanFace } from "lucide-react";
+import { getFactionAccent } from "@/components/website/faction-icons";
 
 /**
  * TestHistoryList — 测肤记录列表（含数据拉取与分页）
@@ -13,8 +14,15 @@ import { ChevronLeft, ChevronRight, Clock, ScanFace } from "lucide-react";
 
 export interface HistoryAnalysisResult {
   faceAnalysis?: { overallScore?: number; skinAge?: number };
-  skinProfile?: { type?: string; typeLabel?: string; concerns?: string[]; skinAge?: number };
-  skinType?: { typeLabel?: string };
+  skinProfile?: {
+    type?: string;
+    typeLabel?: string;
+    persona?: string;
+    concerns?: string[];
+    skinAge?: number;
+  };
+  skinType?: { type?: string; typeLabel?: string };
+  persona?: string;
   concerns?: string[];
 }
 
@@ -23,6 +31,22 @@ export interface HistorySession {
   completedAt: string;
   expiresAt?: string | null;
   analysisResult?: HistoryAnalysisResult;
+}
+
+/** 从测肤记录中解析派系主色，用于记录卡片和标题的派系色彩标识 */
+export function getHistoryFactionAccent(session: HistorySession): string | null {
+  const result = session.analysisResult;
+  const persona = result?.persona || result?.skinProfile?.persona;
+  if (persona) return getFactionAccent(persona);
+  const raw = result?.skinProfile?.type || result?.skinType?.type || result?.skinProfile?.typeLabel || result?.skinType?.typeLabel;
+  if (!raw) return null;
+  const value = raw.toLowerCase();
+  if (/sensitive|敏感/.test(value)) return getFactionAccent("sensitive");
+  if (/combination|mixed|combo|混合/.test(value)) return getFactionAccent("combination");
+  if (/dry|干/.test(value)) return getFactionAccent("desert");
+  if (/oily|油/.test(value)) return getFactionAccent("oily");
+  if (/normal|中性|正常/.test(value)) return getFactionAccent("guardian");
+  return null;
 }
 
 interface TestHistoryListProps {
@@ -257,6 +281,7 @@ export function TestHistoryList({
                         hour12: false,
                       });
                       const hasScore = typeof score === "number" && score > 0;
+                      const accent = getHistoryFactionAccent(session);
                       const scoreTone = !hasScore
                         ? "bg-white/75 text-brand-charcoal/70"
                         : score >= 80
@@ -269,34 +294,47 @@ export function TestHistoryList({
                         <Link
                           key={session.sessionId}
                           href={`/reports/${session.sessionId}?skipCover=1`}
-                          className="group flex items-center justify-between gap-3 rounded-[16px] border border-brand-border/70 bg-brand-surface-warm/55 px-3 py-2.5 shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80"
+                          className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-[20px] bg-brand-surface-warm/65 px-4 py-3.5 transition-colors hover:bg-brand-surface-warm"
                         >
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-y-3.5 left-0 w-[3px] rounded-r-full"
+                            style={{ backgroundColor: accent ?? "var(--color-brand-border)" }}
+                          />
                           <div className="flex min-w-0 flex-1 items-center gap-3">
                             <span
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${scoreTone}`}
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${accent ? "" : scoreTone}`}
+                              style={
+                                accent
+                                  ? {
+                                      backgroundColor: `color-mix(in srgb, ${accent} 20%, #FBF8F1)`,
+                                      color: `color-mix(in srgb, ${accent} 34%, #173E55)`,
+                                    }
+                                  : undefined
+                              }
                             >
-                              <ScanFace className="h-3.5 w-3.5" strokeWidth={1.7} />
+                              <ScanFace className="h-4 w-4" strokeWidth={1.7} />
                             </span>
                             <div className="min-w-0 flex-1">
-                              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-light text-brand-ink-soft">
-                                <span className="truncate font-normal text-brand-charcoal">
-                                  {skinType || "肌肤分析"}
-                                </span>
-                                <span className="shrink-0 tabular-nums">{time}</span>
+                              <p className="truncate text-[13px] font-normal leading-[1.45] text-brand-charcoal">
+                                {skinType || "肌肤分析"}
                               </p>
-                              {hasScore && (
-                                <p className="mt-1 flex items-baseline gap-1">
-                                  <span className="text-[20px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
-                                    {score}
-                                  </span>
-                                  <span className="text-[11px] font-light text-brand-ink-soft">分</span>
-                                </p>
-                              )}
+                              <p className="mt-0.5 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
+                                {time}
+                              </p>
                             </div>
+                            {hasScore && (
+                              <p className="flex shrink-0 items-baseline gap-0.5">
+                                <span className="text-[22px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                                  {score}
+                                </span>
+                                <span className="text-[11px] font-light text-brand-ink-soft">分</span>
+                              </p>
+                            )}
+                            <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
+                              <ChevronRight className="size-3.5" strokeWidth={1.8} />
+                            </span>
                           </div>
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
-                            <ChevronRight className="h-4 w-4" strokeWidth={1.7} />
-                          </span>
                         </Link>
                       );
                     })}
@@ -317,7 +355,7 @@ export function TestHistoryList({
               setPage((p) => Math.max(1, p - 1));
             }}
             disabled={page <= 1 || loading}
-            className="inline-flex h-9 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+            className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
             上一页
@@ -334,7 +372,7 @@ export function TestHistoryList({
               setPage((p) => Math.min(totalPages, p + 1));
             }}
             disabled={page >= totalPages || loading}
-            className="inline-flex h-9 items-center gap-1 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+            className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
           >
             下一页
             <ChevronRight className="w-3.5 h-3.5" />

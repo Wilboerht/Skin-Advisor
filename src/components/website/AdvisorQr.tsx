@@ -25,7 +25,7 @@ const QR_DOTS =
     "radial-gradient(circle at 1px 1px, rgba(91,124,174,0.34) 1px, transparent 0)";
 
 function QrCorner({ style }: { style: CSSProperties }) {
-    return <span aria-hidden="true" className="absolute border-white bg-[#B9D2EA]" style={style} />;
+    return <span aria-hidden="true" className="absolute border-white bg-brand-azure/40" style={style} />;
 }
 
 /**
@@ -62,7 +62,7 @@ export function AdvisorQr({
     return (
         <div className={cn("flex flex-col items-center", className)}>
             <div
-                className="relative flex items-center justify-center overflow-hidden rounded-[16px] bg-[#EAF1F8]"
+                className="relative flex items-center justify-center overflow-hidden rounded-[18px] bg-brand-azure/10"
                 style={{ width: size, height: size }}
             >
                 {showImage ? (
@@ -122,7 +122,7 @@ export function AdvisorQr({
                 )}
             </div>
             {variant !== "locked" && caption && (
-                <p className="mt-3 text-[13px] font-light tracking-[0.04em] text-muted-foreground">{caption}</p>
+                <p className="mt-3 text-[12.5px] font-light tracking-[0.03em] text-brand-ink-soft">{caption}</p>
             )}
         </div>
     );

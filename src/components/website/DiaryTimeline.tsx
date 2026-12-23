@@ -15,7 +15,10 @@ import {
   Smile,
   Trash2,
 } from "lucide-react";
-import type { HistorySession } from "@/components/website/TestHistoryList";
+import {
+  getHistoryFactionAccent,
+  type HistorySession,
+} from "@/components/website/TestHistoryList";
 import { localDateStr } from "@/lib/local-date";
 import { isAutoDiaryEntry, isDiaryDateInRange, parseClientDate } from "@/lib/diary-utils";
 
@@ -505,6 +508,7 @@ export function DiaryTimeline({
                   const result = ev.test.analysisResult;
                   const score = result?.faceAnalysis?.overallScore;
                   const skinType = result?.skinProfile?.typeLabel || result?.skinType?.typeLabel;
+                  const accent = getHistoryFactionAccent(ev.test);
                   if (testsOnly) {
                     const hasScore = score != null && score > 0;
                     const scoreTone = !hasScore
@@ -523,47 +527,68 @@ export function DiaryTimeline({
                       <Link
                         key={`t-${ev.test.sessionId}-${i}`}
                         href={`/reports/${ev.test.sessionId}?skipCover=1`}
-                        className="group flex items-center justify-between gap-3 rounded-[16px] border border-brand-border/70 bg-brand-surface-warm/55 px-3 py-2.5 shadow-[0_1px_2px_rgba(23,62,85,0.06)] transition-colors hover:bg-brand-surface-warm/80"
+                        className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-[20px] bg-brand-surface-warm/65 px-4 py-3.5 transition-colors hover:bg-brand-surface-warm"
                       >
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-y-3.5 left-0 w-[3px] rounded-r-full"
+                          style={{ backgroundColor: accent ?? "var(--color-brand-border)" }}
+                        />
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                           <span
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${scoreTone}`}
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${accent ? "" : scoreTone}`}
+                            style={
+                              accent
+                                ? {
+                                    backgroundColor: `color-mix(in srgb, ${accent} 20%, #FBF8F1)`,
+                                    color: `color-mix(in srgb, ${accent} 34%, #173E55)`,
+                                  }
+                                : undefined
+                            }
                           >
-                            <ScanFace className="h-3.5 w-3.5" strokeWidth={1.7} />
+                            <ScanFace className="h-4 w-4" strokeWidth={1.7} />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-light text-brand-ink-soft">
-                              <span className="truncate font-normal text-brand-charcoal">
-                                {skinType || "肌肤分析"}
-                              </span>
-                              <span className="shrink-0 tabular-nums">{testTime}</span>
+                            <p className="truncate text-[13px] font-normal leading-[1.45] text-brand-charcoal">
+                              {skinType || "肌肤分析"}
                             </p>
-                            {hasScore && (
-                              <p className="mt-1 flex items-baseline gap-1">
-                                <span className="text-[20px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
-                                  {score}
-                                </span>
-                                <span className="text-[11px] font-light text-brand-ink-soft">分</span>
-                              </p>
-                            )}
+                            <p className="mt-0.5 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
+                              {testTime}
+                            </p>
                           </div>
+                          {hasScore && (
+                            <p className="flex shrink-0 items-baseline gap-0.5">
+                              <span className="text-[22px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                                {score}
+                              </span>
+                              <span className="text-[11px] font-light text-brand-ink-soft">分</span>
+                            </p>
+                          )}
+                          <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
+                            <ChevronRight className="size-3.5" strokeWidth={1.8} />
+                          </span>
                         </div>
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-brand-ink-soft transition-colors group-hover:bg-white group-hover:text-brand-charcoal">
-                          <ChevronRight className="h-4 w-4" strokeWidth={1.7} />
-                        </span>
                       </Link>
                     );
                   }
                   return (
                     <div key={`t-${ev.test.sessionId}-${i}`} className="relative">
-                      <span className="absolute -left-[24.5px] top-1 w-2 h-2 rounded-full border-2 border-card bg-[var(--color-brand-charcoal-light)]" />
+                      <span
+                        className="absolute -left-[24.5px] top-1 h-2 w-2 rounded-full border-2 border-card"
+                        style={{ backgroundColor: accent ?? "var(--color-brand-charcoal-light)" }}
+                      />
                       <Link
                         href={`/reports/${ev.test.sessionId}?skipCover=1`}
                         className="group flex items-center gap-2 pr-4"
                       >
                         <span className="text-[12px] font-medium text-foreground">完成测肤</span>
                         {skinType && (
-                          <span className="text-[12px] text-muted-foreground font-light truncate">{skinType}</span>
+                          <span
+                            className="truncate text-[12px] font-light text-muted-foreground"
+                            style={accent ? { color: `color-mix(in srgb, ${accent} 34%, #173E55)` } : undefined}
+                          >
+                            {skinType}
+                          </span>
                         )}
                         {score != null && score > 0 && (
                           <span className="text-[12px] text-muted-foreground font-light shrink-0">{score} 分</span>
