@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Loader2, MapPin, ShieldCheck, ArrowRight, LogOut, ChevronDown, ChevronRight } from "lucide-react";
+import { Loader2, MapPin, ShieldCheck, ArrowRight, LogOut, ChevronRight } from "lucide-react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { useToast } from "@/components/ui/Toast";
@@ -248,12 +248,10 @@ export function OnboardingFlowModal({
     /* ---- Region select handlers ---- */
     const handleRegionOption = (region: string) => {
         onRegionSelect(region);
-        setLocationView("main");
         advanceOrFinish();
     };
 
     const handleSkipRegion = () => {
-        setLocationView("main");
         advanceOrFinish();
     };
 
@@ -308,26 +306,22 @@ export function OnboardingFlowModal({
 
                     {/* ---- App Bar / Header ---- */}
                     <header className="fixed top-0 left-0 right-0 z-[100003] flex items-center justify-between px-6 md:px-12 lg:px-20 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-6 md:pt-[calc(1.75rem+env(safe-area-inset-top,0px))] md:pb-7 bg-brand-canvas/95 backdrop-blur-sm border-b border-brand-charcoal/10">
-                        <button
-                            onClick={onClose}
-                            className="group flex items-center gap-2 text-foreground/80 hover:text-foreground transition-colors cursor-pointer bg-transparent border-none"
-                            aria-label="关闭"
-                        >
+                        <div className="flex items-center">
                             <Image
                                 src="/NIHPLOD-logo.svg"
                                 alt="NIHPLOD"
                                 width={120}
                                 height={36}
-                                className="h-7 md:h-9 w-auto object-contain opacity-80 group-hover:opacity-100 transition-opacity"
+                                className="h-7 w-auto object-contain opacity-80 md:h-9"
                             />
-                        </button>
+                        </div>
                         <button
+                            type="button"
                             onClick={onClose}
-                            className="flex items-center gap-2 px-4 py-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-text-primary/5 transition-colors cursor-pointer bg-transparent border-none"
-                            aria-label="退出"
+                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-muted-foreground transition-colors hover:bg-text-primary/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label="退出测评"
                         >
-                            <LogOut className="w-4 h-4" strokeWidth={1.5} />
-                            <span className="text-sm tracking-[0.1em]">退出</span>
+                            <LogOut className="h-[18px] w-[18px]" strokeWidth={1.6} />
                         </button>
                     </header>
 
@@ -477,16 +471,16 @@ export function OnboardingFlowModal({
                                 ) : (
                                     <m.div
                                         key="location-region"
-                                        className="relative z-10 w-full max-w-lg h-full mx-auto flex flex-col justify-center px-4 sm:px-6"
+                                        className="relative z-10 mx-auto flex h-full w-full max-w-lg flex-col justify-center"
                                         initial={prefersReducedMotion ? false : { opacity: 0, x: 40 }}
                                         animate={{ opacity: 1, x: 0 }}
                                         exit={prefersReducedMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, x: 40, pointerEvents: "none" }}
                                         transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
                                     >
                                         {/* Region Select Header */}
-                                        <div className="shrink-0 pb-6 md:pb-8 text-center">
-                                            <h3 className="text-lg md:text-2xl font-sans font-light text-foreground tracking-[0.02em]">选择所在地区</h3>
-                                            <p className="text-sm md:text-base text-foreground/75 font-light leading-relaxed tracking-[0.06em] md:tracking-[0.12em] mt-3">结合当地气候情况，为您提供更精准的分析建议</p>
+                                        <div className="shrink-0 pb-7 text-center md:pb-9">
+                                            <h3 className="text-2xl font-sans font-light tracking-[0.02em] text-foreground md:text-3xl">选择所在地区</h3>
+                                            <p className="mt-4 text-sm font-light leading-relaxed tracking-[0.06em] text-foreground/75 md:text-base md:tracking-[0.12em]">结合当地气候情况，为您提供更精准的分析建议</p>
                                         </div>
 
                                         {/* Province Select：直接使用系统原生下拉菜单 */}
@@ -499,12 +493,13 @@ export function OnboardingFlowModal({
                                                     id="onboarding-region"
                                                     aria-label="选择所在地区"
                                                     defaultValue=""
+                                                    disabled={isFinishing}
                                                     onChange={(event) => {
                                                         if (event.target.value) {
                                                             handleRegionOption(event.target.value);
                                                         }
                                                     }}
-                                                    className="h-12 w-full cursor-pointer appearance-none rounded-xl border border-input bg-card/70 px-4 pr-11 text-base text-foreground outline-none transition-colors focus:border-ring focus:ring-[3px] focus:ring-ring/30"
+                                                    className="h-12 w-full cursor-pointer rounded-xl border border-input bg-card/70 px-4 text-base text-foreground outline-none transition-colors focus:border-ring focus:ring-[3px] focus:ring-ring/30 disabled:cursor-wait disabled:opacity-60"
                                                 >
                                                     <option value="" disabled>
                                                         选择省份
@@ -521,25 +516,31 @@ export function OnboardingFlowModal({
                                                             </optgroup>
                                                         ))}
                                                 </select>
-                                                <ChevronDown
-                                                    aria-hidden="true"
-                                                    className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                                                    strokeWidth={1.8}
-                                                />
                                             </div>
                                         </div>
 
-                                        {/* Skip */}
-                                        <div className="shrink-0 mt-6 md:mt-8 text-center">
-                                            <button
-                                                type="button"
-                                                onClick={handleSkipRegion}
-                                                className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-base text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        {/* Skip / completion status */}
+                                        {isFinishing ? (
+                                            <p
+                                                role="status"
+                                                aria-live="polite"
+                                                className="mt-5 flex shrink-0 items-center justify-center gap-2 text-sm text-brand-ink-soft md:mt-6"
                                             >
-                                                暂不提供
-                                                <ChevronRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                                            </button>
-                                        </div>
+                                                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                                正在进入问卷...
+                                            </p>
+                                        ) : (
+                                            <div className="mt-5 shrink-0 text-center md:mt-6">
+                                                <button
+                                                    type="button"
+                                                    onClick={handleSkipRegion}
+                                                    className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-3 py-2 text-sm text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                >
+                                                    暂不提供
+                                                    <ChevronRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                                                </button>
+                                            </div>
+                                        )}
                                     </m.div>
                                 )}
                             </AnimatePresence>
@@ -681,7 +682,7 @@ export function OnboardingFlowModal({
                                         <button
                                             type="button"
                                             onClick={onClose}
-                                            className="inline-flex cursor-pointer items-center rounded-sm px-2 py-1.5 text-base text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            className="inline-flex cursor-pointer items-center rounded-sm px-3 py-2 text-sm text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         >
                                             暂不测试
                                         </button>
