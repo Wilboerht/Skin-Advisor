@@ -479,10 +479,3 @@ export function lookupIngredient(name: string): IngredientInfo | undefined {
 
   return undefined;
 }
-
-/**
- * 批量查询多个成分
- */
-export function lookupIngredients(names: string[]): (IngredientInfo | undefined)[] {
-  return names.map((name) => lookupIngredient(name));
-}

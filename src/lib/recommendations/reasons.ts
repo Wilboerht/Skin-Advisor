@@ -13,7 +13,7 @@ export function generateSmartReason(
     concerns: string[],
     skinType: string,
     index: number = 0,
-    productName?: string,
+    _productName?: string,
     productCategory?: string,
     persona?: string,
     season?: string,

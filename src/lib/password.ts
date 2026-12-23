@@ -53,7 +53,7 @@ const SEQUENTIAL_DIGITS =
 const SEQUENTIAL_LETTERS =
     /(abcdef|bcdefg|cdefgh|defghi|efghij|fghijk|ghijkl|hijklm|ijklmn|jklmno|klmnop|lmnopq|mnopqr|nopqrs|opqrst|pqrstu|qrstuv|rstuvw|stuvwx|tuvwxy|uvwxyz|zyxwvu|yxwvut|xwvuts|wvutsr|vutsrq|utsrqp|tsrqpo|srqpon|rqponm|qponml|ponmlk|onmlkj|nmlkji|mlkjih|lkjihg|kjihgf|jihgfe|ihgfed|hgfedc|gfedcb|fedcba)/;
 
-export function isWeakPassword(password: string): boolean {
+function isWeakPassword(password: string): boolean {
     if (!password) return true;
     const lower = password.toLowerCase();
     if (WEAK_PASSWORD_BLACKLIST.has(lower)) return true;

@@ -119,26 +119,6 @@
   }
 }
 
-/* ========== 顶栏导航逐字波浪跳（低频循环提示，每 30s 一轮，如“顾问服务”；
-   单字跳动占周期前 ~1.33%（0.4s），其余时间静止） ========== */
-@keyframes nav-char-hop {
-  0% { transform: translateY(0); }
-  0.6% { transform: translateY(-4px); }
-  0.93% { transform: translateY(1px); }
-  1.33%, 100% { transform: translateY(0); }
-}
-
-.nav-char-hop {
-  display: inline-block;
-  animation: nav-char-hop 30s ease-out infinite both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-char-hop {
-    animation: none;
-  }
-}
-
 @theme {
   /* 使用 srgb 色彩空间确保海报截图颜色一致 */
   --default-color-space: srgb;
@@ -483,75 +463,12 @@
 }
 
 @layer components {
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-
   .showcase-title-in {
     animation: showcase-title-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .showcase-card-in {
     animation: showcase-card-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .texture-overlay {
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    opacity: 0.15;
-    pointer-events: none;
-  }
-
-  .btn-primary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.875rem 2rem;
-    background-color: var(--color-olive);
-    color: var(--color-white);
-    text-decoration: none;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    border: 1px solid var(--color-olive);
-    border-radius: 6px;
-    transition: all 0.4s var(--transition-smooth);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .btn-primary:hover {
-    background-color: transparent;
-    color: var(--color-olive);
-    transform: translateY(-2px);
-    box-shadow: 0 10px 30px rgba(61, 68, 48, 0.15);
-  }
-
-  .btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.875rem 2rem;
-    background-color: transparent;
-    color: var(--color-olive);
-    text-decoration: none;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    border: 1px solid var(--color-olive);
-    border-radius: 6px;
-    transition: all 0.4s var(--transition-smooth);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .btn-secondary:hover {
-    background-color: var(--color-olive);
-    color: var(--color-white);
-    transform: translateY(-2px);
   }
 
   .section {
@@ -573,79 +490,7 @@
     box-shadow: 0 16px 32px rgba(61, 68, 48, 0.08);
   }
 
-  /* Glass Premium Design System */
-  .glass-premium {
-    background: rgba(255, 255, 255, 0.45);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
-    backdrop-filter: blur(16px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.04);
-    transition: all 0.5s var(--transition-smooth);
-  }
-
-  .glass-premium-primary {
-    position: relative;
-    background-color: rgba(139, 115, 85, 0.08); /* 奢侈品极简：由亮金改为极淡暖棕 */
-    color: #8B7355; 
-    border: 0.5px solid rgba(139, 115, 85, 0.3);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    transition: all 0.5s var(--transition-smooth);
-    overflow: hidden;
-  }
-
-  .glass-premium-primary:hover:not(:disabled) {
-    background-color: rgba(139, 115, 85, 0.15);
-    border-color: rgba(139, 115, 85, 0.5);
-    transform: translateY(-2px);
-    box-shadow: 0 5px 20px rgba(139, 115, 85, 0.1);
-  }
-
-  .glass-premium-primary:active:not(:disabled) {
-    transform: translateY(0) scale(0.98);
-    opacity: 0.8;
-  }
-
-  .animate-float-premium {
-    animation: floatBadge 4s ease-in-out infinite;
-  }
-
-  /* ========== Custom Scrollbar for Modals ========== */
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: rgba(61, 47, 37, 0.2);
-    border-radius: 20px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(61, 47, 37, 0.35);
-  }
-
-  .custom-scrollbar {
-    -webkit-scrollbar-width: thin;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(61, 47, 37, 0.2) transparent;
-  }
 }
-
-  @keyframes floatBadge {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-6px); /* 略微明显的上下漂浮感 */
-    }
-  }
 
 @keyframes shimmer {
   0% { background-position: 200% 0; }
@@ -674,122 +519,10 @@
   outline: none;
 }
 
-/* ========== 全屏背景安全区域处理 ========== */
-
-/* 底层背景 - 与内容区域颜色一致 */
-.fullscreen-bg-base {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background-color: var(--color-brand-canvas);
-}
-
-/* 全屏背景容器 - 带边距和圆角 */
-.fullscreen-bg {
-  position: fixed;
-  top: 3px;
-  left: 3px;
-  right: 3px;
-  bottom: 3px;
-  z-index: 0;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-/* 安全区域内的内容容器 */
-.safe-area-content {
-  position: fixed;
-  top: max(1rem, env(safe-area-inset-top, 1rem));
-  left: max(1.5rem, env(safe-area-inset-left, 1.5rem));
-  right: max(1.5rem, env(safe-area-inset-right, 1.5rem));
-  bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
-  z-index: 20;
-}
-
-/* 平板/桌面端安全区域调整 */
-@media (min-width: 640px) {
-  .safe-area-content {
-    left: max(2.5rem, env(safe-area-inset-left, 2.5rem));
-    right: max(2.5rem, env(safe-area-inset-right, 2.5rem));
-  }
-}
-
-@media (min-width: 1024px) {
-  .safe-area-content {
-    top: max(1.5rem, env(safe-area-inset-top, 1.5rem));
-    left: max(4rem, env(safe-area-inset-left, 4rem));
-    right: max(4rem, env(safe-area-inset-right, 4rem));
-    bottom: max(1.5rem, env(safe-area-inset-bottom, 1.5rem));
-  }
-}
-
-
-/* ========== Graphite Kinetic Grid 全局背景 (nihplod.cn 复刻版) ========== */
-
-:root {
-  --kinetic-bg: #F4F1E7;
-  --kinetic-accent: #333333;
-  --kinetic-text-primary: #ffffff;
-  --kinetic-text-secondary: #a1a1a1;
-  --kinetic-border-radius: 28px;
-  --kinetic-transition: 0.6s;
-  --kinetic-ease: cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-/* 背景包装器 - 覆盖全屏 */
-.kinetic-background-wrapper {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* 微弱的扫描线效果 - 复刻原版氛围 */
-.kinetic-background-wrapper::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(0deg,
-      transparent,
-      transparent 2px,
-      rgba(255, 255, 255, 0.01) 2px,
-      rgba(255, 255, 255, 0.01) 4px);
-  pointer-events: none;
-}
-
-
-/* 底层纯色背景 + 白色渐变遮罩 */
-.kinetic-bg-base {
-  position: absolute;
-  inset: 0;
-  background-color: var(--kinetic-bg);
-  pointer-events: none;
-}
-
-/* 点阵图案层 */
-.kinetic-dot-pattern {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle at 2px 2px,
-      rgba(255, 255, 255, 0.05) 1px,
-      transparent 0);
-  background-size: 40px 40px;
-  pointer-events: none;
-}
-
-/* 网格卡片样式（.kinetic-container/.kinetic-cell 等）已删除：全站无 DOM 引用 */
-
 /* ========== SVG 图表文字：按 viewBox 缩放补偿的字号 ==========
    SVG 以 640 宽的 viewBox 绘制，实际渲染宽度只有 ~280px（左列）/ ~340px（手机），
-   缩放系数约 0.44–0.52；字号必须按比例放大，26px 在屏幕上约等于 11px 才可读 */
-.trend-chart-scale {
-  font-size: 26px;
-}
+   缩放系数约 0.44–0.52；字号必须按比例放大，24px 在屏幕上约等于 11px 才可读 */
 .trend-chart-date {
-  font-size: 24px;
-}
-.checkin-chart-date {
   font-size: 24px;
 }
 
@@ -803,20 +536,6 @@
   display: none;
 }
 
-@keyframes fade-scale-in {
-  0% {
-    transform: scale(0.8);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.animate-fade-scale-in {
-  animation: fade-scale-in 0.2s ease-out;
-}
-
 /* 尊重用户的减少动画偏好 */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -828,10 +547,6 @@
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .animate-fade-scale-in {
-    animation: none !important;
   }
 }
 
@@ -854,108 +569,6 @@
   }
 }
 
-/* ========== 印章油墨斑驳质感（feTurbulence 噪点 mask，模拟印泥浓淡不均/飞白） ========== */
-.stamp-ink {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0.75'/%3E%3C/filter%3E%3Crect width='120' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0.75'/%3E%3C/filter%3E%3Crect width='120' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-}
-/* ========== 首页 Kinetic 背景（移植自 nihplod.cn 主站 globals.css，保持一致） ========== */
-
-:root {
-  /* 底色减浓：原 #ebe5d8 偏饱和发"土"，降一档到更轻的暖米色 */
-  --kinetic-bg: #F4F1E7;
-}
-
-/* 底层纯色背景 + 渐变遮罩（移动端中央白色提亮） */
-.kinetic-bg-base {
-  position: absolute;
-  inset: 0;
-  background-color: var(--kinetic-bg);
-  background-image: radial-gradient(
-    circle at 50% 50%,
-    rgba(255, 255, 255, 0.45) 0%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
-
-@media (min-width: 768px) {
-  .kinetic-bg-base {
-    /* 桌面端边缘暗角减半，避免四周发"浓" */
-    background-image: radial-gradient(circle at 50% 50%, transparent 0%, rgba(0, 0, 0, 0.02) 100%);
-  }
-}
-
-/* 点阵图案层 */
-.kinetic-dot-pattern {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(
-    circle at 2px 2px,
-    rgba(255, 255, 255, 0.05) 1px,
-    transparent 0
-  );
-  background-size: 40px 40px;
-  pointer-events: none;
-}
-
-/* 全局背景水印 */
-.kinetic-watermark {
-  position: absolute;
-  top: 46%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  opacity: 1;
-  pointer-events: none;
-  z-index: 1;
-  /* 在背景基础层之上，但在网格容器之下 */
-  max-width: 2800px;
-  width: auto;
-  min-width: 150vw;
-  height: auto;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-@media (max-width: 819px) {
-  .kinetic-watermark {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    transform: none; /* 移除任何偏移 */
-    min-width: 0;
-    max-width: none;
-    opacity: 1;
-    filter: none;
-    z-index: 0;
-  }
-}
-
-/* 水印端切换断点（1025px），与主站保持一致 */
-.kinetic-watermark-pc {
-  display: none;
-}
-
-.kinetic-watermark-mobile {
-  display: block;
-  /* 移动端水印减淡，避免浅底上纹理过密 */
-  opacity: 0.09;
-}
-
-@media (min-width: 1025px) {
-  .kinetic-watermark-pc {
-    display: block;
-  }
-
-  .kinetic-watermark-mobile {
-    display: none;
-  }
-}
-
 /* ========== 底部 Dock：模态框/覆盖层打开时自动收起 ========== */
 /* 触发源：useBodyScrollLock 使用独立 data-app-scroll-locked，避免与 Radix
    的 data-scroll-locked 计数属性互相覆盖；同时兼容 Radix 弹层直接挂载的场景 */
@@ -974,15 +587,6 @@ body[data-scroll-locked] .dock-panel {
   .dock-panel {
     transition: none;
   }
-}
-
-/* 页面级隐藏滚动条（由 HidePageScrollbar 组件挂载时在 <html> 加类，保留滚动） */
-html.hide-page-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-html.hide-page-scrollbar::-webkit-scrollbar {
-  display: none;
 }
 
 /* ========== 扫脸进度环（conic-gradient 方案） ========== */

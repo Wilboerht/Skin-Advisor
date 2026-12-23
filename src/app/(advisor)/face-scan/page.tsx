@@ -339,6 +339,7 @@ export default function FaceScanPage() {
                 size="sm"
                 dismissible={!isSubmitting}
                 bodyClassName="px-6 pb-6 pt-3.5"
+                footerClassName="grid grid-cols-2 gap-2.5"
                 footer={
                     <>
                         <DialogActionButton
@@ -385,6 +386,7 @@ export default function FaceScanPage() {
                 size="sm"
                 dismissible={!isSubmitting}
                 bodyClassName="px-6 pb-6 pt-3.5"
+                footerClassName="grid grid-cols-2 gap-2.5"
                 footer={
                     <>
                         <DialogActionButton

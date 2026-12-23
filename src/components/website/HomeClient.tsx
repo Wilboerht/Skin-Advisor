@@ -156,7 +156,7 @@ const regionOptions = [
 
 export default function HomeClient() {
   // 预取问卷页路由，点击跳转近乎即时；isNavigating 用于 CTA 按钮禁用/反馈
-  // （不再使用 next-view-transitions 的 useTransitionRouter：iOS 18.2+ 上 view transition 快照会冻结 loading 画面）
+  // 使用普通路由跳转，避免 iOS 18.2+ 上视图过渡快照冻结 loading 画面
   const { push: navPush, isPending: isNavigating } = useNavPush(["/questions"]);
   const { openAuthModal } = useAuthModal();
   const [isLoading, setIsLoading] = useState(false);
@@ -885,6 +885,7 @@ export default function HomeClient() {
             : "今日测试次数已用完"
         }
         size="md"
+        footerClassName={user ? undefined : "grid grid-cols-2 gap-2.5"}
         footer={
           <>
             {!user && (

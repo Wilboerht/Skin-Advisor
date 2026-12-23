@@ -281,14 +281,13 @@ export function getEnvContext(
         climateZone: z,
         benefitTags: uniqueBenefits,
         riskTags: uniqueRisks,
-        description: buildEnvDescription(s, z, uniqueBenefits, uniqueRisks),
+        description: buildEnvDescription(s, z, uniqueRisks),
     };
 }
 
 function buildEnvDescription(
     season: Season,
     zone: ClimateZone,
-    benefits: string[],
     risks: string[],
 ): string {
     const seasonLabel: Record<Season, string> = {

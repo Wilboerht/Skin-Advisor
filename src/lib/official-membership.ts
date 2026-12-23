@@ -64,7 +64,3 @@ export async function fetchOfficialMembership(
         return { level: null, totalSpent: null };
     }
 }
-
-export async function fetchOfficialMembershipLevel(phone: string | null | undefined): Promise<string | null> {
-    return (await fetchOfficialMembership(phone)).level;
-}

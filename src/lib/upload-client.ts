@@ -5,8 +5,6 @@ import { uploadImageToOSS, isOSSConfigured, type UploadMetadata } from "./oss-up
 import { fetchWithCsrf, fetchWithRetry } from "./fetch-client";
 import { validateImageFile } from "./upload-constants";
 
-export type StorageProvider = "oss" | "local";
-
 /**
  * 客户端压缩图片（Canvas API，无需 sharp）：
  * 最大宽度 1200px，输出 JPEG quality 0.85。
@@ -138,12 +136,3 @@ export async function uploadImage(
         ? new URL(publicUrl, window.location.origin).toString()
         : publicUrl;
 }
-
-/** 获取当前可用的存储提供商。 */
-export function getAvailableProvider(): StorageProvider | null {
-    if (isOSSConfigured()) return "oss";
-    return "local";
-}
-
-export { uploadImageToOSS } from "./oss-upload-client";
-export type { UploadMetadata } from "./oss-upload-client";

@@ -76,7 +76,6 @@ function zoneTextureAverage(zones: Record<string, unknown> | null): number | nul
 }
 
 function buildMetrics(
-    dates: Date[],
     scores: number[],
     rows: Array<{ dimensions: Record<string, unknown> | null; zones: Record<string, unknown> | null }>
 ): { dimensions: Record<string, (number | null)[]>; metrics: SkinTrendMetric[] } {
@@ -142,7 +141,7 @@ async function getAssessmentTrends(userId: string): Promise<SkinTrends | null> {
         dimensions: asRecord(row.dimensions),
         zones: asRecord(row.zones),
     }));
-    const { dimensions, metrics } = buildMetrics(dates, scores, normalized);
+    const { dimensions, metrics } = buildMetrics(scores, normalized);
     const zones = buildZoneMetrics(normalized);
     return {
         dates,

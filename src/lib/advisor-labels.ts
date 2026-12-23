@@ -7,7 +7,7 @@ import type { FaceAnalysisResult } from "@/lib/advisor-utils";
  * 客户端组件只要值导入就会把整个 zod 打进首屏包；本文件只含类型与常量，可安全被客户端引用。
  */
 
-// 10 维度评分接口（DimensionRadarChart 与报告证据 chips 共用）
+// 10 维度评分接口（报告检测数据与证据 chips 共用）
 export type SkinDimensions = FaceAnalysisResult['dimensions'];
 export type SkinDimensionKey = keyof SkinDimensions;
 

@@ -18,8 +18,8 @@
  *   （如 SSO 登录），程序化 `history.back()` 会抢在导航落地前执行并**取消排队中的跳转**
  *   （表现为"点登录没反应"）。跳转发起前调用 `markNavigationPending()` 立旗，
  *   哨兵清理让位——页面随即卸载，哨兵无需清理，模块状态随新页面重建。
- * - **View Transition 屏蔽（关键）**：next-view-transitions 对每次 popstate 都会启动
- *   `document.startViewTransition`，但它的过渡只在 pathname/hash 变化时才收尾；
+ * - **View Transition 屏蔽（关键）**：视图过渡实现可能对每次 popstate 调用
+ *   `document.startViewTransition`，但过渡只在 pathname/hash 变化时才收尾；
  *   哨兵回退是"同 URL 出栈"，会导致过渡永不结束、旧快照盖住页面（表现为关闭弹层卡死）。
  *   因此在受管弹层打开期间给该 API 打桩（同步执行更新回调、跳过动画），关闭后再恢复。
  *
@@ -141,7 +141,7 @@ export function createModalHistory(env: ModalHistoryEnv) {
         return;
       }
       // 清掉哨兵：程序化回退，并吞掉随之而来的 popstate。
-      // 屏蔽保持开启直到 popstate 到达，否则 next-view-transitions 会启动悬挂过渡
+      // 屏蔽保持开启直到 popstate 到达，否则视图过渡实现可能启动悬挂过渡
       suppressPending = true;
       suppressedAt = env.now();
       sentinelActive = false;

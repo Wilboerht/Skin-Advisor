@@ -308,7 +308,7 @@ export default function QuestionsPage() {
     }, [currentStepIndex]);
 
     // 进入页面时强制重置所有滚动位置，并禁用浏览器自动滚动恢复
-    // 避免 next-view-transitions / 浏览器历史 / iOS 把上一页滚动状态带到问卷页
+    // 避免浏览器历史 / iOS 把上一页滚动状态带到问卷页
     useEffect(() => {
         if ("scrollRestoration" in history) {
             history.scrollRestoration = "manual";
@@ -1200,6 +1200,7 @@ export default function QuestionsPage() {
                 size="sm"
                 dismissible={!isSubmitting}
                 bodyClassName="px-6 pb-6 pt-3.5"
+                footerClassName="grid grid-cols-2 gap-2.5"
                 footer={
                     <>
                         <DialogActionButton variant="secondary" onClick={() => navPush("/")}>
@@ -1233,6 +1234,7 @@ export default function QuestionsPage() {
                 size="sm"
                 dismissible={!isSubmitting}
                 bodyClassName="px-6 pb-6 pt-3.5"
+                footerClassName="grid grid-cols-2 gap-2.5"
                 footer={
                     <>
                         <DialogActionButton

@@ -32,6 +32,7 @@ export function GenderMismatchModal({
             }}
             title="测前信息准确性提示"
             size="md"
+            footerClassName="grid grid-cols-2 gap-2.5"
             footer={
                 <>
                     <DialogActionButton
@@ -113,8 +114,9 @@ export function ReTestConfirmModal({
                 if (!open) onClose();
             }}
             title="重新测试"
-            description="重新测试将清空当前测肤记录，并消耗 1 次测试额度。确认开始吗？"
+            description="重新测试将清空当前分析记录，并消耗 1 次测试额度。确认开始？"
             size="md"
+            footerClassName="grid grid-cols-2 gap-2.5"
             footer={
                 <>
                     <DialogActionButton variant="secondary" onClick={onClose}>

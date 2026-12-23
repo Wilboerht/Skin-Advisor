@@ -5,7 +5,7 @@ import { existsSync } from "fs";
 import { stat } from "fs/promises";
 
 export async function GET(
-    request: NextRequest,
+    _request: NextRequest,
     { params }: { params: Promise<{ path: string[] }> }
 ) {
     try {

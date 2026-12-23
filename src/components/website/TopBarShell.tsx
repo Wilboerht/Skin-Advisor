@@ -83,11 +83,12 @@ const MOBILE_ICON_TINT_FALLBACK = [
     "bg-[#E7EDF0] text-[#4F6B7A]",
 ];
 
-type MobileMenuTone = "primary" | "legal" | "secondary";
+type MobileMenuTone = "primary" | "legal" | "secondary" | "exit";
 type MobileMenuGroup = { kind: MobileMenuTone; entries: { item: NonDividerMenuEntry; index: number }[] };
 
 function getMobileTone(item: NonDividerMenuEntry): MobileMenuTone {
     if (MOBILE_LEGAL_KEYS.has(item.key)) return "legal";
+    if (item.key === "exit") return "exit";
     if (MOBILE_SECONDARY_KEYS.has(item.key) || (item.kind === "link" && item.external)) {
         return "secondary";
     }
@@ -303,6 +304,7 @@ export function TopBarShell({
     };
 
     const mobileNavGroups = mobileGroups.filter((group) => group.kind === "primary");
+    const mobileExitGroups = mobileGroups.filter((group) => group.kind === "exit");
     const mobileUtilityGroups = [
         ...mobileGroups.filter((group) => group.kind === "secondary"),
         ...mobileGroups.filter((group) => group.kind === "legal"),
@@ -403,7 +405,7 @@ export function TopBarShell({
                 <div className="divide-y divide-brand-border/40">
                     {entries.map(({ item, index }) => {
                         const rowClass =
-                            "group flex min-h-[68px] w-full cursor-pointer items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-brand-surface-warm/30 active:bg-brand-selected/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/25 disabled:cursor-not-allowed disabled:opacity-50";
+                            "group flex min-h-[72px] w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-brand-surface-warm/30 active:bg-brand-selected/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/25 disabled:cursor-not-allowed disabled:opacity-50";
                         const content = (
                             <>
                                 <span
@@ -423,7 +425,7 @@ export function TopBarShell({
                                         {item.label}
                                     </span>
                                     {item.description && (
-                                        <span className="mt-0.5 truncate text-[11.5px] font-light leading-[1.5] tracking-[0.015em] text-brand-ink-soft/85">
+                                        <span className="mt-0.5 truncate text-[12px] font-light leading-[1.55] tracking-[0.015em] text-brand-ink-soft/90">
                                             {item.description}
                                         </span>
                                     )}
@@ -691,11 +693,35 @@ export function TopBarShell({
                                             探索更多
                                         </h2>
                                     </div>
-                                    <div className="w-full overflow-hidden rounded-[26px] border border-brand-charcoal/[0.07] bg-card shadow-[0_1px_2px_rgba(23,62,85,0.05),0_6px_16px_-14px_rgba(23,62,85,0.18)]">
+                                    <div className="w-full overflow-hidden rounded-[24px] border border-brand-border/60 bg-card shadow-[0_1px_2px_rgba(23,62,85,0.04),0_6px_16px_-14px_rgba(23,62,85,0.16)]">
                                         {mobileNavGroups.map((group, groupIndex) =>
                                             renderMobileGroup(group, groupIndex),
                                         )}
                                     </div>
+                                    {mobileExitGroups.map((group, groupIndex) => (
+                                        <m.div
+                                            key={`exit-${groupIndex}`}
+                                            custom={{ index: groupIndex + 1 }}
+                                            variants={mobileGroupVariants}
+                                            className="mt-4 flex w-full justify-center"
+                                        >
+                                            {group.entries.map(({ item }) => {
+                                                const exitClass =
+                                                    "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-5 text-sm font-normal tracking-[0.02em] text-brand-ink-soft transition-colors hover:bg-card/70 hover:text-brand-charcoal active:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-current disabled:cursor-not-allowed disabled:opacity-50";
+                                                const content = (
+                                                    <>
+                                                        {item.icon}
+                                                        <span className="truncate">{item.label}</span>
+                                                    </>
+                                                );
+                                                return (
+                                                    <div key={item.key}>
+                                                        {renderMobileItemControl(item, exitClass, content)}
+                                                    </div>
+                                                );
+                                            })}
+                                        </m.div>
+                                    ))}
                                 </div>
                                 <div className="shrink-0 space-y-2 pb-1">
                                     {mobileUtilityGroups.map((group, groupIndex) =>

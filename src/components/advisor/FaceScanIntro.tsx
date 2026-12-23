@@ -122,7 +122,7 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                                 moveSelection(-1);
                             }
                         }}
-                        className="mt-3.5 grid grid-cols-5 gap-1"
+                        className="mt-3.5 grid grid-cols-5 gap-1 rounded-[20px] border border-brand-border/60 p-1.5"
                     >
                         {SKIN_STATE_OPTIONS.map((option, index) => {
                             const selected = skinState === option.value;

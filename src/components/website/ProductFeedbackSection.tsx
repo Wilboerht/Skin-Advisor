@@ -326,6 +326,7 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
                 }
                 size="md"
                 dismissible={!submitting}
+                footerClassName="grid grid-cols-2 gap-2.5"
                 footer={
                     <>
                         <DialogActionButton

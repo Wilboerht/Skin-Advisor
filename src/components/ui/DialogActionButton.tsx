@@ -18,10 +18,10 @@ export const DialogActionButton = forwardRef<HTMLButtonElement, DialogActionButt
                 disabled={disabled || loading}
                 aria-busy={loading || undefined}
                 className={cn(
-                    "inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-5 text-[13px] tracking-[0.02em] transition-[background-color,transform,box-shadow] motion-reduce:transition-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+                    "inline-flex h-[52px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-sm tracking-[0.02em] transition-[background-color,border-color,transform] motion-reduce:transition-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
                     variant === "primary"
-                        ? "border border-brand-bronze/25 bg-gradient-to-r from-[#F1E7D8] to-[#E5D3BB] font-medium text-brand-bronze-dark shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_2px_rgba(111,90,65,0.12)] hover:from-[#F4EBDE] hover:to-[#EBDFCE] focus-visible:ring-brand-bronze/40"
-                        : "border border-brand-border/70 bg-white/70 font-normal text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.04)] hover:border-brand-charcoal/20 hover:bg-white focus-visible:ring-brand-charcoal/25",
+                        ? "border border-transparent bg-brand-selected font-medium text-brand-charcoal hover:bg-brand-selected/85"
+                        : "border border-brand-border/70 bg-card/50 font-normal text-brand-charcoal-light hover:border-brand-charcoal/20 hover:bg-brand-surface-warm",
                     className,
                 )}
                 {...props}

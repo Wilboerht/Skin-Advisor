@@ -51,10 +51,6 @@ export function getServerErrorInfo(errorData: Record<string, unknown>, fallback:
     return { message: fallback, code: topCode, requireLogin };
 }
 
-export function getServerErrorMessage(errorData: Record<string, unknown>, fallback: string): string {
-    return getServerErrorInfo(errorData, fallback).message;
-}
-
 /** 标记"绝不重试"错误的哨兵属性（配额/5xx 透传文案后无法再用 message 前缀判定） */
 type NoRetryError = Error & { noRetry?: boolean; status?: number; code?: string };
 
