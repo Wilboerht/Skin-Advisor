@@ -582,12 +582,12 @@ export function AccountRootView({
         {/* 信息分组卡片：与收货地址页一致的暖色圆角卡风格 */}
         <div className="space-y-4">
           <section>
-            <h3 className="mb-2 px-1 text-[11.5px] font-light tracking-[0.08em] text-brand-ink-soft/70">
+            <h3 className="mb-2 px-4 text-[12.5px] font-normal tracking-[0.02em] text-brand-ink-soft">
               基本资料
             </h3>
-            <div className="flex flex-col gap-0.5 rounded-[18px] bg-brand-surface-warm/60 px-1 py-0.5">
+            <div className="flex flex-col gap-0.5 rounded-[24px] bg-brand-surface-warm/70 p-1">
           {/* 昵称 */}
-          <div className="group rounded-[14px] transition-colors hover:bg-white/55">
+          <div className="group rounded-[18px] transition-colors">
             <button
               type="button"
               onClick={() => changeSubView("nickname")}
@@ -608,7 +608,7 @@ export function AccountRootView({
           </div>
 
           {/* 性别 */}
-          <div className="group rounded-[14px] transition-colors hover:bg-white/55">
+          <div className="group rounded-[18px] transition-colors">
             <button
               type="button"
               onClick={() => changeSubView("gender")}
@@ -629,7 +629,7 @@ export function AccountRootView({
           </div>
 
           {/* 生日 */}
-          <div className="group rounded-[14px] transition-colors hover:bg-white/55">
+          <div className="group rounded-[18px] transition-colors">
             <button
               type="button"
               onClick={() => changeSubView("birthday")}
@@ -656,12 +656,12 @@ export function AccountRootView({
           </section>
 
           <section>
-            <h3 className="mb-2 px-1 text-[11.5px] font-light tracking-[0.08em] text-brand-ink-soft/70">
+            <h3 className="mb-2 px-4 text-[12.5px] font-normal tracking-[0.02em] text-brand-ink-soft">
               账号安全
             </h3>
-            <div className="flex flex-col gap-0.5 rounded-[18px] bg-brand-surface-warm/60 px-1 py-0.5">
+            <div className="flex flex-col gap-0.5 rounded-[24px] bg-brand-surface-warm/70 p-1">
           {/* 绑定手机号：进入独立子视图换绑（双向短信验证，成功后需重新登录） */}
-          <div className="group rounded-[14px] transition-colors hover:bg-white/55">
+          <div className="group rounded-[18px] transition-colors">
             <button
               type="button"
               onClick={() => changeSubView("phone")}
@@ -682,7 +682,7 @@ export function AccountRootView({
           </div>
 
           {/* 密码：进入独立子视图修改/首次设置 */}
-          <div className="group rounded-[14px] transition-colors hover:bg-white/55">
+          <div className="group rounded-[18px] transition-colors">
             <button
               type="button"
               onClick={() => changeSubView("password")}
@@ -706,12 +706,12 @@ export function AccountRootView({
           </section>
 
           <section>
-            <h3 className="mb-2 px-1 text-[11.5px] font-light tracking-[0.08em] text-brand-ink-soft/70">
+            <h3 className="mb-2 px-4 text-[12.5px] font-normal tracking-[0.02em] text-brand-ink-soft">
               收货信息
             </h3>
-            <div className="flex flex-col gap-0.5 rounded-[18px] bg-brand-surface-warm/60 px-1 py-0.5">
+            <div className="flex flex-col gap-0.5 rounded-[24px] bg-brand-surface-warm/70 p-1">
           {/* 收货地址：进入独立子视图管理（整面淡出/淡入） */}
-          <div className="group rounded-[14px] transition-colors hover:bg-white/55">
+          <div className="group rounded-[18px] transition-colors">
             <button
               type="button"
               onClick={() => changeSubView("address")}

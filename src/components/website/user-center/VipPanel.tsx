@@ -586,8 +586,13 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                     />
                   )}
 
-                  {/* 上半区文字底色：薄白纱保证可读性（图色仍然透出） */}
-                  <div className="relative bg-card/25 p-5">
+                  {/* 整卡薄白纱：保证文字可读性，避免上下半区出现分界线 */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-card/40 via-card/20 to-card/5"
+                  />
+
+                  <div className="relative p-5">
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="text-xs tracking-wider text-muted-foreground">当前等级</p>
@@ -601,9 +606,17 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                       <button
                         type="button"
                         onClick={onNavigateMall}
-                        className="text-right transition-opacity hover:opacity-70"
+                        aria-label="前往积分商城"
+                        className="group text-right transition-opacity hover:opacity-75"
                       >
-                        <p className="text-xs text-muted-foreground">我的积分</p>
+                        <p className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
+                          我的积分
+                          <ChevronRight
+                            aria-hidden="true"
+                            className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5"
+                            strokeWidth={1.8}
+                          />
+                        </p>
                         <p className="mt-1 text-xl font-light text-foreground">
                           {pointsData ? pointsData.available.toLocaleString() : "—"}
                         </p>
@@ -628,20 +641,15 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   <button
                     type="button"
                     onClick={() => changeView("upgrade")}
-                    className="group relative flex flex-col items-center justify-center gap-1.5 rounded-[20px] bg-brand-selected/55 px-2 py-3.5 text-center transition-colors hover:bg-brand-selected/70 active:scale-[0.98] active:bg-brand-selected/80 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex min-h-[104px] flex-col items-center justify-center gap-1.5 rounded-[20px] bg-brand-selected/65 px-2 py-3.5 text-center transition-colors hover:bg-brand-selected/80 active:scale-[0.98] active:bg-brand-selected cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="absolute right-2.5 top-2.5 h-3 w-3 text-brand-bronze-dark/40"
-                      strokeWidth={1.9}
-                    />
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-card/80 text-brand-bronze-dark">
-                      <TrendingUp className="h-4 w-4" strokeWidth={1.7} />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-card/85 text-brand-bronze-dark">
+                      <TrendingUp className="h-[17px] w-[17px]" strokeWidth={1.7} />
                     </span>
                     <span className="max-w-full truncate text-[13.5px] font-medium leading-[1.4] text-brand-charcoal">
                       升级进度
                     </span>
-                    <span className="max-w-full truncate text-[11.5px] font-normal leading-none tabular-nums text-brand-bronze-dark/80">
+                    <span className="max-w-full truncate text-[11.5px] font-normal leading-none tabular-nums text-brand-bronze-dark">
                       {nextLevel ? `${nextLevel.progress}%` : "已达最高"}
                     </span>
                   </button>
@@ -649,15 +657,10 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   <button
                     type="button"
                     onClick={() => openLevels("main")}
-                    className="group relative flex flex-col items-center justify-center gap-1.5 rounded-[20px] bg-brand-surface-warm/60 px-2 py-3.5 text-center transition-colors hover:bg-brand-surface-warm active:scale-[0.98] active:bg-brand-selected/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex min-h-[104px] flex-col items-center justify-center gap-1.5 rounded-[20px] bg-brand-surface-warm/75 px-2 py-3.5 text-center transition-colors hover:bg-brand-surface-warm active:scale-[0.98] active:bg-brand-selected/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="absolute right-2.5 top-2.5 h-3 w-3 text-brand-ink-soft/35"
-                      strokeWidth={1.9}
-                    />
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-card/80 text-brand-bronze-dark">
-                      <Crown className="h-4 w-4" strokeWidth={1.7} />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-card/85 text-brand-bronze-dark">
+                      <Crown className="h-[17px] w-[17px]" strokeWidth={1.7} />
                     </span>
                     <span className="max-w-full truncate text-[13.5px] font-medium leading-[1.4] text-brand-charcoal">
                       会员权益
@@ -670,15 +673,10 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   <button
                     type="button"
                     onClick={() => changeView("ai")}
-                    className="group relative flex flex-col items-center justify-center gap-1.5 rounded-[20px] bg-brand-surface-warm/60 px-2 py-3.5 text-center transition-colors hover:bg-brand-surface-warm active:scale-[0.98] active:bg-brand-selected/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex min-h-[104px] flex-col items-center justify-center gap-1.5 rounded-[20px] bg-brand-azure/10 px-2 py-3.5 text-center transition-colors hover:bg-brand-azure/15 active:scale-[0.98] active:bg-brand-azure/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="absolute right-2.5 top-2.5 h-3 w-3 text-brand-ink-soft/35"
-                      strokeWidth={1.9}
-                    />
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-card/80 text-brand-primary/80">
-                      <ScanFace className="h-4 w-4" strokeWidth={1.7} />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-card/85 text-brand-primary">
+                      <ScanFace className="h-[17px] w-[17px]" strokeWidth={1.7} />
                     </span>
                     <span className="max-w-full truncate text-[13.5px] font-medium leading-[1.4] text-brand-charcoal">
                       AI 测肤
@@ -713,8 +711,8 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                         const BenefitIcon = benefitIcon(benefit.title);
                         return (
                           <li key={i} className="flex items-start gap-3">
-                            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-card/75 text-brand-bronze-dark">
-                              <BenefitIcon className="h-3.5 w-3.5" strokeWidth={1.6} />
+                            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] bg-card/90 text-brand-bronze-dark">
+                              <BenefitIcon className="h-4 w-4" strokeWidth={1.65} />
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="text-[14px] font-medium leading-[1.5] text-brand-charcoal">
