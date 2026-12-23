@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Brush, Check, Droplets, Info, Palette, ScanFace, ShieldCheck, Smile, Sun } from "lucide-react";
+import { ArrowRight, Brush, Droplets, Info, Palette, ShieldCheck, Smile, Sun } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SKIN_STATE_OPTIONS, DEFAULT_SKIN_STATE, isMakeupState, type SkinStateValue } from "@/lib/skin-state";
@@ -27,12 +27,6 @@ const STATE_ICONS: Record<SkinStateValue, LucideIcon> = {
     light_makeup: Brush,
     heavy_makeup: Palette,
 };
-
-const TIPS = [
-    "摘掉眼镜、口罩，确保单人入镜",
-    "面向光源，避免逆光或强阴影",
-    "头发不遮挡额头与脸颊",
-];
 
 export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: FaceScanIntroProps) {
     const [skinState, setSkinState] = useState<SkinStateValue>(initialSkinState ?? DEFAULT_SKIN_STATE);
@@ -62,26 +56,40 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
         onConfirm(skinState);
     };
 
+    const actionCardClass =
+        "group flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-left text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] motion-reduce:transition-none pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0";
+    const actionLabelClass =
+        "text-sm leading-5 font-normal text-foreground pc:text-[18px] pc:leading-[1.5]";
+    const actionIconClass =
+        "flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-bronze-dark pc:size-[28px]";
+    const actionContent = (
+        <>
+            <span className={actionLabelClass}>开始扫描</span>
+            <span aria-hidden="true" className={actionIconClass}>
+                <ArrowRight
+                    className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none pc:size-4"
+                    strokeWidth={1.8}
+                />
+            </span>
+        </>
+    );
+
     return (
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-            <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))] pt-14 md:pb-10 pc:pt-24">
-                {/* 页头：避让顶栏返回按钮，说明文字独占整行避免孤字换行 */}
-                <div className="w-full">
-                    <div className="flex items-center gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/65 text-brand-bronze-dark ring-1 ring-brand-border/60">
-                            <ScanFace className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
-                        </span>
-                        <h1 className="min-w-0 text-[22px] font-medium leading-[1.3] tracking-[0.02em] text-brand-charcoal md:text-[24px]">
-                            开始面部扫描
-                        </h1>
-                    </div>
-                    <p className="mt-2 text-[12.5px] font-light leading-[1.7] text-brand-ink-soft md:text-[13px]">
-                        保持正对镜头、光线充足，按提示完成拍摄
+            <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-8 pt-14 md:pb-10 pc:pt-24">
+                <div className="my-auto w-full">
+                {/* 页头：避让顶栏返回按钮，保持简洁 */}
+                <div className="w-full text-center">
+                    <h1 className="text-2xl font-sans font-light leading-[1.35] tracking-[0.02em] text-foreground md:text-3xl">
+                        开始面部扫描
+                    </h1>
+                    <p className="mt-3 text-sm font-light leading-relaxed tracking-[0.04em] text-foreground/75 md:text-base">
+                        正对镜头，摘掉眼镜口罩，保持光线充足
                     </p>
                 </div>
 
                 {previousError && (
-                    <div className="mt-4 flex w-full items-start gap-2.5 rounded-[16px] border border-brand-warning/20 bg-brand-warning/10 px-4 py-3 text-left text-[12px] leading-relaxed text-brand-bronze-dark">
+                    <div className="mt-5 flex w-full items-start gap-2.5 rounded-[18px] border border-brand-warning/20 bg-brand-warning/10 px-4 py-3 text-left text-[12px] leading-relaxed text-brand-bronze-dark">
                         <Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.7} aria-hidden="true" />
                         <div>
                             <p className="font-medium">上次分析未通过面部校验</p>
@@ -93,127 +101,109 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                     </div>
                 )}
 
-                {/* 单一主卡片：准备清单 + 面部状态，用细分割线区分，避免多卡片堆叠阴影 */}
-                <div className="mt-5 w-full overflow-hidden rounded-[22px] border border-brand-border/60 bg-card/80 shadow-[0_2px_12px_-10px_rgba(23,62,85,0.16)]">
-                    <section className="p-4">
-                        <div className="flex items-center justify-between gap-2">
-                            <h2 className="text-[13px] font-medium tracking-[0.01em] text-brand-charcoal">拍摄前准备</h2>
-                            <span className="inline-flex h-5 items-center rounded-full bg-white/65 px-2.5 text-[10.5px] font-normal tracking-[0.02em] text-brand-bronze-dark ring-1 ring-brand-bronze/15">
-                                4 个角度
-                            </span>
-                        </div>
-                        <ul className="mt-3.5 space-y-3">
-                            {TIPS.map((tip) => (
-                                <li
-                                    key={tip}
-                                    className="flex items-start gap-2.5 text-[13px] font-light leading-[1.65] text-brand-charcoal-light"
+                <section className="mt-7 w-full rounded-[24px] bg-card px-5 py-4 pc:rounded-[32px] pc:px-8 pc:py-5">
+                    <h2 className="text-[14.5px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
+                        拍摄时面部状态
+                    </h2>
+                    <div
+                        role="radiogroup"
+                        aria-label="拍摄时面部状态"
+                        onKeyDown={(e) => {
+                            if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                                e.preventDefault();
+                                moveSelection(1);
+                            } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                                e.preventDefault();
+                                moveSelection(-1);
+                            }
+                        }}
+                        className="mt-3.5 grid grid-cols-5 gap-1"
+                    >
+                        {SKIN_STATE_OPTIONS.map((option) => {
+                            const selected = skinState === option.value;
+                            const Icon = STATE_ICONS[option.value];
+                            return (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={selected}
+                                    aria-label={option.label}
+                                    onClick={() => setSkinState(option.value)}
+                                    className={cn(
+                                        "flex h-[62px] cursor-pointer touch-manipulation flex-col items-center justify-center gap-1 rounded-[16px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20 active:scale-[0.97]",
+                                        selected
+                                            ? "bg-brand-selected text-brand-charcoal"
+                                            : "text-brand-ink-soft hover:bg-brand-surface-warm/60",
+                                    )}
                                 >
-                                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-surface-warm/70 text-brand-bronze-dark">
-                                        <Check className="h-2.5 w-2.5" strokeWidth={2} aria-hidden="true" />
-                                    </span>
-                                    <span>{tip}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-
-                    <div className="mx-4 border-t border-brand-border/50" />
-
-                    <section className="p-4">
-                        <h2 className="text-[13px] font-medium tracking-[0.01em] text-brand-charcoal">拍摄时面部状态</h2>
-                        <div
-                            role="radiogroup"
-                            aria-label="拍摄时面部状态"
-                            onKeyDown={(e) => {
-                                if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-                                    e.preventDefault();
-                                    moveSelection(1);
-                                } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-                                    e.preventDefault();
-                                    moveSelection(-1);
-                                }
-                            }}
-                            className="mt-3.5 grid grid-cols-5 gap-1 rounded-[16px] bg-brand-surface-warm/50 p-1.5"
-                        >
-                            {SKIN_STATE_OPTIONS.map((option) => {
-                                const selected = skinState === option.value;
-                                const Icon = STATE_ICONS[option.value];
-                                return (
-                                    <button
-                                        key={option.value}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={selected}
-                                        aria-label={option.label}
-                                        onClick={() => setSkinState(option.value)}
+                                    <Icon
                                         className={cn(
-                                            "flex h-[56px] cursor-pointer touch-manipulation flex-col items-center justify-center gap-1 rounded-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20 active:scale-[0.97]",
-                                            selected
-                                                ? "bg-card text-brand-charcoal shadow-[0_1px_4px_rgba(23,62,85,0.10)] ring-1 ring-brand-charcoal/[0.04]"
-                                                : "text-brand-ink-soft hover:bg-white/50",
+                                            "h-[18px] w-[18px]",
+                                            selected ? "text-brand-charcoal" : "text-brand-ink-soft/70",
+                                        )}
+                                        strokeWidth={1.7}
+                                        aria-hidden="true"
+                                    />
+                                    <span
+                                        className={cn(
+                                            "text-[11.5px] leading-none tracking-[0.01em] transition-colors",
+                                            selected ? "font-medium text-brand-charcoal" : "font-light",
                                         )}
                                     >
-                                        <Icon
-                                            className={cn(
-                                                "h-[18px] w-[18px]",
-                                                selected ? "text-brand-charcoal" : "text-brand-ink-soft/70",
-                                            )}
-                                            strokeWidth={1.7}
-                                            aria-hidden="true"
-                                        />
-                                        <span
-                                            className={cn(
-                                                "text-[11px] leading-none tracking-[0.01em] transition-colors",
-                                                selected ? "font-medium text-brand-charcoal" : "font-light",
-                                            )}
-                                        >
-                                            {CHIP_LABELS[option.value]}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        {isMakeup && (
-                            <p className="mt-2.5 flex items-start gap-1.5 text-[11.5px] font-light leading-[1.6] text-brand-bronze-dark">
-                                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                                <span>带妆会掩盖色斑与泛红，相关结论仅供参考。</span>
-                            </p>
-                        )}
-                    </section>
-                </div>
+                                        {CHIP_LABELS[option.value]}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {isMakeup && (
+                        <p className="mt-3 flex items-start gap-1.5 text-[12px] font-light leading-[1.7] text-brand-bronze-dark">
+                            <Info className="mt-[3px] h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <span>带妆会掩盖色斑与泛红，相关结论仅供参考。</span>
+                        </p>
+                    )}
+                </section>
 
-                <div className="mt-3 flex w-full items-start gap-2 px-1 text-left">
+                <button
+                    type="button"
+                    onClick={handleConfirm}
+                    className={cn(actionCardClass, "mt-6")}
+                >
+                    {actionContent}
+                </button>
+
+                <div className="mt-3.5 hidden w-full items-start gap-2 px-1 text-left sm:flex">
                     <ShieldCheck
-                        className="mt-[1px] h-3.5 w-3.5 shrink-0 text-brand-ink-soft/60"
+                        className="mt-[2px] h-3.5 w-3.5 shrink-0 text-brand-success/85"
                         strokeWidth={1.6}
                         aria-hidden="true"
                     />
-                    <p className="text-[11px] font-light leading-[1.65] text-brand-ink-soft/75">
-                        照片仅用于本次分析，分析完成后即删除；异常中断时本地最多保留 6 小时
+                    <p className="text-xs leading-[1.6] tracking-[0.03em] text-brand-ink-soft/90">
+                        <span className="block font-normal">照片仅用于本次分析，完成后即删除</span>
+                        <span className="mt-0.5 block text-[11px] font-light text-brand-ink-soft/75">
+                            异常中断时本地最多保留 6 小时
+                        </span>
                     </p>
                 </div>
-
-                <button
-                    type="button"
-                    onClick={handleConfirm}
-                    className="mt-5 hidden h-12 w-full max-w-[260px] cursor-pointer self-center items-center justify-center gap-2 rounded-full bg-brand-charcoal px-8 text-[14px] font-medium tracking-[0.04em] text-white shadow-[0_1px_2px_rgba(23,62,85,0.16)] transition-[background-color,transform] hover:bg-brand-primary active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 focus-visible:ring-offset-2 md:inline-flex"
-                >
-                    开始扫描
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                </button>
+                </div>
             </div>
 
-            {/* 移动端主操作固定可见（与打卡抽屉底部主按钮一致） */}
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/50 bg-brand-canvas/95 px-6 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] pt-3 backdrop-blur-md md:hidden">
-                <button
-                    type="button"
-                    onClick={handleConfirm}
-                    className="mx-auto flex h-12 w-full max-w-[400px] cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-charcoal px-8 text-[14px] font-medium tracking-[0.04em] text-white shadow-[0_1px_2px_rgba(23,62,85,0.16)] transition-[background-color,transform] hover:bg-brand-primary active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/40 focus-visible:ring-offset-2"
-                >
-                    开始扫描
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                </button>
-            </div>
+            <footer className="shrink-0 bg-card px-6 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pt-[var(--chrome-edge-gutter)] sm:hidden">
+                <div className="mx-auto flex max-w-[420px] flex-col items-center gap-1 text-center">
+                    <p className="relative inline-flex items-center justify-center text-xs font-normal leading-[1.6] tracking-[0.03em] text-muted-foreground">
+                        <ShieldCheck
+                            className="absolute right-full top-1/2 mr-1.5 h-3.5 w-3.5 -translate-y-1/2 text-brand-success/85"
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                        />
+                        <span>照片仅用于本次分析，完成后即删除</span>
+                    </p>
+                    <p className="text-[11px] font-light leading-[1.6] tracking-[0.03em] text-muted-foreground/75">
+                        异常中断时本地最多保留 6 小时
+                    </p>
+                </div>
+            </footer>
         </div>
     );
 }

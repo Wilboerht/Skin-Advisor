@@ -8,7 +8,7 @@ import { GenderSelection } from "@/components/advisor/GenderSelection";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
 
 import { m, AnimatePresence, type Variants } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import { Loader2, ArrowRight, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { useToast } from "@/components/ui/Toast";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
@@ -225,15 +225,18 @@ export default function QuestionsPage() {
     // 若拖到分析阶段才由服务端拒绝会出现“分析中突然要求重新授权”。
     // null = 尚未检查（避免首帧闪出性别选择页；登录态未决时也保持 null，避免误拦登录用户）
     const [accessDenied, setAccessDenied] = useState<boolean | null>(null);
+    const [accessDeniedReason, setAccessDeniedReason] = useState<"guest" | "consent" | "network">("guest");
     const [accessDeniedMessage, setAccessDeniedMessage] = useState(
         "请从首页同意隐私协议后开始测评。"
     );
+    const [accessRetryKey, setAccessRetryKey] = useState(0);
     useEffect(() => {
         let cancelled = false;
         void (async () => {
             if (!isUserInitialized) return;
             if (!user) {
                 if (cancelled) return;
+                setAccessDeniedReason("guest");
                 setAccessDeniedMessage("请从首页同意隐私协议后开始测评。");
                 setAccessDenied(!hasPrivacyConsent());
                 return;
@@ -246,8 +249,10 @@ export default function QuestionsPage() {
                 return;
             }
             if (consent === "unavailable") {
+                setAccessDeniedReason("network");
                 setAccessDeniedMessage("授权状态校验失败，请检查网络后重试。");
             } else {
+                setAccessDeniedReason("consent");
                 setAccessDeniedMessage("请先阅读并同意隐私政策与服务条款后再开始测评。");
             }
             setAccessDenied(true);
@@ -255,7 +260,7 @@ export default function QuestionsPage() {
         return () => {
             cancelled = true;
         };
-    }, [user, isUserInitialized]);
+    }, [user, isUserInitialized, accessRetryKey]);
 
     const getFilteredQuestions = (currentAnswers: Record<string, unknown>, currentGender: typeof gender) => {
         return allQuestions.filter(q => {
@@ -832,23 +837,102 @@ export default function QuestionsPage() {
     if (accessDenied === null) {
         // 守卫检查（localStorage + 登录态）尚未完成，先渲染加载态避免闪出性别选择页
         return (
-            <div className="fixed top-0 left-0 w-full h-dvh z-0 flex flex-col items-center justify-center bg-brand-canvas-warm">
-                <Loader2 className="w-6 h-6 text-muted-foreground animate-spin" />
-            </div>
+            <FlowChrome>
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+                    <Loader2 className="h-6 w-6 animate-spin text-brand-bronze-dark/70" strokeWidth={1.8} />
+                    <p className="text-[13px] font-light tracking-[0.03em] text-brand-ink-soft">
+                        正在确认授权状态...
+                    </p>
+                </div>
+            </FlowChrome>
         );
     }
 
     if (accessDenied) {
+        const isNetworkError = accessDeniedReason === "network";
+        const actionCardClass =
+            "group flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-left text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0";
+        const actionIconClass =
+            "flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-bronze-dark pc:size-[28px]";
+        const actionLabelClass =
+            "text-sm leading-5 font-normal text-foreground pc:text-[18px] pc:leading-[1.5]";
         return (
-            <div className="fixed top-0 left-0 w-full h-dvh z-0 flex flex-col items-center justify-center bg-brand-canvas-warm gap-4 px-4">
-                <p className="text-sm text-muted-foreground font-light tracking-wide text-center leading-relaxed">{accessDeniedMessage}</p>
-                <button
-                    onClick={() => navPush("/?start=1")}
-                    className="px-6 h-10 rounded-lg border border-brand-charcoal text-foreground hover:bg-brand-charcoal hover:text-white text-[13px] font-medium tracking-[0.1em] transition-all duration-300"
-                >
-                    返回首页授权
-                </button>
-            </div>
+            <FlowChrome>
+                <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
+                    <div className="w-full max-w-lg text-center">
+                        <div className="mb-8 flex justify-center text-brand-bronze">
+                            {isNetworkError ? (
+                                <WifiOff
+                                    className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                    strokeWidth={1.2}
+                                    aria-hidden="true"
+                                />
+                            ) : (
+                                <ShieldCheck
+                                    className="h-10 w-10 opacity-90 md:h-12 md:w-12"
+                                    strokeWidth={1.2}
+                                    aria-hidden="true"
+                                />
+                            )}
+                        </div>
+                        <h3 className="mb-5 text-2xl font-sans font-light tracking-[0.02em] text-foreground md:text-3xl">
+                            {isNetworkError ? "网络连接异常" : "需要完成授权"}
+                        </h3>
+                        <p className="mb-7 text-sm font-light leading-relaxed tracking-[0.06em] text-foreground/75 md:text-base md:tracking-[0.12em]">
+                            {accessDeniedMessage}
+                        </p>
+                        <div className="mx-auto grid w-full grid-cols-1 gap-4 text-left">
+                            {isNetworkError ? (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setAccessDenied(null);
+                                            setAccessRetryKey((key) => key + 1);
+                                        }}
+                                        className={actionCardClass}
+                                    >
+                                        <span className={actionLabelClass}>重新校验</span>
+                                        <span aria-hidden="true" className={actionIconClass}>
+                                            <RefreshCw
+                                                className="size-3.5 transition-transform duration-200 group-hover:rotate-45 motion-reduce:transition-none pc:size-4"
+                                                strokeWidth={1.8}
+                                            />
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navPush("/?start=1")}
+                                        className={actionCardClass}
+                                    >
+                                        <span className={actionLabelClass}>返回首页授权</span>
+                                        <span aria-hidden="true" className={actionIconClass}>
+                                            <ArrowRight
+                                                className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none pc:size-4"
+                                                strokeWidth={1.8}
+                                            />
+                                        </span>
+                                    </button>
+                                </>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => navPush("/?start=1")}
+                                    className={actionCardClass}
+                                >
+                                    <span className={actionLabelClass}>返回首页授权</span>
+                                    <span aria-hidden="true" className={actionIconClass}>
+                                        <ArrowRight
+                                            className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none pc:size-4"
+                                            strokeWidth={1.8}
+                                        />
+                                    </span>
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </FlowChrome>
         );
     }
 

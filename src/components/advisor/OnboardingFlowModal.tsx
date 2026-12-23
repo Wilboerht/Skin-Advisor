@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Loader2, MapPin, ShieldCheck, ArrowRight, LogOut, ChevronRight } from "lucide-react";
+import { Loader2, MapPin, ShieldCheck, ArrowRight, LogOut, ChevronDown, ChevronRight } from "lucide-react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { useToast } from "@/components/ui/Toast";
@@ -499,7 +499,7 @@ export function OnboardingFlowModal({
                                                             handleRegionOption(event.target.value);
                                                         }
                                                     }}
-                                                    className="h-12 w-full cursor-pointer rounded-xl border border-input bg-card/70 px-4 text-base text-foreground outline-none transition-colors focus:border-ring focus:ring-[3px] focus:ring-ring/30 disabled:cursor-wait disabled:opacity-60"
+                                                    className="h-12 w-full cursor-pointer appearance-none rounded-xl border border-input bg-card/70 pl-4 pr-10 text-base text-foreground outline-none transition-colors focus:border-ring focus:ring-[3px] focus:ring-ring/30 disabled:cursor-wait disabled:opacity-60"
                                                 >
                                                     <option value="" disabled>
                                                         选择省份
@@ -516,6 +516,11 @@ export function OnboardingFlowModal({
                                                             </optgroup>
                                                         ))}
                                                 </select>
+                                                <ChevronDown
+                                                    aria-hidden="true"
+                                                    className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-ink-soft/80"
+                                                    strokeWidth={1.8}
+                                                />
                                             </div>
                                         </div>
 
