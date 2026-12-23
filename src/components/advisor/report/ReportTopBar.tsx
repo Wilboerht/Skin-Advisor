@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
     CircleHelp,
     CircleUserRound,
@@ -78,7 +79,22 @@ export function ReportTopBar({ onReTest }: { onReTest?: () => void } = {}) {
             menuItems={menuItems}
             menuAriaLabel="报告菜单"
             menuId="report-site-menu"
-            rightSlot={<UserBadge large />}
+            rightSlot={
+                <>
+                    <Link
+                        href="/"
+                        aria-label="回到首页"
+                        className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-brand-charcoal/15 bg-card/70 px-2.5 text-[11.5px] font-normal tracking-[0.03em] text-brand-charcoal transition-colors hover:border-brand-charcoal/30 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 focus-visible:ring-offset-2 pc:h-10 pc:gap-1.5 pc:px-4 pc:text-[13px]"
+                    >
+                        <House className="h-3.5 w-3.5 shrink-0 pc:h-4 pc:w-4" strokeWidth={1.7} aria-hidden="true" />
+                        回到首页
+                    </Link>
+                    {/* 用户头像/昵称区仅桌面端展示（原顶栏口径），移动端保留右侧首页按钮 */}
+                    <div className="hidden pc:flex">
+                        <UserBadge large />
+                    </div>
+                </>
+            }
         />
     );
 }

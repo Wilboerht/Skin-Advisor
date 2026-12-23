@@ -407,16 +407,16 @@ export default function ShareCardPage({
 
     const mobileBody = (
         <div className="relative h-full w-full overflow-hidden text-[#173E59]">
-            <div className="pointer-events-none absolute inset-[13px] rounded-[27px] border border-dashed border-[#173E59]/35" />
+            <div className="pointer-events-none absolute inset-[13px] rounded-[19px] border border-dashed border-[#173E59]/35" />
 
-            <p className="absolute left-[26px] top-[24px] w-[218px] truncate text-[11px] tracking-[0.03em] text-[#173E59]/75">
+            <p className="absolute left-[30px] top-[24px] w-[204px] truncate text-[11px] tracking-[0.03em] text-[#173E59]/75">
                 {nickname || "用户"}的风格契合报告
             </p>
-            <h2 className="absolute left-[22px] top-[45px] w-[236px] text-[42px] font-semibold leading-[0.98] tracking-[-0.055em] text-[#173E59]">
+            <h2 className="absolute left-[26px] top-[45px] w-[216px] text-[42px] font-semibold leading-[0.98] tracking-[-0.055em] text-[#173E59]">
                 「{characterName}」
             </h2>
 
-            <div className="absolute right-[17px] top-[48px] h-[190px] w-[146px] overflow-hidden rounded-t-[76px] rounded-b-[12px] bg-[#E9E6E4]">
+            <div className="absolute right-[30px] top-[48px] h-[190px] w-[142px] overflow-hidden rounded-t-[76px] rounded-b-[12px] bg-[#E9E6E4]">
                 {characterReady && !characterFailed && (
                     <Image
                         src={characterSrc}
@@ -433,11 +433,11 @@ export default function ShareCardPage({
                 )}
             </div>
 
-            <p className="absolute left-[26px] top-[146px] line-clamp-4 w-[220px] text-[11.5px] leading-[1.65] tracking-[0.01em] text-[#173E59]/75">
+            <p className="absolute left-[30px] top-[146px] line-clamp-6 w-[204px] text-[11.5px] leading-[1.65] tracking-[0.01em] text-[#173E59]/75">
                 {intro}
             </p>
 
-            <div className="absolute bottom-[108px] left-[26px]">
+            <div className="absolute bottom-[108px] left-[30px]">
                 <TicketSharePrompt
                     mobile
                     disabled={disabled}
@@ -448,11 +448,11 @@ export default function ShareCardPage({
                 />
             </div>
 
-            <div className="absolute bottom-[25px] left-[26px]">
+            <div className="absolute bottom-[25px] left-[30px]">
                 <Percentile percentile={percentileValue} mobile />
             </div>
 
-            <div className="absolute bottom-[20px] right-[22px]">
+            <div className="absolute bottom-[20px] right-[30px]">
                 <ScoreBadge score={score} mobile />
             </div>
 
@@ -462,8 +462,8 @@ export default function ShareCardPage({
 
     const mobileStub = (
         <div className="relative h-full w-full overflow-hidden text-[#F9F6EE]">
-            <div className="pointer-events-none absolute inset-[13px] rounded-[23px] border border-dashed border-white/40" />
-            <div className="absolute inset-x-[28px] inset-y-[16px] flex items-center justify-between gap-4">
+            <div className="pointer-events-none absolute inset-[13px] rounded-[19px] border border-dashed border-white/40" />
+            <div className="absolute inset-x-[30px] inset-y-[16px] flex items-center justify-between gap-4">
                 <div className="min-w-0">
                     <p className="text-[14px] font-medium leading-[1.45] tracking-[0.03em]">
                         拖动撕下票根
@@ -547,7 +547,7 @@ export default function ShareCardPage({
                     height={650}
                     stubSize={140}
                     orientation="vertical"
-                    radius={30}
+                    radius={32}
                     holes={17}
                     holeSize={4}
                     notch={17}

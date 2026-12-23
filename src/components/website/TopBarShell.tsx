@@ -592,7 +592,7 @@ export function TopBarShell({
                 )}
 
                 {variant === "report" && (
-                    <div className="relative z-50 ml-auto hidden items-center pr-12 pc:flex">{rightSlot}</div>
+                    <div className="relative z-50 ml-auto flex items-center gap-2 pr-3 pc:gap-4 pc:pr-12">{rightSlot}</div>
                 )}
 
                 {showMobileAccount && (

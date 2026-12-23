@@ -2,9 +2,10 @@
 
 import { createElement, memo, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import { ChevronRight, Clock } from "lucide-react";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import { getFactionIcon } from "@/components/website/faction-icons";
+import { getFactionAccent, getFactionIcon } from "@/components/website/faction-icons";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
@@ -117,7 +118,6 @@ export function AnalyzingOverlay({
     focusTrapEnabled = true,
 }: AnalyzingOverlayProps) {
     const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
-    const [showExitHint, setShowExitHint] = useState(false);
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
     const [isExiting, setIsExiting] = useState(false);
     const [gender, setGender] = useState<"female" | "male">("female");
@@ -173,12 +173,6 @@ export function AnalyzingOverlay({
         return () => clearTimeout(timeout);
     }, [isExiting]);
 
-    useEffect(() => {
-        if (!onCancel) return;
-        const timer = setTimeout(() => setShowExitHint(true), 20000);
-        return () => clearTimeout(timer);
-    }, [onCancel]);
-
     const getStatusText = useCallback((p: number) => {
         if (p < 45) return "正在阅读您的肌肤故事...";
         if (p < 60) return "正在为您匹配最合适的护理方案...";
@@ -214,7 +208,7 @@ export function AnalyzingOverlay({
                 showFooter
                 className="bg-brand-canvas"
             >
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-6 pt-4 md:px-10 md:pb-8 md:pt-6">
+                <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pb-6 pl-10 pr-[42px] pt-4 md:pb-8 md:pt-6 pc:px-10">
                     <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
                         {/* 派系错落展示：左图右文 / 左文右图 */}
                         <div
@@ -223,36 +217,53 @@ export function AnalyzingOverlay({
                             aria-label="肌肤派系角色"
                             className="flex flex-1 flex-col justify-center py-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500 md:py-8"
                         >
-                            <div className="flex items-center justify-between gap-3 md:gap-5">
+                            <div className="flex items-center justify-between gap-2.5 md:gap-5">
                                 <PersonaFigure
                                     persona={firstPersona}
                                     gender={gender}
                                     priority={pairIndex === 0}
-                                    className="w-[43%] max-w-[190px]"
+                                    className="w-[40%] max-w-[180px]"
                                 />
                                 <PersonaCopy persona={firstPersona} />
                             </div>
-                            <div className="mt-1 flex items-center justify-between gap-3 md:mt-2 md:gap-5">
+                            <div className="mt-1 flex items-center justify-between gap-2.5 md:mt-2 md:gap-5">
                                 <PersonaCopy persona={secondPersona} />
                                 <PersonaFigure
                                     persona={secondPersona}
                                     gender={gender}
                                     priority={pairIndex === 0}
-                                    className="w-[43%] max-w-[190px]"
+                                    className="w-[40%] max-w-[180px]"
                                 />
                             </div>
                         </div>
 
                         {/* 底部：入口 + 进度 + 状态 */}
-                        <div className="mt-auto w-full shrink-0 pt-6 md:pt-8">
-                            <button
-                                type="button"
-                                onClick={onShowSkinTypes}
-                                aria-haspopup="dialog"
-                                className="block cursor-pointer text-left text-[12.5px] font-light tracking-[0.02em] text-muted-foreground transition-colors hover:text-foreground hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-[13px]"
-                            >
-                                等待时，了解 8 大肌肤派系
-                            </button>
+                        <div className="mt-auto w-full shrink-0 pt-5 md:pt-8">
+                            <div className="flex min-h-[24px] items-center justify-between gap-3">
+                                <button
+                                    type="button"
+                                    onClick={onShowSkinTypes}
+                                    aria-haspopup="dialog"
+                                    className="group inline-flex cursor-pointer items-center gap-0.5 rounded-full py-0.5 text-left text-[12.5px] font-light tracking-[0.02em] text-brand-ink-soft transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-[13px]"
+                                >
+                                    等待时，了解 8 大肌肤派系
+                                    <ChevronRight
+                                        aria-hidden="true"
+                                        className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                                        strokeWidth={1.7}
+                                    />
+                                </button>
+                                {elapsedSeconds >= 8 && (
+                                    <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-light tabular-nums text-brand-ink-soft/80">
+                                        <Clock
+                                            aria-hidden="true"
+                                            className="h-3 w-3"
+                                            strokeWidth={1.6}
+                                        />
+                                        已等待 {elapsedSeconds} 秒
+                                    </span>
+                                )}
+                            </div>
 
                             <div
                                 role="progressbar"
@@ -261,7 +272,7 @@ export function AnalyzingOverlay({
                                 aria-valuemax={100}
                                 aria-valuetext={getStatusText(progress)}
                                 aria-label="分析进度"
-                                className="mt-3 h-[6px] w-full overflow-hidden rounded-full bg-brand-charcoal/[0.08]"
+                                className="mt-2.5 h-[6px] w-full overflow-hidden rounded-full bg-brand-charcoal/[0.08]"
                             >
                                 <div
                                     className="relative h-full w-full origin-left overflow-hidden rounded-full bg-gradient-to-r from-brand-charcoal to-brand-progress transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
@@ -278,47 +289,33 @@ export function AnalyzingOverlay({
                                 </div>
                             </div>
 
-                            <div className="mt-3 flex items-baseline justify-between gap-3">
-                                <div className="min-w-0">
-                                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                        <p
-                                            aria-live="polite"
-                                            className="text-[16px] font-normal leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[17px]"
-                                        >
-                                            {getStatusText(progress)}
-                                        </p>
-                                        {elapsedSeconds >= 8 && (
-                                            <span className="text-[11px] tabular-nums text-muted-foreground">
-                                                已等待 {elapsedSeconds} 秒
+                            <div className="mt-2.5 flex items-start justify-between gap-3">
+                                <div className="min-w-0 flex-1">
+                                    <p
+                                        aria-live="polite"
+                                        className="text-[16px] font-normal leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[17px]"
+                                    >
+                                        {getStatusText(progress)}
+                                    </p>
+                                    {queuePosition !== undefined && queuePosition > 0 && (
+                                        <p className="mt-1.5 flex items-start gap-1.5 text-[12px] font-light leading-[1.6] text-brand-bronze-dark">
+                                            <Clock
+                                                aria-hidden="true"
+                                                className="mt-[2.5px] h-3.5 w-3.5 shrink-0"
+                                                strokeWidth={1.6}
+                                            />
+                                            <span>
+                                                当前使用人数较多
+                                                {queueWaitSeconds ? `，预计还需约 ${queueWaitSeconds} 秒` : ""}
                                             </span>
-                                        )}
-                                    </div>
+                                        </p>
+                                    )}
                                 </div>
-                                <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-brand-charcoal-light/70">
+                                <span className="shrink-0 pt-0.5 text-[12px] font-medium tabular-nums text-brand-ink-soft">
                                     {Math.round(Math.max(0, Math.min(100, progress)))}%
                                 </span>
                             </div>
 
-                            {queuePosition !== undefined && queuePosition > 0 && (
-                                <p className="mt-1 text-left text-[11.5px] text-muted-foreground">
-                                    当前使用人数较多
-                                    {queueWaitSeconds ? `，预计还需约 ${queueWaitSeconds} 秒` : ""}
-                                </p>
-                            )}
-
-                            <p className="mt-3 text-[11px] font-light leading-[1.65] tracking-[0.01em] text-muted-foreground/80">
-                                面部图像仅用于本次分析，成功后立即删除；异常中断最长保留 6 小时。
-                            </p>
-                            {showExitHint && onCancel && (
-                                <button
-                                    type="button"
-                                    onClick={handleExit}
-                                    disabled={isExiting}
-                                    className="mt-2 cursor-pointer text-[11px] text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    {isExiting ? "正在离开..." : "离开此页"}
-                                </button>
-                            )}
                         </div>
                     </div>
                 </div>
@@ -354,11 +351,19 @@ const PersonaFigure = memo(function PersonaFigure({
     priority?: boolean;
     className?: string;
 }) {
+    const accent = getFactionAccent(persona.key);
+
     return (
         <figure
             aria-hidden="true"
-            className={cn("relative h-[176px] shrink-0 md:h-[230px]", className)}
+            className={cn("relative isolate h-[176px] shrink-0 md:h-[230px]", className)}
         >
+            <span
+                className="absolute left-1/2 top-[52%] -z-10 aspect-square w-full -translate-x-1/2 -translate-y-1/2 rounded-full"
+                style={{
+                    background: `radial-gradient(circle, color-mix(in srgb, ${accent} 22%, transparent) 0%, transparent 68%)`,
+                }}
+            />
             <Image
                 src={`/images/character/${persona.key}/${persona.key}_${gender}.webp`}
                 alt=""
@@ -372,11 +377,14 @@ const PersonaFigure = memo(function PersonaFigure({
 });
 
 function PersonaCopy({ persona }: { persona: AnalysisPersona }) {
+    const accent = getFactionAccent(persona.key);
+
     return (
         <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
                 {createElement(persona.icon, {
-                    className: "h-[18px] w-[18px] shrink-0 text-brand-primary/70 md:h-5 md:w-5",
+                    className: "h-[18px] w-[18px] shrink-0 md:h-5 md:w-5",
+                    style: { color: `color-mix(in srgb, ${accent} 55%, #173E55)` },
                     strokeWidth: 1.5,
                     "aria-hidden": true,
                 })}
@@ -384,7 +392,7 @@ function PersonaCopy({ persona }: { persona: AnalysisPersona }) {
                     {persona.name}
                 </h2>
             </div>
-            <p className="mt-2.5 line-clamp-2 min-h-[3.6em] text-[12.5px] font-light leading-[1.8] tracking-[0.01em] text-muted-foreground md:text-[14px]">
+            <p className="mt-2.5 text-pretty text-[12px] font-light leading-[1.8] tracking-[0.01em] text-muted-foreground md:text-[14px]">
                 {persona.desc}
             </p>
         </div>
