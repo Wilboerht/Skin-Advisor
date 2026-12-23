@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Clock, ScanFace } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Loader2, ScanFace } from "lucide-react";
 import { getFactionAccent } from "@/components/website/faction-icons";
 
 /**
@@ -183,23 +183,19 @@ export function TestHistoryList({
       )}
 
       {loading ? (
-        <div aria-hidden="true" className="animate-pulse space-y-4 pt-1">
-          <div className="h-3 w-24 rounded-full bg-white/65" />
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="flex gap-3 md:gap-4">
-              <div className="w-10 shrink-0 pt-3">
-                <div className="mx-auto h-4 w-8 rounded-full bg-brand-charcoal/[0.07]" />
-              </div>
-              <div className="flex flex-1 items-center gap-3 rounded-[20px] bg-brand-surface-warm/65 px-4 py-3.5">
-                <div className="h-9 w-9 shrink-0 rounded-full bg-card/75" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="h-3 w-2/5 rounded-full bg-brand-charcoal/[0.07]" />
-                  <div className="h-2.5 w-1/2 rounded-full bg-brand-charcoal/[0.05]" />
-                </div>
-                <div className="h-[22px] w-[22px] shrink-0 rounded-full bg-card/70" />
-              </div>
-            </div>
-          ))}
+        <div
+          role="status"
+          aria-label="测肤记录加载中"
+          className="flex min-h-[calc(100dvh-15rem)] flex-col items-center justify-center gap-2.5 md:min-h-[440px]"
+        >
+          <Loader2
+            aria-hidden="true"
+            className="h-5 w-5 animate-spin text-brand-bronze-dark/70"
+            strokeWidth={1.8}
+          />
+          <span className="text-[13px] font-light tracking-[0.04em] text-brand-ink-soft">
+            测肤记录加载中...
+          </span>
         </div>
       ) : authExpired ? (
         <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-[24px] bg-brand-surface-warm/65 px-4 py-8 text-center">

@@ -45,32 +45,32 @@ import { useAuth } from "@/hooks/useAuth";
 import { POINTS_CHANGED_EVENT } from "@/lib/fetch-client";
 import { SpentAdjustmentPanel, type SpentPanelView } from "@/components/website/user-center/SpentAdjustmentPanel";
 import { PanelShell } from "@/components/website/user-center/PanelShell";
-import { getMembershipCardBgImage } from "@/lib/membership-card-bg";
+import { getMembershipCardBgImage, getMembershipCardBorderClass } from "@/lib/membership-card-bg";
 
-// 四档卡片配色（border/gradient/文字）
+// 文档卡片配色（gradient/文字；边框统一由 getMembershipCardBorderClass 提供）
 const TIER_CARD_STYLES: Record<string, { card: string; title: string; bar: string }> = {
   REGULAR: {
-    card: "border-border/60 bg-card/40",
+    card: "bg-card/40",
     title: "text-foreground",
     bar: "bg-muted-foreground",
   },
   SILVER: {
-    card: "border-border/70 bg-gradient-to-br from-muted/80 to-muted/40",
+    card: "bg-gradient-to-br from-muted/80 to-muted/40",
     title: "text-brand-charcoal-light",
     bar: "bg-brand-ink-soft",
   },
   GOLD: {
-    card: "border-brand-warning/30 bg-gradient-to-br from-brand-warning/20 to-muted/40",
+    card: "bg-gradient-to-br from-brand-warning/20 to-muted/40",
     title: "text-brand-bronze-dark",
     bar: "bg-brand-warning",
   },
   ADVANCED: {
-    card: "border-brand-warning/30 bg-gradient-to-br from-brand-warning/20 to-muted/40",
+    card: "bg-gradient-to-br from-brand-warning/20 to-muted/40",
     title: "text-brand-bronze-dark",
     bar: "bg-brand-warning",
   },
   DIAMOND: {
-    card: "border-brand-azure/30 bg-gradient-to-br from-brand-azure/10 to-muted/40",
+    card: "bg-gradient-to-br from-brand-azure/10 to-muted/40",
     title: "text-brand-charcoal-light",
     bar: "bg-brand-azure",
   },
@@ -79,24 +79,24 @@ const TIER_CARD_STYLES: Record<string, { card: string; title: string; bar: strin
 /** 等级权益对比页：按等级使用对应的实色背景，保证区分度，不再铺会员卡图片 */
 const TIER_LEVEL_STYLES: Record<string, { surface: string; border: string }> = {
   REGULAR: {
-    surface: "bg-[#F6F1E8]",
-    border: "border-[#E2D9CA]",
+    surface: "bg-[#F7F3EC]",
+    border: "border-[#E5DED3]",
   },
   SILVER: {
-    surface: "bg-[#E6ECF2]",
-    border: "border-[#C6D0DA]",
+    surface: "bg-[#EEF3F8]",
+    border: "border-[#D5E0EB]",
   },
   GOLD: {
-    surface: "bg-[#F7E8CA]",
-    border: "border-[#DEC18F]",
+    surface: "bg-[#FAF1E0]",
+    border: "border-[#E6D1AA]",
   },
   ADVANCED: {
-    surface: "bg-[#F7E8CA]",
-    border: "border-[#DEC18F]",
+    surface: "bg-[#FAF1E0]",
+    border: "border-[#E6D1AA]",
   },
   DIAMOND: {
-    surface: "bg-[#DCE8F5]",
-    border: "border-[#B4C9DF]",
+    surface: "bg-[#EBF2F9]",
+    border: "border-[#CBDCEB]",
   },
 };
 
@@ -466,6 +466,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
 
   const { currentLevel, nextLevel, totalSpent, allLevels, memberId } = vipData;
   const tierStyle = TIER_CARD_STYLES[currentLevel.level] ?? TIER_CARD_STYLES.REGULAR;
+  const tierCardBorderClass = getMembershipCardBorderClass(currentLevel.level);
   const cardBgImage = getMembershipCardBgImage(currentLevel.level);
   const skinDailyExhausted =
     skinTestUsage != null && skinTestUsage.dailyRemaining === 0;
@@ -576,7 +577,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
               <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
                 {/* 当前等级会员卡（标准卡片比例 85.6:53.98 ≈ 1.586:1，背景图按卡面铺满） */}
                 <div
-                  className={`relative flex aspect-[1.586/1] w-full flex-col overflow-hidden rounded-[24px] border lg:col-start-1 lg:row-start-1 ${tierStyle.card}`}
+                  className={`relative flex aspect-[1.586/1] w-full flex-col overflow-hidden rounded-[24px] border lg:col-start-1 lg:row-start-1 ${tierCardBorderClass} ${tierStyle.card}`}
                 >
                   {cardBgImage && (
                     <div
@@ -1118,7 +1119,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                     <div
                       key={level.level}
                       className={`relative overflow-hidden rounded-[24px] border px-4 py-4 ${tierLevelStyle.surface} ${
-                        isCurrent ? "border-brand-bronze/55" : tierLevelStyle.border
+                        isCurrent ? "border-brand-bronze/45" : tierLevelStyle.border
                       }`}
                     >
                       <button
@@ -1156,8 +1157,8 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                             <span
                               className={`inline-flex h-5 shrink-0 items-center rounded-full px-2 text-[10.5px] font-medium tracking-[0.02em] ${
                                 isUnlocked
-                                  ? "bg-white/55 text-brand-ink-soft"
-                                  : "bg-white/40 text-brand-ink-soft/70"
+                                  ? "bg-white/60 text-brand-ink-soft"
+                                  : "bg-white/35 text-brand-ink-soft/65"
                               }`}
                             >
                               {isUnlocked ? "已解锁" : "未解锁"}
@@ -1193,8 +1194,10 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                                   return (
                                     <div key={i} className="flex items-start gap-3">
                                       <span
-                                        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-white/55 ${
-                                          isLocked ? "text-brand-ink-soft/60" : "text-brand-bronze-dark"
+                                        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] ${
+                                          isLocked
+                                            ? "bg-white/40 text-brand-ink-soft/60"
+                                            : "bg-white/70 text-brand-bronze-dark"
                                         }`}
                                       >
                                         <BenefitIcon className="h-3.5 w-3.5" strokeWidth={1.6} />

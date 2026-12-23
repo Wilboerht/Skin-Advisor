@@ -260,6 +260,16 @@ export default function HomeClient() {
 
   // 防止用户在 checkTestLimit 进行过程中关闭弹窗后，异步回调又重新打开弹窗
   const startCancelledRef = useRef(false);
+  // 「即将进入 AI 问卷」全屏过渡至少展示 3 秒，避免一闪而过
+  const questionEntryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (questionEntryTimerRef.current !== null) {
+        clearTimeout(questionEntryTimerRef.current);
+        questionEntryTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // FAQ 入口防抖：打开后 250ms 内忽略重复点击——双击第二下会落在弹层遮罩上导致"秒关"，
   // 前缘节流不延迟首次响应
@@ -339,7 +349,13 @@ export default function HomeClient() {
     }
 
     setIsLoading(true);
-    navPush("/questions");
+    if (questionEntryTimerRef.current !== null) {
+      clearTimeout(questionEntryTimerRef.current);
+    }
+    questionEntryTimerRef.current = setTimeout(() => {
+      questionEntryTimerRef.current = null;
+      navPush("/questions");
+    }, 3000);
   }, [navPush, user]);
 
   const handleLocationAccept = async () => {

@@ -22,10 +22,10 @@ interface AdvisorQrProps {
 }
 
 const QR_DOTS =
-    "radial-gradient(circle at 1px 1px, rgba(91,124,174,0.34) 1px, transparent 0)";
+    "radial-gradient(circle at 1px 1px, rgba(91,124,174,0.4) 1px, transparent 0)";
 
 function QrCorner({ style }: { style: CSSProperties }) {
-    return <span aria-hidden="true" className="absolute border-white bg-brand-azure/40" style={style} />;
+    return <span aria-hidden="true" className="absolute border-white bg-brand-azure" style={style} />;
 }
 
 /**
@@ -62,11 +62,15 @@ export function AdvisorQr({
     return (
         <div className={cn("flex flex-col items-center", className)}>
             <div
-                className="relative flex items-center justify-center overflow-hidden rounded-[18px] bg-brand-azure/10"
+                className={cn(
+                    "relative flex items-center justify-center overflow-hidden border border-brand-azure/15",
+                    compact ? "rounded-[14px]" : "rounded-[18px]",
+                    showImage ? "bg-white" : "bg-brand-azure/10",
+                )}
                 style={{ width: size, height: size }}
             >
                 {showImage ? (
-                    <Image src={src as string} alt="顾问微信二维码" fill className="object-contain p-2" />
+                    <Image src={src as string} alt="顾问微信二维码" fill className="object-contain p-2.5" />
                 ) : (
                     <>
                         <span
@@ -84,7 +88,7 @@ export function AdvisorQr({
                             <div className="relative z-10 flex flex-col items-center gap-1.5">
                                 <span
                                     className={cn(
-                                        "flex items-center justify-center rounded-full bg-white/85 text-brand-primary shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)]",
+                                        "flex items-center justify-center rounded-full bg-white/90 text-brand-primary shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)] ring-1 ring-brand-azure/15",
                                         iconBoxClass,
                                     )}
                                 >
@@ -106,7 +110,7 @@ export function AdvisorQr({
                                 {showCenterIcon && (
                                     <span
                                         className={cn(
-                                            "flex items-center justify-center rounded-full bg-white/90 text-brand-azure shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)]",
+                                            "flex items-center justify-center rounded-full bg-white text-brand-azure shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)] ring-1 ring-brand-azure/15",
                                             iconBoxClass,
                                         )}
                                     >

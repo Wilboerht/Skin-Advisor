@@ -168,7 +168,7 @@ export function CheckInModal({
                 if (!open) onClose();
             }}
             title={
-                <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
+                <span className="inline-flex items-center gap-2.5 text-[18px] font-medium tracking-[0.02em]">
                     <CalendarCheck
                         className="size-5 shrink-0 text-brand-bronze-dark"
                         strokeWidth={1.6}

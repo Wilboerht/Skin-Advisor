@@ -327,7 +327,7 @@ export default function FaceScanPage() {
                 open={showExitConfirm}
                 onOpenChange={setShowExitConfirm}
                 title={
-                    <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
+                    <span className="inline-flex items-center gap-2.5 text-[18px] font-medium tracking-[0.02em]">
                         <LogOut
                             className="size-5 shrink-0 text-brand-bronze-dark"
                             strokeWidth={1.6}
@@ -374,7 +374,7 @@ export default function FaceScanPage() {
                     }
                 }}
                 title={
-                    <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
+                    <span className="inline-flex items-center gap-2.5 text-[18px] font-medium tracking-[0.02em]">
                         <AlertTriangle
                             className="size-5 shrink-0 text-brand-bronze-dark"
                             strokeWidth={1.6}

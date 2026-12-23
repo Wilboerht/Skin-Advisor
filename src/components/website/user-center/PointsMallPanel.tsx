@@ -35,7 +35,7 @@ import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useToast } from "@/components/ui/Toast";
 import type { ProductData } from "@/components/website/ProductDrawer";
 import { officialImageSrc } from "@/lib/official-assets";
-import { MEMBERSHIP_CARD_BG_IMAGES, getMembershipCardBgImage } from "@/lib/membership-card-bg";
+import { MEMBERSHIP_CARD_BG_IMAGES, getMembershipCardBgImage, getMembershipCardBorderClass } from "@/lib/membership-card-bg";
 import { PanelShell } from "@/components/website/user-center/PanelShell";
 import { AddressSection } from "@/components/website/account-sections/AddressSection";
 import { POINTS_CHANGED_EVENT, SESSION_EXPIRED_EVENT, fetchWithCsrf } from "@/lib/fetch-client";
@@ -770,6 +770,7 @@ export function PointsMallPanel({
   const balanceBgImage =
     getMembershipCardBgImage(giftsData?.membershipLevel) ??
     MEMBERSHIP_CARD_BG_IMAGES.REGULAR;
+  const balanceTierBorderClass = getMembershipCardBorderClass(giftsData?.membershipLevel);
 
   return (
     <>
@@ -818,7 +819,7 @@ export function PointsMallPanel({
         )}
 
         {/* 积分余额概览：余额 + 明细入口；展开后显示流水 */}
-        <div className="group relative isolate overflow-hidden rounded-[24px] border border-brand-border/60 bg-brand-surface-warm/55 p-4 shadow-[0_1px_2px_rgba(23,62,85,0.04),0_10px_24px_-22px_rgba(23,62,85,0.22)] transition-shadow duration-300 hover:shadow-[0_1px_2px_rgba(23,62,85,0.06),0_14px_28px_-22px_rgba(23,62,85,0.26)]">
+        <div className={`group relative isolate overflow-hidden rounded-[24px] border bg-brand-surface-warm/55 p-4 ${balanceTierBorderClass}`}>
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 -z-10 bg-cover bg-center opacity-80 transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
@@ -827,10 +828,6 @@ export function PointsMallPanel({
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-[#FBF8F1]/85 via-[#FBF8F1]/50 to-[#FBF8F1]/15"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 rounded-[24px] ring-1 ring-inset ring-white/40"
           />
           <div className="flex items-start justify-between gap-2 min-[360px]:gap-3">
             <div className="flex min-w-0 items-start gap-2.5 min-[360px]:gap-3">

@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Flame,
   Gift,
+  Loader2,
   RefreshCw,
   ScanFace,
   Sparkles,
@@ -795,37 +796,20 @@ export function DiaryPanel({
     </div>
   ) : null;
 
-  const trendSkeletonBody = (
-    <div role="status" aria-live="polite">
-      <span className="sr-only">肌肤变化加载中</span>
-      <div aria-hidden="true" className="animate-pulse bg-white/45 px-3 pb-3 pt-3.5">
-        <div className="relative h-[122px] overflow-hidden rounded-[12px] bg-white/35 px-3 py-3">
-          <div className="absolute inset-x-4 top-4 h-px bg-brand-border/40" />
-          <div className="absolute inset-x-4 top-1/2 h-px bg-brand-border/30" />
-          <div className="absolute inset-x-4 bottom-4 h-px bg-brand-border/40" />
-          <svg
-            viewBox="0 0 300 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full text-brand-charcoal/[0.09]"
-          >
-            <path
-              d="M 14 72 C 52 58, 82 78, 118 63 S 186 38, 218 48 S 266 28, 288 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            <circle cx="288" cy="24" r="5" fill="currentColor" />
-          </svg>
-        </div>
-        <div className="mt-2.5 flex h-[46px] items-center justify-between gap-3 rounded-full border border-brand-border/50 bg-brand-surface-warm/45 px-4">
-          <div className="h-3 w-20 rounded-full bg-brand-charcoal/[0.06]" />
-          <div className="flex items-center gap-2.5">
-            <div className="h-4 w-12 rounded-full bg-brand-charcoal/[0.08]" />
-            <div className="h-3 w-14 rounded-full bg-brand-charcoal/[0.05]" />
-          </div>
-        </div>
-      </div>
+  const trendLoadingState = (
+    <div
+      role="status"
+      aria-label="肌肤变化加载中"
+      className="flex min-h-[190px] flex-col items-center justify-center gap-2.5 px-4"
+    >
+      <Loader2
+        aria-hidden="true"
+        className="h-5 w-5 animate-spin text-brand-bronze-dark/70"
+        strokeWidth={1.8}
+      />
+      <span className="text-[13px] font-light tracking-[0.04em] text-brand-ink-soft">
+        肌肤变化加载中...
+      </span>
     </div>
   );
 
@@ -849,17 +833,7 @@ export function DiaryPanel({
       </div>
 
       {!trendsLoaded ? (
-        <div className="overflow-hidden rounded-[24px] bg-brand-surface-warm/65">
-          <div aria-hidden="true" className="flex animate-pulse items-center justify-between gap-3 border-b border-brand-border/45 p-4">
-            <div className="h-8 w-24 rounded-full bg-white/70" />
-            <div className="flex items-center gap-4">
-              <div className="h-4 w-6 rounded-full bg-white/65" />
-              <div className="h-4 w-7 rounded-full bg-white/65" />
-              <div className="h-4 w-7 rounded-full bg-white/65" />
-            </div>
-          </div>
-          {trendSkeletonBody}
-        </div>
+        trendLoadingState
       ) : trendsError ? (
         <div className="flex items-center justify-between gap-3 rounded-[24px] bg-brand-surface-warm/65 px-4 py-3">
           <span className="text-[13px] font-light leading-relaxed text-brand-ink-soft">
@@ -876,12 +850,7 @@ export function DiaryPanel({
         </div>
       ) : aggregatedTrends ? (
         rangeCutoff === null ? (
-          <div className="overflow-hidden rounded-[24px] bg-brand-surface-warm/65">
-            {trendFilterBar && (
-              <div className="border-b border-brand-border/45 p-4">{trendFilterBar}</div>
-            )}
-            {trendSkeletonBody}
-          </div>
+          trendLoadingState
         ) : rangeTrends ? (
           <div
             key={`${trendRange}-${trendMetric}`}

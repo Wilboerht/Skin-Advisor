@@ -106,7 +106,7 @@ function AdvisorContactBody({
             </div>
 
             <div className="flex justify-center">
-                <div className="rounded-[24px] border border-brand-border/60 bg-card/80 p-4">
+                <div className="rounded-[32px] border border-brand-border/70 bg-card p-3.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)]">
                     <AdvisorQr
                         variant={hasAccess ? "placeholder" : "locked"}
                         caption={hasAccess ? "微信扫码添加" : undefined}
@@ -152,7 +152,7 @@ function AdvisorMobileBody({ hasAccess }: { hasAccess: boolean }) {
                     </div>
 
                     <div className="flex items-center gap-4 max-[359px]:flex-col max-[359px]:gap-3">
-                        <div className="shrink-0 rounded-[24px] border border-white/70 bg-card/85 p-3">
+                        <div className="shrink-0 rounded-[26px] border border-brand-border/70 bg-card p-3 shadow-[0_1px_2px_rgba(23,62,85,0.04)]">
                             <AdvisorQr
                                 variant="placeholder"
                                 size={112}
@@ -271,7 +271,7 @@ export function AdvisorContactModal({
                 if (!next) onClose();
             }}
             title={
-                <span className="inline-flex items-center gap-2.5 text-[19px] font-medium tracking-[0.02em]">
+                <span className="inline-flex items-center gap-2.5 text-[18px] font-medium tracking-[0.02em]">
                     <MessageCircleHeart
                         className="size-5 shrink-0 text-brand-bronze-dark"
                         strokeWidth={1.6}
