@@ -7,6 +7,7 @@ import TearTicket from "@/components/ui/TearTicket";
 import { getCharacterImage, matchCharacterIP, type IPMatchParams } from "@/lib/result-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
 import { buildReportShareUrl, createReportQrDataUrl } from "@/lib/report-qr";
+import { fallbackPercentileForScore } from "@/lib/score-percentile";
 import { FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +52,12 @@ function shortCertificateReportId(value?: string): string | null {
     return compact ? compact.slice(-8).toUpperCase() : null;
 }
 
+function firstSentence(text: string): string {
+    const trimmed = text.trim();
+    const match = trimmed.match(/^[^。！？!?]+[。！？!?]?/);
+    return (match?.[0] ?? trimmed).trim();
+}
+
 function TicketSharePrompt({
     mobile = false,
     disabled,
@@ -74,11 +81,11 @@ function TicketSharePrompt({
                 disabled={!onGift}
                 className={cn(
                     "flex items-center gap-2 tracking-[0.02em] text-[#6F5A41]",
-                    mobile ? "text-[14px]" : "text-[16px]",
+                    mobile ? "text-[17px]" : "text-[16px]",
                     onGift ? "cursor-pointer hover:text-[#173E59]" : "cursor-default",
                 )}
             >
-                <Gift className={mobile ? "h-4 w-4" : "h-5 w-5"} strokeWidth={1.7} aria-hidden="true" />
+                <Gift className={mobile ? "h-[18px] w-[18px]" : "h-5 w-5"} strokeWidth={1.7} aria-hidden="true" />
                 晒证书赢好礼
             </button>
             <button
@@ -88,11 +95,12 @@ function TicketSharePrompt({
                 aria-busy={disabled}
                 className={cn(
                     "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[0.04em] transition-colors",
+                    "bg-[#96515D] text-[#FBF8F1] shadow-[0_6px_16px_rgba(150,81,93,0.28)] hover:bg-[#834554]",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#173E59]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF8F1] disabled:cursor-not-allowed disabled:opacity-65",
-                    "h-[54px] min-w-[220px] bg-[#173E59] px-8 text-[16px] text-[#FBF8F1] shadow-[0_6px_16px_rgba(23,62,85,0.16)] hover:bg-[#214C6B]",
+                    mobile ? "h-[62px] min-w-[268px] px-9 text-[18px]" : "h-[54px] min-w-[220px] px-8 text-[16px]",
                 )}
             >
-                {disabled && <Loader2 className={cn("animate-spin", mobile ? "h-4 w-4" : "h-4 w-4")} strokeWidth={2} aria-hidden="true" />}
+                {disabled && <Loader2 className={cn("animate-spin", mobile ? "h-[18px] w-[18px]" : "h-4 w-4")} strokeWidth={2} aria-hidden="true" />}
                 {loading ? "生成中..." : percentileLoading ? "计算排名中..." : "点击分享证书"}
             </button>
         </div>
@@ -124,8 +132,7 @@ function ScoreBadge({
     );
 }
 
-function Percentile({ percentile, mobile = false }: { percentile: number | null; mobile?: boolean }) {
-    if (percentile === null) return null;
+function Percentile({ percentile, mobile = false }: { percentile: number; mobile?: boolean }) {
     return (
         <div className={cn("w-full", mobile ? "max-w-[220px]" : "max-w-[340px]")}>
             <div className={cn(
@@ -186,8 +193,11 @@ export default function ShareCardPage({
     });
     const faction = getSkinTypeByIpKey(characterIp.key);
     const intro = faction?.m1.intro || faction?.m1.persona || summary || "详细分析见完整报告。";
-    const hasPercentile = typeof percentile === "number" && Number.isFinite(percentile);
-    const percentileValue = hasPercentile ? Math.round(percentile) : null;
+    const posterIntro = firstSentence(intro);
+    const percentileValue =
+        typeof percentile === "number" && Number.isFinite(percentile)
+            ? Math.round(percentile)
+            : fallbackPercentileForScore(typeof score === "number" ? score : 80);
     const disabled = isPosterLoading || isPercentileLoading;
     const characterReady = gender === "male" || gender === "female";
 
@@ -322,7 +332,7 @@ export default function ShareCardPage({
             </div>
 
             <p className="absolute left-[470px] top-[226px] line-clamp-3 w-[470px] text-[16px] leading-[1.62] tracking-[0.012em] text-[#173E59]/78">
-                {intro}
+                {posterIntro}
             </p>
 
             <div className="absolute right-[60px] top-[54px]">
@@ -407,17 +417,53 @@ export default function ShareCardPage({
 
     const mobileBody = (
         <div className="relative h-full w-full overflow-hidden text-[#173E59]">
-            <div className="pointer-events-none absolute inset-[13px] rounded-[55px] border border-dashed border-[#173E59]/25" />
+            <svg
+                className="pointer-events-none absolute inset-0 h-full w-full"
+                viewBox="0 0 420 672"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+            >
+                <rect
+                    x="13"
+                    y="13"
+                    width="394"
+                    height="646"
+                    rx="55"
+                    ry="55"
+                    fill="none"
+                    stroke="#173E59"
+                    strokeOpacity="0.28"
+                    strokeWidth="1.5"
+                    strokeDasharray="7 7"
+                />
+            </svg>
 
-            <div className="flex h-full w-full flex-col items-center px-[36px] pb-[16px] pt-[14px] text-center">
-                <p className="max-w-full truncate text-[14px] leading-[1.4] tracking-[0.02em] text-[#173E59]/70">
-                    {nickname || "用户"}的风格契合报告
-                </p>
-                <h2 className="mt-1.5 text-[42px] font-semibold leading-[0.98] tracking-[-0.055em] text-[#173E59]">
-                    「{characterName}」
-                </h2>
+            <div className="absolute left-0 top-0 z-10 h-[156px] w-[176px] text-white">
+                <svg className="absolute inset-0 h-full w-full" viewBox="0 0 176 156" aria-hidden="true">
+                    <path d="M0 0 H176 C176 122 137 156 0 156 Z" fill="#173E59" />
+                </svg>
+                <div className="absolute left-[80px] top-[71px] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center">
+                    <p className="text-[16px] leading-none tracking-[0.08em] text-white/80">综合评分</p>
+                    <span className="mt-3.5 block text-[52px] font-medium leading-none tracking-[-0.02em] tabular-nums">
+                        {typeof score === "number" ? Math.round(score) : "—"}
+                    </span>
+                </div>
+            </div>
 
-                <div className="mt-3.5 flex h-[166px] w-[156px] shrink-0 items-end justify-center overflow-hidden rounded-t-[78px] rounded-b-[16px] bg-[#EDE7DC]">
+            <p className="absolute right-[36px] top-[57px] z-10 flex items-baseline justify-end gap-1.5 whitespace-nowrap text-[15px] leading-none text-[#173E59]">
+                击败了全国
+                <span className="text-[27px] font-semibold leading-none tabular-nums">
+                    {percentileValue}%
+                </span>
+                的用户
+            </p>
+
+            <div className="flex h-full w-full flex-col items-center px-[36px] pb-[26px] pt-[156px] text-center">
+                <div className="relative flex h-[256px] w-[236px] shrink-0 items-end justify-center">
+                    <div
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-t-[118px] rounded-b-[20px] bg-[#EDE7DC]"
+                    />
                     {characterReady && !characterFailed && (
                         <Image
                             src={characterSrc}
@@ -429,51 +475,37 @@ export default function ShareCardPage({
                                 if (characterSrc !== CHARACTER_FALLBACK) setCharacterSrc(CHARACTER_FALLBACK);
                                 else setCharacterFailed(true);
                             }}
-                            className="h-[104%] w-auto translate-y-[4px] object-contain"
+                            className="pointer-events-none absolute bottom-0 left-1/2 z-10 h-[126%] w-auto -translate-x-1/2 translate-y-[4px] object-contain"
                         />
                     )}
+                    <Image
+                        src="/images/jzp-eyebrow.png"
+                        alt="肌智派"
+                        width={256}
+                        height={156}
+                        className="pointer-events-none absolute z-20 -bottom-1 -right-2 h-auto w-[110px]"
+                    />
                 </div>
 
-                <p className="mt-2.5 line-clamp-5 text-pretty text-[14px] leading-[1.7] tracking-[0.01em] text-[#173E59]/78">
-                    {intro}
-                </p>
+                <div className="flex w-full flex-1 flex-col items-center justify-center">
+                    <h2 className="text-[40px] font-semibold leading-[0.98] tracking-[-0.045em] text-[#173E59]">
+                        「{characterName}」
+                    </h2>
 
-                <div className="mt-auto flex w-full flex-col items-center">
-                    <p className="text-[14px] leading-none tracking-[0.08em] text-[#173E59]/70">
-                        综合评分
+                    <p className="mt-3 line-clamp-2 text-pretty text-[17px] leading-[1.7] tracking-[0.01em] text-[#173E59]/78">
+                        {posterIntro}
                     </p>
-                    <span className="mt-1.5 text-[46px] font-semibold leading-none tracking-[-0.045em] tabular-nums text-[#173E59]">
-                        {typeof score === "number" ? Math.round(score) : "—"}
-                    </span>
+                </div>
 
-                    {percentileValue !== null && (
-                        <>
-                            <div className="mt-2.5 h-[8px] w-[190px] overflow-hidden rounded-full bg-[#173E59]/12">
-                                <div
-                                    className="h-full rounded-full bg-[#173E59] transition-[width] duration-700 motion-reduce:transition-none"
-                                    style={{ width: `${Math.max(2, Math.min(100, percentileValue))}%` }}
-                                />
-                            </div>
-                            <p className="mt-1.5 flex items-baseline justify-center gap-1.5 text-[14px] leading-none text-[#173E59]">
-                                击败了全国
-                                <span className="text-[24px] font-semibold leading-none tabular-nums">
-                                    {percentileValue}%
-                                </span>
-                                的用户
-                            </p>
-                        </>
-                    )}
-
-                    <div className="mt-3.5">
-                        <TicketSharePrompt
-                            mobile
-                            disabled={disabled}
-                            loading={isPosterLoading}
-                            percentileLoading={isPercentileLoading}
-                            onClick={onDownloadPoster}
-                            onGift={onGift}
-                        />
-                    </div>
+                <div>
+                    <TicketSharePrompt
+                        mobile
+                        disabled={disabled}
+                        loading={isPosterLoading}
+                        percentileLoading={isPercentileLoading}
+                        onClick={onDownloadPoster}
+                        onGift={onGift}
+                    />
                 </div>
             </div>
         </div>
@@ -482,33 +514,38 @@ export default function ShareCardPage({
     const mobileStub = (
         <div className="relative h-full w-full overflow-hidden text-[#F9F6EE]">
             <div className="pointer-events-none absolute inset-[13px] rounded-[55px] border border-dashed border-[#C9A86C]/35" />
-            <div className="absolute inset-x-[36px] bottom-[36px] top-[14px] flex flex-col items-center justify-between text-center">
-                <div className="flex flex-col items-center">
-                    <p className="flex items-center gap-1 text-[14px] font-medium leading-[1.45] tracking-[0.02em]">
+            <div className="absolute inset-x-[36px] bottom-[34px] top-[16px] flex items-center justify-between gap-3 text-left">
+                <div className="flex min-w-0 flex-1 flex-col items-start">
+                    <p className="flex items-center gap-1.5 text-[20px] font-medium leading-[1.45] tracking-[0.02em]">
                         拖动撕下票根
-                        <ArrowDown className="stub-arrow-down h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                        <ArrowDown className="stub-arrow-down h-[20px] w-[20px]" strokeWidth={1.6} aria-hidden="true" />
                     </p>
-                    <p className="mt-0.5 text-[12px] font-light leading-[1.5] tracking-[0.02em] text-white/75">
+                    <p className="mt-1.5 text-[18px] font-light leading-[1.5] tracking-[0.02em] text-white/75">
                         查看完整报告
                     </p>
                 </div>
-                <div className="h-[80px] w-[80px] rounded-[8px] bg-white p-2">
-                    {qrDataUrl && (
-                        <Image
-                            src={qrDataUrl}
-                            alt="扫码查看完整报告"
-                            width={416}
-                            height={416}
-                            unoptimized
-                            data-ticket-qr
-                            className="h-full w-full rounded-[2px] object-contain"
-                        />
-                    )}
+                <div className="flex shrink-0 flex-col items-center">
+                    <div className="h-[108px] w-[108px] rounded-[10px] bg-white p-2">
+                        {qrDataUrl && (
+                            <Image
+                                src={qrDataUrl}
+                                alt="扫码查看完整报告"
+                                width={416}
+                                height={416}
+                                unoptimized
+                                data-ticket-qr
+                                className="h-full w-full rounded-[2px] object-contain"
+                            />
+                        )}
+                    </div>
+                    <p className="mt-1.5 text-[14px] font-light leading-none tracking-[0.06em] text-white/75">
+                        扫码查看
+                    </p>
                 </div>
             </div>
             <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-px left-1/2 z-10 h-[30px] w-[60px] -translate-x-1/2 rounded-t-full bg-brand-canvas"
+                className="pointer-events-none absolute -bottom-px left-1/2 z-10 h-[32px] w-[64px] -translate-x-1/2 rounded-t-full bg-brand-canvas"
             />
         </div>
     );
@@ -543,27 +580,13 @@ export default function ShareCardPage({
                     {desktopBody}
                 </TearTicket>
 
-                {onOpenReport && (
-                    <button
-                        type="button"
-                        onClick={openReport}
-                        // 按钮在票根外侧：只有视口宽度足够（页面内边距 + 最大卡片宽度 + 按钮外扩）
-                        // 时才显示，避免 2xl 常见宽度下被 overflow-x:hidden 裁切。
-                        className="absolute -right-[148px] top-1/2 hidden -translate-y-1/2 items-center gap-3 text-[14px] font-medium tracking-[0.03em] text-[#173E59] transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#173E59]/40 focus-visible:ring-offset-2 min-[1896px]:flex"
-                    >
-                        查看完整报告
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#173E59] text-white">
-                            <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                        </span>
-                    </button>
-                )}
             </div>
 
             <div className="relative mx-auto w-[calc(100vw-82px)] max-w-[348px] xl:hidden">
                 <TearTicket
                     width={420}
-                    height={810}
-                    stubSize={180}
+                    height={872}
+                    stubSize={200}
                     orientation="vertical"
                     radius={68}
                     holes={17}
@@ -588,19 +611,6 @@ export default function ShareCardPage({
                     {mobileBody}
                 </TearTicket>
             </div>
-
-            {onOpenReport && (
-                <div className="mt-6 flex justify-center xl:hidden">
-                    <button
-                        type="button"
-                        onClick={openReport}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#173E59]/25 bg-[#FBF8F1] px-6 text-[13px] font-medium tracking-[0.04em] text-[#173E59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#173E59]/40 focus-visible:ring-offset-2"
-                    >
-                        查看完整报告
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                    </button>
-                </div>
-            )}
 
             <div
                 id="certificate-ticket-export"

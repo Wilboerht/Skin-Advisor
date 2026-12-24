@@ -9,15 +9,26 @@
  * - 归档冷层保留 faceAnalysis.overallScore，一并参与。
  *
  * 性能：一次查询取全量分数直方图（≤101 桶）并全局缓存，任意 score 由缓存求累计，
- * 避免按 score 缓存被刷导致重复扫表；样本不足时 percentileFromDistribution 返回 null，
- * 前端不展示具体排名，绝不编造“超过 X%”。
+ * 避免按 score 缓存被刷导致重复扫表。
+ * 初始量：在真实分布上叠加内置种子分布（SEED_SCORE_DISTRIBUTION），样本不足或聚合异常时
+ * 始终能计算展示百分位；真实用户增长后种子会被自然稀释。
  */
 import prisma from "@/lib/prisma";
-import { buildDistribution, MIN_PERCENTILE_SAMPLE_SIZE, type ScoreDistribution } from "@/lib/score-percentile";
+import {
+    buildDistribution,
+    MIN_PERCENTILE_SAMPLE_SIZE,
+    SEED_SCORE_DISTRIBUTION,
+    type ScoreDistribution,
+} from "@/lib/score-percentile";
 import { getSharedJson, setSharedJson } from "@/lib/shared-cache";
+import { logger } from "@/lib/logger";
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
-const SHARED_CACHE_KEY = "advisor:score-distribution:v1";
+const SHARED_CACHE_KEY = "advisor:score-distribution:v2";
+
+function mergeSeedBaseline(real: ScoreDistribution): ScoreDistribution {
+    return buildDistribution([...SEED_SCORE_DISTRIBUTION.buckets, ...real.buckets]);
+}
 
 interface DistributionCache {
     dist: ScoreDistribution;
@@ -90,11 +101,24 @@ export async function getScoreDistribution(): Promise<ScoreDistribution> {
         refreshPromise = (async () => {
             // 多实例优先读共享缓存；Redis 未配置时 shared-cache 自动回落内存
             const shared = await getSharedJson<ScoreDistribution>(SHARED_CACHE_KEY);
-            if (shared && Array.isArray(shared.buckets) && typeof shared.total === "number") {
+            if (
+                shared &&
+                Array.isArray(shared.buckets) &&
+                typeof shared.total === "number" &&
+                shared.total >= MIN_PERCENTILE_SAMPLE_SIZE
+            ) {
                 cache = { dist: shared, expiresAt: Date.now() + CACHE_TTL_MS };
                 return shared;
             }
-            const dist = await loadDistribution();
+            let dist: ScoreDistribution;
+            try {
+                dist = mergeSeedBaseline(await loadDistribution());
+            } catch (error) {
+                logger.warn("[score-percentile] aggregate failed, using seed distribution", {
+                    error: String(error),
+                });
+                dist = SEED_SCORE_DISTRIBUTION;
+            }
             cache = { dist, expiresAt: Date.now() + CACHE_TTL_MS };
             await setSharedJson(SHARED_CACHE_KEY, dist, Math.floor(CACHE_TTL_MS / 1000));
             return dist;

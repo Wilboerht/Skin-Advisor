@@ -1,10 +1,11 @@
 /**
- * 综合评分百分位（真实聚合）的纯计算部分：与 DB/缓存解耦，便于单测。
+ * 综合评分百分位计算：与 DB/缓存解耦，便于单测。
  * 口径：按用户最近一次真实视觉评分统计，返回「超过百分之多少的用户」。
  *
- * 产品要求排名必须真实：
- * - 样本充足（≥ MIN_PERCENTILE_SAMPLE_SIZE）按真实分布计算，结果夹在 1–97；
- * - 样本不足返回 null（前端不展示具体数字，避免编造排名）；
+ * 产品口径：
+ * - 真实聚合结果夹在 1–97；
+ * - 生产环境初始阶段样本不足时，用内置种子分布作为初始量兜底，保证排名始终可展示；
+ * - 种子分布与真实分布合并统计，真实用户增长后会被自然稀释；
  * - 低分展示由前端配保护性文案，不在数据层做“面子分”修饰。
  */
 
@@ -38,7 +39,7 @@ export function buildDistribution(buckets: ScoreBucket[]): ScoreDistribution {
 
 /**
  * 「超过 X% 的用户」：严格高于该分数才算（同分不计入 below）。
- * 样本不足返回 null，由前端隐藏排名。
+ * 样本不足返回 null，由调用方决定是否使用初始量兜底。
  */
 export function percentileFromDistribution(dist: ScoreDistribution, score: number): number | null {
     if (dist.total < MIN_PERCENTILE_SAMPLE_SIZE) return null;
@@ -48,4 +49,22 @@ export function percentileFromDistribution(dist: ScoreDistribution, score: numbe
         if (bucket.score < boundedScore) below += bucket.count;
     }
     return Math.min(REAL_PERCENTILE_MAX, Math.max(1, Math.round((below / dist.total) * 100)));
+}
+
+/**
+ * 初始量种子分布：真实样本不足或聚合异常时兜底，保证「击败了全国 X% 的用户」始终可展示。
+ * 形态按常见综合评分分布生成（集中在 60–75 分，高分端平滑衰减），共 451 个初始样本量。
+ */
+const INITIAL_SCORE_BUCKETS: ScoreBucket[] = Array.from({ length: 30 }, (_, index) => {
+    const score = 40 + index * 2;
+    const weight = Math.exp(-0.5 * ((score - 61) / 12.5) ** 2);
+    return { score, count: Math.max(1, Math.round(weight * 30)) };
+});
+
+export const SEED_SCORE_DISTRIBUTION: ScoreDistribution = buildDistribution(INITIAL_SCORE_BUCKETS);
+
+/** 始终返回 1–97 的初始量百分位，用于客户端首屏/接口异常兜底 */
+export function fallbackPercentileForScore(score: number): number {
+    const boundedScore = Number.isFinite(score) ? score : 80;
+    return percentileFromDistribution(SEED_SCORE_DISTRIBUTION, boundedScore) ?? 1;
 }

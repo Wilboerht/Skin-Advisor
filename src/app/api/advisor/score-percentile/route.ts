@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getScoreDistribution } from "@/lib/score-percentile-db";
-import { MIN_PERCENTILE_SAMPLE_SIZE, percentileFromDistribution } from "@/lib/score-percentile";
+import {
+    fallbackPercentileForScore,
+    MIN_PERCENTILE_SAMPLE_SIZE,
+    percentileFromDistribution,
+    SEED_SCORE_DISTRIBUTION,
+} from "@/lib/score-percentile";
 import { getClientIP, rateLimit } from "@/lib/ratelimit";
 
 /**
@@ -37,8 +42,12 @@ export async function GET(request: NextRequest) {
             { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1800" } }
         );
     } catch (error) {
-        // 数据库不可用（如未配置 DATABASE_URL 的本地环境）：静默降级为不展示，且不写缓存
-        console.error("[score-percentile] aggregate failed:", error);
-        return NextResponse.json({ percentile: null, sampleSize: 0, reliable: false });
+        // 数据库不可用等异常：用初始量种子分布兜底，保证排名始终可展示，且不写缓存
+        console.error("[score-percentile] aggregate failed, using seed distribution:", error);
+        return NextResponse.json({
+            percentile: fallbackPercentileForScore(score),
+            sampleSize: SEED_SCORE_DISTRIBUTION.total,
+            reliable: false,
+        });
     }
 }

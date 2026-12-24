@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, Moon, Sparkles, Sun } from "lucide-react";
+import { AlertCircle, FlaskConical, Info, Moon, Package, Sparkles, Sun } from "lucide-react";
 import type { ConsultantIssue } from "@/lib/advisor-utils";
 import type { RoutinePlan as RoutinePlanData, RoutineStep } from "@/lib/routine-plan";
 import { cn } from "@/lib/utils";
@@ -133,12 +133,26 @@ export function RoutineTab({
                                 routineNote && "mt-4 border-t border-brand-charcoal/10 pt-4",
                             )}
                         >
-                            {formulaItems.map((item) => (
-                                <div key={item.label}>
-                                    <dt className="text-[12px] font-medium leading-[1.5] text-brand-ink-soft">{item.label}</dt>
-                                    <dd className="mt-1 text-[13px] leading-[1.85] text-brand-charcoal-light">{item.value}</dd>
-                                </div>
-                            ))}
+                            {formulaItems.map((item) => {
+                                const Icon = item.label === "注意"
+                                    ? AlertCircle
+                                    : item.label === "极简组合"
+                                        ? Package
+                                        : FlaskConical;
+                                return (
+                                    <div key={item.label}>
+                                        <dt className="flex items-center gap-1.5 text-[12px] font-medium leading-[1.5] text-brand-ink-soft">
+                                            <Icon
+                                                className="h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75"
+                                                strokeWidth={1.7}
+                                                aria-hidden="true"
+                                            />
+                                            {item.label}
+                                        </dt>
+                                        <dd className="mt-1 pl-5 text-[13px] leading-[1.85] text-brand-charcoal-light">{item.value}</dd>
+                                    </div>
+                                );
+                            })}
                         </dl>
                     )}
                 </section>

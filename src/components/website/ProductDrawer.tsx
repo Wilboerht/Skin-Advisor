@@ -138,7 +138,7 @@ export function ProductDrawer({
 
   if (!mounted) return null;
 
-  const hasFooter = Boolean(actionArea || (product?.purchaseLinks && product.purchaseLinks.length > 0));
+  const hasFooter = Boolean(actionArea);
   const headerTitle = actionArea ? "礼品详情" : "产品详情";
 
   return createPortal(
@@ -224,7 +224,7 @@ export function ProductDrawer({
                           src={product.images[currentImageIndex].url}
                           alt={product.images[currentImageIndex].alt || product.name}
                           fill
-                          className={imageFit === "contain" ? "object-contain p-4" : "object-cover"}
+                          className={imageFit === "contain" ? "object-contain" : "object-cover"}
                           sizes="(max-width: 1024px) 100vw, 40vw"
                           quality={90}
                           priority
@@ -400,36 +400,38 @@ export function ProductDrawer({
                         />
                       </section>
                     )}
+                    {product.purchaseLinks && product.purchaseLinks.length > 0 && (
+                      <section className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
+                        <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
+                          官方旗舰店
+                        </h4>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {product.purchaseLinks.map((link) => (
+                            <a
+                              key={link.id}
+                              href={link.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => onPurchaseClick?.(link)}
+                              aria-label={`前往${link.platform}购买`}
+                              title={link.platform}
+                              className="inline-flex h-9 min-w-[52px] items-center justify-center rounded-full border border-brand-border/70 bg-card/70 px-3.5 transition-colors hover:border-brand-charcoal/20 hover:bg-card"
+                            >
+                              <PlatformIcon platform={link.platform} />
+                            </a>
+                          ))}
+                        </div>
+                      </section>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* 吸底操作区 */}
+            {/* 吸底操作区（仅礼品详情等自定义操作区使用） */}
             {hasFooter && (
               <div className="shrink-0 border-t border-border/50 bg-card px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 lg:px-8">
-                {actionArea ?? (
-                  <>
-                    <p className="mb-2 text-[12px] font-light tracking-[0.02em] text-brand-ink-soft">
-                      官方旗舰店
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {product.purchaseLinks?.map((link) => (
-                        <a
-                          key={link.id}
-                          href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => onPurchaseClick?.(link)}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm"
-                        >
-                          <PlatformIcon platform={link.platform} />
-                          <span>{link.platform}</span>
-                        </a>
-                      ))}
-                    </div>
-                  </>
-                )}
+                {actionArea}
               </div>
             )}
           </m.div>

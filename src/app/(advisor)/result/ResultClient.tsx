@@ -22,6 +22,7 @@ import { useToast } from "@/components/ui/Toast";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import { normalizeAnalysisResult, type ComprehensiveResult, type PreviousTestSummary } from "@/lib/analysis-result";
 import { matchCharacterIP } from "@/lib/result-utils";
+import { fallbackPercentileForScore } from "@/lib/score-percentile";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import type { SessionUser } from "@/lib/auth";
@@ -345,14 +346,18 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         })();
         return () => { cancelled = true; };
     }, [isMock, userId]);
-    // 综合评分百分位（后端真实聚合）：样本不足时后端返回 null，前端不展示具体排名。
-    // 该请求不阻塞保存证书（排名是附加信息，不是报告生成前提）。
-    const [scorePercentile, setScorePercentile] = useState<number | null>(null);
+    // 综合评分百分位（后端真实聚合 + 初始量种子分布兜底）：前端首屏/请求失败时也使用同口径初始值，
+    // 保证「击败了全国 X% 的用户」始终可展示。该请求不阻塞保存证书。
+    const overallScore = faceAnalysis?.overallScore;
+    const fallbackPercentile = typeof overallScore === "number" ? fallbackPercentileForScore(overallScore) : null;
+    const [scorePercentile, setScorePercentile] = useState<number | null>(() => {
+        const initialScore = faceAnalysis?.overallScore;
+        return typeof initialScore === "number" ? fallbackPercentileForScore(initialScore) : null;
+    });
     const [percentileSampleSize, setPercentileSampleSize] = useState<number>(0);
     const [percentileLoading, setPercentileLoading] = useState(
-        typeof faceAnalysis?.overallScore === "number" && !isMock
+        typeof overallScore === "number" && !isMock
     );
-    const overallScore = faceAnalysis?.overallScore;
     useEffect(() => {
         if (typeof overallScore !== "number") {
             // 分数变为 undefined 时清空旧百分位，避免封面/证书展示与当前报告不符的副标
@@ -369,8 +374,8 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
             return;
         }
         let cancelled = false;
-        // 评分变化（如重新分析）先清掉旧百分位，避免展示与当前分数不符的副标
-        setScorePercentile(null);
+        // 评分变化（如重新分析）先展示同口径初始量，再等待真实聚合结果覆盖
+        setScorePercentile(fallbackPercentileForScore(overallScore));
         setPercentileSampleSize(0);
         setPercentileLoading(true);
         (async () => {
@@ -382,10 +387,14 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                 if (!res.ok) return;
                 const data = await res.json();
                 if (cancelled) return;
-                setScorePercentile(typeof data.percentile === "number" ? data.percentile : null);
+                setScorePercentile(
+                    typeof data.percentile === "number"
+                        ? data.percentile
+                        : fallbackPercentileForScore(overallScore)
+                );
                 setPercentileSampleSize(typeof data.sampleSize === "number" ? data.sampleSize : 0);
             } catch {
-                // 静默降级：不展示百分比副标
+                // 请求失败保留初始量兜底，保证排名始终可展示
             } finally {
                 if (!cancelled) setPercentileLoading(false);
             }
@@ -397,8 +406,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     useEffect(() => {
         try { setDismissValidationWarning(sessionStorage.getItem('advisor_dismiss_validation') === 'true'); } catch { /* ignore */ }
     }, []);
-    // 原"超越全国 X% 用户"固定公式伪统计已下线（v2 报告与分享海报不再使用）；
-    // 封面证书卡改为展示 /api/advisor/score-percentile 的真实聚合百分位（见 scorePercentile）
+    // 封面证书卡展示 /api/advisor/score-percentile 的真实聚合百分位 + 初始量种子兜底（见 scorePercentile）
 
     // 证书日期：分析完成时间（游客"上一次摘要"快照用）。缺失时不记录，避免把"查看时间"伪造成"测肤时间"
     const certDate = result?.analyzedAt;
@@ -1522,7 +1530,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             <ShareCardPage
                                                 nickname={userNickname}
                                                 score={faceAnalysis?.overallScore ?? undefined}
-                                                percentile={scorePercentile}
+                                                percentile={scorePercentile ?? fallbackPercentile}
                                                 skinType={result?.skinProfile?.type || 'combination'}
                                                 budget={ipBudget}
                                                 skincareFrequency={ipSkincareFrequency}

@@ -190,7 +190,7 @@ export function ProductRecommendationSection({
                 {isLoading ? (
                     <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-8">
                         {[0, 1, 2].map((i) => (
-                            <div key={i} className="flex flex-col rounded-[24px] bg-brand-surface-warm/65 p-4 md:p-5">
+                            <div key={i} className="flex flex-col rounded-[24px] border border-brand-border/70 bg-brand-surface-warm/65 p-4 md:p-5">
                                 <div className="aspect-[4/3] w-full animate-pulse rounded-[18px] bg-card/70 md:rounded-[20px]" />
                                 <div className="mt-4 space-y-2">
                                     <div className="h-5 w-2/3 animate-pulse rounded bg-brand-charcoal/[0.06]" />

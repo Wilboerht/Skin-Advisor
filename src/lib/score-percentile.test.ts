@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
     buildDistribution,
+    fallbackPercentileForScore,
     percentileFromDistribution,
     MIN_PERCENTILE_SAMPLE_SIZE,
+    SEED_SCORE_DISTRIBUTION,
 } from "./score-percentile";
 
 describe("percentileFromDistribution", () => {
@@ -66,6 +68,18 @@ describe("percentileFromDistribution", () => {
         expect(percentileFromDistribution(shuffled, 60)).toBe(
             percentileFromDistribution(sorted, 60)
         );
+    });
+
+    it("初始量种子分布始终可计算展示百分位", () => {
+        expect(SEED_SCORE_DISTRIBUTION.total).toBeGreaterThanOrEqual(MIN_PERCENTILE_SAMPLE_SIZE);
+        const low = fallbackPercentileForScore(60);
+        const mid = fallbackPercentileForScore(72);
+        const high = fallbackPercentileForScore(84);
+        expect(low).toBeGreaterThanOrEqual(1);
+        expect(high).toBeLessThanOrEqual(97);
+        expect(low).toBeLessThan(mid);
+        expect(mid).toBeLessThan(high);
+        expect(fallbackPercentileForScore(Number.NaN)).toBeGreaterThanOrEqual(1);
     });
 
     it("忽略异常桶（非有限数/非正计数）", () => {

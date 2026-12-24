@@ -7,7 +7,7 @@ import { normalizeAnalysisResult } from "@/lib/analysis-result";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
 import { getScoreDistribution } from "@/lib/score-percentile-db";
-import { percentileFromDistribution } from "@/lib/score-percentile";
+import { fallbackPercentileForScore, percentileFromDistribution } from "@/lib/score-percentile";
 import { renderReportPoster } from "@/lib/report/poster";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
@@ -89,12 +89,14 @@ export async function POST(
         let percentile: number | null = null;
         let sampleSize = 0;
         if (typeof faceAnalysis?.overallScore === "number") {
+            const roundedScore = Math.round(faceAnalysis.overallScore);
             try {
                 const dist = await getScoreDistribution();
-                percentile = percentileFromDistribution(dist, Math.round(faceAnalysis.overallScore));
+                percentile = percentileFromDistribution(dist, roundedScore) ?? fallbackPercentileForScore(roundedScore);
                 sampleSize = dist.total;
             } catch (error) {
                 logger.warn("[reports/poster] percentile failed", { error: String(error) });
+                percentile = fallbackPercentileForScore(roundedScore);
             }
         }
 
