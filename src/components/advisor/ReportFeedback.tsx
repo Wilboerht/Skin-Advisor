@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, CircleHelp, X } from "lucide-react";
+import { Check, CircleHelp, MessageCircleHeart, X } from "lucide-react";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
@@ -88,10 +88,24 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                 <div
                     role="group"
                     aria-label="报告准确性反馈"
-                    className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12px] leading-none text-brand-ink-soft"
+                    className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground"
                 >
-                    <span className="font-light">这份报告准确吗？</span>
-                    <div className="flex items-center gap-0.5">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                            <MessageCircleHeart
+                                className="h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75"
+                                strokeWidth={1.7}
+                                aria-hidden="true"
+                            />
+                            这份报告准确吗？
+                        </span>
+                        {submitted && (
+                            <span role="status" className="pl-5 text-[11px] font-light leading-[1.5] text-brand-success">
+                                已收到反馈，感谢
+                            </span>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-0.5 rounded-full bg-card/55 p-1">
                         {([
                             { value: "accurate", label: "准确" },
                             { value: "inaccurate", label: "不准确" },
@@ -105,10 +119,10 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                                     disabled={pending !== null}
                                     onClick={() => submit(option.value)}
                                     aria-pressed={selected}
-                                    className={`inline-flex h-8 cursor-pointer items-center whitespace-nowrap rounded-full px-2.5 text-[12px] leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
+                                    className={`inline-flex h-7 cursor-pointer items-center whitespace-nowrap rounded-full px-2.5 text-xs leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:opacity-50 ${
                                         selected
-                                            ? "bg-brand-selected font-medium text-brand-charcoal"
-                                            : "font-normal text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal"
+                                            ? "bg-card font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.06)]"
+                                            : "font-normal text-muted-foreground hover:bg-card/60 hover:text-brand-charcoal"
                                     }`}
                                 >
                                     {option.label}
@@ -116,11 +130,6 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                             );
                         })}
                     </div>
-                    {submitted && (
-                        <span role="status" className="font-normal text-brand-success">
-                            已收到反馈，感谢
-                        </span>
-                    )}
                 </div>
                 <FeedbackReasonDialog
                     open={reasonOpen}

@@ -21,9 +21,18 @@ interface ComparisonCardProps {
     onOpenDiary?: () => void;
 }
 
+type TrendTone = "azure" | "success" | "gold";
+
+const TREND_TONES: Record<TrendTone, { card: string; icon: string }> = {
+    azure: { card: "bg-brand-azure/[0.09]", icon: "text-brand-azure" },
+    success: { card: "bg-brand-success/[0.08]", icon: "text-brand-success" },
+    gold: { card: "bg-brand-gold/[0.15]", icon: "text-brand-bronze-dark" },
+};
+
 interface TrendMetric {
     label: string;
     icon: LucideIcon;
+    tone: TrendTone;
     previous?: number | null;
     current?: number | null;
     unit?: string;
@@ -55,14 +64,14 @@ function DeltaFigure({ previous, current, unit, goodWhenNegative = false }: {
     goodWhenNegative?: boolean;
 }) {
     const chipClass =
-        "inline-flex h-7 min-w-[56px] shrink-0 items-center justify-center gap-0.5 rounded-full px-2.5 text-[12px] font-medium leading-none tabular-nums";
+        "inline-flex h-7 min-w-[56px] shrink-0 items-center justify-center gap-0.5 rounded-full bg-card/80 px-2.5 text-[12px] font-medium leading-none tabular-nums";
     if (typeof previous !== "number" || typeof current !== "number") {
-        return <span className={cn(chipClass, "bg-card/80 text-brand-ink-soft/70")}>—</span>;
+        return <span className={cn(chipClass, "text-brand-ink-soft/70")}>—</span>;
     }
     const raw = Math.round(current - previous);
     if (Math.abs(raw) < SCORE_NOISE_THRESHOLD) {
         return (
-            <span className={cn(chipClass, "bg-card/80 text-brand-ink-soft")}>
+            <span className={cn(chipClass, "text-brand-ink-soft")}>
                 {raw === 0 ? "持平" : "基本持平"}
             </span>
         );
@@ -72,7 +81,7 @@ function DeltaFigure({ previous, current, unit, goodWhenNegative = false }: {
         <span
             className={cn(
                 chipClass,
-                good ? "bg-brand-success/10 text-brand-success" : "bg-brand-danger/10 text-brand-danger-strong",
+                good ? "text-brand-success" : "text-brand-danger-strong",
             )}
         >
             {raw > 0 ? `+${raw}` : raw}
@@ -108,6 +117,7 @@ export default function ComparisonCard({
             {
                 label: "水油状态",
                 icon: Droplets,
+                tone: "azure",
                 previous: prev.dimensions?.waterOil,
                 current: dimensions?.waterOil?.score,
                 unit: "分",
@@ -115,6 +125,7 @@ export default function ComparisonCard({
             {
                 label: "肌肤屏障",
                 icon: Shield,
+                tone: "success",
                 previous: prev.dimensions?.sensitivity,
                 current: dimensions?.sensitivity?.score,
                 unit: "分",
@@ -122,6 +133,7 @@ export default function ComparisonCard({
             {
                 label: "肤色表现",
                 icon: Palette,
+                tone: "gold",
                 previous: prev.dimensions?.skinTone,
                 current: dimensions?.skinTone?.score,
                 unit: "分",
@@ -131,6 +143,7 @@ export default function ComparisonCard({
             {
                 label: "综合评分",
                 icon: Gauge,
+                tone: "azure",
                 previous: prev.score,
                 current: score,
                 unit: "分",
@@ -138,6 +151,7 @@ export default function ComparisonCard({
             {
                 label: "肌肤年龄",
                 icon: Hourglass,
+                tone: "success",
                 previous: prev.skinAge,
                 current: skinAge,
                 unit: "岁",
@@ -146,6 +160,7 @@ export default function ComparisonCard({
             {
                 label: "肤质类型",
                 icon: Layers,
+                tone: "gold",
                 previous: null,
                 current: null,
                 textValue: curLabel,
@@ -184,11 +199,12 @@ export default function ComparisonCard({
             <div className="mt-3.5 grid gap-2.5 sm:grid-cols-3 md:gap-4">
                 {metrics.map((metric) => {
                     const Icon = metric.icon;
+                    const tone = TREND_TONES[metric.tone];
                     return (
-                        <div key={metric.label} className="flex flex-col rounded-[24px] bg-[#F4EFE7] p-4 md:p-5">
+                        <div key={metric.label} className={cn("flex flex-col rounded-[24px] p-4 md:p-5", tone.card)}>
                             <div className="flex items-center justify-between gap-3">
                                 <div className="flex min-w-0 items-center gap-2">
-                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-card/80 text-brand-bronze-dark">
+                                    <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-card/75", tone.icon)}>
                                         <Icon className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
                                     </span>
                                     <p className="truncate text-[14px] font-medium leading-[1.5] text-brand-charcoal">{metric.label}</p>
@@ -212,7 +228,7 @@ export default function ComparisonCard({
                                 ) : typeof metric.previous === "number" && typeof metric.current === "number" ? (
                                     <>
                                         上次 {Math.round(metric.previous)}{metric.unit ?? ""}
-                                        <span aria-hidden="true" className="mx-1.5 text-brand-border">→</span>
+                                        <span aria-hidden="true" className="mx-1.5 text-brand-ink-soft/40">→</span>
                                         本次 <span className="font-medium text-brand-charcoal">{Math.round(metric.current)}{metric.unit ?? ""}</span>
                                     </>
                                 ) : (

@@ -44,7 +44,7 @@ function ReportPanelLoading() {
             role="status"
             aria-busy="true"
             aria-live="polite"
-            className="flex min-h-[240px] w-full items-center justify-center py-16"
+            className="flex min-h-[240px] w-full flex-1 items-center justify-center py-16"
         >
             <PageLoadingIndicator label="完整报告加载中..." />
         </div>
@@ -1559,7 +1559,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 aria-label="完整报告"
                                 aria-hidden={pageIndex !== 1}
                                 inert={pageIndex !== 1 ? true : undefined}
-                                className={`${styles.pageLayer} outline-none`}
+                                className={`${styles.pageLayer} flex flex-col outline-none`}
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, pointerEvents: "none" }}
@@ -1607,8 +1607,9 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 )}
 
                                 {/* Main Content（layout 已提供唯一 <main> 地标，这里用 div 避免嵌套）。 */}
-                                <div className="w-full">
-                                    <section aria-label="测肤报告（第二面）">
+                                {/* 纵向撑满剩余视口：内容不足一屏（如加载中/短报告）时页脚仍贴底，长报告正常随内容滚动 */}
+                                <div className="flex w-full flex-1 flex-col">
+                                    <section aria-label="测肤报告（第二面）" className="flex flex-1 flex-col">
                                         <ReportPage
                                             result={result}
                                             faceAnalysis={faceAnalysis}
@@ -1630,7 +1631,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     </section>
 
                                     {/* Global Footer（与证书面共用） */}
-                                    <footer className="mt-6 w-full bg-card">
+                                    <footer className="mt-auto w-full shrink-0 bg-card">
                                         <div className="mx-auto w-full max-w-[1200px] px-4 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pt-[var(--chrome-edge-gutter)] sm:px-6 md:px-10">
                                             <ResultFooter />
                                         </div>
