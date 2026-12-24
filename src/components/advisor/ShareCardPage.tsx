@@ -73,8 +73,8 @@ function TicketSharePrompt({
                 onClick={onGift}
                 disabled={!onGift}
                 className={cn(
-                    "flex items-center gap-2 tracking-[0.02em]",
-                    mobile ? "text-[12.5px] text-[#7A6348]" : "text-[16px] text-[#8E4D55]",
+                    "flex items-center gap-2 tracking-[0.02em] text-[#6F5A41]",
+                    mobile ? "text-[12.5px]" : "text-[16px]",
                     onGift ? "cursor-pointer hover:text-[#173E59]" : "cursor-default",
                 )}
             >
@@ -90,8 +90,8 @@ function TicketSharePrompt({
                     "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[0.04em] transition-colors",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#173E59]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF8F1] disabled:cursor-not-allowed disabled:opacity-65",
                     mobile
-                        ? "h-[52px] min-w-[200px] bg-[#173E59] px-8 text-[15px] text-[#FBF8F1] shadow-[0_6px_16px_rgba(23,62,89,0.16)] hover:bg-[#214C6B]"
-                        : "h-[54px] min-w-[220px] bg-[#AD5565] px-8 text-[16px] text-white shadow-[0_5px_14px_rgba(143,70,80,0.16)] hover:bg-[#9C4A59]",
+                        ? "h-[52px] min-w-[200px] bg-[#173E59] px-8 text-[15px] text-[#FBF8F1] shadow-[0_6px_16px_rgba(23,62,85,0.16)] hover:bg-[#214C6B]"
+                        : "h-[54px] min-w-[220px] bg-[#173E59] px-8 text-[16px] text-[#FBF8F1] shadow-[0_6px_16px_rgba(23,62,85,0.16)] hover:bg-[#214C6B]",
                 )}
             >
                 {disabled && <Loader2 className={cn("animate-spin", mobile ? "h-4 w-4" : "h-4 w-4")} strokeWidth={2} aria-hidden="true" />}
@@ -131,7 +131,7 @@ function Percentile({ percentile, mobile = false }: { percentile: number | null;
     return (
         <div className={cn("w-full", mobile ? "max-w-[220px]" : "max-w-[340px]")}>
             <div className={cn(
-                "overflow-hidden rounded-full bg-[#D8DEE4]",
+                "overflow-hidden rounded-full bg-[#173E59]/12",
                 mobile ? "h-[7px] w-[150px]" : "h-[9px] w-[150px]",
             )}>
                 <div
@@ -243,7 +243,7 @@ export default function ShareCardPage({
                 canvas.height = 1280;
                 const ctx = canvas.getContext("2d");
                 if (!ctx) return;
-                ctx.fillStyle = "#E9E6E4";
+                ctx.fillStyle = "#EDE7DC";
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
                 if (active) setExportCharacterSrc(canvas.toDataURL("image/png"));
@@ -282,12 +282,12 @@ export default function ShareCardPage({
 
     const renderDesktopBody = (imageSrc: string, staticExport = false) => (
         <div className="relative h-full w-full text-[#173E59]">
-            <div className="pointer-events-none absolute inset-[22px] rounded-[38px] border border-dashed border-[#173E59]/35" />
+            <div className="pointer-events-none absolute inset-[22px] rounded-[38px] border border-dashed border-[#173E59]/25" />
 
             <div className="absolute left-[72px] top-[54px] h-[414px] w-[338px]">
                 <div
-                    className="absolute inset-0 overflow-hidden rounded-t-[174px] rounded-b-[20px] bg-[#E9E6E4]"
-                    style={{ backgroundColor: "#E9E6E4" }}
+                    className="absolute inset-0 overflow-hidden rounded-t-[174px] rounded-b-[20px] bg-[#EDE7DC]"
+                    style={{ backgroundColor: "#EDE7DC" }}
                 >
                     {characterReady && !characterFailed && (
                         <Image
@@ -353,20 +353,20 @@ export default function ShareCardPage({
 
     const desktopStub = (
         <div className="relative h-full w-full overflow-hidden text-[#F9F6EE]">
-            <div className="pointer-events-none absolute inset-[19px] rounded-[35px] border border-dashed border-white/40" />
+            <div className="pointer-events-none absolute inset-[19px] rounded-[35px] border border-dashed border-[#C9A86C]/40" />
 
             <div className="absolute left-[58px] top-[62px]">
                 <p className="text-[18px] font-medium leading-[1.5] tracking-[0.04em]">
                     拖动撕下票根
                 </p>
-                <p className="mt-0.5 text-[13.5px] font-light leading-[1.5] tracking-[0.04em] text-white/70">
+                <p className="mt-0.5 text-[13.5px] font-light leading-[1.5] tracking-[0.04em] text-white/75">
                     查看完整报告
                 </p>
                 <ArrowRight className="stub-arrow-right mt-4 h-8 w-8" strokeWidth={1.5} aria-hidden="true" />
             </div>
 
             <div className="absolute bottom-[46px] left-[58px]">
-                <p className="mb-2 text-[11px] font-light tracking-[0.06em] text-white/70">
+                <p className="mb-2 text-[11px] font-light tracking-[0.06em] text-white/75">
                     扫码查看
                 </p>
                 <div className="h-[132px] w-[132px] rounded-[10px] border border-white/20 bg-white p-3">
@@ -385,19 +385,19 @@ export default function ShareCardPage({
             </div>
 
             <div className="absolute right-[48px] top-[60px] flex gap-4">
-                <span className="[writing-mode:vertical-rl] text-[13px] tracking-[0.32em] text-white/75">
+                <span className="[writing-mode:vertical-rl] text-[13px] tracking-[0.32em] text-[#C9A86C]/90">
                     SKIN ANALYSIS
                 </span>
-                <span className="[writing-mode:vertical-rl] text-[32px] font-semibold tracking-[0.1em] text-white">
+                <span className="[writing-mode:vertical-rl] text-[32px] font-semibold tracking-[0.1em] text-[#F9F6EE]">
                     SKIN REPORT
                 </span>
             </div>
 
-            <div aria-hidden="true" className="absolute bottom-[46px] right-[48px] flex h-[58px] items-end gap-[2px] opacity-50">
+            <div aria-hidden="true" className="absolute bottom-[46px] right-[48px] flex h-[58px] items-end gap-[2px] opacity-60">
                 {BARCODE_BARS.map((width, index) => (
                     <span
                         key={`${width}-${index}`}
-                        className="block bg-white/60"
+                        className="block bg-[#C9A86C]/80"
                         style={{ width, height: `${(index % 3 === 0 ? 100 : index % 2 === 0 ? 82 : 68)}%` }}
                     />
                 ))}
@@ -409,7 +409,7 @@ export default function ShareCardPage({
 
     const mobileBody = (
         <div className="relative h-full w-full overflow-hidden text-[#173E59]">
-            <div className="pointer-events-none absolute inset-[13px] rounded-[19px] border border-dashed border-[#173E59]/30" />
+            <div className="pointer-events-none absolute inset-[13px] rounded-[19px] border border-dashed border-[#173E59]/25" />
 
             <p className="absolute inset-x-[36px] top-[24px] truncate text-center text-[11px] tracking-[0.04em] text-[#173E59]/70">
                 {nickname || "用户"}的风格契合报告
@@ -418,7 +418,7 @@ export default function ShareCardPage({
                 「{characterName}」
             </h2>
 
-            <div className="absolute left-1/2 top-[96px] h-[154px] w-[140px] -translate-x-1/2 overflow-hidden rounded-t-[70px] rounded-b-[14px] bg-[#EFEAE1]">
+            <div className="absolute left-1/2 top-[96px] h-[154px] w-[140px] -translate-x-1/2 overflow-hidden rounded-t-[70px] rounded-b-[14px] bg-[#EDE7DC]">
                 {characterReady && !characterFailed && (
                     <Image
                         src={characterSrc}
@@ -483,14 +483,14 @@ export default function ShareCardPage({
 
     const mobileStub = (
         <div className="relative h-full w-full overflow-hidden text-[#F9F6EE]">
-            <div className="pointer-events-none absolute inset-[13px] rounded-[19px] border border-dashed border-white/35" />
+            <div className="pointer-events-none absolute inset-[13px] rounded-[19px] border border-dashed border-[#C9A86C]/35" />
             <div className="absolute inset-x-[30px] inset-y-[20px] flex flex-col items-center justify-between text-center">
                 <div className="flex flex-col items-center">
                     <p className="flex items-center gap-1 text-[12px] font-medium leading-[1.45] tracking-[0.03em]">
                         拖动撕下票根
                         <ArrowDown className="stub-arrow-down h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                     </p>
-                    <p className="mt-0.5 text-[10.5px] font-light leading-[1.5] tracking-[0.03em] text-white/65">
+                    <p className="mt-0.5 text-[10.5px] font-light leading-[1.5] tracking-[0.03em] text-white/75">
                         查看完整报告
                     </p>
                 </div>
@@ -508,7 +508,7 @@ export default function ShareCardPage({
                             />
                         )}
                     </div>
-                    <p className="mt-1 text-[10px] font-light leading-[1.4] tracking-[0.04em] text-white/65">
+                    <p className="mt-1 text-[10px] font-light leading-[1.4] tracking-[0.04em] text-white/75">
                         扫码查看
                     </p>
                 </div>
@@ -540,7 +540,7 @@ export default function ShareCardPage({
                     recenter
                     ariaLabel="拖动撕下票根，查看完整报告"
                     onTear={openReport}
-                    className="[filter:drop-shadow(0_24px_42px_rgba(23,62,85,0.16))]"
+                    className="[filter:drop-shadow(0_24px_42px_rgba(43,35,25,0.14))]"
                     stub={desktopStub}
                 >
                     {desktopBody}
@@ -585,7 +585,7 @@ export default function ShareCardPage({
                     recenter
                     ariaLabel="拖动撕下票根，查看完整报告"
                     onTear={openReport}
-                    className="[filter:drop-shadow(0_18px_34px_rgba(23,62,85,0.15))]"
+                    className="[filter:drop-shadow(0_18px_34px_rgba(43,35,25,0.13))]"
                     stub={mobileStub}
                 >
                     {mobileBody}
@@ -610,10 +610,10 @@ export default function ShareCardPage({
                 aria-hidden="true"
                 inert
                 data-export-character={!characterReady || exportCharacterSrc ? "ready" : "pending"}
-                className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] w-[1610px] bg-[#F4F1E8] p-10"
+                className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] w-[1610px] bg-[#F4F1E7] p-10"
             >
                 <div className="relative w-[1530px]">
-                    <div className="relative flex h-[505px] w-[1530px] overflow-hidden rounded-[48px] shadow-[0_24px_42px_rgba(23,62,85,0.16)]">
+                    <div className="relative flex h-[505px] w-[1530px] overflow-hidden rounded-[48px] shadow-[0_24px_42px_rgba(43,35,25,0.14)]">
                         <div className="relative h-full w-[1180px] shrink-0 bg-[#FBF8F1]">
                             {renderDesktopBody(exportCharacterSrc || characterSrc, true)}
                         </div>

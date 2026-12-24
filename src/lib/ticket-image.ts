@@ -47,7 +47,7 @@ export async function renderTicketImage(): Promise<Blob> {
         const blob = await toBlob(root, {
             pixelRatio: 2,
             cacheBust: true,
-            backgroundColor: "#F4F1E8",
+            backgroundColor: "#F4F1E7",
         });
         if (!blob) throw new Error("证书票面导出失败");
         return blob;

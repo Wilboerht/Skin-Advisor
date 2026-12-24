@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Info, Moon, Sparkles, Sun } from "lucide-react";
 import type { ConsultantIssue } from "@/lib/advisor-utils";
 import type { RoutinePlan as RoutinePlanData, RoutineStep } from "@/lib/routine-plan";
@@ -20,18 +19,18 @@ function StepList({ steps }: { steps: RoutineStep[] }) {
         <ol className="space-y-4">
             {steps.map((step, index) => (
                 <li key={`${index}-${step.text}`} className="flex gap-3">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-card/80 text-[11px] font-semibold text-brand-charcoal-light">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-card/75 text-[11px] font-medium tabular-nums text-brand-ink-soft">
                         {index + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                        <p className="text-[14px] font-medium leading-[1.6] text-brand-charcoal">
+                        <p className="text-[14px] font-medium leading-[1.55] text-brand-charcoal">
                             {step.text}
                         </p>
                         {(step.productName || step.howToUse) && (
-                            <div className="mt-2 space-y-1">
+                            <div className="mt-1.5 space-y-1">
                                 {step.productName && (
-                                    <p className="flex items-start gap-1.5 text-[12px] font-medium leading-[1.6] text-brand-bronze-dark">
-                                        <Sparkles className="mt-[3px] h-3 w-3 shrink-0 text-brand-bronze" strokeWidth={2} aria-hidden="true" />
+                                    <p className="flex items-start gap-1.5 text-[12px] font-normal leading-[1.6] text-brand-charcoal-light">
+                                        <Sparkles className="mt-[3px] h-3 w-3 shrink-0 text-brand-bronze-dark/70" strokeWidth={1.8} aria-hidden="true" />
                                         <span className="min-w-0 break-words">{step.productName}</span>
                                     </p>
                                 )}
@@ -60,7 +59,6 @@ export function RoutineTab({
         plan?.note ? { label: "注意", value: plan.note } : null,
         plan?.onlyOneSet ? { label: "极简组合", value: plan.onlyOneSet } : null,
     ].filter((item): item is { label: string; value: string } => item !== null);
-    const [period, setPeriod] = useState<"morning" | "night">("morning");
 
     return (
         <div className="mx-auto w-full max-w-[1040px]">
@@ -70,84 +68,42 @@ export function RoutineTab({
             </p>
             <div className="space-y-8 md:space-y-10">
             {plan ? (
-                <section className="rounded-[24px] bg-brand-surface-warm/65 p-4 md:p-6">
-                    <div
-                        role="tablist"
-                        aria-label="早晚护理方案"
-                        className="grid grid-cols-2 gap-1 rounded-full bg-card/65 p-1 md:hidden"
-                    >
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={period === "morning"}
-                            onClick={() => setPeriod("morning")}
-                            className={cn(
-                                "inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                period === "morning"
-                                    ? "bg-brand-selected font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.05)]"
-                                    : "font-normal text-brand-ink-soft hover:bg-card/70 hover:text-brand-charcoal",
-                            )}
-                        >
-                            <Sun className={cn("h-3.5 w-3.5", period === "morning" ? "text-brand-bronze-dark" : "text-brand-ink-soft/70")} strokeWidth={1.8} aria-hidden="true" />
-                            晨间
-                            <span className="text-[11px] font-light tabular-nums opacity-70">{plan.morning.length}</span>
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={period === "night"}
-                            onClick={() => setPeriod("night")}
-                            className={cn(
-                                "inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                period === "night"
-                                    ? "bg-brand-selected font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.05)]"
-                                    : "font-normal text-brand-ink-soft hover:bg-card/70 hover:text-brand-charcoal",
-                            )}
-                        >
-                            <Moon className={cn("h-3.5 w-3.5", period === "night" ? "text-brand-charcoal-light" : "text-brand-ink-soft/70")} strokeWidth={1.8} aria-hidden="true" />
-                            夜间
-                            <span className="text-[11px] font-light tabular-nums opacity-70">{plan.night.length}</span>
-                        </button>
-                    </div>
-
-                    <div
-                        key={period}
-                        className="mt-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 md:hidden"
-                    >
-                        <StepList steps={period === "morning" ? plan.morning : plan.night} />
-                    </div>
-
-                    <div className="hidden md:grid md:grid-cols-2 md:gap-8">
-                        <div>
-                            <div className="mb-4 flex items-center justify-between gap-2">
-                                <p className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-primary">
-                                    <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-card/80 text-brand-bronze-dark">
-                                        <Sun className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-                                    </span>
-                                    晨间
-                                </p>
-                                <span className="text-[12px] font-light tabular-nums text-brand-ink-soft">
-                                    {plan.morning.length} 步
+                <div className="grid gap-3 md:grid-cols-2 md:gap-4">
+                    <section className="rounded-[24px] border border-brand-charcoal/[0.04] bg-[linear-gradient(160deg,#FBF5EA_0%,#F6F0E7_58%,#F1EBE1_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1px_2px_rgba(23,62,85,0.04)]">
+                        <div className="mb-4 flex items-center justify-between gap-2 border-b border-brand-charcoal/[0.06] pb-3.5">
+                            <p className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-primary">
+                                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-card/80 text-brand-bronze-dark">
+                                    <Sun className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                                 </span>
-                            </div>
-                            <StepList steps={plan.morning} />
-                        </div>
-                        <div className="border-l border-brand-border/50 pl-8">
-                            <div className="mb-4 flex items-center justify-between gap-2">
-                                <p className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-primary">
-                                    <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-card/80 text-brand-charcoal-light">
-                                        <Moon className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-                                    </span>
-                                    夜间
-                                </p>
-                                <span className="text-[12px] font-light tabular-nums text-brand-ink-soft">
-                                    {plan.night.length} 步
+                                晨间
+                            </p>
+                            <span className="inline-flex shrink-0 items-baseline gap-1">
+                                <span className="text-[17px] font-semibold leading-none tabular-nums text-brand-charcoal">
+                                    {plan.morning.length}
                                 </span>
-                            </div>
-                            <StepList steps={plan.night} />
+                                <span className="text-[12px] font-light text-brand-ink-soft">步</span>
+                            </span>
                         </div>
-                    </div>
-                </section>
+                        <StepList steps={plan.morning} />
+                    </section>
+                    <section className="rounded-[24px] border border-brand-charcoal/[0.04] bg-[linear-gradient(160deg,#F5F1EA_0%,#EFEAE1_58%,#EAE4DA_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_2px_rgba(23,62,85,0.04)]">
+                        <div className="mb-4 flex items-center justify-between gap-2 border-b border-brand-charcoal/[0.06] pb-3.5">
+                            <p className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-primary">
+                                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-card/80 text-brand-charcoal-light">
+                                    <Moon className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                                </span>
+                                夜间
+                            </p>
+                            <span className="inline-flex shrink-0 items-baseline gap-1">
+                                <span className="text-[17px] font-semibold leading-none tabular-nums text-brand-charcoal">
+                                    {plan.night.length}
+                                </span>
+                                <span className="text-[12px] font-light text-brand-ink-soft">步</span>
+                            </span>
+                        </div>
+                        <StepList steps={plan.night} />
+                    </section>
+                </div>
             ) : (
                 <div className="space-y-3">
                     {fallbackPlans.map((issue, index) => (
@@ -160,7 +116,7 @@ export function RoutineTab({
             )}
 
             {(routineNote || formulaItems.length > 0) && (
-                <section className="rounded-[24px] bg-brand-surface-warm/65 p-4 md:p-5">
+                <section className="rounded-[24px] bg-brand-surface-warm/50 p-4 md:p-5">
                     {routineNote && (
                         <div className="flex items-start gap-2">
                             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark" strokeWidth={1.8} aria-hidden="true" />
@@ -179,7 +135,7 @@ export function RoutineTab({
                         >
                             {formulaItems.map((item) => (
                                 <div key={item.label}>
-                                    <dt className="text-[12px] font-medium leading-[1.5] text-brand-bronze-dark">{item.label}</dt>
+                                    <dt className="text-[12px] font-medium leading-[1.5] text-brand-ink-soft">{item.label}</dt>
                                     <dd className="mt-1 text-[13px] leading-[1.85] text-brand-charcoal-light">{item.value}</dd>
                                 </div>
                             ))}

@@ -28,14 +28,19 @@ interface ProductData {
   nameEn: string;
   slug: string;
   description: string;
-  price: number;
+  price: number | string;
   capacity?: string;
+  /** 产地：undefined 时默认「法国」（积分商城礼品），空串表示不展示 */
+  origin?: string;
   purchaseLinks?: PurchaseLink[];
   images: { url: string; alt?: string }[];
   category: { name: string };
   ingredients?: string;
   usage?: string;
-  benefits: string[];
+  benefits?: string[];
+  /** 报告推荐产品扩展字段：推荐理由、关联维度评分 */
+  reason?: string;
+  dimensionLink?: { dimension: string; score: number } | null;
 }
 
 interface ProductDrawerProps {
@@ -47,6 +52,10 @@ interface ProductDrawerProps {
   brandLinkEnabled?: boolean;
   /** 隐藏标价（积分商城等以积分兑换的场景，改由 actionArea 展示参考价） */
   hidePrice?: boolean;
+  /** 商品图填充方式：礼品默认 cover，报告推荐产品用 contain 完整展示商品图 */
+  imageFit?: "cover" | "contain";
+  /** 点击购买渠道链接时回调（用于报告端购买埋点） */
+  onPurchaseClick?: (link: PurchaseLink) => void;
 }
 
 /** 平台图标组件 */
@@ -88,6 +97,8 @@ export function ProductDrawer({
   zIndexClassName = "z-[var(--z-modal)]",
   actionArea,
   hidePrice = false,
+  imageFit = "cover",
+  onPurchaseClick,
 }: ProductDrawerProps) {
   const mounted = useMounted();
   const reduceMotion = usePrefersReducedMotion();
@@ -213,10 +224,14 @@ export function ProductDrawer({
                           src={product.images[currentImageIndex].url}
                           alt={product.images[currentImageIndex].alt || product.name}
                           fill
-                          className="object-cover"
+                          className={imageFit === "contain" ? "object-contain p-4" : "object-cover"}
                           sizes="(max-width: 1024px) 100vw, 40vw"
                           quality={90}
                           priority
+                          unoptimized={
+                            product.images[currentImageIndex].url.startsWith("/") ||
+                            product.images[currentImageIndex].url.startsWith("https://")
+                          }
                         />
                       </m.div>
                     ) : (
@@ -280,9 +295,31 @@ export function ProductDrawer({
                       </span>
                     )}
                   </div>
-                  <p className="mt-1.5 text-[12px] font-light tracking-[0.02em] text-brand-ink-soft">
-                    {[product.category?.name, "产地 法国"].filter(Boolean).join(" · ")}
-                  </p>
+                  {(() => {
+                    const originText =
+                      product.origin === undefined
+                        ? "产地 法国"
+                        : product.origin.trim()
+                          ? `产地 ${product.origin.trim()}`
+                          : null;
+                    const meta = [product.category?.name, originText].filter(Boolean).join(" · ");
+                    if (!meta && !product.dimensionLink) return null;
+                    return (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                        {meta && (
+                          <span className="text-[12px] font-light tracking-[0.02em] text-brand-ink-soft">
+                            {meta}
+                          </span>
+                        )}
+                        {product.dimensionLink && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-bronze/30 bg-brand-surface-warm/55 px-2.5 py-1 text-[11.5px] font-medium leading-none text-brand-bronze-dark">
+                            <span>针对 {product.dimensionLink.dimension}</span>
+                            <span className="font-semibold tabular-nums">{product.dimensionLink.score} 分</span>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {!hidePrice && (
                     <p className="mt-2 text-[20px] font-medium tabular-nums text-brand-charcoal">
                       {formatPrice(product.price)}
@@ -291,20 +328,54 @@ export function ProductDrawer({
 
                   {/* 产品信息：直接纵向排布，每段配浅暖色卡片底 */}
                   <div className="mt-4 space-y-3">
-                    <section className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
-                      <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
-                        产品简介
-                      </h4>
-                      <div
-                        className="text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light"
-                        dangerouslySetInnerHTML={{
-                          __html: sanitizeHtml(product.description),
-                        }}
-                      />
-                      <div className="mt-3.5">
+                    {product.reason?.trim() && (
+                      <section className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
+                        <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
+                          推荐理由
+                        </h4>
+                        <p className="whitespace-pre-line text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light">
+                          {product.reason}
+                        </p>
+                      </section>
+                    )}
+                    {product.description?.trim() && (
+                      <section className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
+                        <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
+                          产品简介
+                        </h4>
+                        <div
+                          className="text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light"
+                          dangerouslySetInnerHTML={{
+                            __html: sanitizeHtml(product.description),
+                          }}
+                        />
+                        <div className="mt-3.5">
+                          <XiaohongshuLink categoryName={product.category.name} />
+                        </div>
+                      </section>
+                    )}
+                    {product.benefits && product.benefits.length > 0 && (
+                      <section className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
+                        <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
+                          主要功效
+                        </h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {product.benefits.map((benefit, index) => (
+                            <span
+                              key={`${benefit}-${index}`}
+                              className="rounded-full bg-card/70 px-2.5 py-1 text-[12px] font-light leading-none text-brand-charcoal-light"
+                            >
+                              {benefit}
+                            </span>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                    {!product.description?.trim() && (
+                      <div className="px-0.5">
                         <XiaohongshuLink categoryName={product.category.name} />
                       </div>
-                    </section>
+                    )}
                     {product.ingredients && (
                       <section className="rounded-[16px] bg-brand-surface-warm/50 p-3.5">
                         <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
@@ -349,6 +420,7 @@ export function ProductDrawer({
                           href={link.url}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={() => onPurchaseClick?.(link)}
                           className="inline-flex h-9 items-center gap-1.5 rounded-full border border-brand-border/70 bg-brand-surface-warm/55 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-brand-surface-warm"
                         >
                           <PlatformIcon platform={link.platform} />

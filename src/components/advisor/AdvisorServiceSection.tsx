@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { m } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -37,7 +38,7 @@ export function AdvisorServiceSection({
     if (!isInitialized) {
         return (
             <section id="advisor-service" className={cn("relative w-full scroll-mt-32", className)}>
-                <div className={`mx-auto w-full max-w-xl p-5 md:p-8 ${embedded ? "rounded-[24px] bg-brand-surface-warm/55" : "rounded-3xl border border-brand-charcoal/[0.08] bg-card"}`}>
+                <div className={embedded ? "w-full py-2" : "mx-auto w-full max-w-xl rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"}>
                     <div className="h-5 w-40 animate-pulse rounded bg-brand-charcoal/[0.06]" />
                     <div className="mt-4 h-12 w-full animate-pulse rounded-xl bg-brand-charcoal/[0.04]" />
                     <div className="mt-3 h-12 w-3/4 animate-pulse rounded-xl bg-brand-charcoal/[0.04]" />
@@ -66,7 +67,7 @@ export function AdvisorServiceSection({
 
             <div className={embedded ? "w-full" : "mx-auto w-full max-w-xl"}>
                 {!user ? (
-                    <div className={`flex flex-col items-center text-center ${embedded ? "rounded-[24px] bg-brand-surface-warm/55 p-5 md:p-8" : "rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"}`}>
+                    <div className={`flex flex-col items-center text-center ${embedded ? "py-2 md:py-4" : "rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"}`}>
                         <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full text-brand-bronze-dark ${embedded ? "bg-brand-selected/80" : "bg-brand-charcoal/[0.04] text-muted-foreground"}`}>
                             <Sparkles className={`h-5 w-5 ${embedded ? "text-brand-bronze-dark" : "text-muted-foreground"}`} strokeWidth={1.4} />
                         </div>
@@ -93,19 +94,25 @@ export function AdvisorServiceSection({
                     <div
                         className={
                             embedded
-                                ? "flex w-full flex-col items-center gap-5 rounded-[24px] bg-brand-surface-warm/55 p-5 text-center md:min-h-[340px] md:flex-row md:gap-14 md:p-10 md:text-left"
+                                ? "flex w-full flex-col items-center gap-5 py-2 text-center md:min-h-[340px] md:flex-row md:gap-14 md:py-8 md:text-left"
                                 : "rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"
                         }
                     >
                         <div className="min-w-0 flex-1 text-center md:text-left">
-                            <span className={cn(
-                                "inline-flex items-center rounded-full",
-                                embedded
-                                    ? "mb-3 h-6 bg-brand-selected px-2.5 text-[11px] font-medium leading-none tracking-[0.02em] text-brand-charcoal"
-                                    : "mb-4 h-[30px] border border-[var(--color-brand-charcoal-light)]/[0.3] bg-[var(--color-brand-charcoal-light)]/[0.04] px-4 text-[12px] font-light tracking-[0.04em] text-[var(--color-brand-charcoal-light)]"
-                            )}>
-                                {LEVEL_LABELS[level] || "会员"} · 已解锁
-                            </span>
+                            {embedded ? (
+                                <Image
+                                    src="/images/jzp-eyebrow.png"
+                                    alt={`肌智派 · ${LEVEL_LABELS[level] || "会员"}已解锁`}
+                                    width={256}
+                                    height={156}
+                                    sizes="72px"
+                                    className="mb-3 mx-auto block h-11 w-auto object-contain md:mx-0"
+                                />
+                            ) : (
+                                <span className="mb-4 inline-flex h-[30px] items-center rounded-full border border-[var(--color-brand-charcoal-light)]/[0.3] bg-[var(--color-brand-charcoal-light)]/[0.04] px-4 text-[12px] font-light tracking-[0.04em] text-[var(--color-brand-charcoal-light)]">
+                                    {LEVEL_LABELS[level] || "会员"} · 已解锁
+                                </span>
+                            )}
                             <h3
                                 className={cn(
                                     "font-sans tracking-[0.02em]",
@@ -125,29 +132,29 @@ export function AdvisorServiceSection({
                             >
                                 {service.desc}
                             </p>
-                            <p className="mt-1 text-[12px] font-light leading-[1.75] text-brand-ink-soft">
-                                扫码添加顾问，带上本次报告直接聊
-                            </p>
                         </div>
-                        <div
-                            className={cn(
-                                "shrink-0",
-                                embedded
-                                    ? "w-full max-w-[260px] rounded-[24px] bg-brand-surface-warm/65 p-3 md:w-[300px] md:p-3.5"
-                                    : "w-full max-w-[260px] rounded-2xl border border-brand-charcoal/[0.08] bg-card p-4"
-                            )}
-                        >
-                            <div className={cn(embedded ? "rounded-[18px] bg-card/75 p-2.5 md:p-3" : "rounded-[20px] bg-card/70 p-3")}>
+                        {embedded ? (
+                            <div className="w-full max-w-[260px] shrink-0 rounded-[24px] border border-brand-border/60 bg-card p-3 md:w-[300px] md:p-3.5">
                                 <AdvisorQr
                                     variant="placeholder"
                                     caption="微信扫码添加"
                                     showCenterIcon={false}
                                 />
                             </div>
-                        </div>
+                        ) : (
+                            <div className="w-full max-w-[260px] shrink-0 rounded-2xl border border-brand-charcoal/[0.08] bg-card p-4">
+                                <div className="rounded-[20px] bg-card/70 p-3">
+                                    <AdvisorQr
+                                        variant="placeholder"
+                                        caption="微信扫码添加"
+                                        showCenterIcon={false}
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </div>
                 ) : (
-                    <div className={`flex flex-col items-center text-center ${embedded ? "rounded-[24px] bg-brand-surface-warm/55 p-5 md:p-8" : "rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"}`}>
+                    <div className={`flex flex-col items-center text-center ${embedded ? "py-2 md:py-4" : "rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"}`}>
                         <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full ${embedded ? "bg-brand-selected/80" : "bg-brand-charcoal/[0.04]"}`}>
                             <Sparkles className={`h-5 w-5 ${embedded ? "text-brand-bronze-dark" : "text-muted-foreground"}`} strokeWidth={1.4} />
                         </div>

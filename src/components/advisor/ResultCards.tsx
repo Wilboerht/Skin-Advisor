@@ -87,11 +87,11 @@ export default function ResultCards({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="flex flex-col rounded-[24px] bg-[#F4EFE7] p-5 md:min-h-[160px]">
                     <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">综合评分</p>
-                    <div className="mt-4 flex items-baseline gap-1 md:mt-6">
-                        <span className="text-[30px] font-semibold leading-none tabular-nums text-brand-charcoal">
-                            {score === undefined ? '-' : <AnimatedNumber value={score} />}
+                    <div className="mt-4 flex h-8 items-baseline gap-1 md:mt-6">
+                        <span className="text-[28px] font-semibold leading-none tabular-nums text-brand-charcoal">
+                            {score === undefined ? '—' : <AnimatedNumber value={score} />}
                         </span>
-                        {score !== undefined && <span className="text-[12px] text-brand-ink-soft">分</span>}
+                        {score !== undefined && <span className="text-[12px] leading-none text-brand-ink-soft">分</span>}
                     </div>
                     {scoreBand && (
                         <span
@@ -106,13 +106,16 @@ export default function ResultCards({
                 <div className="flex flex-col rounded-[24px] bg-[#F4EFE7] p-5 md:min-h-[160px]">
                     <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肌肤年龄</p>
                     <div
-                        className="mt-4 flex items-baseline gap-1 md:mt-6"
+                        className="mt-4 flex h-8 items-baseline gap-1 md:mt-6"
                         title={skinAgeFactors && skinAgeFactors.length > 0 ? `依据：${skinAgeFactors.slice(0, 2).join('、')}` : undefined}
                     >
-                        <span className="text-[24px] font-semibold leading-none tabular-nums text-brand-charcoal">
-                            {skinAge === undefined ? '-' : <>约 <AnimatedNumber value={skinAge} /></>}
+                        {skinAge !== undefined && (
+                            <span className="text-[12px] leading-none text-brand-ink-soft">约</span>
+                        )}
+                        <span className="text-[28px] font-semibold leading-none tabular-nums text-brand-charcoal">
+                            {skinAge === undefined ? '—' : <AnimatedNumber value={skinAge} />}
                         </span>
-                        {skinAge !== undefined && <span className="text-[12px] text-brand-ink-soft">岁</span>}
+                        {skinAge !== undefined && <span className="text-[12px] leading-none text-brand-ink-soft">岁</span>}
                     </div>
                     {skinAgeRange && (
                         <span className="mt-2 text-[12px] leading-[1.6] text-brand-ink-soft">

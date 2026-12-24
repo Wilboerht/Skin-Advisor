@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus } from "lucide-react";
+import { CalendarClock, CalendarPlus } from "lucide-react";
 import { REPORT_CARD_SHADOW_CLASS } from "@/components/advisor/report/ReportPanel";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,10 @@ export function RoutineRetest({
             </h3>
             <div className={cn("mt-3 flex flex-col gap-4 rounded-[24px] border border-brand-border/50 bg-card px-5 py-5 sm:flex-row sm:items-center sm:justify-between md:mt-4 md:px-12 md:py-6", REPORT_CARD_SHADOW_CLASS)}>
                 <div>
-                    <p className="text-[15px] font-medium leading-[1.5] text-brand-charcoal">建议 4 周后复测</p>
+                    <p className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-charcoal">
+                        <CalendarClock className="h-4 w-4 shrink-0 text-brand-bronze-dark" strokeWidth={1.8} aria-hidden="true" />
+                        建议 4 周后复测
+                    </p>
                     <p className="mt-1.5 text-[13px] leading-[1.85] text-brand-ink-soft">
                         {retestFocus.length > 0
                             ? `复测时重点看：${retestFocus.join("、")}。同一光线、素颜拍摄，对比会更可靠。`

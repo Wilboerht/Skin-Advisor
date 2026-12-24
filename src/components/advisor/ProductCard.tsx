@@ -286,13 +286,10 @@ function ReportProductCard({
                 </h4>
 
                 {product.dimensionLink && (
-                    <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[12px] font-light leading-[1.6] text-brand-ink-soft">
-                        <span>针对 {product.dimensionLink.dimension}</span>
-                        <span aria-hidden="true" className="text-brand-ink-soft/40">·</span>
-                        <span>
-                            <span className="font-medium tabular-nums text-brand-charcoal">{product.dimensionLink.score}</span> 分
-                        </span>
-                    </p>
+                    <span className="mt-2 inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border border-brand-bronze/30 bg-brand-surface-warm/55 px-2.5 py-1 text-[11px] font-medium leading-none text-brand-bronze-dark">
+                        <span className="truncate">针对 {product.dimensionLink.dimension}</span>
+                        <span className="shrink-0 font-semibold tabular-nums">{product.dimensionLink.score} 分</span>
+                    </span>
                 )}
 
                 <p className="mt-1.5 line-clamp-3 text-[12.5px] leading-[1.8] text-brand-ink-soft md:line-clamp-4 md:text-[13px]">
