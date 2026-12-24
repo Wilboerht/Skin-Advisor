@@ -660,12 +660,12 @@ export function CertificateFooter({
     return (
         <footer className="mt-auto w-full bg-card">
             <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-1.5 px-4 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pt-[var(--chrome-edge-gutter)] text-center sm:px-6 md:px-10 pc:px-12">
-                <p className="flex items-start justify-center gap-1.5 text-xs font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground">
+                <p className="flex w-full items-start justify-start gap-1.5 text-left text-xs font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground">
                     <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
                     <span>AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方</span>
                 </p>
                 {meta && (
-                    <p className="text-[11px] font-light leading-[1.6] tracking-[0.03em] text-muted-foreground/75">
+                    <p className="w-full pl-5 text-left text-[11px] font-light leading-[1.6] tracking-[0.03em] text-muted-foreground/75">
                         {meta}
                     </p>
                 )}

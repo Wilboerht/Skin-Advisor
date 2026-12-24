@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, Sparkles } from "lucide-react";
 import { SKIN_STATE_LABELS } from "@/lib/skin-state";
 import { cn } from "@/lib/utils";
@@ -52,6 +52,10 @@ export function ReportHeader({
     onBackToCertificate,
 }: ReportHeaderProps) {
     const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+    const listRef = useRef<HTMLDivElement | null>(null);
+    const hasCenteredRef = useRef(false);
+    // 横向溢出时的左右渐变遮罩：让用户知道两侧还有可滑动内容
+    const [scrollFade, setScrollFade] = useState({ left: false, right: false });
     const skinStateLabel = skinStateValue ? SKIN_STATE_LABELS[skinStateValue] : null;
     const date = formatDate(analyzedAt);
     const sourceLabel = dataSource === "questionnaire" ? "仅问卷" : "面部影像 + 问卷";
@@ -59,13 +63,48 @@ export function ReportHeader({
         ? `${scoredDimensions}/${totalDimensions} 个有效维度`
         : null;
 
+    const updateScrollFade = useCallback(() => {
+        const list = listRef.current;
+        if (!list) return;
+        const maxScroll = list.scrollWidth - list.clientWidth;
+        const left = list.scrollLeft > 1;
+        const right = maxScroll > 1 && list.scrollLeft < maxScroll - 1;
+        setScrollFade((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+    }, []);
+
+    // 监听尺寸/字体变化，及时更新遮罩显隐（窗口旋转、标签增减、字体加载完成）
+    useEffect(() => {
+        const list = listRef.current;
+        if (!list) return;
+        updateScrollFade();
+        const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateScrollFade) : null;
+        observer?.observe(list);
+        window.addEventListener("resize", updateScrollFade);
+        document.fonts?.ready.then(updateScrollFade).catch(() => {});
+        return () => {
+            observer?.disconnect();
+            window.removeEventListener("resize", updateScrollFade);
+        };
+    }, [tabs, updateScrollFade]);
+
+    // 切换标签时把当前项滚动到可见区域中间：首次即时定位，之后平滑滚动（尊重减少动态效果）
     useEffect(() => {
         const el = tabRefs.current[activeTab];
-        const list = el?.parentElement;
+        const list = listRef.current;
         if (!el || !list) return;
-        const targetLeft = el.offsetLeft - (list.clientWidth - el.offsetWidth) / 2;
-        list.scrollTo({ left: Math.max(0, targetLeft), behavior: "auto" });
-    }, [activeTab, tabs]);
+        const listRect = list.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        const elLeft = elRect.left - listRect.left + list.scrollLeft;
+        const targetLeft = Math.max(0, elLeft - (list.clientWidth - elRect.width) / 2);
+        const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+        const isFirstCenter = !hasCenteredRef.current;
+        list.scrollTo({
+            left: targetLeft,
+            behavior: isFirstCenter || reduceMotion ? "auto" : "smooth",
+        });
+        hasCenteredRef.current = true;
+        window.requestAnimationFrame(updateScrollFade);
+    }, [activeTab, tabs, updateScrollFade]);
 
     const moveTab = (direction: 1 | -1) => {
         const index = tabs.findIndex((tab) => tab.id === activeTab);
@@ -132,41 +171,61 @@ export function ReportHeader({
                 </div>
             </div>
 
-            <div className="sticky top-0 z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
-                <div
-                    role="tablist"
-                    aria-label="报告分区"
-                    className="mx-auto flex w-full max-w-[1200px] gap-1 overflow-x-auto rounded-full border border-brand-border/50 bg-card p-1.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)] scrollbar-hide md:gap-0 md:px-2"
-                >
-                    {tabs.map((tab) => {
-                        const selected = activeTab === tab.id;
-                        return (
-                            <button
-                                key={tab.id}
-                                ref={(el) => { tabRefs.current[tab.id] = el; }}
-                                id={`report-tab-${tab.id}`}
-                                type="button"
-                                role="tab"
-                                aria-selected={selected}
-                                aria-controls={`report-panel-${tab.id}`}
-                                tabIndex={selected ? 0 : -1}
-                                onClick={() => onTabChange(tab.id)}
-                                onKeyDown={(event) => {
-                                    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-                                    event.preventDefault();
-                                    moveTab(event.key === "ArrowRight" ? 1 : -1);
-                                }}
-                                className={cn(
-                                    "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:h-10 md:flex-1 md:px-4 md:text-[14px]",
-                                    selected
-                                        ? "bg-brand-selected text-brand-charcoal"
-                                        : "text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal",
-                                )}
-                            >
-                                {tab.label}
-                            </button>
-                        );
-                    })}
+            {/* 吸顶位置避开固定顶栏（高度由 --result-topbar-h 统一控制 + 安全区） */}
+            <div className="sticky top-[calc(var(--result-topbar-h,64px)+env(safe-area-inset-top,0px))] z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
+                <div className="relative mx-auto w-full max-w-[1200px]">
+                    <div
+                        ref={listRef}
+                        role="tablist"
+                        aria-label="报告分区"
+                        onScroll={updateScrollFade}
+                        className="flex w-full gap-1 overflow-x-auto overscroll-x-contain rounded-full border border-brand-border/50 bg-card p-1.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)] scrollbar-hide md:gap-0 md:px-2"
+                    >
+                        {tabs.map((tab) => {
+                            const selected = activeTab === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    ref={(el) => { tabRefs.current[tab.id] = el; }}
+                                    id={`report-tab-${tab.id}`}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={selected}
+                                    aria-controls={`report-panel-${tab.id}`}
+                                    tabIndex={selected ? 0 : -1}
+                                    onClick={() => onTabChange(tab.id)}
+                                    onKeyDown={(event) => {
+                                        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                                        event.preventDefault();
+                                        moveTab(event.key === "ArrowRight" ? 1 : -1);
+                                    }}
+                                    className={cn(
+                                        "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:h-10 md:flex-1 md:px-4 md:text-[14px]",
+                                        selected
+                                            ? "bg-brand-selected text-brand-charcoal"
+                                            : "text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal",
+                                    )}
+                                >
+                                    {tab.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {/* 两侧渐隐遮罩：仅对应方向仍有可滚动内容时显示，提示可左右滑动 */}
+                    <div
+                        aria-hidden="true"
+                        className={cn(
+                            "pointer-events-none absolute inset-y-0 left-0 w-6 rounded-l-full bg-gradient-to-r from-card to-transparent transition-opacity duration-200 motion-reduce:transition-none",
+                            scrollFade.left ? "opacity-100" : "opacity-0",
+                        )}
+                    />
+                    <div
+                        aria-hidden="true"
+                        className={cn(
+                            "pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-full bg-gradient-to-l from-card to-transparent transition-opacity duration-200 motion-reduce:transition-none",
+                            scrollFade.right ? "opacity-100" : "opacity-0",
+                        )}
+                    />
                 </div>
             </div>
         </>
