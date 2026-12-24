@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowDown, ArrowRight, Gift, Info, Loader2 } from "lucide-react";
+import { ArrowDown, ArrowRight, Gift, Loader2 } from "lucide-react";
 import TearTicket from "@/components/ui/TearTicket";
 import { getCharacterImage, matchCharacterIP, type IPMatchParams } from "@/lib/result-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
@@ -74,7 +74,7 @@ function TicketSharePrompt({
                 disabled={!onGift}
                 className={cn(
                     "flex items-center gap-2 tracking-[0.02em] text-[#6F5A41]",
-                    mobile ? "text-[12.5px]" : "text-[16px]",
+                    mobile ? "text-[14px]" : "text-[16px]",
                     onGift ? "cursor-pointer hover:text-[#173E59]" : "cursor-default",
                 )}
             >
@@ -89,9 +89,7 @@ function TicketSharePrompt({
                 className={cn(
                     "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[0.04em] transition-colors",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#173E59]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF8F1] disabled:cursor-not-allowed disabled:opacity-65",
-                    mobile
-                        ? "h-[52px] min-w-[200px] bg-[#173E59] px-8 text-[15px] text-[#FBF8F1] shadow-[0_6px_16px_rgba(23,62,85,0.16)] hover:bg-[#214C6B]"
-                        : "h-[54px] min-w-[220px] bg-[#173E59] px-8 text-[16px] text-[#FBF8F1] shadow-[0_6px_16px_rgba(23,62,85,0.16)] hover:bg-[#214C6B]",
+                    "h-[54px] min-w-[220px] bg-[#173E59] px-8 text-[16px] text-[#FBF8F1] shadow-[0_6px_16px_rgba(23,62,85,0.16)] hover:bg-[#214C6B]",
                 )}
             >
                 {disabled && <Loader2 className={cn("animate-spin", mobile ? "h-4 w-4" : "h-4 w-4")} strokeWidth={2} aria-hidden="true" />}
@@ -409,110 +407,109 @@ export default function ShareCardPage({
 
     const mobileBody = (
         <div className="relative h-full w-full overflow-hidden text-[#173E59]">
-            <div className="pointer-events-none absolute inset-[13px] rounded-[19px] border border-dashed border-[#173E59]/25" />
+            <div className="pointer-events-none absolute inset-[13px] rounded-[55px] border border-dashed border-[#173E59]/25" />
 
-            <p className="absolute inset-x-[36px] top-[24px] truncate text-center text-[11px] tracking-[0.04em] text-[#173E59]/70">
-                {nickname || "用户"}的风格契合报告
-            </p>
-            <h2 className="absolute inset-x-[36px] top-[45px] text-center text-[42px] font-semibold leading-[0.98] tracking-[-0.055em] text-[#173E59]">
-                「{characterName}」
-            </h2>
-
-            <div className="absolute left-1/2 top-[96px] h-[154px] w-[140px] -translate-x-1/2 overflow-hidden rounded-t-[70px] rounded-b-[14px] bg-[#EDE7DC]">
-                {characterReady && !characterFailed && (
-                    <Image
-                        src={characterSrc}
-                        alt={characterName}
-                        width={480}
-                        height={640}
-                        priority
-                        onError={() => {
-                            if (characterSrc !== CHARACTER_FALLBACK) setCharacterSrc(CHARACTER_FALLBACK);
-                            else setCharacterFailed(true);
-                        }}
-                        className="absolute bottom-[-1px] left-1/2 h-[104%] w-auto -translate-x-1/2 object-contain"
-                    />
-                )}
-            </div>
-
-            <p className="absolute inset-x-[36px] top-[262px] line-clamp-4 text-pretty text-center text-[12px] leading-[1.7] tracking-[0.01em] text-[#173E59]/78">
-                {intro}
-            </p>
-
-            <div aria-hidden="true" className="absolute left-1/2 top-[355px] h-px w-10 -translate-x-1/2 bg-[#173E59]/15" />
-
-            <div className="absolute inset-x-0 top-[366px] flex flex-col items-center text-center">
-                <p className="text-[11px] leading-none tracking-[0.1em] text-[#173E59]/70">
-                    综合评分
+            <div className="flex h-full w-full flex-col items-center px-[36px] pb-[16px] pt-[14px] text-center">
+                <p className="max-w-full truncate text-[14px] leading-[1.4] tracking-[0.02em] text-[#173E59]/70">
+                    {nickname || "用户"}的风格契合报告
                 </p>
-                <span className="mt-2 text-[50px] font-semibold leading-none tracking-[-0.045em] tabular-nums text-[#173E59]">
-                    {typeof score === "number" ? Math.round(score) : "—"}
-                </span>
-            </div>
+                <h2 className="mt-1.5 text-[42px] font-semibold leading-[0.98] tracking-[-0.055em] text-[#173E59]">
+                    「{characterName}」
+                </h2>
 
-            {percentileValue !== null && (
-                <div className="absolute inset-x-0 top-[446px] flex flex-col items-center">
-                    <div className="h-[7px] w-[190px] overflow-hidden rounded-full bg-[#173E59]/12">
-                        <div
-                            className="h-full rounded-full bg-[#173E59] transition-[width] duration-700 motion-reduce:transition-none"
-                            style={{ width: `${Math.max(2, Math.min(100, percentileValue))}%` }}
+                <div className="mt-3.5 flex h-[166px] w-[156px] shrink-0 items-end justify-center overflow-hidden rounded-t-[78px] rounded-b-[16px] bg-[#EDE7DC]">
+                    {characterReady && !characterFailed && (
+                        <Image
+                            src={characterSrc}
+                            alt={characterName}
+                            width={480}
+                            height={640}
+                            priority
+                            onError={() => {
+                                if (characterSrc !== CHARACTER_FALLBACK) setCharacterSrc(CHARACTER_FALLBACK);
+                                else setCharacterFailed(true);
+                            }}
+                            className="h-[104%] w-auto translate-y-[4px] object-contain"
+                        />
+                    )}
+                </div>
+
+                <p className="mt-2.5 line-clamp-5 text-pretty text-[14px] leading-[1.7] tracking-[0.01em] text-[#173E59]/78">
+                    {intro}
+                </p>
+
+                <div className="mt-auto flex w-full flex-col items-center">
+                    <p className="text-[14px] leading-none tracking-[0.08em] text-[#173E59]/70">
+                        综合评分
+                    </p>
+                    <span className="mt-1.5 text-[46px] font-semibold leading-none tracking-[-0.045em] tabular-nums text-[#173E59]">
+                        {typeof score === "number" ? Math.round(score) : "—"}
+                    </span>
+
+                    {percentileValue !== null && (
+                        <>
+                            <div className="mt-2.5 h-[8px] w-[190px] overflow-hidden rounded-full bg-[#173E59]/12">
+                                <div
+                                    className="h-full rounded-full bg-[#173E59] transition-[width] duration-700 motion-reduce:transition-none"
+                                    style={{ width: `${Math.max(2, Math.min(100, percentileValue))}%` }}
+                                />
+                            </div>
+                            <p className="mt-1.5 flex items-baseline justify-center gap-1.5 text-[14px] leading-none text-[#173E59]">
+                                击败了全国
+                                <span className="text-[24px] font-semibold leading-none tabular-nums">
+                                    {percentileValue}%
+                                </span>
+                                的用户
+                            </p>
+                        </>
+                    )}
+
+                    <div className="mt-3.5">
+                        <TicketSharePrompt
+                            mobile
+                            disabled={disabled}
+                            loading={isPosterLoading}
+                            percentileLoading={isPercentileLoading}
+                            onClick={onDownloadPoster}
+                            onGift={onGift}
                         />
                     </div>
-                    <p className="mt-2 flex items-baseline justify-center gap-1.5 text-[12px] leading-none text-[#173E59]">
-                        击败了全国
-                        <span className="text-[22px] font-semibold leading-none tabular-nums">
-                            {percentileValue}%
-                        </span>
-                        的用户
-                    </p>
                 </div>
-            )}
-
-            <div className="absolute inset-x-0 bottom-[28px] flex justify-center">
-                <TicketSharePrompt
-                    mobile
-                    disabled={disabled}
-                    loading={isPosterLoading}
-                    percentileLoading={isPercentileLoading}
-                    onClick={onDownloadPoster}
-                    onGift={onGift}
-                />
             </div>
         </div>
     );
 
     const mobileStub = (
         <div className="relative h-full w-full overflow-hidden text-[#F9F6EE]">
-            <div className="pointer-events-none absolute inset-[13px] rounded-[19px] border border-dashed border-[#C9A86C]/35" />
-            <div className="absolute inset-x-[30px] inset-y-[20px] flex flex-col items-center justify-between text-center">
+            <div className="pointer-events-none absolute inset-[13px] rounded-[55px] border border-dashed border-[#C9A86C]/35" />
+            <div className="absolute inset-x-[36px] bottom-[36px] top-[14px] flex flex-col items-center justify-between text-center">
                 <div className="flex flex-col items-center">
-                    <p className="flex items-center gap-1 text-[12px] font-medium leading-[1.45] tracking-[0.03em]">
+                    <p className="flex items-center gap-1 text-[14px] font-medium leading-[1.45] tracking-[0.02em]">
                         拖动撕下票根
-                        <ArrowDown className="stub-arrow-down h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+                        <ArrowDown className="stub-arrow-down h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                     </p>
-                    <p className="mt-0.5 text-[10.5px] font-light leading-[1.5] tracking-[0.03em] text-white/75">
+                    <p className="mt-0.5 text-[12px] font-light leading-[1.5] tracking-[0.02em] text-white/75">
                         查看完整报告
                     </p>
                 </div>
-                <div className="flex flex-col items-center">
-                    <div className="h-[86px] w-[86px] rounded-[8px] bg-white p-2">
-                        {qrDataUrl && (
-                            <Image
-                                src={qrDataUrl}
-                                alt="扫码查看完整报告"
-                                width={416}
-                                height={416}
-                                unoptimized
-                                data-ticket-qr
-                                className="h-full w-full rounded-[2px] object-contain"
-                            />
-                        )}
-                    </div>
-                    <p className="mt-1 text-[10px] font-light leading-[1.4] tracking-[0.04em] text-white/75">
-                        扫码查看
-                    </p>
+                <div className="h-[80px] w-[80px] rounded-[8px] bg-white p-2">
+                    {qrDataUrl && (
+                        <Image
+                            src={qrDataUrl}
+                            alt="扫码查看完整报告"
+                            width={416}
+                            height={416}
+                            unoptimized
+                            data-ticket-qr
+                            className="h-full w-full rounded-[2px] object-contain"
+                        />
+                    )}
                 </div>
             </div>
+            <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-px left-1/2 z-10 h-[30px] w-[60px] -translate-x-1/2 rounded-t-full bg-brand-canvas"
+            />
         </div>
     );
 
@@ -562,13 +559,13 @@ export default function ShareCardPage({
                 )}
             </div>
 
-            <div className="relative mx-auto w-full max-w-[420px] xl:hidden">
+            <div className="relative mx-auto w-[calc(100vw-82px)] max-w-[348px] xl:hidden">
                 <TearTicket
                     width={420}
-                    height={794}
-                    stubSize={184}
+                    height={810}
+                    stubSize={180}
                     orientation="vertical"
-                    radius={32}
+                    radius={68}
                     holes={17}
                     holeSize={4}
                     notch={17}
@@ -635,40 +632,10 @@ export default function ShareCardPage({
     );
 }
 
-export function CertificateFooter({
-    testDate,
-    reportId,
-    percentileSampleSize,
-}: {
-    testDate?: string;
-    reportId?: string;
-    percentileSampleSize?: number;
-}) {
-    const date = formatCertificateDate(testDate);
-    const shortId = shortCertificateReportId(reportId);
-    const sampleSize =
-        typeof percentileSampleSize === "number" && percentileSampleSize > 0
-            ? percentileSampleSize
-            : null;
-    const meta = [
-        date ? `测肤日期 ${date}` : null,
-        shortId ? `报告编号 ${shortId}` : null,
-        sampleSize ? `样本 ${sampleSize} 位用户` : null,
-    ]
-        .filter(Boolean)
-        .join(" · ");
+export function CertificateFooter() {
     return (
         <footer className="mt-auto w-full bg-card">
-            <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-1.5 px-4 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pt-[var(--chrome-edge-gutter)] text-center sm:px-6 md:px-10 pc:px-12">
-                <p className="flex w-full items-start justify-start gap-1.5 text-left text-xs font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground">
-                    <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
-                    <span>AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方</span>
-                </p>
-                {meta && (
-                    <p className="w-full pl-5 text-left text-[11px] font-light leading-[1.6] tracking-[0.03em] text-muted-foreground/75">
-                        {meta}
-                    </p>
-                )}
+            <div className="mx-auto flex w-full max-w-[1200px] items-center justify-center px-4 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pt-[var(--chrome-edge-gutter)] text-center sm:px-6 md:px-10 pc:px-12">
                 <p suppressHydrationWarning className={FOOTER_TEXT_CLASS}>
                     © {new Date().getFullYear()} NIHPLOD. All Rights Reserved.
                 </p>

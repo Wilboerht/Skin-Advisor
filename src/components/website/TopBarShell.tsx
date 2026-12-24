@@ -75,7 +75,9 @@ const MOBILE_ICON_TINTS: Record<string, string> = {
     faq: "bg-[#DCE4EE] text-[#36588E]",
     exit: "bg-[#F1E8DE] text-[#6F5A41]",
     account: "bg-[#DCE4EE] text-[#36588E]",
-    retest: "bg-[#E7EDF0] text-[#4F6B7A]",
+    "report-faq": "bg-brand-surface-warm text-brand-bronze-dark",
+    retest: "bg-[#E8EFE5] text-[#3D7A4D]",
+    "return-home": "bg-[#F1E8DE] text-[#6F5A41]",
 };
 const MOBILE_ICON_TINT_FALLBACK = [
     "bg-[#DCE4EE] text-[#36588E]",

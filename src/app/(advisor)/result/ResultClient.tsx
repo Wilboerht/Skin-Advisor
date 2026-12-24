@@ -1541,11 +1541,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             />
                                         </section>
                                     </div>
-                                    <CertificateFooter
-                                        testDate={certDate}
-                                        reportId={sessionId}
-                                        percentileSampleSize={percentileSampleSize}
-                                    />
+                                    <CertificateFooter />
                                 </div>
                             </m.div>
                         )}

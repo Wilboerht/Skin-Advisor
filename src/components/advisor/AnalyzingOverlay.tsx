@@ -2,6 +2,7 @@
 
 import { createElement, memo, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, Clock } from "lucide-react";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -30,7 +31,8 @@ type PersonaKey =
 interface AnalysisPersona {
     key: PersonaKey;
     name: string;
-    desc: string;
+    /** 固定两行文案：按语义断行，避免自动换行把词拆开 */
+    desc: [string, string];
     icon: ReturnType<typeof getFactionIcon>;
 }
 
@@ -38,49 +40,49 @@ const PERSONAS: Record<PersonaKey, AnalysisPersona> = {
     desert: {
         key: "desert",
         name: "沙漠派",
-        desc: "锁水能力偏弱，肌肤容易紧绷干燥。",
+        desc: ["锁水能力偏弱，肌肤易紧绷", "干燥起皮，水分流失较快。"],
         icon: getFactionIcon("desert"),
     },
     oily: {
         key: "oily",
         name: "油条派",
-        desc: "皮脂腺活跃，肌肤容易出油泛光。",
+        desc: ["皮脂腺较为活跃，肌肤易出油", "毛孔容易堵塞，肤质偏粗糙。"],
         icon: getFactionIcon("oily"),
     },
     guardian: {
         key: "guardian",
         name: "守护派",
-        desc: "肌肤底子整体稳定，状态在线。",
+        desc: ["肌肤底子整体稳定，状态平稳", "很少出现明显波动。"],
         icon: getFactionIcon("guardian"),
     },
     sensitive: {
         key: "sensitive",
         name: "敏敏派",
-        desc: "阶段性应激，容易泛红、刺痛。",
+        desc: ["肌肤处于敏感期，易泛红刺痛", "发痒，换季时更明显。"],
         icon: getFactionIcon("sensitive"),
     },
     minimalist: {
         key: "minimalist",
         name: "极简派",
-        desc: "偏爱精简护肤，少即是多。",
+        desc: ["偏爱精简护肤，流程更简单", "功效不妥协，步骤不堆叠。"],
         icon: getFactionIcon("minimalist"),
     },
     luxury: {
         key: "luxury",
         name: "奢华派",
-        desc: "追求高标准护肤体验与仪式感。",
+        desc: ["追求高标准护肤体验，也享受", "细致呵护带来的仪式感。"],
         icon: getFactionIcon("luxury"),
     },
     ageless: {
         key: "ageless",
         name: "冻龄派",
-        desc: "重视长期抗初老护理。",
+        desc: ["注重长期抗初老护理，维持", "肌肤紧致有光泽。"],
         icon: getFactionIcon("ageless"),
     },
     combination: {
         key: "combination",
         name: "混合派",
-        desc: "T 区偏油、两颊偏干。",
+        desc: ["T 区偏油、两颊偏干，需分区", "细致护理，让水油更平衡。"],
         icon: getFactionIcon("combination"),
     },
 };
@@ -93,7 +95,7 @@ const ANALYSIS_PAIRS: [AnalysisPersona, AnalysisPersona][] = [
     [PERSONAS.ageless, PERSONAS.combination],
 ];
 
-const PERSONA_ROTATE_MS = 6500;
+const PERSONA_ROTATE_MS = 6000;
 const ELAPSED_REVEAL_MS = 8000;
 
 interface AnalyzingOverlayProps {
@@ -149,10 +151,11 @@ export function AnalyzingOverlay({
         }
     }, []);
 
-    // 定时轮换派系组，避免等待过程静态枯燥
+    // 定时轮换派系组，避免等待过程静态枯燥；页面不可见时跳过，避免切回时闪跳
     useEffect(() => {
         if (prefersReducedMotion) return;
         const timer = setInterval(() => {
+            if (typeof document !== "undefined" && document.hidden) return;
             setPairIndex((current) => (current + 1) % ANALYSIS_PAIRS.length);
         }, PERSONA_ROTATE_MS);
         return () => clearInterval(timer);
@@ -211,31 +214,45 @@ export function AnalyzingOverlay({
                 <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pb-6 pl-10 pr-[42px] pt-4 md:pb-8 md:pt-6 pc:px-10">
                     <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
                         {/* 派系错落展示：左图右文 / 左文右图 */}
-                        <div
-                            key={pairIndex}
-                            role="group"
-                            aria-label="肌肤派系角色"
-                            className="flex flex-1 flex-col justify-center py-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500 md:py-8"
-                        >
-                            <div className="flex items-center justify-between gap-2.5 md:gap-5">
-                                <PersonaFigure
-                                    persona={firstPersona}
-                                    gender={gender}
-                                    priority={pairIndex === 0}
-                                    className="w-[40%] max-w-[180px]"
-                                />
-                                <PersonaCopy persona={firstPersona} />
-                            </div>
-                            <div className="mt-1 flex items-center justify-between gap-2.5 md:mt-2 md:gap-5">
-                                <PersonaCopy persona={secondPersona} />
-                                <PersonaFigure
-                                    persona={secondPersona}
-                                    gender={gender}
-                                    priority={pairIndex === 0}
-                                    className="w-[40%] max-w-[180px]"
-                                />
-                            </div>
-                        </div>
+                        <AnimatePresence mode="wait" initial={false}>
+                            <m.div
+                                key={pairIndex}
+                                role="group"
+                                aria-label="肌肤派系角色"
+                                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                                animate={{
+                                    opacity: 1,
+                                    y: 0,
+                                    transition: {
+                                        duration: prefersReducedMotion ? 0.15 : 0.4,
+                                        ease: [0.22, 1, 0.36, 1],
+                                    },
+                                }}
+                                exit={prefersReducedMotion
+                                    ? { opacity: 0, transition: { duration: 0.1 } }
+                                    : { opacity: 0, y: -6, transition: { duration: 0.18, ease: "easeIn" } }}
+                                className="flex flex-1 flex-col justify-center py-5 md:py-8"
+                            >
+                                <div className="flex items-center justify-between gap-2.5 md:gap-5">
+                                    <PersonaFigure
+                                        persona={firstPersona}
+                                        gender={gender}
+                                        priority={pairIndex === 0}
+                                        className="w-[40%] max-w-[180px]"
+                                    />
+                                    <PersonaCopy persona={firstPersona} />
+                                </div>
+                                <div className="mt-1 flex items-center justify-between gap-2.5 md:mt-2 md:gap-5">
+                                    <PersonaCopy persona={secondPersona} />
+                                    <PersonaFigure
+                                        persona={secondPersona}
+                                        gender={gender}
+                                        priority={pairIndex === 0}
+                                        className="w-[40%] max-w-[180px]"
+                                    />
+                                </div>
+                            </m.div>
+                        </AnimatePresence>
 
                         {/* 底部：入口 + 进度 + 状态 */}
                         <div className="mt-auto w-full shrink-0 pt-5 md:pt-8">
@@ -368,6 +385,7 @@ const PersonaFigure = memo(function PersonaFigure({
                 src={`/images/character/${persona.key}/${persona.key}_${gender}.webp`}
                 alt=""
                 fill
+                unoptimized
                 priority={priority}
                 sizes="(min-width: 768px) 190px, 160px"
                 className="object-contain object-bottom drop-shadow-[0_12px_22px_rgba(0,38,62,0.08)]"
@@ -392,8 +410,9 @@ function PersonaCopy({ persona }: { persona: AnalysisPersona }) {
                     {persona.name}
                 </h2>
             </div>
-            <p className="mt-2.5 text-pretty text-[12px] font-light leading-[1.8] tracking-[0.01em] text-muted-foreground md:text-[14px]">
-                {persona.desc}
+            <p className="mt-2.5 whitespace-nowrap text-[clamp(10px,3.05vw,12px)] font-light leading-[1.8] text-muted-foreground md:text-[14px]">
+                <span className="block">{persona.desc[0]}</span>
+                <span className="block">{persona.desc[1]}</span>
             </p>
         </div>
     );

@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
     CircleHelp,
     CircleUserRound,
+    Globe,
     House,
     RotateCcw,
     ShieldCheck,
@@ -31,7 +32,7 @@ export function ReportTopBar({ onReTest }: { onReTest?: () => void } = {}) {
         },
         {
             kind: "link",
-            key: "faq",
+            key: "report-faq",
             label: "常见问题",
             icon: <CircleHelp className={iconClass} strokeWidth={1.75} />,
             href: "/faq",
@@ -47,6 +48,13 @@ export function ReportTopBar({ onReTest }: { onReTest?: () => void } = {}) {
                   },
               ]
             : []),
+        {
+            kind: "link",
+            key: "return-home",
+            label: "返回首页",
+            icon: <House className={iconClass} strokeWidth={1.75} />,
+            href: "/",
+        },
         {
             kind: "button",
             key: "privacy",
@@ -66,10 +74,11 @@ export function ReportTopBar({ onReTest }: { onReTest?: () => void } = {}) {
         { kind: "divider", key: "divider" },
         {
             kind: "link",
-            key: "home",
-            label: "返回首页",
-            icon: <House className={iconClass} strokeWidth={1.75} />,
-            href: "/",
+            key: "back-home",
+            label: "中国官网",
+            icon: <Globe className={iconClass} strokeWidth={1.75} />,
+            href: "https://nihplod.cn",
+            external: true,
         },
     ];
 
