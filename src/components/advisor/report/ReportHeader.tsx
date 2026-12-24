@@ -72,6 +72,17 @@ export function ReportHeader({
         setScrollFade((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
     }, []);
 
+    // 动态渐变遮罩：仅对仍有可滚动内容的一侧淡出，且不影响外层胶囊边框
+    const fadeStops = [
+        scrollFade.left ? "transparent 0px" : "black 0px",
+        scrollFade.left ? "black 32px" : null,
+        scrollFade.right ? "black calc(100% - 32px)" : null,
+        scrollFade.right ? "transparent 100%" : "black 100%",
+    ].filter(Boolean).join(", ");
+    const fadeMask = scrollFade.left || scrollFade.right
+        ? `linear-gradient(to right, ${fadeStops})`
+        : undefined;
+
     // 监听尺寸/字体变化，及时更新遮罩显隐（窗口旋转、标签增减、字体加载完成）
     useEffect(() => {
         const list = listRef.current;
@@ -137,7 +148,7 @@ export function ReportHeader({
                     )}
                 </div>
 
-                <div className="mt-5 flex w-full flex-col items-center md:mt-0">
+                <div className="mt-0 hidden w-full flex-col items-center md:mt-0 md:flex">
                     <h1 className="flex flex-wrap items-center justify-center text-center text-[18px] font-medium leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[20px]">
                         <span className="inline-flex items-center gap-1.5">
                             <Sparkles className="h-4 w-4 shrink-0 md:h-5 md:w-5" strokeWidth={1.5} aria-hidden="true" />
@@ -171,61 +182,49 @@ export function ReportHeader({
                 </div>
             </div>
 
-            {/* 吸顶位置避开固定顶栏（高度由 --result-topbar-h 统一控制 + 安全区） */}
-            <div className="sticky top-[calc(var(--result-topbar-h,64px)+env(safe-area-inset-top,0px))] z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
-                <div className="relative mx-auto w-full max-w-[1200px]">
-                    <div
-                        ref={listRef}
-                        role="tablist"
-                        aria-label="报告分区"
-                        onScroll={updateScrollFade}
-                        className="flex w-full gap-1 overflow-x-auto overscroll-x-contain rounded-full border border-brand-border/50 bg-card p-1.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)] scrollbar-hide md:gap-0 md:px-2"
-                    >
-                        {tabs.map((tab) => {
-                            const selected = activeTab === tab.id;
-                            return (
-                                <button
-                                    key={tab.id}
-                                    ref={(el) => { tabRefs.current[tab.id] = el; }}
-                                    id={`report-tab-${tab.id}`}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={selected}
-                                    aria-controls={`report-panel-${tab.id}`}
-                                    tabIndex={selected ? 0 : -1}
-                                    onClick={() => onTabChange(tab.id)}
-                                    onKeyDown={(event) => {
-                                        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-                                        event.preventDefault();
-                                        moveTab(event.key === "ArrowRight" ? 1 : -1);
-                                    }}
-                                    className={cn(
-                                        "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:h-10 md:flex-1 md:px-4 md:text-[14px]",
-                                        selected
-                                            ? "bg-brand-selected text-brand-charcoal"
-                                            : "text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal",
-                                    )}
-                                >
-                                    {tab.label}
-                                </button>
-                            );
-                        })}
+            {/* pageLayer 的顶部 padding 已预留固定顶栏高度，sticky top-0 即贴顶栏下缘 */}
+            <div className="sticky top-0 z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
+                <div className="mx-auto w-full max-w-[1200px]">
+                    <div className="w-full rounded-full border border-brand-border/50 bg-card p-1.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)] md:px-2">
+                        <div
+                            ref={listRef}
+                            role="tablist"
+                            aria-label="报告分区"
+                            onScroll={updateScrollFade}
+                            style={fadeMask ? { maskImage: fadeMask, WebkitMaskImage: fadeMask } : undefined}
+                            className="flex w-full gap-1 overflow-x-auto overscroll-x-contain scrollbar-hide md:gap-0"
+                        >
+                            {tabs.map((tab) => {
+                                const selected = activeTab === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        ref={(el) => { tabRefs.current[tab.id] = el; }}
+                                        id={`report-tab-${tab.id}`}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={selected}
+                                        aria-controls={`report-panel-${tab.id}`}
+                                        tabIndex={selected ? 0 : -1}
+                                        onClick={() => onTabChange(tab.id)}
+                                        onKeyDown={(event) => {
+                                            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                                            event.preventDefault();
+                                            moveTab(event.key === "ArrowRight" ? 1 : -1);
+                                        }}
+                                        className={cn(
+                                            "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:h-10 md:flex-1 md:px-4 md:text-[14px]",
+                                            selected
+                                                ? "bg-brand-selected text-brand-charcoal"
+                                                : "text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal",
+                                        )}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
-                    {/* 两侧渐隐遮罩：仅对应方向仍有可滚动内容时显示，提示可左右滑动 */}
-                    <div
-                        aria-hidden="true"
-                        className={cn(
-                            "pointer-events-none absolute inset-y-0 left-0 w-6 rounded-l-full bg-gradient-to-r from-card to-transparent transition-opacity duration-200 motion-reduce:transition-none",
-                            scrollFade.left ? "opacity-100" : "opacity-0",
-                        )}
-                    />
-                    <div
-                        aria-hidden="true"
-                        className={cn(
-                            "pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-full bg-gradient-to-l from-card to-transparent transition-opacity duration-200 motion-reduce:transition-none",
-                            scrollFade.right ? "opacity-100" : "opacity-0",
-                        )}
-                    />
                 </div>
             </div>
         </>

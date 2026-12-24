@@ -21,24 +21,21 @@ interface ComparisonCardProps {
     onOpenDiary?: () => void;
 }
 
-type TrendTone = "azure" | "success" | "gold";
-
-const TREND_TONES: Record<TrendTone, { card: string; icon: string }> = {
-    azure: { card: "bg-brand-azure/[0.09]", icon: "text-brand-azure" },
-    success: { card: "bg-brand-success/[0.08]", icon: "text-brand-success" },
-    gold: { card: "bg-brand-gold/[0.15]", icon: "text-brand-bronze-dark" },
-};
-
 interface TrendMetric {
     label: string;
     icon: LucideIcon;
-    tone: TrendTone;
     previous?: number | null;
     current?: number | null;
     unit?: string;
     goodWhenNegative?: boolean;
     textValue?: string | null;
 }
+
+const TREND_CARD_TONES = [
+    "bg-[#F7F2EA]",
+    "bg-[#F2ECE2]",
+    "bg-[#ECE4D7]",
+] as const;
 
 function formatDate(iso?: string | null): string | null {
     if (!iso) return null;
@@ -117,7 +114,6 @@ export default function ComparisonCard({
             {
                 label: "水油状态",
                 icon: Droplets,
-                tone: "azure",
                 previous: prev.dimensions?.waterOil,
                 current: dimensions?.waterOil?.score,
                 unit: "分",
@@ -125,7 +121,6 @@ export default function ComparisonCard({
             {
                 label: "肌肤屏障",
                 icon: Shield,
-                tone: "success",
                 previous: prev.dimensions?.sensitivity,
                 current: dimensions?.sensitivity?.score,
                 unit: "分",
@@ -133,7 +128,6 @@ export default function ComparisonCard({
             {
                 label: "肤色表现",
                 icon: Palette,
-                tone: "gold",
                 previous: prev.dimensions?.skinTone,
                 current: dimensions?.skinTone?.score,
                 unit: "分",
@@ -143,7 +137,6 @@ export default function ComparisonCard({
             {
                 label: "综合评分",
                 icon: Gauge,
-                tone: "azure",
                 previous: prev.score,
                 current: score,
                 unit: "分",
@@ -151,7 +144,6 @@ export default function ComparisonCard({
             {
                 label: "肌肤年龄",
                 icon: Hourglass,
-                tone: "success",
                 previous: prev.skinAge,
                 current: skinAge,
                 unit: "岁",
@@ -160,7 +152,6 @@ export default function ComparisonCard({
             {
                 label: "肤质类型",
                 icon: Layers,
-                tone: "gold",
                 previous: null,
                 current: null,
                 textValue: curLabel,
@@ -197,14 +188,19 @@ export default function ComparisonCard({
             </p>
 
             <div className="mt-3.5 grid gap-2.5 sm:grid-cols-3 md:gap-4">
-                {metrics.map((metric) => {
+                {metrics.map((metric, index) => {
                     const Icon = metric.icon;
-                    const tone = TREND_TONES[metric.tone];
                     return (
-                        <div key={metric.label} className={cn("flex flex-col rounded-[24px] p-4 md:p-5", tone.card)}>
+                        <div
+                            key={metric.label}
+                            className={cn(
+                                "flex flex-col rounded-[24px] p-4 md:p-5",
+                                TREND_CARD_TONES[index % TREND_CARD_TONES.length],
+                            )}
+                        >
                             <div className="flex items-center justify-between gap-3">
                                 <div className="flex min-w-0 items-center gap-2">
-                                    <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-card/75", tone.icon)}>
+                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-card/75 text-brand-bronze-dark">
                                         <Icon className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
                                     </span>
                                     <p className="truncate text-[14px] font-medium leading-[1.5] text-brand-charcoal">{metric.label}</p>

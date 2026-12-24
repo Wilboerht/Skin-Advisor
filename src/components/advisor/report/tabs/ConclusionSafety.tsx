@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import type { SafetyNotes } from "@/lib/report-safety";
 import { SafetyPanel } from "@/components/advisor/SafetyPanel";
 import { cn } from "@/lib/utils";
+import { REPORT_CARD_SHADOW_CLASS } from "@/components/advisor/report/ReportPanel";
 
 interface ConclusionSafetyProps {
     notes?: SafetyNotes;
@@ -21,7 +22,7 @@ export function ConclusionSafety({ notes }: ConclusionSafetyProps) {
 
     return (
         <section aria-label="安全摘要" className="mx-auto mt-8 w-full max-w-[1200px] px-4 sm:px-6 md:mt-16 md:px-10">
-            <div className="rounded-[24px] bg-card shadow-[0_18px_50px_-42px_rgba(0,38,62,0.45)] md:rounded-[28px]">
+            <div className={cn("rounded-[24px] border border-brand-border/50 bg-card md:rounded-[28px]", REPORT_CARD_SHADOW_CLASS)}>
                 <button
                     type="button"
                     onClick={() => setOpen((value) => !value)}

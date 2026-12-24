@@ -30,7 +30,6 @@ interface ReportPageProps {
     previousSummary?: PreviousTestSummary | null;
     sessionId?: string;
     onOpenDiary?: () => void;
-    reTestBlockedReason?: "login" | "daily" | "lifetime" | null;
     onBackToCertificate: () => void;
     onProductClick?: (productId: string) => void;
     onLogin?: () => void;
@@ -53,7 +52,6 @@ export default function ReportPage({
     previousSummary,
     sessionId,
     onOpenDiary,
-    reTestBlockedReason,
     onBackToCertificate,
     onProductClick,
     onLogin,
@@ -164,7 +162,8 @@ export default function ReportPage({
     const panelTitle = TAB_LABELS[activeTab];
 
     return (
-        <div className="w-full">
+        // 结论页末尾是紧贴页脚的反馈条，不再额外加底部留白；其他页由内容底部留白与页脚分隔
+        <div className={activeTab === "conclusion" ? "w-full" : "w-full pb-6 md:pb-10"}>
             <ReportHeader
                 nickname={nickname}
                 skinStateValue={result.skinState}
@@ -262,15 +261,17 @@ export default function ReportPage({
                 <RoutineRetest
                     retestFocus={retestFocus}
                     onAddRetestReminder={handleAddRetestReminder}
-                    reTestBlockedReason={reTestBlockedReason}
                 />
             )}
 
-            <div className="mt-6 w-full bg-[#E9EEF4]">
-                <div className="mx-auto flex min-h-[52px] w-full max-w-[1200px] items-center px-4 py-3 sm:px-6 md:px-10">
-                    <ReportFeedback sessionId={sessionId} compact />
+            {/* 整份报告准确度反馈只在「结论与评分」页展示，避免在其他分区重复出现 */}
+            {activeTab === "conclusion" && (
+                <div className="mt-6 w-full bg-[#E9EEF4]">
+                    <div className="mx-auto flex min-h-[52px] w-full max-w-[1200px] items-center px-4 py-3 sm:px-6 md:px-10">
+                        <ReportFeedback sessionId={sessionId} compact />
+                    </div>
                 </div>
-            </div>
+            )}
         </div>
     );
 }

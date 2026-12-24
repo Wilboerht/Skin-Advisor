@@ -1607,7 +1607,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 )}
 
                                 {/* Main Content（layout 已提供唯一 <main> 地标，这里用 div 避免嵌套）。 */}
-                                {/* 纵向撑满剩余视口：内容不足一屏（如加载中/短报告）时页脚仍贴底，长报告正常随内容滚动 */}
+                                {/* 纵向撑满剩余视口：内容不足一屏时页脚仍贴底；间距由各标签页内容底部统一控制 */}
                                 <div className="flex w-full flex-1 flex-col">
                                     <section aria-label="测肤报告（第二面）" className="flex flex-1 flex-col">
                                         <ReportPage
@@ -1616,7 +1616,6 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             nickname={userNickname}
                                             previousSummary={prevSum || null}
                                             sessionId={sessionId}
-                                            reTestBlockedReason={reTestBlockedReason}
                                             onBackToCertificate={handleOpenCover}
                                             onOpenDiary={() => navPush("/account?tab=diary")}
                                             onProductClick={(productId) => {

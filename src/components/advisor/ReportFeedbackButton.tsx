@@ -102,10 +102,10 @@ export function ReportFeedbackButton({ sessionId, targetType, targetKey, targetL
                 type="button"
                 onClick={submitted ? revoke : submit}
                 disabled={pending}
-                className={className || "inline-flex items-center gap-1 text-[11px] text-[var(--color-brand-ink-soft)] transition-colors hover:text-[var(--color-brand-charcoal-light)] disabled:opacity-60"}
-                aria-label={submitted ? "撤销这条不准确反馈" : "标记这条判断不准确"}
+                className={className || "inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[12px] leading-none text-brand-ink-soft transition-colors hover:bg-brand-surface-warm hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"}
+                aria-label={submitted ? "撤销这条不准确的反馈" : "反馈这条判断不准确"}
             >
-                <CircleHelp className="h-3 w-3" strokeWidth={1.8} />
+                <CircleHelp className="h-3.5 w-3.5" strokeWidth={1.7} />
                 {pending ? "提交中…" : submitted ? "已反馈 · 撤销" : "哪里不准？"}
             </button>
             <FeedbackReasonDialog

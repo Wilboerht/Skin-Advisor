@@ -3,6 +3,8 @@
 import { ListChecks, Sparkles, Target } from "lucide-react";
 import type { ComprehensiveResult } from "@/lib/analysis-result";
 import type { ConsultantIssue } from "@/lib/advisor-utils";
+import { SEVERITY_BADGE_STYLES } from "@/lib/severity-badge";
+import { cn } from "@/lib/utils";
 
 interface ReportSummaryProps {
     result: ComprehensiveResult;
@@ -62,7 +64,12 @@ export function ReportSummary({ result }: ReportSummaryProps) {
                         <>
                             <p className="mt-3.5 flex flex-wrap items-center gap-2 text-[14px] font-medium leading-[1.6] text-brand-charcoal md:mt-4">
                                 {topIssue.title}
-                                <span className="rounded-full bg-[#EADFCE] px-2.5 py-1 text-[11px] font-medium leading-none text-brand-bronze-dark">
+                                <span
+                                    className={cn(
+                                        "rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none",
+                                        SEVERITY_BADGE_STYLES[topIssue.severity] ?? SEVERITY_BADGE_STYLES.mild,
+                                    )}
+                                >
                                     {SEVERITY_LABELS[topIssue.severity]}
                                 </span>
                             </p>

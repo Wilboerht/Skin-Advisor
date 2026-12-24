@@ -2,7 +2,6 @@
 
 import { Info, Sparkles } from "lucide-react";
 import { SKIN_STATE_LABELS } from "@/lib/skin-state";
-import { FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
 
 // 两页切换 tab：样式对齐主站用户中心「安全中心」的分段标签（胶囊容器 + 选中浅底）
 const RESULT_PAGE_TABS = [
@@ -54,9 +53,6 @@ export function ResultFooter() {
             <p className="flex w-full items-start justify-start gap-1.5 text-left text-xs font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground">
                 <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
                 <span>AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方</span>
-            </p>
-            <p suppressHydrationWarning className={FOOTER_TEXT_CLASS}>
-                © {new Date().getFullYear()} NIHPLOD. All Rights Reserved.
             </p>
         </div>
     );

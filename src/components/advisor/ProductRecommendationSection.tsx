@@ -64,8 +64,9 @@ export function ProductRecommendationSection({
             let dimensionLink: ProductCardData['dimensionLink'] = null;
             if (faceAnalysis?.dimensions) {
                 const categoryToDimension: Record<string, string> = {
-                    // 与后台 admin CATEGORY_OPTIONS 严格对齐
+                    // 与后台 admin CATEGORY_OPTIONS 对齐，并兼容历史数据中的「精华」类目
                     '精华露': 'radiance',
+                    '精华': 'radiance',
                     '面霜': 'waterOil',
                     '洁面': 'waterOil',
                     '护理油': 'waterOil',
@@ -117,29 +118,53 @@ export function ProductRecommendationSection({
 
     if (layout === "grid") {
         return (
-            <section id="product-recommendation" className={cn("relative w-full", className)}>
+            <section
+                id="product-recommendation"
+                aria-labelledby="product-recommendation-title"
+                className={cn("relative w-full", className)}
+            >
                 <div className="mx-auto w-full max-w-[1040px]">
-                <div className="mb-5 md:mb-6">
-                    <h3 className="text-[18px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]">为您甄选的护理组合</h3>
-                    <p className="mt-1.5 text-[12px] font-light leading-[1.7] text-brand-ink-soft">方案中每一步护理，这里是为你对应好的具体选择</p>
+                <div className="mb-4 flex items-end justify-between gap-3 md:mb-5">
+                    <div className="min-w-0">
+                        <h3
+                            id="product-recommendation-title"
+                            className="text-[18px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]"
+                        >
+                            为你甄选的护理组合
+                        </h3>
+                        <p className="mt-1.5 text-[12px] font-light leading-[1.7] text-brand-ink-soft">方案中的每一步护理，都为你对应好了具体选择</p>
+                    </div>
+                    {!isLoading && processedProducts.length > 0 && (
+                        <span className="shrink-0 pb-0.5 text-[12px] font-light tabular-nums text-brand-ink-soft/80">
+                            共 {processedProducts.length} 款
+                        </span>
+                    )}
                 </div>
 
                 {isLoading ? (
-                    <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-8">
                         {[0, 1, 2].map((i) => (
-                            <div key={i} className="space-y-3">
-                                <div className="aspect-[5/4] w-full animate-pulse rounded-[24px] bg-brand-charcoal/[0.06] sm:aspect-square" />
-                                <div className="h-5 w-2/3 animate-pulse rounded bg-brand-charcoal/[0.06]" />
-                                <div className="h-3 w-full animate-pulse rounded bg-brand-charcoal/[0.04]" />
+                            <div key={i} className="flex flex-col rounded-[24px] bg-brand-surface-warm/65 p-4 md:p-5">
+                                <div className="aspect-[4/3] w-full animate-pulse rounded-[18px] bg-card/70 md:rounded-[20px]" />
+                                <div className="mt-4 space-y-2">
+                                    <div className="h-5 w-2/3 animate-pulse rounded bg-brand-charcoal/[0.06]" />
+                                    <div className="h-3 w-1/2 animate-pulse rounded bg-brand-charcoal/[0.05]" />
+                                    <div className="h-3 w-full animate-pulse rounded bg-brand-charcoal/[0.04]" />
+                                    <div className="h-3 w-4/5 animate-pulse rounded bg-brand-charcoal/[0.04]" />
+                                    <div className="flex items-center justify-between gap-2 pt-2">
+                                        <div className="h-5 w-14 animate-pulse rounded bg-brand-charcoal/[0.06]" />
+                                        <div className="h-10 w-24 animate-pulse rounded-full bg-brand-charcoal/[0.05]" />
+                                    </div>
+                                </div>
                             </div>
                         ))}
                     </div>
                 ) : processedProducts.length === 0 ? (
-                    <div className="rounded-[24px] bg-[#F1EEE9] px-5 py-7 text-center text-[13px] leading-[1.85] text-brand-ink-soft">
+                    <div className="rounded-[24px] bg-brand-surface-warm/65 px-5 py-7 text-center text-[13px] leading-[1.85] text-brand-ink-soft">
                         本次暂未匹配到合适的产品，可先咨询专属顾问。
                     </div>
                 ) : (
-                    <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
+                    <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-8">
                         {processedProducts.map((product, index) => (
                             <ProductCard
                                 key={product.id}

@@ -11,6 +11,9 @@ interface ReportPanelProps {
     className?: string;
 }
 
+export const REPORT_CARD_SHADOW_CLASS =
+    "shadow-[0_1px_2px_rgba(23,62,85,0.05),0_10px_24px_-22px_rgba(23,62,85,0.18)]";
+
 /**
  * 报告内容面板：设计稿的“文件夹页签 + 大圆角浅色卡片”。
  */
@@ -31,7 +34,8 @@ export function ReportPanel({ id, title, children, className }: ReportPanelProps
             className={cn("relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-10", outerSpacing, className)}
         >
             <div className={cn(
-                "relative rounded-[28px] bg-brand-dialog px-5 pb-7 shadow-[0_18px_60px_-42px_rgba(0,38,62,0.28)] md:rounded-[48px] md:px-12 md:pb-14 lg:px-12 lg:pb-16",
+                "relative rounded-[28px] border border-brand-border/45 bg-brand-dialog px-5 pb-7 md:rounded-[48px] md:px-12 md:pb-14 lg:px-12 lg:pb-16",
+                REPORT_CARD_SHADOW_CLASS,
                 contentPadding,
             )}>
                 <div className="absolute left-10 top-0 hidden -translate-y-1/2 rounded-t-[20px] bg-brand-dialog px-9 py-3.5 text-[22px] font-semibold tracking-[0.02em] text-brand-primary md:block">

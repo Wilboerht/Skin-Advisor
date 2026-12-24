@@ -95,8 +95,8 @@ export default function ResultCards({
                     </div>
                     {scoreBand && (
                         <span
-                            className="mt-2 w-fit whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium leading-none"
-                            style={{ color: scoreBand.color, background: scoreBand.background }}
+                            className="mt-2 w-fit whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none"
+                            style={{ color: scoreBand.color, background: scoreBand.background, borderColor: scoreBand.border }}
                         >
                             {scoreBand.label}
                         </span>

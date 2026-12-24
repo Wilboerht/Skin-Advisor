@@ -257,12 +257,16 @@ function ReportProductCard({
             initial={reduceMotion ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05, duration: reduceMotion ? 0 : 0.3 }}
-            className="flex h-full min-w-0 flex-col"
+            onClick={openDetail}
+            className="flex h-full min-w-0 cursor-pointer flex-col rounded-[24px] bg-brand-surface-warm/65 p-4 transition-colors active:bg-brand-surface-warm sm:active:bg-transparent md:p-5"
         >
             <button
                 type="button"
-                onClick={openDetail}
-                className="group relative aspect-[5/4] w-full cursor-pointer overflow-hidden rounded-[24px] bg-[#F1EEE9] sm:aspect-square"
+                onClick={(e) => {
+                    e.stopPropagation();
+                    openDetail();
+                }}
+                className="group relative aspect-square w-full shrink-0 cursor-pointer overflow-hidden rounded-[18px] border border-white/70 bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:rounded-[20px]"
                 aria-label={`查看${product.name}详情`}
             >
                 <ProductImage
@@ -272,35 +276,45 @@ function ReportProductCard({
                     compact
                     fit="contain"
                     priority={index < 3}
+                    sizes="(max-width: 639px) 90vw, (max-width: 1023px) 46vw, 33vw"
                 />
             </button>
 
-            <h4 className="mt-4 line-clamp-2 text-[16px] font-semibold leading-[1.45] text-brand-primary md:text-[18px] pc:text-[20px]">
-                {product.name}
-            </h4>
+            <div className="mt-4 flex min-w-0 flex-1 flex-col">
+                <h4 className="line-clamp-2 text-[16px] font-semibold leading-[1.45] text-brand-primary md:text-[17px] pc:text-[18px]">
+                    {product.name}
+                </h4>
 
-            {product.dimensionLink && (
-                <span className="mt-2 w-fit rounded-full bg-[#EAE3D9] px-2.5 py-1 text-[11px] font-medium leading-none text-brand-bronze-dark">
-                    针对 {product.dimensionLink.dimension} {product.dimensionLink.score} 分
-                </span>
-            )}
+                {product.dimensionLink && (
+                    <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[12px] font-light leading-[1.6] text-brand-ink-soft">
+                        <span>针对 {product.dimensionLink.dimension}</span>
+                        <span aria-hidden="true" className="text-brand-ink-soft/40">·</span>
+                        <span>
+                            <span className="font-medium tabular-nums text-brand-charcoal">{product.dimensionLink.score}</span> 分
+                        </span>
+                    </p>
+                )}
 
-            <p className="mt-2.5 line-clamp-4 text-[13px] leading-[1.85] text-brand-charcoal-light md:mt-3">
-                {product.reason}
-            </p>
+                <p className="mt-1.5 line-clamp-3 text-[12.5px] leading-[1.8] text-brand-ink-soft md:line-clamp-4 md:text-[13px]">
+                    {product.reason}
+                </p>
 
-            <div className="mt-auto flex items-center justify-between gap-3 pt-4 md:pt-5">
-                <span className="text-[22px] font-semibold leading-none tabular-nums text-brand-primary md:text-[24px]">
-                    {formatPrice(product.price)}
-                </span>
-                <button
-                    type="button"
-                    onClick={openDetail}
-                    className="inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-4 text-[13px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                    查看详情
-                    <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-                </button>
+                <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+                    <span className="text-[18px] font-semibold leading-none tabular-nums text-brand-charcoal md:text-[20px]">
+                        {formatPrice(product.price)}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            openDetail();
+                        }}
+                        className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full bg-brand-selected px-4 text-[13px] font-medium text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        查看详情
+                        <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                    </button>
+                </div>
             </div>
         </m.div>
     );
@@ -454,6 +468,7 @@ function ProductImage({
     compact = false,
     fit = "cover",
     priority = false,
+    sizes = "(max-width: 1023px) 120px, (max-width: 1200px) 33vw, 25vw",
 }: {
     product: ProductCardData;
     imageError: boolean;
@@ -461,6 +476,7 @@ function ProductImage({
     compact?: boolean;
     fit?: "cover" | "contain";
     priority?: boolean;
+    sizes?: string;
 }) {
     // 与产品详情弹窗保持一致：本地图片与外链 https 图均绕过 Next.js 图片优化器
     // 原因：/uploads/ 图片在 standalone 构建中被排除，由 Nginx 直接 alias；
@@ -490,7 +506,7 @@ function ProductImage({
                 alt={product.name}
                 fill
                 className={fit === "contain" ? "object-contain" : "object-cover"}
-                sizes="(max-width: 1023px) 120px, (max-width: 1200px) 33vw, 25vw"
+                sizes={sizes}
                 unoptimized={isUnoptimized}
                 priority={priority}
                 onError={onImageError}
