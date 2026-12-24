@@ -72,23 +72,23 @@ export default function ResultCards({
     const isQuestionnaireOnly = dataSource === 'questionnaire';
 
     return (
-        <section className="grid items-center gap-8 lg:grid-cols-[0.9fr_1.8fr] lg:gap-14" aria-label={`${nickname || '用户'}的肤质检测结果`}>
-            <div className="max-w-[280px]">
-                <p className="text-[14px] leading-[1.9] text-brand-charcoal">
+        <section className="grid items-center gap-6 lg:grid-cols-[0.9fr_1.8fr] lg:gap-14" aria-label={`${nickname || '用户'}的肤质检测结果`}>
+            <div className="max-w-none md:max-w-[280px]">
+                <p className="text-[13.5px] leading-[1.85] text-brand-charcoal">
                     {isQuestionnaireOnly
                         ? '基于您的问卷回答，为您梳理肤质类型、关注方向与护理重点。'
                         : '基于面部影像十维检测与您的问卷数据，全方位解析您的肌肤状态。'}
                 </p>
-                <p className="mt-3 text-[12px] leading-[1.8] text-brand-ink-soft">
+                <p className="mt-2 text-[12px] leading-[1.75] text-brand-ink-soft">
                     {SCORE_DIRECTION_HINT}
                 </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="flex min-h-[160px] flex-col rounded-[20px] bg-[#F4EFE7] p-5">
-                    <p className="text-[12px] font-medium text-brand-ink-soft">综合评分</p>
-                    <div className="mt-6 flex items-baseline gap-1">
-                        <span className="text-[34px] font-bold leading-none text-brand-charcoal">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="flex min-h-[146px] flex-col rounded-[20px] bg-[#F4EFE7] p-5 md:min-h-[160px]">
+                    <p className="text-[12px] font-medium tracking-[0.01em] text-brand-ink-soft">综合评分</p>
+                    <div className="mt-5 flex items-baseline gap-1 md:mt-6">
+                        <span className="text-[34px] font-bold leading-none tabular-nums text-brand-charcoal">
                             {score === undefined ? '-' : <AnimatedNumber value={score} />}
                         </span>
                         {score !== undefined && <span className="text-[12px] text-brand-ink-soft">分</span>}
@@ -103,10 +103,10 @@ export default function ResultCards({
                     )}
                 </div>
 
-                <div className="flex min-h-[160px] flex-col rounded-[20px] bg-[#F5F1EA] p-5">
-                    <p className="text-[12px] font-medium text-brand-ink-soft">肌肤年龄</p>
-                    <div className="mt-6 flex items-baseline gap-1">
-                        <span className="text-[26px] font-bold leading-none text-brand-charcoal">
+                <div className="flex min-h-[146px] flex-col rounded-[20px] bg-[#F5F1EA] p-5 md:min-h-[160px]">
+                    <p className="text-[12px] font-medium tracking-[0.01em] text-brand-ink-soft">肌肤年龄</p>
+                    <div className="mt-5 flex items-baseline gap-1 md:mt-6">
+                        <span className="text-[26px] font-bold leading-none tabular-nums text-brand-charcoal">
                             {skinAge === undefined ? '-' : <>约 <AnimatedNumber value={skinAge} /></>}
                         </span>
                         {skinAge !== undefined && <span className="text-[12px] text-brand-ink-soft">岁</span>}
@@ -123,16 +123,28 @@ export default function ResultCards({
                     )}
                 </div>
 
-                <div className="flex min-h-[160px] flex-col rounded-[20px] bg-[#E8E0D4] p-5">
-                    <p className="text-[12px] font-medium text-brand-ink-soft">肤质类型</p>
-                    <p className="mt-6 text-[20px] font-bold leading-[1.35] text-brand-charcoal line-clamp-3">
-                        {skinTypeLabel || '-'}
+                <div className="flex min-h-[146px] flex-col rounded-[20px] bg-[#EAE0D4] p-5 md:min-h-[160px]">
+                    <p className="text-[12px] font-medium tracking-[0.01em] text-brand-ink-soft">肤质类型</p>
+                    <p className="mt-5 text-[18px] font-semibold leading-[1.4] text-brand-charcoal line-clamp-3 md:mt-6 md:text-[20px]">
+                        {skinTypeLabel ? (
+                            skinTypeLabel.includes(" · ") ? (
+                                skinTypeLabel.split(" · ").map((part, index, parts) => (
+                                    <span key={`${part}-${index}`} className="block">
+                                        {part}{index < parts.length - 1 ? " ·" : ""}
+                                    </span>
+                                ))
+                            ) : (
+                                skinTypeLabel
+                            )
+                        ) : (
+                            '-'
+                        )}
                     </p>
                 </div>
 
-                <div className="flex min-h-[160px] flex-col rounded-[20px] bg-[#E1D7CA] p-5">
-                    <p className="text-[12px] font-medium text-brand-ink-soft">主要关注</p>
-                    <p className="mt-6 text-[20px] font-bold leading-[1.35] text-brand-charcoal line-clamp-3">
+                <div className="flex min-h-[146px] flex-col rounded-[20px] bg-[#E6DBCB] p-5 md:min-h-[160px]">
+                    <p className="text-[12px] font-medium tracking-[0.01em] text-brand-ink-soft">主要关注</p>
+                    <p className="mt-5 text-balance text-[18px] font-semibold leading-[1.4] text-brand-charcoal line-clamp-3 md:mt-6 md:text-[20px]">
                         {concernsLabel || '暂无重点'}
                     </p>
                 </div>

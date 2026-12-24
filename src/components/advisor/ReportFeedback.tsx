@@ -85,36 +85,32 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
     if (compact) {
         return (
             <>
-                <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-brand-ink-soft">
-                    <span>这份报告准确吗？</span>
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-[12px] text-brand-ink-soft">
+                    <span className="mr-0.5">这份报告准确吗？</span>
                     {submitted && <span role="status" className="text-brand-success">已收到反馈，感谢</span>}
-                    <button
-                        type="button"
-                        disabled={pending !== null}
-                        onClick={() => submit("accurate")}
-                        aria-pressed={submitted === "accurate"}
-                        className="inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-[11px] text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal disabled:opacity-50"
-                    >
-                        准确
-                    </button>
-                    <button
-                        type="button"
-                        disabled={pending !== null}
-                        onClick={() => submit("inaccurate")}
-                        aria-pressed={submitted === "inaccurate"}
-                        className="inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-[11px] text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal disabled:opacity-50"
-                    >
-                        不准确
-                    </button>
-                    <button
-                        type="button"
-                        disabled={pending !== null}
-                        onClick={() => submit("unsure")}
-                        aria-pressed={submitted === "unsure"}
-                        className="inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-[11px] text-brand-ink-soft transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal disabled:opacity-50"
-                    >
-                        不确定
-                    </button>
+                    {([
+                        { value: "accurate", label: "准确" },
+                        { value: "inaccurate", label: "不准确" },
+                        { value: "unsure", label: "不确定" },
+                    ] as const).map((option) => {
+                        const selected = submitted === option.value;
+                        return (
+                            <button
+                                key={option.value}
+                                type="button"
+                                disabled={pending !== null}
+                                onClick={() => submit(option.value)}
+                                aria-pressed={selected}
+                                className={`inline-flex h-8 cursor-pointer items-center rounded-full border px-3.5 text-[12px] transition-colors disabled:opacity-50 ${
+                                    selected
+                                        ? "border-brand-bronze/25 bg-brand-selected font-medium text-brand-charcoal"
+                                        : "border-brand-border/70 bg-card/60 font-normal text-brand-charcoal-light hover:bg-brand-surface-warm hover:text-brand-charcoal"
+                                }`}
+                            >
+                                {option.label}
+                            </button>
+                        );
+                    })}
                 </div>
                 <FeedbackReasonDialog
                     open={reasonOpen}
