@@ -119,27 +119,27 @@ export function ProductRecommendationSection({
         return (
             <section id="product-recommendation" className={cn("relative w-full", className)}>
                 <div className="mx-auto w-full max-w-[1040px]">
-                <div className="mb-6">
-                    <h3 className="text-[20px] font-semibold text-brand-primary">为您甄选的护理组合</h3>
-                    <p className="mt-2 text-[12px] text-brand-ink-soft">方案中每一步护理，这里是为你对应好的具体选择</p>
+                <div className="mb-5 md:mb-6">
+                    <h3 className="text-[18px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]">为您甄选的护理组合</h3>
+                    <p className="mt-1.5 text-[12px] font-light leading-[1.7] text-brand-ink-soft">方案中每一步护理，这里是为你对应好的具体选择</p>
                 </div>
 
                 {isLoading ? (
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                         {[0, 1, 2].map((i) => (
                             <div key={i} className="space-y-3">
-                                <div className="aspect-square w-full animate-pulse rounded-[18px] bg-brand-charcoal/[0.06]" />
+                                <div className="aspect-[5/4] w-full animate-pulse rounded-[24px] bg-brand-charcoal/[0.06] sm:aspect-square" />
                                 <div className="h-5 w-2/3 animate-pulse rounded bg-brand-charcoal/[0.06]" />
                                 <div className="h-3 w-full animate-pulse rounded bg-brand-charcoal/[0.04]" />
                             </div>
                         ))}
                     </div>
                 ) : processedProducts.length === 0 ? (
-                    <div className="rounded-[20px] bg-[#F1EEE9] px-6 py-8 text-center text-[13px] text-brand-ink-soft">
+                    <div className="rounded-[24px] bg-[#F1EEE9] px-5 py-7 text-center text-[13px] leading-[1.85] text-brand-ink-soft">
                         本次暂未匹配到合适的产品，可先咨询专属顾问。
                     </div>
                 ) : (
-                    <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
                         {processedProducts.map((product, index) => (
                             <ProductCard
                                 key={product.id}

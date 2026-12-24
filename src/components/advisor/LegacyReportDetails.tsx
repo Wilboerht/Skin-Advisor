@@ -18,19 +18,19 @@ export function LegacyReportDetails({ result }: LegacyReportDetailsProps) {
 
     return (
         <section aria-label="旧版报告详情">
-            <h4 className="mb-3 border-b border-[var(--color-brand-charcoal)]/20 pb-2 text-base font-medium text-[var(--color-brand-charcoal)]">
-                旧版报告详情 <span className="text-xs lg:text-base">（Legacy Report）</span>
+            <h4 className="mb-4 text-[18px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]">
+                旧版报告详情 <span className="text-[12px] font-light text-brand-ink-soft">（Legacy Report）</span>
             </h4>
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2 md:gap-4">
                 {details.length > 0 && (
-                    <div className="rounded-xl border border-[var(--color-brand-charcoal)]/10 bg-card/65 p-4">
-                        <p className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[var(--color-brand-charcoal)]">
-                            <BookOpen className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    <div className="rounded-[24px] bg-[#EFEAE2] p-5">
+                        <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium leading-[1.5] text-brand-primary">
+                            <BookOpen className="h-4 w-4 text-brand-bronze-dark" strokeWidth={1.7} aria-hidden="true" />
                             分析详情
                         </p>
-                        <ul className="space-y-1.5">
+                        <ul className="space-y-2">
                             {details.map((item, index) => (
-                                <li key={`legacy-detail-${index}`} className="text-[12px] leading-[1.75] text-[var(--color-brand-charcoal-light)]">
+                                <li key={`legacy-detail-${index}`} className="text-[13px] leading-[1.85] text-brand-charcoal-light">
                                     {item}
                                 </li>
                             ))}
@@ -38,11 +38,11 @@ export function LegacyReportDetails({ result }: LegacyReportDetailsProps) {
                     </div>
                 )}
                 {tips.length > 0 && (
-                    <div className="rounded-xl border border-[var(--color-brand-charcoal)]/10 bg-card/65 p-4">
-                        <p className="mb-2 text-[12px] font-medium text-[var(--color-brand-charcoal)]">生活建议</p>
-                        <ul className="space-y-1.5">
+                    <div className="rounded-[24px] bg-[#EFEAE2] p-5">
+                        <p className="mb-2 text-[13px] font-medium leading-[1.5] text-brand-primary">生活建议</p>
+                        <ul className="space-y-2">
                             {tips.map((item, index) => (
-                                <li key={`legacy-tip-${index}`} className="text-[12px] leading-[1.75] text-[var(--color-brand-charcoal-light)]">
+                                <li key={`legacy-tip-${index}`} className="text-[13px] leading-[1.85] text-brand-charcoal-light">
                                     {item}
                                 </li>
                             ))}

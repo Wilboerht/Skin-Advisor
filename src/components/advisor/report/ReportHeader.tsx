@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ChevronLeft, Sparkles } from "lucide-react";
 import { SKIN_STATE_LABELS } from "@/lib/skin-state";
 import { cn } from "@/lib/utils";
@@ -56,8 +56,16 @@ export function ReportHeader({
     const date = formatDate(analyzedAt);
     const sourceLabel = dataSource === "questionnaire" ? "仅问卷" : "面部影像 + 问卷";
     const coverage = scoredDimensions !== undefined && totalDimensions !== undefined
-        ? `基于 ${scoredDimensions}/${totalDimensions} 个有效维度`
+        ? `${scoredDimensions}/${totalDimensions} 个有效维度`
         : null;
+
+    useEffect(() => {
+        const el = tabRefs.current[activeTab];
+        const list = el?.parentElement;
+        if (!el || !list) return;
+        const targetLeft = el.offsetLeft - (list.clientWidth - el.offsetWidth) / 2;
+        list.scrollTo({ left: Math.max(0, targetLeft), behavior: "auto" });
+    }, [activeTab, tabs]);
 
     const moveTab = (direction: 1 | -1) => {
         const index = tabs.findIndex((tab) => tab.id === activeTab);
@@ -69,44 +77,62 @@ export function ReportHeader({
 
     return (
         <>
-            <div className="relative mx-auto flex w-full max-w-[1200px] flex-col items-center px-4 pt-6 sm:px-6 md:px-10 md:pt-14">
-                <button
-                    type="button"
-                    onClick={onBackToCertificate}
-                    className="mb-4 inline-flex cursor-pointer items-center gap-1.5 self-start text-[13px] font-light text-brand-ink-soft transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:absolute md:left-10 md:top-[54px] md:mb-0"
-                >
-                    <ChevronLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
-                    返回测肤证书
-                </button>
-
-                <h1 className="flex flex-wrap items-center justify-center gap-2 text-center text-[18px] font-medium leading-[1.5] tracking-[0.02em] text-brand-charcoal-light text-balance md:text-[20px]">
-                    <Sparkles className="h-4 w-4 shrink-0 md:h-5 md:w-5" strokeWidth={1.5} aria-hidden="true" />
-                    {nickname}的专属肌智派在线测肤报告
-                    {skinStateLabel && (
-                        <span className="inline-flex h-[22px] items-center rounded-full bg-brand-selected px-2.5 text-[11px] font-medium text-brand-charcoal">
-                            {skinStateLabel}
-                        </span>
-                    )}
-                </h1>
-
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-[12px] font-light leading-[1.7] text-brand-ink-soft md:mt-6 md:gap-x-2.5">
-                    <span>{sourceLabel}</span>
-                    {coverage && (
-                        <>
-                            <span aria-hidden="true" className="text-brand-border">·</span>
-                            <span>{coverage}</span>
-                        </>
-                    )}
+            <div className="relative mx-auto flex w-full max-w-[1200px] flex-col items-center px-4 pt-5 sm:px-6 md:px-10 md:pt-14">
+                <div className="flex w-full items-center justify-between gap-3">
+                    <button
+                        type="button"
+                        onClick={onBackToCertificate}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-sm text-sm font-normal text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:absolute md:left-10 md:top-[54px]"
+                    >
+                        <ChevronLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                        返回测肤证书
+                    </button>
                     {date && (
-                        <>
-                            <span aria-hidden="true" className="text-brand-border">·</span>
-                            <span>测肤日期 {date}</span>
-                        </>
+                        <time
+                            dateTime={analyzedAt ?? undefined}
+                            aria-label={`测肤日期 ${date}`}
+                            className="shrink-0 text-[12px] font-light leading-none tabular-nums tracking-[0.02em] text-brand-ink-soft md:hidden"
+                        >
+                            {date}
+                        </time>
                     )}
+                </div>
+
+                <div className="mt-5 flex w-full flex-col items-center md:mt-0">
+                    <h1 className="flex flex-wrap items-center justify-center text-center text-[18px] font-medium leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[20px]">
+                        <span className="inline-flex items-center gap-1.5">
+                            <Sparkles className="h-4 w-4 shrink-0 md:h-5 md:w-5" strokeWidth={1.5} aria-hidden="true" />
+                            {nickname}的专属
+                        </span>
+                        <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                            肌智派在线测肤报告
+                            {skinStateLabel && (
+                                <span className="inline-flex h-[22px] items-center rounded-full bg-brand-selected px-2.5 text-[11px] font-medium leading-none text-brand-charcoal">
+                                    {skinStateLabel}
+                                </span>
+                            )}
+                        </span>
+                    </h1>
+
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[12px] font-light leading-[1.6] text-brand-ink-soft md:mt-6 md:gap-x-2.5 md:gap-y-1.5 md:leading-[1.7]">
+                        <span className="whitespace-nowrap">{sourceLabel}</span>
+                        {coverage && (
+                            <>
+                                <span aria-hidden="true" className="text-brand-border">·</span>
+                                <span className="whitespace-nowrap">{coverage}</span>
+                            </>
+                        )}
+                        {date && (
+                            <>
+                                <span aria-hidden="true" className="hidden text-brand-border md:inline">·</span>
+                                <span className="hidden whitespace-nowrap md:inline">测肤日期 {date}</span>
+                            </>
+                        )}
+                    </div>
                 </div>
             </div>
 
-            <div className="sticky top-0 z-30 mt-5 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
+            <div className="sticky top-0 z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
                 <div
                     role="tablist"
                     aria-label="报告分区"

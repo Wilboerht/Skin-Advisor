@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Sparkles, Target } from "lucide-react";
+import { ListChecks, Sparkles, Target } from "lucide-react";
 import type { ComprehensiveResult } from "@/lib/analysis-result";
 import type { ConsultantIssue } from "@/lib/advisor-utils";
 
@@ -40,45 +40,51 @@ export function ReportSummary({ result }: ReportSummaryProps) {
         <section aria-label="报告结论摘要">
             <div className="grid gap-3 md:grid-cols-[1.08fr_1fr_0.92fr]">
                 <div className="flex flex-col rounded-[24px] bg-[#EFEAE2] p-5 md:min-h-[260px] md:p-8">
-                    <p className="inline-flex items-center gap-1.5 text-[18px] font-medium text-brand-primary md:text-[22px]">
-                        <Sparkles className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
+                    <p className="flex items-center gap-2.5 text-[16px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-card/75 text-brand-azure">
+                            <Sparkles className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        </span>
                         整体底子
                     </p>
-                    <p className="mt-4 text-[14px] leading-[1.85] text-brand-charcoal line-clamp-7 md:mt-5 md:leading-[1.9]">
+                    <p className="mt-3.5 text-[13px] leading-[1.85] text-brand-charcoal line-clamp-7 md:mt-4 md:text-[14px]">
                         {overview}
                     </p>
                 </div>
 
                 <div className="flex flex-col rounded-[24px] bg-[#F5EFE5] p-5 md:min-h-[260px] md:p-8">
-                    <p className="inline-flex items-center gap-1.5 text-[18px] font-medium text-brand-primary md:text-[22px]">
-                        <Target className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
+                    <p className="flex items-center gap-2.5 text-[16px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-card/75 text-brand-warning">
+                            <Target className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        </span>
                         最需关注
                     </p>
                     {topIssue ? (
                         <>
-                            <p className="mt-4 flex flex-wrap items-center gap-2 text-[14px] font-medium leading-[1.7] text-brand-charcoal md:mt-5">
+                            <p className="mt-3.5 flex flex-wrap items-center gap-2 text-[14px] font-medium leading-[1.6] text-brand-charcoal md:mt-4">
                                 {topIssue.title}
-                                <span className="rounded-full bg-[#EADFCE] px-2.5 py-0.5 text-[10px] font-normal text-brand-bronze-dark">
+                                <span className="rounded-full bg-[#EADFCE] px-2.5 py-1 text-[11px] font-medium leading-none text-brand-bronze-dark">
                                     {SEVERITY_LABELS[topIssue.severity]}
                                 </span>
                             </p>
-                            <p className="mt-2.5 text-[13px] leading-[1.8] text-brand-ink-soft line-clamp-5 md:mt-3">
+                            <p className="mt-2 text-[13px] leading-[1.85] text-brand-ink-soft line-clamp-5 md:mt-2.5">
                                 {firstSentence(topIssue.observation)}
                             </p>
                         </>
                     ) : (
-                        <p className="mt-4 text-[14px] leading-[1.8] text-brand-ink-soft md:mt-5">
+                        <p className="mt-3.5 text-[13px] leading-[1.85] text-brand-ink-soft md:mt-4">
                             本次未发现需要重点关注的问题，保持基础护理即可。
                         </p>
                     )}
                 </div>
 
                 <div className="flex flex-col rounded-[24px] bg-[#E6DBCB] p-5 md:min-h-[260px] md:p-8">
-                    <p className="inline-flex items-center gap-1.5 text-[18px] font-medium text-brand-primary md:text-[22px]">
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
+                    <p className="flex items-center gap-2.5 text-[16px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-card/75 text-brand-bronze-dark">
+                            <ListChecks className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        </span>
                         接下来先做
                     </p>
-                    <p className="mt-4 text-[14px] leading-[1.85] text-brand-charcoal line-clamp-7 md:mt-5 md:leading-[1.9]">
+                    <p className="mt-3.5 text-[13px] leading-[1.85] text-brand-charcoal line-clamp-7 md:mt-4 md:text-[14px]">
                         {nextStep}
                     </p>
                 </div>

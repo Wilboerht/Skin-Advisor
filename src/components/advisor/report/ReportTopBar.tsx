@@ -84,10 +84,10 @@ export function ReportTopBar({ onReTest }: { onReTest?: () => void } = {}) {
                     <Link
                         href="/"
                         aria-label="回到首页"
-                        className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-brand-charcoal/15 bg-card/70 px-2.5 text-[11.5px] font-normal tracking-[0.03em] text-brand-charcoal transition-colors hover:border-brand-charcoal/30 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30 focus-visible:ring-offset-2 pc:h-10 pc:gap-1.5 pc:px-4 pc:text-[13px]"
+                        title="回到首页"
+                        className="inline-flex h-16 w-14 shrink-0 items-center justify-center text-brand-charcoal/75 transition-colors hover:bg-brand-charcoal/[0.04] hover:text-brand-charcoal active:bg-brand-charcoal/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal pc:h-10 pc:w-10 pc:rounded-full pc:hover:bg-brand-charcoal/[0.05] pc:active:bg-brand-charcoal/[0.08]"
                     >
-                        <House className="h-3.5 w-3.5 shrink-0 pc:h-4 pc:w-4" strokeWidth={1.7} aria-hidden="true" />
-                        回到首页
+                        <House className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
                     </Link>
                     {/* 用户头像/昵称区仅桌面端展示（原顶栏口径），移动端保留右侧首页按钮 */}
                     <div className="hidden pc:flex">

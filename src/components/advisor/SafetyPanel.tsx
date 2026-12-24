@@ -12,7 +12,7 @@ function BulletList({ items }: { items: string[] }) {
     return (
         <ul className="space-y-2">
             {items.map((item, index) => (
-                <li key={`${item}-${index}`} className="flex gap-2 text-[13px] leading-[1.8] text-brand-charcoal">
+                <li key={`${item}-${index}`} className="flex gap-2 text-[13px] leading-[1.85] text-brand-charcoal">
                     <span aria-hidden="true" className="mt-[0.7em] h-1 w-1 shrink-0 rounded-full bg-brand-ink-soft/70" />
                     <span>{item}</span>
                 </li>
@@ -33,8 +33,8 @@ function SafetyCard({
     tone: "blue" | "sand";
 }) {
     return (
-        <div className={`rounded-[22px] p-6 ${tone === "blue" ? "bg-[#E7EAF5]" : "bg-[#E9E2D8]"}`}>
-            <p className="flex items-center gap-2 text-[15px] font-medium text-brand-primary">
+        <div className={`rounded-[24px] p-5 md:p-6 ${tone === "blue" ? "bg-[#E9EEF4]" : "bg-[#E9E2D8]"}`}>
+            <p className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-primary">
                 {icon}
                 {title}
             </p>
@@ -64,15 +64,15 @@ export function SafetyPanel({ notes }: SafetyPanelProps) {
     return (
         <section aria-label="安全与成分" className="space-y-4">
             {notes.excluded.length > 0 && (
-                <div className="flex items-start gap-2 rounded-[18px] bg-[#F1ECE3] px-5 py-3 text-[12px] leading-relaxed text-brand-bronze-dark">
+                <div className="flex items-start gap-2 rounded-[18px] bg-[#F1ECE3] px-5 py-3 text-[12px] font-light leading-[1.7] text-brand-bronze-dark">
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
                     <span>已为你避开 {notes.excluded.length} 项风险成分：{notes.excluded.join("、")}</span>
                 </div>
             )}
 
             {notes.actives.length > 0 && (
-                <div className="rounded-[24px] bg-[#F1EEE9] p-6 md:p-8">
-                    <p className="flex items-center gap-2 text-[15px] font-medium text-brand-primary">
+                <div className="rounded-[24px] bg-[#F1EEE9] p-5 md:p-8">
+                    <p className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-primary">
                         <FlaskConical className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                         当前方案中的活性成分
                     </p>
@@ -90,7 +90,7 @@ export function SafetyPanel({ notes }: SafetyPanelProps) {
                         icon={<TestTube className="h-4 w-4 text-brand-bronze" strokeWidth={1.8} aria-hidden="true" />}
                         title="建立耐受 / 斑贴测试"
                     >
-                        <p className="text-[13px] leading-[1.9] text-brand-charcoal">{notes.patchTest}</p>
+                        <p className="text-[13px] leading-[1.85] text-brand-charcoal">{notes.patchTest}</p>
                     </SafetyCard>
                 )}
                 {notes.sunProtection && (
@@ -99,7 +99,7 @@ export function SafetyPanel({ notes }: SafetyPanelProps) {
                         icon={<Sun className="h-4 w-4 text-brand-bronze" strokeWidth={1.8} aria-hidden="true" />}
                         title="防晒要求"
                     >
-                        <p className="text-[13px] leading-[1.9] text-brand-charcoal">{notes.sunProtection}</p>
+                        <p className="text-[13px] leading-[1.85] text-brand-charcoal">{notes.sunProtection}</p>
                     </SafetyCard>
                 )}
                 {doctorItems.length > 0 && (

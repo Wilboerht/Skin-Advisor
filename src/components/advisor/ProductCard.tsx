@@ -262,7 +262,7 @@ function ReportProductCard({
             <button
                 type="button"
                 onClick={openDetail}
-                className="group relative aspect-square w-full cursor-pointer overflow-hidden rounded-[18px] bg-[#F1EEE9]"
+                className="group relative aspect-[5/4] w-full cursor-pointer overflow-hidden rounded-[24px] bg-[#F1EEE9] sm:aspect-square"
                 aria-label={`查看${product.name}详情`}
             >
                 <ProductImage
@@ -270,30 +270,33 @@ function ReportProductCard({
                     imageError={imageError}
                     onImageError={() => setImageError(true)}
                     compact
+                    fit="contain"
                     priority={index < 3}
                 />
             </button>
 
-            <h4 className="mt-4 line-clamp-2 text-[20px] font-semibold leading-[1.45] text-brand-primary pc:text-[23px] pc:leading-[1.4]">
+            <h4 className="mt-4 line-clamp-2 text-[16px] font-semibold leading-[1.45] text-brand-primary md:text-[18px] pc:text-[20px]">
                 {product.name}
             </h4>
 
             {product.dimensionLink && (
-                <span className="mt-2 w-fit rounded-full bg-[#EAE3D9] px-3 py-1 text-[10px] text-brand-bronze-dark">
+                <span className="mt-2 w-fit rounded-full bg-[#EAE3D9] px-2.5 py-1 text-[11px] font-medium leading-none text-brand-bronze-dark">
                     针对 {product.dimensionLink.dimension} {product.dimensionLink.score} 分
                 </span>
             )}
 
-            <p className="mt-3 line-clamp-4 text-[13px] leading-[1.8] text-brand-charcoal-light">
+            <p className="mt-2.5 line-clamp-4 text-[13px] leading-[1.85] text-brand-charcoal-light md:mt-3">
                 {product.reason}
             </p>
 
-            <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-                <span className="text-[24px] font-bold text-brand-primary">{formatPrice(product.price)}</span>
+            <div className="mt-auto flex items-center justify-between gap-3 pt-4 md:pt-5">
+                <span className="text-[22px] font-semibold leading-none tabular-nums text-brand-primary md:text-[24px]">
+                    {formatPrice(product.price)}
+                </span>
                 <button
                     type="button"
                     onClick={openDetail}
-                    className="inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-full border border-brand-charcoal/25 px-4 text-[12px] font-medium text-brand-charcoal transition-colors hover:border-brand-charcoal/50 hover:bg-brand-charcoal/[0.04]"
+                    className="inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-4 text-[13px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     查看详情
                     <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
@@ -449,12 +452,14 @@ function ProductImage({
     imageError,
     onImageError,
     compact = false,
+    fit = "cover",
     priority = false,
 }: {
     product: ProductCardData;
     imageError: boolean;
     onImageError: () => void;
     compact?: boolean;
+    fit?: "cover" | "contain";
     priority?: boolean;
 }) {
     // 与产品详情弹窗保持一致：本地图片与外链 https 图均绕过 Next.js 图片优化器
@@ -484,7 +489,7 @@ function ProductImage({
                 src={product.image}
                 alt={product.name}
                 fill
-                className="object-cover"
+                className={fit === "contain" ? "object-contain" : "object-cover"}
                 sizes="(max-width: 1023px) 120px, (max-width: 1200px) 33vw, 25vw"
                 unoptimized={isUnoptimized}
                 priority={priority}

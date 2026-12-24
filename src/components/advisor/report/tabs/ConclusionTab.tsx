@@ -27,7 +27,7 @@ export function ConclusionTab({
         .join("、") || undefined;
 
     return (
-        <div className="space-y-10 md:space-y-12">
+        <div className="space-y-8 md:space-y-12">
             <ReportSummary result={result} />
 
             <ResultCards
