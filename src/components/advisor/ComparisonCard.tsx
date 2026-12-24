@@ -2,7 +2,7 @@
 
 import { m } from "framer-motion";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Droplets, Gauge, Hourglass, Layers, Palette, Shield, type LucideIcon } from "lucide-react";
 import type { PreviousTestSummary } from "@/lib/analysis-result";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
@@ -23,10 +23,10 @@ interface ComparisonCardProps {
 
 interface TrendMetric {
     label: string;
+    icon: LucideIcon;
     previous?: number | null;
     current?: number | null;
     unit?: string;
-    background: string;
     goodWhenNegative?: boolean;
     textValue?: string | null;
 }
@@ -54,19 +54,29 @@ function DeltaFigure({ previous, current, unit, goodWhenNegative = false }: {
     unit?: string;
     goodWhenNegative?: boolean;
 }) {
+    const chipClass =
+        "inline-flex h-7 min-w-[56px] shrink-0 items-center justify-center gap-0.5 rounded-full px-2.5 text-[12px] font-medium leading-none tabular-nums";
     if (typeof previous !== "number" || typeof current !== "number") {
-        return <span className="text-[26px] font-semibold leading-none text-brand-charcoal/50">—</span>;
+        return <span className={cn(chipClass, "bg-card/80 text-brand-ink-soft/70")}>—</span>;
     }
     const raw = Math.round(current - previous);
-    const delta = Math.abs(raw) >= SCORE_NOISE_THRESHOLD ? raw : 0;
-    if (delta === 0) {
-        return <span className="text-[24px] font-semibold leading-none text-brand-charcoal/65">持平</span>;
+    if (Math.abs(raw) < SCORE_NOISE_THRESHOLD) {
+        return (
+            <span className={cn(chipClass, "bg-card/80 text-brand-ink-soft")}>
+                {raw === 0 ? "持平" : "基本持平"}
+            </span>
+        );
     }
-    const good = goodWhenNegative ? delta < 0 : delta > 0;
+    const good = goodWhenNegative ? raw < 0 : raw > 0;
     return (
-        <span className={cn("text-[26px] font-semibold leading-none tabular-nums", good ? "text-brand-success" : "text-brand-danger")}>
-            {delta > 0 ? `+${delta}` : delta}
-            <span className="ml-1 text-[12px] font-normal text-brand-ink-soft">{unit}</span>
+        <span
+            className={cn(
+                chipClass,
+                good ? "bg-brand-success/10 text-brand-success" : "bg-brand-danger/10 text-brand-danger-strong",
+            )}
+        >
+            {raw > 0 ? `+${raw}` : raw}
+            <span className="text-[11px] font-normal">{unit}</span>
         </span>
     );
 }
@@ -97,48 +107,48 @@ export default function ComparisonCard({
         ? [
             {
                 label: "水油状态",
+                icon: Droplets,
                 previous: prev.dimensions?.waterOil,
                 current: dimensions?.waterOil?.score,
                 unit: "分",
-                background: "bg-[#F4EFE7]",
             },
             {
                 label: "肌肤屏障",
+                icon: Shield,
                 previous: prev.dimensions?.sensitivity,
                 current: dimensions?.sensitivity?.score,
                 unit: "分",
-                background: "bg-[#E6DBCB]",
             },
             {
                 label: "肤色表现",
+                icon: Palette,
                 previous: prev.dimensions?.skinTone,
                 current: dimensions?.skinTone?.score,
                 unit: "分",
-                background: "bg-[#EAE0D4]",
             },
         ]
         : [
             {
                 label: "综合评分",
+                icon: Gauge,
                 previous: prev.score,
                 current: score,
                 unit: "分",
-                background: "bg-[#F4EFE7]",
             },
             {
                 label: "肌肤年龄",
+                icon: Hourglass,
                 previous: prev.skinAge,
                 current: skinAge,
                 unit: "岁",
-                background: "bg-[#E6DBCB]",
                 goodWhenNegative: true,
             },
             {
                 label: "肤质类型",
+                icon: Layers,
                 previous: null,
                 current: null,
                 textValue: curLabel,
-                background: "bg-[#EAE0D4]",
             },
         ];
 
@@ -150,54 +160,68 @@ export default function ComparisonCard({
             aria-label="与上次测肤对比"
             className="mt-8 md:mt-12"
         >
-            <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                    <h3 className="text-[18px] font-medium text-brand-primary md:text-[20px]">趋势对比</h3>
-                    <p className="mt-1 text-[12px] font-light leading-[1.7] text-brand-ink-soft">
-                        {gapDays !== null && prevDate
-                            ? `距上次测肤 ${gapDays} 天 ${prevDate}`
-                            : prevDate
-                                ? `上次测肤 ${prevDate}`
-                                : "与上次测肤对比"}
-                    </p>
-                </div>
+            <div className="flex items-center justify-between gap-3">
+                <h3 className="text-[18px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]">趋势对比</h3>
                 {onOpenDiary && (
                     <button
                         type="button"
                         onClick={onOpenDiary}
-                        className="inline-flex h-8 items-center gap-0.5 rounded-full px-2 text-[12px] font-normal text-brand-ink-soft transition-colors hover:bg-brand-surface-warm hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2 text-[12px] font-normal text-brand-ink-soft transition-colors hover:bg-brand-surface-warm hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         护肤档案
-                        <ChevronRight className="h-3 w-3" strokeWidth={2} />
+                        <ChevronRight className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                     </button>
                 )}
             </div>
+            <p className="mt-1 text-[12px] font-light leading-[1.7] text-brand-ink-soft">
+                {gapDays !== null && prevDate
+                    ? `距上次测肤 ${gapDays} 天 · ${prevDate}`
+                    : prevDate
+                        ? `上次测肤 · ${prevDate}`
+                        : "与上次测肤对比"}
+            </p>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-3 md:gap-4">
-                {metrics.map((metric) => (
-                    <div key={metric.label} className={cn("flex min-h-[156px] flex-col rounded-[24px] p-5 md:min-h-[170px] md:p-6", metric.background)}>
-                        <p className="text-[14px] font-medium text-brand-ink-soft">{metric.label}</p>
-                        <div className="mt-5 flex items-center md:mt-6">
-                            {metric.textValue != null ? (
-                                <span className="text-[26px] font-semibold leading-none text-brand-charcoal">{metric.textValue}</span>
-                            ) : (
-                                <DeltaFigure
-                                    previous={metric.previous}
-                                    current={metric.current}
-                                    unit={metric.unit}
-                                    goodWhenNegative={metric.goodWhenNegative}
-                                />
-                            )}
+            <div className="mt-3.5 grid gap-2.5 sm:grid-cols-3 md:gap-4">
+                {metrics.map((metric) => {
+                    const Icon = metric.icon;
+                    return (
+                        <div key={metric.label} className="flex flex-col rounded-[24px] bg-[#F4EFE7] p-4 md:p-5">
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="flex min-w-0 items-center gap-2">
+                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-card/80 text-brand-bronze-dark">
+                                        <Icon className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
+                                    </span>
+                                    <p className="truncate text-[14px] font-medium leading-[1.5] text-brand-charcoal">{metric.label}</p>
+                                </div>
+                                {metric.textValue != null ? (
+                                    <span className="inline-flex h-7 max-w-[52%] shrink-0 items-center truncate rounded-full bg-card/80 px-3 text-[12px] font-medium leading-none text-brand-charcoal">
+                                        {metric.textValue}
+                                    </span>
+                                ) : (
+                                    <DeltaFigure
+                                        previous={metric.previous}
+                                        current={metric.current}
+                                        unit={metric.unit}
+                                        goodWhenNegative={metric.goodWhenNegative}
+                                    />
+                                )}
+                            </div>
+                            <p className="mt-3 text-[12px] leading-[1.7] text-brand-ink-soft">
+                                {metric.textValue != null ? (
+                                    `上次 ${prevLabel}`
+                                ) : typeof metric.previous === "number" && typeof metric.current === "number" ? (
+                                    <>
+                                        上次 {Math.round(metric.previous)}{metric.unit ?? ""}
+                                        <span aria-hidden="true" className="mx-1.5 text-brand-border">→</span>
+                                        本次 <span className="font-medium text-brand-charcoal">{Math.round(metric.current)}{metric.unit ?? ""}</span>
+                                    </>
+                                ) : (
+                                    "暂无历史数据"
+                                )}
+                            </p>
                         </div>
-                        <p className="mt-auto pt-4 text-[12px] leading-[1.7] text-brand-ink-soft">
-                            {metric.textValue != null
-                                ? `上次 ${prevLabel}`
-                                : typeof metric.previous === "number" && typeof metric.current === "number"
-                                    ? `上次 ${Math.round(metric.previous)}${metric.unit ?? ""} → 本次 ${Math.round(metric.current)}${metric.unit ?? ""}`
-                                    : "暂无历史数据"}
-                        </p>
-                    </div>
-                ))}
+                    );
+                })}
             </div>
         </m.section>
     );

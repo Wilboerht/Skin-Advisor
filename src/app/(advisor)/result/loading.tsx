@@ -1,5 +1,5 @@
-import { ResultRouteSkeleton } from "@/components/advisor/ResultRouteSkeleton";
+import { ResultRouteLoading } from "@/components/advisor/ResultRouteLoading";
 
 export default function Loading() {
-    return <ResultRouteSkeleton />;
+    return <ResultRouteLoading />;
 }

@@ -1,9 +1,8 @@
 "use client";
 
-import Image from "next/image";
-import { Sparkles } from "lucide-react";
+import { Info, Sparkles } from "lucide-react";
 import { SKIN_STATE_LABELS } from "@/lib/skin-state";
-import { FOOTER_LINK_CLASS, FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
+import { FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
 
 // 两页切换 tab：样式对齐主站用户中心「安全中心」的分段标签（胶囊容器 + 选中浅底）
 const RESULT_PAGE_TABS = [
@@ -49,44 +48,15 @@ export function ResultPageTabs({ pageIndex, onSwitchPage }: { pageIndex: 0 | 1; 
     );
 }
 
-// 两页版式共享页脚：第一行 = 版权 + 备案链接，第二行 = AI 声明（证书面/报告面共用）
-// simple 变体（证书面桌面端）：不要备案链接，版权与 AI 声明合并为一行
-export function ResultFooter({ simple = false }: { simple?: boolean }) {
-    if (simple) {
-        return (
-            <div className={`flex flex-wrap justify-center items-center gap-x-4 gap-y-2 ${FOOTER_TEXT_CLASS}`}>
-                <span suppressHydrationWarning>© {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</span>
-                <span aria-hidden="true" className="hidden sm:inline">|</span>
-                <p>*AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方</p>
-            </div>
-        );
-    }
+export function ResultFooter() {
     return (
-        <div className="text-center flex flex-col items-center gap-2">
-            <div className={`flex flex-wrap justify-center items-center gap-x-4 gap-y-2 ${FOOTER_TEXT_CLASS}`}>
-                <span suppressHydrationWarning>© {new Date().getFullYear()} NIHPLOD. All Rights Reserved.</span>
-                <span aria-hidden="true" className="hidden sm:inline">|</span>
-                <a
-                    href="https://beian.miit.gov.cn/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={FOOTER_LINK_CLASS}
-                >
-                    沪ICP备2026014764号-1
-                </a>
-                <span aria-hidden="true" className="hidden sm:inline">|</span>
-                <a
-                    href="http://www.beian.gov.cn/portal/registerSystemInfo"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`flex items-center gap-1 ${FOOTER_LINK_CLASS}`}
-                >
-                    <Image src="/images/beian.webp" alt="" width={12} height={12} className="shrink-0 opacity-80" />
-                    <span>沪公网安备31010702010178号</span>
-                </a>
-            </div>
-            <p className={FOOTER_TEXT_CLASS}>
-                *AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方。如有皮肤疾病或健康问题，请咨询专业皮肤科医生。
+        <div className="flex flex-col items-center gap-1.5 text-center">
+            <p className="flex items-start justify-center gap-1.5 text-xs font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground">
+                <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
+                <span>AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方</span>
+            </p>
+            <p suppressHydrationWarning className={FOOTER_TEXT_CLASS}>
+                © {new Date().getFullYear()} NIHPLOD. All Rights Reserved.
             </p>
         </div>
     );

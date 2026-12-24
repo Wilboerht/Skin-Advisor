@@ -85,32 +85,42 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
     if (compact) {
         return (
             <>
-                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-[12px] text-brand-ink-soft">
-                    <span className="mr-0.5">这份报告准确吗？</span>
-                    {submitted && <span role="status" className="text-brand-success">已收到反馈，感谢</span>}
-                    {([
-                        { value: "accurate", label: "准确" },
-                        { value: "inaccurate", label: "不准确" },
-                        { value: "unsure", label: "不确定" },
-                    ] as const).map((option) => {
-                        const selected = submitted === option.value;
-                        return (
-                            <button
-                                key={option.value}
-                                type="button"
-                                disabled={pending !== null}
-                                onClick={() => submit(option.value)}
-                                aria-pressed={selected}
-                                className={`inline-flex h-8 cursor-pointer items-center rounded-full border px-3.5 text-[12px] transition-colors disabled:opacity-50 ${
-                                    selected
-                                        ? "border-brand-bronze/25 bg-brand-selected font-medium text-brand-charcoal"
-                                        : "border-brand-border/70 bg-card/60 font-normal text-brand-charcoal-light hover:bg-brand-surface-warm hover:text-brand-charcoal"
-                                }`}
-                            >
-                                {option.label}
-                            </button>
-                        );
-                    })}
+                <div
+                    role="group"
+                    aria-label="报告准确性反馈"
+                    className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12px] leading-none text-brand-ink-soft"
+                >
+                    <span className="font-light">这份报告准确吗？</span>
+                    <div className="flex items-center gap-0.5">
+                        {([
+                            { value: "accurate", label: "准确" },
+                            { value: "inaccurate", label: "不准确" },
+                            { value: "unsure", label: "不确定" },
+                        ] as const).map((option) => {
+                            const selected = submitted === option.value;
+                            return (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    disabled={pending !== null}
+                                    onClick={() => submit(option.value)}
+                                    aria-pressed={selected}
+                                    className={`inline-flex h-8 cursor-pointer items-center whitespace-nowrap rounded-full px-2.5 text-[12px] leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
+                                        selected
+                                            ? "bg-brand-selected font-medium text-brand-charcoal"
+                                            : "font-normal text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal"
+                                    }`}
+                                >
+                                    {option.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {submitted && (
+                        <span role="status" className="font-normal text-brand-success">
+                            已收到反馈，感谢
+                        </span>
+                    )}
                 </div>
                 <FeedbackReasonDialog
                     open={reasonOpen}

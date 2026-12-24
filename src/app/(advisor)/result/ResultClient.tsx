@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useRef, useMemo, Suspense } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { ArrowRight, ArrowUp, AlertCircle, X, ScanFace, Info, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
+import { ArrowRight, ArrowUp, AlertCircle, X, Info, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
 import {
     FlowActionButton,
@@ -12,6 +12,7 @@ import {
     FlowStateContent,
     flowActionIconClass,
 } from "@/components/advisor/FlowState";
+import { PageLoadingIndicator, PageLoadingScreen } from "@/components/ui/PageLoader";
 import { useAsyncAnalysis } from "@/hooks/useAsyncAnalysis";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
@@ -36,14 +37,16 @@ import { useLazyOpen } from "@/hooks/use-lazy-open";
 import { useCertPoster } from "@/hooks/use-cert-poster";
 
 // 首屏包体优化：完整报告 / 产品推荐只在"翻到报告页"后才需要，改为动态加载。
-// loading 骨架：分包下载期间先占位，避免翻页/首屏出现空白。
-function ReportPanelSkeleton() {
+// loading 态：分包下载期间复用全站统一的加载动画，避免出现骨架闪烁。
+function ReportPanelLoading() {
     return (
-        <div className="w-full space-y-5" aria-busy="true" aria-label="完整报告加载中">
-            <div className="h-6 w-40 rounded-lg bg-brand-charcoal/[0.06] animate-pulse" />
-            <div className="h-52 rounded-2xl bg-brand-charcoal/[0.05] animate-pulse" />
-            <div className="h-36 rounded-2xl bg-brand-charcoal/[0.04] animate-pulse" />
-            <div className="h-36 rounded-2xl bg-brand-charcoal/[0.04] animate-pulse" />
+        <div
+            role="status"
+            aria-busy="true"
+            aria-live="polite"
+            className="flex min-h-[240px] w-full items-center justify-center py-16"
+        >
+            <PageLoadingIndicator label="完整报告加载中..." />
         </div>
     );
 }
@@ -68,7 +71,7 @@ function ExpiredReportBanner() {
 
 const ReportPage = dynamic(() => import("@/components/advisor/ReportPage"), {
     ssr: false,
-    loading: () => <ReportPanelSkeleton />,
+    loading: () => <ReportPanelLoading />,
 });
 const GiftModal = dynamic(() => import("@/components/website/GiftModal").then((mod) => mod.GiftModal), { ssr: false });
 // 派系介绍弹层：分析等待期的消遣内容（纯静态 JSON），点击才加载分包
@@ -99,11 +102,7 @@ interface ResultClientProps {
 // Wrapper component with Suspense for useSearchParams
 export default function ResultClient(props: ResultClientProps) {
     return (
-        <Suspense fallback={
-            <div className="flex min-h-screen items-center justify-center bg-brand-canvas">
-                <ScanFace className="w-12 h-12 text-brand-bronze animate-pulse" />
-            </div>
-        }>
+        <Suspense fallback={<PageLoadingScreen />}>
             <ResultClientContent {...props} />
         </Suspense>
     );
@@ -1631,8 +1630,10 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     </section>
 
                                     {/* Global Footer（与证书面共用） */}
-                                    <footer className="mx-auto mt-4 w-full max-w-[1200px] bg-transparent px-4 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] sm:px-6 md:px-10">
-                                        <ResultFooter />
+                                    <footer className="mt-6 w-full bg-card">
+                                        <div className="mx-auto w-full max-w-[1200px] px-4 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pt-[var(--chrome-edge-gutter)] sm:px-6 md:px-10">
+                                            <ResultFooter />
+                                        </div>
                                     </footer>
                                 </div>
                             </m.div>

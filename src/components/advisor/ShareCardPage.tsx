@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowDown, ArrowRight, Gift, Loader2 } from "lucide-react";
+import { ArrowDown, ArrowRight, Gift, Info, Loader2 } from "lucide-react";
 import TearTicket from "@/components/ui/TearTicket";
 import { getCharacterImage, matchCharacterIP, type IPMatchParams } from "@/lib/result-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
 import { buildReportShareUrl, createReportQrDataUrl } from "@/lib/report-qr";
-import { FOOTER_TYPE_CLASS } from "@/components/website/footer-styles";
+import { FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
 import { cn } from "@/lib/utils";
 
 interface ShareCardPageProps {
@@ -658,15 +658,18 @@ export function CertificateFooter({
         .filter(Boolean)
         .join(" · ");
     return (
-        <footer className="mt-auto w-full bg-[#FFFDF8]">
-            <div
-                className={`w-full px-4 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pt-4 text-left leading-[1.7] text-[#173E59]/75 sm:px-6 pc:px-12 ${FOOTER_TYPE_CLASS}`}
-            >
-                <p>
-                    *AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方
-                    {meta ? ` · ${meta}` : ""}
+        <footer className="mt-auto w-full bg-card">
+            <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-1.5 px-4 pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pt-[var(--chrome-edge-gutter)] text-center sm:px-6 md:px-10 pc:px-12">
+                <p className="flex items-start justify-center gap-1.5 text-xs font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground">
+                    <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
+                    <span>AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方</span>
                 </p>
-                <p className="mt-1.5" suppressHydrationWarning>
+                {meta && (
+                    <p className="text-[11px] font-light leading-[1.6] tracking-[0.03em] text-muted-foreground/75">
+                        {meta}
+                    </p>
+                )}
+                <p suppressHydrationWarning className={FOOTER_TEXT_CLASS}>
                     © {new Date().getFullYear()} NIHPLOD. All Rights Reserved.
                 </p>
             </div>
