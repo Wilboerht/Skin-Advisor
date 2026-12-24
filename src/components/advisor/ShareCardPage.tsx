@@ -513,7 +513,17 @@ export default function ShareCardPage({
 
     const mobileStub = (
         <div className="relative h-full w-full overflow-hidden text-[#F9F6EE]">
-            <div className="pointer-events-none absolute inset-[13px] rounded-[55px] border border-dashed border-[#C9A86C]/35" />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                    WebkitMaskImage: "radial-gradient(circle 32px at 50% 100%, transparent 0 32px, #000 33px)",
+                    maskImage: "radial-gradient(circle 32px at 50% 100%, transparent 0 32px, #000 33px)",
+                }}
+            >
+                <div className="absolute inset-0 bg-[#173E59]" />
+                <div className="absolute inset-[13px] rounded-[55px] border border-dashed border-[#C9A86C]/35" />
+            </div>
             <div className="absolute inset-x-[36px] bottom-[34px] top-[16px] flex items-center justify-between gap-3 text-left">
                 <div className="flex min-w-0 flex-1 flex-col items-start">
                     <p className="flex items-center gap-1.5 text-[20px] font-medium leading-[1.45] tracking-[0.02em]">
@@ -543,10 +553,6 @@ export default function ShareCardPage({
                     </p>
                 </div>
             </div>
-            <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-px left-1/2 z-10 h-[32px] w-[64px] -translate-x-1/2 rounded-t-full bg-brand-canvas"
-            />
         </div>
     );
 
@@ -600,7 +606,7 @@ export default function ShareCardPage({
                     tilt={false}
                     parallax={0}
                     background="#FBF8F1"
-                    stubBackground="#173E59"
+                    stubBackground="transparent"
                     border={false}
                     recenter
                     ariaLabel="拖动撕下票根，查看完整报告"
