@@ -38,6 +38,49 @@ const BARCODE_BARS = [
     2, 1, 3, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 1, 2, 3, 1, 2, 4, 1, 2, 1, 3, 2,
 ];
 
+const TICKET_ACCENT_STYLES: Record<string, { bg: string; hover: string; shadow: string }> = {
+    sensitive: {
+        bg: "bg-[#9B5A68]",
+        hover: "hover:bg-[#8A5160]",
+        shadow: "shadow-[0_6px_16px_rgba(155,90,104,0.28)]",
+    },
+    minimalist: {
+        bg: "bg-[#496A7C]",
+        hover: "hover:bg-[#3E5B6B]",
+        shadow: "shadow-[0_6px_16px_rgba(73,106,124,0.28)]",
+    },
+    luxury: {
+        bg: "bg-[#7E3F55]",
+        hover: "hover:bg-[#6E3649]",
+        shadow: "shadow-[0_6px_16px_rgba(126,63,85,0.28)]",
+    },
+    ageless: {
+        bg: "bg-[#3E7A6E]",
+        hover: "hover:bg-[#356A5F]",
+        shadow: "shadow-[0_6px_16px_rgba(62,122,110,0.28)]",
+    },
+    desert: {
+        bg: "bg-[#9A6044]",
+        hover: "hover:bg-[#88543B]",
+        shadow: "shadow-[0_6px_16px_rgba(154,96,68,0.28)]",
+    },
+    oily: {
+        bg: "bg-[#2F747D]",
+        hover: "hover:bg-[#28646C]",
+        shadow: "shadow-[0_6px_16px_rgba(47,116,125,0.28)]",
+    },
+    combination: {
+        bg: "bg-[#6E5B85]",
+        hover: "hover:bg-[#605074]",
+        shadow: "shadow-[0_6px_16px_rgba(110,91,133,0.28)]",
+    },
+    guardian: {
+        bg: "bg-[#416B54]",
+        hover: "hover:bg-[#385C48]",
+        shadow: "shadow-[0_6px_16px_rgba(65,107,84,0.28)]",
+    },
+};
+
 function formatCertificateDate(value?: string): string | null {
     if (!value) return null;
     const date = new Date(value);
@@ -60,6 +103,7 @@ function firstSentence(text: string): string {
 
 function TicketSharePrompt({
     mobile = false,
+    accent,
     disabled,
     loading,
     percentileLoading,
@@ -67,12 +111,14 @@ function TicketSharePrompt({
     onGift,
 }: {
     mobile?: boolean;
+    accent?: string;
     disabled: boolean;
     loading: boolean;
     percentileLoading: boolean;
     onClick: () => void;
     onGift?: () => void;
 }) {
+    const accentStyle = TICKET_ACCENT_STYLES[accent ?? ""] ?? TICKET_ACCENT_STYLES.sensitive;
     return (
         <div className={cn("flex flex-col", mobile ? "items-center gap-2" : "items-start gap-2.5")}>
             <button
@@ -94,8 +140,10 @@ function TicketSharePrompt({
                 disabled={disabled}
                 aria-busy={disabled}
                 className={cn(
-                    "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[0.04em] transition-colors",
-                    "bg-[#96515D] text-[#FBF8F1] shadow-[0_6px_16px_rgba(150,81,93,0.28)] hover:bg-[#834554]",
+                    "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[0.04em] text-[#FBF8F1] transition-colors",
+                    accentStyle.bg,
+                    accentStyle.hover,
+                    accentStyle.shadow,
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#173E59]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF8F1] disabled:cursor-not-allowed disabled:opacity-65",
                     mobile ? "h-[62px] min-w-[268px] px-9 text-[18px]" : "h-[54px] min-w-[220px] px-8 text-[16px]",
                 )}
@@ -337,6 +385,7 @@ export default function ShareCardPage({
 
             <div className="absolute right-[60px] top-[54px]">
                 <TicketSharePrompt
+                    accent={characterIp.key}
                     disabled={staticExport ? false : disabled}
                     loading={staticExport ? false : isPosterLoading}
                     percentileLoading={staticExport ? false : isPercentileLoading}
@@ -450,9 +499,9 @@ export default function ShareCardPage({
                 </div>
             </div>
 
-            <p className="absolute right-[36px] top-[57px] z-10 flex items-baseline justify-end gap-1.5 whitespace-nowrap text-[15px] leading-none text-[#173E59]">
+            <p className="absolute right-[36px] top-[57px] z-10 flex items-baseline justify-end gap-2 whitespace-nowrap text-[15px] leading-none text-[#173E59]/85">
                 击败了全国
-                <span className="text-[27px] font-semibold leading-none tabular-nums">
+                <span className="text-[27px] font-semibold leading-none tabular-nums text-[#173E59]">
                     {percentileValue}%
                 </span>
                 的用户
@@ -492,7 +541,7 @@ export default function ShareCardPage({
                         「{characterName}」
                     </h2>
 
-                    <p className="mt-3 line-clamp-2 text-pretty text-[17px] leading-[1.7] tracking-[0.01em] text-[#173E59]/78">
+                    <p className="mt-3 line-clamp-2 text-balance text-[17px] leading-[1.7] tracking-[0.01em] text-[#173E59]/85">
                         {posterIntro}
                     </p>
                 </div>
@@ -500,6 +549,7 @@ export default function ShareCardPage({
                 <div>
                     <TicketSharePrompt
                         mobile
+                        accent={characterIp.key}
                         disabled={disabled}
                         loading={isPosterLoading}
                         percentileLoading={isPercentileLoading}
@@ -534,6 +584,7 @@ export default function ShareCardPage({
                         查看完整报告
                     </p>
                 </div>
+                <div aria-hidden="true" className="h-[64px] w-px shrink-0 bg-white/10" />
                 <div className="flex shrink-0 flex-col items-center">
                     <div className="h-[108px] w-[108px] rounded-[10px] bg-white p-2">
                         {qrDataUrl && (
@@ -588,7 +639,7 @@ export default function ShareCardPage({
 
             </div>
 
-            <div className="relative mx-auto w-[calc(100vw-82px)] max-w-[348px] xl:hidden">
+            <div className="relative mx-auto w-[min(calc(100vw_-_40px),348px)] xl:hidden">
                 <TearTicket
                     width={420}
                     height={872}
