@@ -122,10 +122,13 @@ export function useCertPoster({ isMock, nickname, sessionId, gender, persona, on
         return promise;
     }, [sessionId, posterRequestKey, fetchPoster]);
 
-    // 性别就绪后空闲预取，点击下载/分享时无需再等待服务端生成
+    // 性别就绪后空闲预取；短暂防抖合并昵称/性别初始化的瞬时变化，避免重复生成
     useEffect(() => {
         if (!sessionId || !gender) return;
-        void getPosterBlob().catch(() => {});
+        const timer = window.setTimeout(() => {
+            void getPosterBlob().catch(() => {});
+        }, 180);
+        return () => window.clearTimeout(timer);
     }, [sessionId, gender, getPosterBlob]);
 
     const triggerDownload = useCallback(async (blob: Blob, filename: string): Promise<boolean> => {

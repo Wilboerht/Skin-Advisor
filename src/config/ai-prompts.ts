@@ -373,7 +373,7 @@ export function buildConsultantPrompt(params: {
     recommendReasons?: Record<string, string> | null;
   };
   const productSource = params.products && params.products.length > 0 ? params.products : [];
-  const productsContext = (productSource as ProductPromptItem[]).slice(0, 6).map((p) => {
+  const productsContext = (productSource as ProductPromptItem[]).slice(0, 8).map((p) => {
     const desc = htmlToPlainText(p.description);
     const truncatedDesc = desc.length > MAX_PRODUCT_DESC_CHARS ? desc.slice(0, MAX_PRODUCT_DESC_CHARS) + "..." : desc;
     const reasonsHint = p.recommendReasons && Object.keys(p.recommendReasons).length > 0
@@ -564,7 +564,7 @@ ${BRAND_INGREDIENT_WHITELIST}
 4. ${sunText !== "未知" ? "日晒程度高而防晒不足时，在色斑/光老化相关问题的诱因与方案中强调" : "日晒数据未提供，不得推断日晒习惯"}
 5. ${waterText !== "未知" || dietText !== "未知" ? "饮水不足或高糖高油饮食时，关联到暗沉与痤疮风险" : "饮水/饮食数据未提供，不得推断相关习惯"}
 6. 结合所在地气候给出针对性建议；所在地未提供时不要推断气候
-7. 产品选择遵循"先合适再预算匹配"原则，最多 3 款；只能推荐可用产品列表中的产品
+7. 产品选择遵循"先合适再预算匹配"原则，按与本次问题/成分需求的相关度排序，最多 6 款；只推荐真正匹配的产品，宁少勿滥、不要为凑数推荐；只能推荐可用产品列表中的产品
 8. 过敏史、孕期/哺乳期约束优先于品牌成分白名单和预算偏好${params.isLoggedIn ? '\n9. 当前为已登录会员，分析可以更深入、引用更多细节数据。' : ''}${!hasFaceAnalysis ? '\n10. 本次没有面部图像分析，禁止使用“检测到”“照片显示”“区域观察”等措辞。' : ''}
 11. 不可见（notVisible）或低置信度维度不得作为 issues 的证据；评分覆盖不足时，overview 要说明“本次基于 X/10 个有效维度”，不要把缺失维度当成正常或异常。
 12. 禁止写“预计 X 周/月可见明显改善”这类时效承诺；护理效果因人而异，建议以“持续观察 + 4 周后复测”表达。
@@ -599,6 +599,7 @@ ${productsContext}
 - 每个 issue 的推理链字段（observation/directCauses/indirectCauses/skincarePlan/lifestylePlan）都必填，按字数上限控制；medicalBoundary 仅中度/重度问题必填，轻微问题无风险信号时留空 ""
 - overview 里引用分数不超过 1 处
 - relatedDimensions 只能从 waterOil/skinTone/spots/wrinkles/uvDamage/sensitivity/darkCircles/firmness/acne/radiance 中选择
+- productReasons 0-6 个，按相关度从高到低排序；只列真正匹配本次问题的产品，宁少勿滥
 - 全文正文纯中文，语气温和专业，像面诊对话而不是化验单
 `;
 }

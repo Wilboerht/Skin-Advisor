@@ -25,7 +25,7 @@ function SummaryProductThumb({ product, onOpen }: { product: ProductCardData; on
             onClick={onOpen}
             title={product.name}
             aria-label={`查看${product.name}详情`}
-            className="group relative aspect-square min-w-0 flex-1 cursor-pointer overflow-hidden rounded-[12px] bg-card/55 transition-[transform,opacity] duration-200 hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
+            className="group relative aspect-square w-full cursor-pointer overflow-hidden rounded-[12px] bg-card/55 transition-[transform,opacity] duration-200 hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
         >
             {imageError ? (
                 <span className="flex h-full w-full items-center justify-center text-brand-ink-soft/50">
@@ -81,7 +81,7 @@ export function ReportSummary({ result, sessionId, onProductClick }: ReportSumma
         [selectedProduct],
     );
 
-    // 从建议文案里匹配成分/品类/功效相关的产品，优先展示相关度最高的 3 个
+    // 从建议文案里匹配成分/品类/功效相关的产品，只展示命中相关的产品（最多 3 个，不拿无关产品凑数）
     const nextStepProducts = useMemo<ProductCardData[]>(() => {
         const candidates = (result.products ?? []).filter(
             (product) => typeof product.image === "string" && product.image.trim().length > 0,
@@ -112,6 +112,7 @@ export function ReportSummary({ result, sessionId, onProductClick }: ReportSumma
         };
         return candidates
             .map((product, index) => ({ product, index, score: scoreOf(product) }))
+            .filter(({ score }) => score > 0)
             .sort((a, b) => b.score - a.score || a.index - b.index)
             .slice(0, 3)
             .map(({ product }) => product);
@@ -190,7 +191,7 @@ export function ReportSummary({ result, sessionId, onProductClick }: ReportSumma
                         {nextStep}
                     </p>
                     {nextStepProducts.length > 0 && (
-                        <div className="mt-4 flex gap-2.5 md:mt-5">
+                        <div className="mt-4 grid grid-cols-3 gap-2.5 md:mt-5">
                             {nextStepProducts.map((product) => (
                                 <SummaryProductThumb
                                     key={product.id}

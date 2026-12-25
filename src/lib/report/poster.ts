@@ -7,7 +7,6 @@
  * 注意：Alpine 运行镜像需要中文字体（Dockerfile 已安装 font-noto-cjk）。
  */
 
-import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
@@ -15,6 +14,10 @@ const CERT_WIDTH = 1440;
 const CERT_HEIGHT = 1920;
 const TEXT_COLOR = "#173E55";
 const FONT_FAMILY = "NIHPLOD Han Sans, Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif";
+const POSTER_CACHE_TTL_MS = 5 * 60 * 1000;
+const POSTER_CACHE_LIMIT = 8;
+const posterCache = new Map<string, { buffer: Buffer; expiresAt: number }>();
+const posterInFlight = new Map<string, Promise<Buffer>>();
 
 export const VALID_PERSONAS = new Set([
     "sensitive", "minimalist", "luxury", "ageless",
@@ -96,13 +99,52 @@ function backgroundPath(persona: string, gender: string): string {
     return path.join(process.cwd(), "public", "images", "cert", `${safePersona}_${safeGender}.webp`);
 }
 
+function posterCacheKey(input: ReportPosterInput): string {
+    return JSON.stringify({
+        persona: input.persona,
+        gender: input.gender,
+        nickname: input.nickname?.trim().slice(0, 12) ?? "",
+        score: typeof input.score === "number" && Number.isFinite(input.score) ? Math.round(input.score) : null,
+        percentile: typeof input.percentile === "number" && Number.isFinite(input.percentile) ? Math.round(input.percentile) : null,
+        advice: (input.advice ?? []).filter((item) => typeof item === "string" && item.trim()).slice(0, 2).map((item) => item.trim().slice(0, 24)),
+    });
+}
+
 export async function renderReportPoster(input: ReportPosterInput): Promise<Buffer> {
-    const bgPath = backgroundPath(input.persona, input.gender);
-    const background = await fs.readFile(bgPath);
-    const svg = Buffer.from(buildOverlaySvg(input));
-    return sharp(background)
-        .resize(CERT_WIDTH, CERT_HEIGHT, { fit: "fill" })
-        .composite([{ input: svg }])
-        .png()
-        .toBuffer();
+    const key = posterCacheKey(input);
+    const now = Date.now();
+    const cached = posterCache.get(key);
+    if (cached) {
+        if (cached.expiresAt > now) {
+            posterCache.delete(key);
+            posterCache.set(key, cached);
+            return cached.buffer;
+        }
+        posterCache.delete(key);
+    }
+
+    const pending = posterInFlight.get(key);
+    if (pending) return pending;
+
+    const task = (async () => {
+        const svg = Buffer.from(buildOverlaySvg(input));
+        const buffer = await sharp(backgroundPath(input.persona, input.gender))
+            .resize(CERT_WIDTH, CERT_HEIGHT, { fit: "fill" })
+            .composite([{ input: svg }])
+            .png({ compressionLevel: 4 })
+            .toBuffer();
+
+        if (posterCache.size >= POSTER_CACHE_LIMIT) {
+            const oldestKey = posterCache.keys().next().value;
+            if (oldestKey !== undefined) posterCache.delete(oldestKey);
+        }
+        posterCache.set(key, { buffer, expiresAt: now + POSTER_CACHE_TTL_MS });
+        return buffer;
+    })();
+    posterInFlight.set(key, task);
+    try {
+        return await task;
+    } finally {
+        if (posterInFlight.get(key) === task) posterInFlight.delete(key);
+    }
 }

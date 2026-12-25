@@ -48,6 +48,10 @@ const WECHAT_TEMPLATE_MAX_RETRIES = 3;
 const WECHAT_TEMPLATE_TIMEOUT_MS = 15000;
 
 const REPORT_JOB_TOKEN_HEADER = "x-report-job-token";
+/** 结果页产品推荐上限（按相关度排序，最多展示 6 个；不强制凑数） */
+const MAX_RECOMMENDED_PRODUCTS = 6;
+/** AI / 算法候选池大小（略大于最终上限，便于筛选出最相关的产品） */
+const CANDIDATE_PRODUCTS_LIMIT = 8;
 
 function getReportJobSecret(): string | null {
     const raw =
@@ -1029,11 +1033,11 @@ export async function POST(request: NextRequest) {
             skincareFrequency: answers.skincareFrequency,
         }).key;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const candidateProducts = await getCandidateProducts(enrichedAnswers as any, concerns, 6, personaKey, envContext);
+        const candidateProducts = await getCandidateProducts(enrichedAnswers as any, concerns, CANDIDATE_PRODUCTS_LIMIT, personaKey, envContext);
 
         // 产品推荐与文本 AI 并行：算法推荐不依赖 AI 文案，提前启动可缩短总耗时
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const algorithmRecsPromise = recommendProducts(enrichedAnswers as any, concerns, candidateProducts, 3, personaKey, envContext)
+        const algorithmRecsPromise = recommendProducts(enrichedAnswers as any, concerns, candidateProducts, MAX_RECOMMENDED_PRODUCTS, personaKey, envContext)
             .catch((error) => {
                 logger.warn("[Analyze] algorithm product recommendations failed (non-fatal)", {
                     error: String(error),
@@ -1447,16 +1451,33 @@ export async function POST(request: NextRequest) {
             }).filter((item): item is ProductRecommendation => item !== null);
 
             if (mappedProducts.length > 0) {
-                // AI 主推，不足 3 个时用算法推荐补足
-                finalProducts = mappedProducts.slice(0, 3);
-                const remaining = algorithmRecs.filter((ar) => !finalProducts.some((p) => String(p.id) === String(ar.id)));
-                finalProducts = [...finalProducts, ...remaining].slice(0, 3);
+                // AI 主推：保持 AI 给出的相关度顺序并按 id 去重；
+                // 不足上限时用有实际匹配分的算法推荐补足，不为凑数推荐无相关度的产品
+                const seenProductIds = new Set<string>();
+                const uniqueMapped = mappedProducts.filter((p) => {
+                    const id = String(p.id);
+                    if (seenProductIds.has(id)) return false;
+                    seenProductIds.add(id);
+                    return true;
+                });
+                finalProducts = uniqueMapped.slice(0, MAX_RECOMMENDED_PRODUCTS);
+                const remaining = algorithmRecs.filter(
+                    (ar) =>
+                        !finalProducts.some((p) => String(p.id) === String(ar.id)) &&
+                        (typeof ar.score !== "number" || ar.score > 10),
+                );
+                finalProducts = [...finalProducts, ...remaining].slice(0, MAX_RECOMMENDED_PRODUCTS);
             }
         }
 
-        // 如果 AI 没返回有效产品 (或映射全失败)，使用推荐算法兜底
+        // 如果 AI 没返回有效产品 (或映射全失败)，使用推荐算法兜底（过滤无匹配分的保底项）
         if (finalProducts.length === 0) {
-            finalProducts = algorithmRecs;
+            finalProducts = algorithmRecs
+                .filter((ar) => typeof ar.score !== "number" || ar.score > 10)
+                .slice(0, MAX_RECOMMENDED_PRODUCTS);
+            if (finalProducts.length === 0) {
+                finalProducts = algorithmRecs.slice(0, MAX_RECOMMENDED_PRODUCTS);
+            }
         }
 
         // 统一清理所有推荐理由中的英文词汇（兜底）
