@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import { Lock, MessageCircleHeart } from "lucide-react";
+import { Clock, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type AdvisorQrVariant = "locked" | "placeholder" | "image";
@@ -30,8 +30,8 @@ function QrCorner({ style }: { style: CSSProperties }) {
 
 /**
  * 顾问二维码/占位图（设计稿 1.7 / 1.72 / 15）：
- * - locked：未解锁时展示点阵 + 锁；
- * - placeholder：会员已解锁但暂无生产二维码素材；
+ * - locked：未解锁时展示点阵底图 + 模糊遮罩 + 锁/「即将解锁」；
+ * - placeholder（或 image 未传 src）：暂无二维码素材时同样展示模糊遮罩 + 「即将开放」；
  * - image：传入真实二维码时展示图片。
  */
 export function AdvisorQr({
@@ -39,11 +39,10 @@ export function AdvisorQr({
     src,
     caption = "微信扫码添加",
     className,
-    showCenterIcon = true,
     size = 210,
-    showPlaceholderLabel = true,
 }: AdvisorQrProps) {
     const showImage = variant === "image" && Boolean(src);
+    const isLocked = variant === "locked";
     const compact = size < 160;
     const cornerSize = compact ? Math.round(size * 0.125) : 26;
     const cornerOffset = compact ? Math.round(size * 0.086) : 18;
@@ -84,47 +83,33 @@ export function AdvisorQr({
                         <QrCorner style={cornerStyle({ left: cornerOffset, top: cornerOffset })} />
                         <QrCorner style={cornerStyle({ right: cornerOffset, top: cornerOffset })} />
                         <QrCorner style={cornerStyle({ bottom: cornerOffset, left: cornerOffset })} />
-                        {variant === "locked" ? (
-                            // 未解锁：保留二维码占位底图，上面盖一层柔化遮罩 + 锁与「即将解锁」
-                            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-brand-surface-warm/80 backdrop-blur-[2px]">
-                                <span
-                                    className={cn(
-                                        "flex items-center justify-center rounded-full bg-white/95 text-brand-primary shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)] ring-1 ring-brand-azure/15",
-                                        iconBoxClass,
-                                    )}
-                                >
+                        {/* 未解锁：锁 + 即将解锁；已解锁但暂无真实二维码图片：时钟 + 即将开放 */}
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-brand-surface-warm/80 backdrop-blur-[2px]">
+                            <span
+                                className={cn(
+                                    "flex items-center justify-center rounded-full bg-white/95 text-brand-primary shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)] ring-1 ring-brand-azure/15",
+                                    iconBoxClass,
+                                )}
+                            >
+                                {isLocked ? (
                                     <Lock className={iconClass} strokeWidth={1.7} aria-hidden="true" />
-                                </span>
-                                <p
-                                    className={cn(
-                                        "text-center font-medium leading-none tracking-[0.02em] text-brand-charcoal-light",
-                                        compact ? "text-[11px]" : "text-[12.5px]",
-                                    )}
-                                >
-                                    即将解锁
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="relative z-10 flex flex-col items-center gap-1.5">
-                                {showCenterIcon && (
-                                    <span
-                                        className={cn(
-                                            "flex items-center justify-center rounded-full bg-white text-brand-azure shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)] ring-1 ring-brand-azure/15",
-                                            iconBoxClass,
-                                        )}
-                                    >
-                                        <MessageCircleHeart className={iconClass} strokeWidth={1.7} aria-hidden="true" />
-                                    </span>
+                                ) : (
+                                    <Clock className={iconClass} strokeWidth={1.7} aria-hidden="true" />
                                 )}
-                                {showPlaceholderLabel && !compact && (
-                                    <p className="text-[11px] tracking-[0.04em] text-brand-charcoal-light">二维码占位</p>
+                            </span>
+                            <p
+                                className={cn(
+                                    "text-center font-medium leading-none tracking-[0.02em] text-brand-charcoal-light",
+                                    compact ? "text-[11px]" : "text-[12.5px]",
                                 )}
-                            </div>
-                        )}
+                            >
+                                {isLocked ? "即将解锁" : "即将开放"}
+                            </p>
+                        </div>
                     </>
                 )}
             </div>
-            {variant !== "locked" && caption && (
+            {showImage && caption && (
                 <p className="mt-3 text-[12.5px] font-light tracking-[0.03em] text-brand-ink-soft">{caption}</p>
             )}
         </div>
