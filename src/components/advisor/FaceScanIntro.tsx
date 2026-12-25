@@ -72,6 +72,9 @@ export function FaceScanIntro({ onConfirm, initialSkinState, previousError }: Fa
                     <p className="mt-3 text-sm font-light leading-relaxed tracking-[0.04em] text-foreground/75 md:text-base">
                         正对镜头，摘掉眼镜口罩，保持光线充足
                     </p>
+                    <p className="mt-2 text-[12px] font-light leading-relaxed tracking-[0.03em] text-brand-ink-soft">
+                        依次完成：正面 → 右转 → 左转 → 抬头 · 约 10 秒
+                    </p>
                 </div>
 
                 {previousError && (

@@ -137,7 +137,7 @@ export function FaceScanOverlay({
                                     {successStep === "front" && "正脸拍摄完成"}
                                     {successStep === "left" && "右转拍摄完成"}
                                     {successStep === "right" && "左转拍摄完成"}
-                                    {successStep === "chin" && "下颚拍摄完成"}
+                                    {successStep === "chin" && "抬头拍摄完成"}
                                 </span>
                             </m.div>
                         </m.div>

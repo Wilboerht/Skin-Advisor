@@ -285,10 +285,10 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
   const manualFallback = faceModelStatus === "failed" || slowModelLoad;
   const manualHint =
     faceModelStatus === "failed"
-      ? "面部检测不可用，点击手动拍照"
+      ? "手动拍照"
       : slowModelLoad
-        ? "检测准备较慢，可先手动拍照"
-        : "无法自动识别？点击手动拍照";
+        ? "先手动拍照"
+        : "无法自动识别？手动拍照";
   const successStepIndex = showSuccessForStep
     ? CAPTURE_STEPS.findIndex((item) => item.step === showSuccessForStep)
     : -1;
@@ -1451,7 +1451,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         setStabilityProgress(0);
       }
     }, 0);
-  }, [getNextStep, speak, stopCameraStream, submitImages, trackFaceScanStep]);
+  }, [getNextStep, speak, stopCameraStream, trackFaceScanStep]);
 
   // 保持 detectFace 始终能访问到最新的 takePhotoAuto，避免闭包过时
   useEffect(() => {
@@ -1927,8 +1927,9 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-black">
-      {/* 隐藏的 Canvas */}
+      {/* 隐藏的 Canvas：分析用 / 拍照编码用（分离避免异步编码期间被分析任务改写） */}
       <canvas ref={canvasRef} className="hidden" />
+      <canvas ref={captureCanvasRef} className="hidden" />
 
       {/* ⚠️ 沉浸式全屏视频流 */}
       <div className="absolute inset-0 z-0">
@@ -1948,15 +1949,51 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
           /* 拍摄完成后显示模糊的正面照作为背景 */
           <div className="relative h-full w-full">
             <m.img
-              src={capturedImages.front || capturedImages.chin || ""}
+              src={reviewImages?.front || capturedImages.front || capturedImages.chin || ""}
               className="h-full w-full object-cover blur-2xl opacity-50 scale-110"
             />
-            {!submitError && (
+            {reviewImages ? (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="确认正面照"
+                className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/55 px-6 text-center"
+              >
+                <h3 className="text-lg font-medium text-white tracking-wide">确认正面照</h3>
+                <p className="mt-1 text-[12px] font-light text-white/70">将使用这张正面照进行肤质分析</p>
+                <m.img
+                  src={reviewImages.front}
+                  alt="正面照预览"
+                  className="mt-4 max-h-[48%] w-auto max-w-[78%] rounded-[20px] border border-white/20 object-contain shadow-[0_12px_32px_rgba(0,0,0,0.35)]"
+                />
+                <div className="mt-5 grid w-full max-w-[320px] grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => void restartCapture("front")}
+                    className="min-h-[48px] rounded-full border border-white/25 bg-white/10 px-4 text-[14px] text-white transition-colors hover:bg-white/20 active:scale-[0.98]"
+                  >
+                    重新拍摄
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const images = reviewImages;
+                      if (!images) return;
+                      setReviewImages(null);
+                      void submitImages(images);
+                    }}
+                    className="min-h-[48px] rounded-full bg-card px-4 text-[14px] font-medium text-brand-charcoal transition-colors hover:bg-white active:scale-[0.98]"
+                  >
+                    开始分析
+                  </button>
+                </div>
+              </div>
+            ) : !submitError ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
                 <div className="h-16 w-16 mb-6 rounded-full border-4 border-white/20 border-t-white animate-spin" />
                 <p className="text-xl font-medium text-white tracking-widest">正在分析</p>
               </div>
-            )}
+            ) : null}
           </div>
         )}
 
@@ -1997,8 +2034,8 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
 
       {/* ✨ 顶部步骤指示器 - 悬浮 */}
       {!isAllCaptured && (
-        <div className="absolute top-6 left-0 right-0 z-20 flex justify-center pt-2">
-          <div className="flex items-center gap-4">
+        <div className="absolute top-5 left-0 right-0 z-20 flex justify-center">
+          <div className="flex items-center gap-1.5 md:gap-4">
             {CAPTURE_STEPS.map((step) => {
               const isCompleted = capturedImages[step.step] !== null;
               const isCurrent = step.step === currentStep;
@@ -2020,7 +2057,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
                     ) : (
                       <div className={cn("h-1.5 w-1.5 rounded-full transition-all", isCurrent ? "bg-card scale-125" : "bg-card")} />
                     )}
-                    <span className="text-[13px] font-medium tracking-[0.08em] text-white/90 shadow-black drop-shadow-sm md:text-[15px]">
+                    <span className="text-[12px] font-medium tracking-[0.06em] text-white/90 shadow-black drop-shadow-sm md:text-[15px]">
                       {step.label}
                     </span>
                   </div>
@@ -2062,17 +2099,20 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
                   ? `请准备：${nextStepInstruction}`
                   : showSuccessForStep === "chin"
                     ? "拍摄完成，正在进入分析"
-                    : isInCooldown
-                      ? "请稍候，即将进入下一步"
-                      : currentStepConfig?.instruction}
+                    : currentStepConfig?.instruction}
               </m.h3>
             </div>
 
             {/* 辅助状态：光线 和 自动拍照提示 */}
-            <div className="flex items-center justify-center gap-4 text-white/60 text-sm font-light">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-white/60 text-sm font-light">
               {/* 光线指示 */}
               <div className="flex items-center gap-1.5">
-                {lightLevel === 'too_dark' ? (
+                {lightLevel === 'unknown' ? (
+                  <>
+                    <Sun className="w-4 h-4 text-white/70" />
+                    <span>正在检测光线…</span>
+                  </>
+                ) : lightLevel === 'too_dark' ? (
                   <>
                     <SunDim className="w-4 h-4 text-yellow-300" />
                     <span className="text-yellow-100">光线太暗，请移至明亮处</span>
@@ -2117,10 +2157,36 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
             )}
           </div>
 
-          {/* 手动拍照按钮 (Fallback) */}
-          {(showManualButton || manualFallback) && (
-            <div className="pointer-events-auto mt-4">
+          {/* 手动降级提示：非阻断小横幅，保留清晰预览与成功反馈 */}
+          {manualFallback && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="pointer-events-auto mb-3 flex max-w-[320px] items-center gap-2 rounded-[18px] border border-white/15 bg-black/55 px-3.5 py-2.5 text-left backdrop-blur-md"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 text-yellow-300" aria-hidden="true" />
+              <p className="flex-1 text-[12px] leading-relaxed text-white/80">
+                {faceModelStatus === "failed"
+                  ? "面部检测加载未成功，可直接手动拍照"
+                  : "面部检测仍在准备中，可先手动拍照"}
+              </p>
+              {faceModelStatus === "failed" && (
+                <button
+                  type="button"
+                  onClick={retryModelLoad}
+                  className="min-h-[36px] shrink-0 rounded-full bg-white/90 px-3 text-[11.5px] font-medium text-brand-charcoal transition-colors hover:bg-white active:scale-[0.98]"
+                >
+                  重试
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* 手动拍照按钮 (Fallback)：成功确认/冷却期间暂时隐藏，避免无效点击 */}
+          {(showManualButton || manualFallback) && !showSuccessForStep && !isInCooldown && (
+            <div className="pointer-events-auto mt-1">
               <button
+                type="button"
                 onClick={() => takePhotoAuto("manual")}
                 className="px-6 py-2 min-h-[44px] rounded-full border border-white/30 text-white text-sm hover:bg-card/10 transition-colors backdrop-blur-sm touch-manipulation"
               >
@@ -2133,34 +2199,12 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
 
       {/* Loading Overlay */}
       {isLoading && (
-        <div role="status" aria-live="polite" className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black">
+        <div role="status" aria-live="polite" className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black px-6 text-center">
           <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-white" />
           <p className="mt-4 text-white/50 text-sm tracking-widest uppercase">正在启动摄像头</p>
-        </div>
-      )}
-
-      {/* 模型降级提示 —— pointer-events-none 让点击穿透到底部的手动拍照按钮；
-          失败时提供"重试自动检测"（重试幂等，成功后自动恢复自动检测） */}
-      {manualFallback && !isLoading && (
-        <div role="status" aria-live="polite" className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm p-8 text-center pointer-events-none">
-          <AlertCircle className="h-10 w-10 text-yellow-400 mb-3" />
-          {faceModelStatus === "failed" ? (
-            <>
-              <p className="text-white/80 text-sm mb-2">面部检测加载未成功</p>
-              <p className="text-white/50 text-xs">您可以点击下方按钮手动拍照</p>
-              <button
-                onClick={retryModelLoad}
-                className="pointer-events-auto mt-5 px-6 py-2.5 min-h-[44px] rounded-full bg-card text-black text-sm font-medium hover:bg-gray-200 shadow-md transition-colors"
-              >
-                重试自动检测
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-white/80 text-sm mb-2">面部检测仍在准备中</p>
-              <p className="text-white/50 text-xs">您可以点击下方按钮手动拍照</p>
-            </>
-          )}
+          <p className="mt-2 text-[12px] font-light leading-relaxed text-white/40">
+            如出现摄像头权限弹窗，请点击「允许」
+          </p>
         </div>
       )}
 
@@ -2211,13 +2255,21 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
           <p className="text-white/60 max-w-md mb-8">{error}</p>
           <div className="flex gap-4">
             <button
-              onClick={() => router.push("/questions?edit=true")}
+              type="button"
+              onClick={() => {
+                if (onRequestExit) onRequestExit();
+                else router.push("/questions?edit=true");
+              }}
               className="px-8 py-3 bg-card/10 border border-white/20 text-white rounded-full text-sm font-medium hover:bg-card/20 backdrop-blur-sm transition-colors"
             >
               返回修改问卷
             </button>
             <button
-              onClick={() => initCameraRef.current()}
+              type="button"
+              onClick={() => {
+                setError(null);
+                void initCameraRef.current();
+              }}
               className="px-8 py-3 bg-card text-black rounded-full text-sm font-medium hover:bg-gray-200 shadow-md transition-colors"
             >
               重试
@@ -2226,24 +2278,35 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         </div>
       )}
 
-      {/* 摄像头切换 - 右上角 */}
+      {/* 声音与摄像头切换 - 右上角竖向排列，避免与步骤条重叠 */}
       {!isAllCaptured && !isLoading && (
-        <div className="absolute top-8 right-8 z-30 flex gap-3">
+        <div className="absolute top-5 right-3 z-30 flex flex-col gap-2">
           <button
-            onClick={() => setIsMuted(!isMuted)}
+            type="button"
+            onClick={() => {
+              const nextMuted = !isMuted;
+              setIsMuted(nextMuted);
+              if (nextMuted && typeof window !== "undefined" && window.speechSynthesis) {
+                window.speechSynthesis.cancel();
+                currentUtteranceRef.current = null;
+              }
+            }}
             aria-label={isMuted ? "取消静音" : "静音"}
             aria-pressed={isMuted}
-            className="p-3 rounded-full bg-black/20 border border-white/10 text-white hover:bg-black/40 backdrop-blur-md transition-all"
+            className="p-2.5 rounded-full bg-black/20 border border-white/10 text-white hover:bg-black/40 backdrop-blur-md transition-all"
           >
             {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
           </button>
           {hasMultipleCameras && (
             <button
+              type="button"
               onClick={toggleCamera}
-              disabled={isSwitchingCamera}
+              disabled={isSwitchingCamera || isInCooldown || showSuccessForStep !== null}
               className={cn(
-                "p-3 rounded-full bg-black/20 border border-white/10 text-white backdrop-blur-md transition-all",
-                isSwitchingCamera ? "opacity-50 cursor-not-allowed" : "hover:bg-black/40"
+                "p-2.5 rounded-full bg-black/20 border border-white/10 text-white backdrop-blur-md transition-all",
+                isSwitchingCamera || isInCooldown || showSuccessForStep !== null
+                  ? "opacity-50 cursor-not-allowed"
+                  : "hover:bg-black/40"
               )}
               aria-label="切换摄像头"
               aria-busy={isSwitchingCamera}
