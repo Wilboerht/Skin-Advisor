@@ -292,7 +292,7 @@ export function AnalyzingOverlay({
                                     : { opacity: 0, y: -6, transition: { duration: 0.18, ease: "easeIn" } }}
                                 className="flex flex-1 flex-col justify-center gap-10 py-4 pl-3 md:gap-12 md:py-6 md:pl-4"
                             >
-                                <div className="grid grid-cols-[minmax(0,34%)_minmax(0,1fr)] items-end gap-x-4 md:grid-cols-[minmax(0,148px)_minmax(0,1fr)] md:gap-x-6">
+                                <div className="grid translate-x-[6px] grid-cols-[minmax(0,34%)_minmax(0,1fr)] items-end gap-x-4 md:translate-x-[8px] md:grid-cols-[minmax(0,148px)_minmax(0,1fr)] md:gap-x-6">
                                     <PersonaFigure
                                         persona={firstPersona}
                                         gender={gender}
@@ -300,7 +300,7 @@ export function AnalyzingOverlay({
                                     />
                                     <PersonaCopy persona={firstPersona} />
                                 </div>
-                                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,34%)] items-end gap-x-4 md:grid-cols-[minmax(0,1fr)_minmax(0,148px)] md:gap-x-6">
+                                <div className="grid translate-x-[2px] grid-cols-[minmax(0,1fr)_minmax(0,34%)] items-end gap-x-4 md:translate-x-[3px] md:grid-cols-[minmax(0,1fr)_minmax(0,148px)] md:gap-x-6">
                                     <PersonaCopy persona={secondPersona} />
                                     <PersonaFigure
                                         persona={secondPersona}
