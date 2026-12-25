@@ -1,10 +1,8 @@
 /**
  * 服务端证书海报合成（sharp + SVG 文字叠加）。
  *
- * 与客户端 cert-image.ts 共用同一套底图与坐标：
- * - H5 端侧 canvas 为主，失败时回退本接口；
- * - 小程序端侧 canvas 为主，失败时回退本接口；
- * - 后续也可切换到服务端统一出图。
+ * qr 变体使用 8 派系 × 2 性别的插画背景，动态叠加昵称、分数、百分位、护肤建议与报告脚注；
+ * noqr 变体保留旧版无二维码模板与排版。
  *
  * 注意：Alpine 运行镜像需要中文字体（Dockerfile 已安装 font-noto-cjk）。
  */
@@ -92,56 +90,68 @@ function text(x: number, y: number, value: string, options: {
     return `<text x="${x}" y="${y}" font-family="${FONT_FAMILY}" font-size="${options.size}" font-weight="${options.weight ?? 400}" text-anchor="${options.anchor ?? "start"}" fill="${TEXT_COLOR}" opacity="${options.opacity ?? 1}">${escapeXml(value)}</text>`;
 }
 
-function buildOverlaySvg(input: ReportPosterInput): string {
-    const variant = input.variant ?? "qr";
+function fitNickname(value: string, maxChars: number): string {
+    const chars = Array.from(value.trim());
+    return chars.length > maxChars ? `${chars.slice(0, maxChars - 1).join("")}…` : chars.join("");
+}
+
+function buildQrOverlaySvg(input: ReportPosterInput): string {
+    const parts: string[] = [];
+
+    if (input.nickname?.trim()) {
+        const nickname = `${fitNickname(input.nickname, 10)}的肌肤人格是`;
+        parts.push(text(88, 322, nickname, { size: 36 }));
+    }
+
+    const advice = (input.advice ?? []).filter((item) => typeof item === "string" && item.trim()).slice(0, 2);
+    advice.forEach((line, index) => {
+        parts.push(text(90, 668 + index * 40, fitText(line, 20), { size: 24, opacity: 0.82 }));
+    });
+
+    if (typeof input.score === "number" && Number.isFinite(input.score)) {
+        parts.push(text(282, 1305, String(Math.round(input.score)), { size: 154, weight: 700, anchor: "middle" }));
+    }
+
+    if (typeof input.percentile === "number" && Number.isFinite(input.percentile)) {
+        const percentile = Math.round(input.percentile);
+        const fontSize = percentile >= 100 ? 66 : 78;
+        parts.push(text(557, 1170, `${percentile}%`, { size: fontSize, weight: 700, anchor: "middle" }));
+    }
+
+    return `<svg width="${CERT_WIDTH}" height="${CERT_HEIGHT}" viewBox="0 0 ${CERT_WIDTH} ${CERT_HEIGHT}" xmlns="http://www.w3.org/2000/svg">${parts.join("")}</svg>`;
+}
+
+function buildLegacyNoQrOverlaySvg(input: ReportPosterInput): string {
     const parts: string[] = [];
 
     if (input.nickname?.trim()) {
         const nickname = `${input.nickname.trim()}的肌智派系是：`;
-        if (variant === "noqr") {
-            parts.push(text(207, 420, fitText(nickname, 16), { size: 36 }));
-        } else {
-            parts.push(text(88, 290, fitText(nickname, 18), { size: 36 }));
-        }
-    }
-
-    if (typeof input.score === "number" && Number.isFinite(input.score) && variant === "qr") {
-        parts.push(text(282, 1305, String(Math.round(input.score)), { size: 114, weight: 600, anchor: "middle" }));
+        parts.push(text(207, 420, fitText(nickname, 16), { size: 36 }));
     }
 
     if (typeof input.percentile === "number" && Number.isFinite(input.percentile)) {
-        if (variant === "noqr") {
-            parts.push(text(395, 995, `${input.percentile}%`, { size: 54, weight: 600, anchor: "middle" }));
-        } else {
-            parts.push(text(565, 1155, `${input.percentile}%`, { size: 54, weight: 600, anchor: "middle" }));
-        }
+        parts.push(text(395, 995, `${input.percentile}%`, { size: 54, weight: 600, anchor: "middle" }));
     }
 
     const advice = (input.advice ?? []).filter((item) => typeof item === "string" && item.trim()).slice(0, 2);
     if (advice.length > 0) {
-        if (variant === "noqr") {
-            const wrapped = advice.flatMap((line) => {
-                const chunks: string[] = [];
-                let current = "";
-                for (const char of line.trim()) {
-                    if (current.length >= 13) {
-                        chunks.push(current);
-                        current = char;
-                    } else {
-                        current += char;
-                    }
+        const wrapped = advice.flatMap((line) => {
+            const chunks: string[] = [];
+            let current = "";
+            for (const char of line.trim()) {
+                if (current.length >= 13) {
+                    chunks.push(current);
+                    current = char;
+                } else {
+                    current += char;
                 }
-                if (current) chunks.push(current);
-                return chunks;
-            }).slice(0, 4);
-            wrapped.forEach((line, index) => {
-                parts.push(text(222, 1430 + index * 34, line, { size: 24 }));
-            });
-        } else {
-            advice.forEach((line, index) => {
-                parts.push(text(90, 700 + index * 44, fitText(line, 20), { size: 30 }));
-            });
-        }
+            }
+            if (current) chunks.push(current);
+            return chunks;
+        }).slice(0, 4);
+        wrapped.forEach((line, index) => {
+            parts.push(text(222, 1430 + index * 34, line, { size: 24 }));
+        });
     }
 
     const footer = footerLines(input);
@@ -151,6 +161,10 @@ function buildOverlaySvg(input: ReportPosterInput): string {
     });
 
     return `<svg width="${CERT_WIDTH}" height="${CERT_HEIGHT}" viewBox="0 0 ${CERT_WIDTH} ${CERT_HEIGHT}" xmlns="http://www.w3.org/2000/svg">${parts.join("")}</svg>`;
+}
+
+function buildOverlaySvg(input: ReportPosterInput): string {
+    return (input.variant ?? "qr") === "qr" ? buildQrOverlaySvg(input) : buildLegacyNoQrOverlaySvg(input);
 }
 
 function backgroundPath(persona: string, gender: string, variant: PosterVariant): string {

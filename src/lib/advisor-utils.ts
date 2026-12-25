@@ -154,7 +154,7 @@ export interface QuestionnaireAnswers {
     skincareLevel?: string;
     pregnancy?: string;
     pregnancyStatus?: string;
-    medicalBeauty?: string;
+    medicalBeauty?: string | string[];
     menstrualCycle?: string;
     medicationHistory?: string;
     sleepQuality?: string;

@@ -24,7 +24,7 @@ export interface SafetyInput {
     allergies?: string | string[];
     pregnancyStatus?: string;
     medicationHistory?: string;
-    medicalBeauty?: string;
+    medicalBeauty?: string | string[];
     skincareLevel?: string;
     products?: Array<{ keyIngredients?: string[] | null }>;
     issues?: Array<{ severity?: string; medicalBoundary?: string }>;
@@ -91,7 +91,8 @@ export function buildSafetyNotes(input: SafetyInput): SafetyNotes {
     if (hasAny(activesText, ["壬二酸", "乳酸", "水杨酸", "果酸"])) {
         conflicts.push("酸类与高浓度维C建议分开时段使用；初次使用从每周 2 次开始，避免与磨砂/清洁面膜同日叠加。");
     }
-    if (input.medicalBeauty && input.medicalBeauty !== "none") {
+    const medicalBeautyList = normalizeList(input.medicalBeauty).filter((item) => item !== "none");
+    if (medicalBeautyList.length > 0) {
         conflicts.push("近 3 个月有医美/刷酸史：术后 7–14 天以修护+防晒为主，暂停酸类与多重功效叠加。");
     }
     if (input.skincareLevel === "beginner") {

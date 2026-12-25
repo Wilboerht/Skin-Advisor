@@ -19,7 +19,6 @@ import { m, AnimatePresence, type Variants } from "framer-motion";
 import { Loader2, ArrowRight, CircleAlert, ClipboardCheck, Clock, LogOut, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
-import { useToast } from "@/components/ui/Toast";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { useUser } from "@/components/auth/UserProvider";
 import { scheduleFaceModelPreload } from "@/lib/face-models";
@@ -69,7 +68,6 @@ const createStepVariants = (reduceMotion: boolean): Variants => ({
 export default function QuestionsPage() {
     // 预取首页与扫脸页路由，避免顶栏/提交后的入口冷导航"点了没反应"
     const { push: navPush } = useNavPush(["/", "/face-scan"]);
-    const toast = useToast();
     // 登录用户的官网资料性别：作为性别页预选项（仍需用户点击确认，不再静默跳过）
     const { user, isInitialized: isUserInitialized } = useUser();
     const [gender, setGender] = useState<"female" | "male" | null>(null);
@@ -665,16 +663,11 @@ export default function QuestionsPage() {
                 // 1. 先清除互斥选项
                 currentVal = currentVal.filter(v => !exclusiveValues.includes(v));
 
-                // 2. 正常的 toggle 逻辑
+                // 2. 正常的 toggle 逻辑（多选不限数量，可选任意多个普通选项）
                 if (currentVal.includes(value)) {
                     newAnswers[currentQuestion.fieldName] = currentVal.filter((v: string) => v !== value);
                 } else {
-                    const maxSelections = currentQuestion.maxSelections;
-                    if (!maxSelections || currentVal.length < maxSelections) {
-                        newAnswers[currentQuestion.fieldName] = [...currentVal, value];
-                    } else {
-                        toast.info(`最多选择 ${maxSelections} 项`);
-                    }
+                    newAnswers[currentQuestion.fieldName] = [...currentVal, value];
                 }
             }
         } else {

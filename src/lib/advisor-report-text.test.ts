@@ -112,6 +112,17 @@ describe("buildAdvisorReportText", () => {
         expect(text).not.toContain("医美经历");
     });
 
+    it("医美经历多选时按顿号拼接输出", () => {
+        const text = buildAdvisorReportText({
+            result: makeResult(),
+            faceAnalysis: null,
+            gender: "female",
+            answers: { medicalBeauty: ["laser", "acid"] },
+        });
+
+        expect(text).toContain("医美经历（近3月）：光子/激光类、刷酸/焕肤类");
+    });
+
     it("兼容旧版题库护肤习惯取值", () => {
         const text = buildAdvisorReportText({
             result: makeResult(),

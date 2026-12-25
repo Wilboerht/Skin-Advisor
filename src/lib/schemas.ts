@@ -64,7 +64,7 @@ export const AnalyzeRequestSchema = z.object({
         skincareLevel: z.string().max(50).optional(),
         pregnancy: z.string().max(20).optional(),
         pregnancyStatus: z.string().max(20).optional(),
-        medicalBeauty: z.string().max(50).optional(),
+        medicalBeauty: z.union([z.string().max(50), z.array(z.string().max(50)).max(20)]).optional(),
         menstrualCycle: z.string().max(50).optional(),
         medicationHistory: z.string().max(500).optional(),
         sleepQuality: z.string().max(50).optional(),

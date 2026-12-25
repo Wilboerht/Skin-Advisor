@@ -17,8 +17,6 @@ export interface Question {
     type: "single" | "multiple";
     options: QuestionOption[];
     subtext?: string;
-    /** 多选题最多可选数量；不设置则不限制 */
-    maxSelections?: number;
     /** 前置条件：只有满足条件时才显示此问题 */
     dependsOn?: {
         field: string;
@@ -47,9 +45,8 @@ export const DEFAULT_QUESTIONS: Question[] = [
         id: "primaryConcern",
         fieldName: "primaryConcern",
         question: "您最关注的肌肤问题是哪些？",
-        subtext: "可多选（最多 3 项），完成后点击下一步",
+        subtext: "可多选，完成后点击下一步",
         type: "multiple",
-        maxSelections: 3,
         options: [
             { value: "aging", label: "细纹/松弛", description: "眼周、法令纹、嘴角纹路" },
             { value: "acne", label: "痘痘/粉刺", description: "闭口、黑头、炎症痘、粉刺" },
@@ -88,7 +85,8 @@ export const DEFAULT_QUESTIONS: Question[] = [
         id: "medicalBeauty",
         fieldName: "medicalBeauty",
         question: "近三个月是否做过光电/酸类医美项目？",
-        type: "single",
+        subtext: "可多选，如未做过请选择「无」，完成后点击下一步",
+        type: "multiple",
         options: [
             { value: "none", label: "无", description: "近期未做过任何医美项目" },
             { value: "laser", label: "光子/激光类", description: "光子嫩肤、热玛吉、点阵等" },

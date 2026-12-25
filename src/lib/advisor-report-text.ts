@@ -209,13 +209,16 @@ export function extractQuestionnaireProfile(
     const concerns = asStringArray(answers.primaryConcern).map((v) => CONCERN_LABELS[v] ?? v);
     const allergies = asStringArray(answers.allergies).map((v) => ALLERGY_LABELS[v] ?? v);
     const pregnancyRaw = answers.pregnancy ?? answers.pregnancyStatus;
+    const medicalBeautyValues = asStringArray(answers.medicalBeauty)
+        .map((v) => MEDICAL_BEAUTY_LABELS[v] ?? v)
+        .filter((v) => v !== "无");
 
     const profile: QuestionnaireProfile = {
         ageRange: mapLabel(answers.ageRange, AGE_RANGE_LABELS),
         primaryConcerns: concerns.length > 0 ? concerns : undefined,
         allergies: allergies.length > 0 ? allergies : undefined,
         pregnancy: mapLabel(pregnancyRaw, PREGNANCY_LABELS),
-        medicalBeauty: mapLabel(answers.medicalBeauty, MEDICAL_BEAUTY_LABELS),
+        medicalBeauty: medicalBeautyValues.length > 0 ? medicalBeautyValues.join("、") : undefined,
         sleepQuality: mapLabel(answers.sleepQuality, SLEEP_LABELS),
         stressLevel: mapLabel(answers.stressLevel, STRESS_LABELS),
         menstrualCycle: mapLabel(answers.menstrualCycle, MENSTRUAL_LABELS),

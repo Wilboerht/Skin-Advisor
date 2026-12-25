@@ -328,7 +328,7 @@ export function buildConsultantPrompt(params: {
   gender?: string;
   location?: string;
   budget?: string;
-  medicalBeauty?: string;
+  medicalBeauty?: string | string[];
   sleep?: string;
   stressLevel?: string;
   waterIntake?: string;
@@ -391,7 +391,15 @@ export function buildConsultantPrompt(params: {
   const genderMap: Record<string, string> = { female: "女", male: "男" };
   const genderText = genderMap[params.gender || ""] || "未提供";
 
-  const medicalText = medicalBeautyMap[params.medicalBeauty || "none"] || "无";
+  const medicalBeautyValues = (Array.isArray(params.medicalBeauty)
+    ? params.medicalBeauty
+    : params.medicalBeauty
+      ? [params.medicalBeauty]
+      : []
+  )
+    .filter((value) => value && value !== "none")
+    .map((value) => medicalBeautyMap[value] || value);
+  const medicalText = medicalBeautyValues.length > 0 ? medicalBeautyValues.join("、") : "无";
   const sleepText = sleepMap[params.sleep || ""] || "未知";
   const stressText = stressMap[params.stressLevel || ""] || "未知";
   const waterText = waterMap[params.waterIntake || ""] || "未知";
