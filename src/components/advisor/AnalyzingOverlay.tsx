@@ -102,42 +102,46 @@ const ELAPSED_REVEAL_MS = 8000;
  * aspect 画布宽高比；cx/cy 主体中心相对画布比例；bh 主体高度相对画布高度比例。
  * 用于把不同角色统一缩放到相同视觉高度并居中，避免有的显大、有的显小。
  */
-const CHARACTER_BODY_METRICS: Record<string, { aspect: number; cx: number; cy: number; bh: number }> = {
-    ageless_female: { aspect: 0.75, cx: 0.55, cy: 0.5125, bh: 0.8688 },
-    ageless_male: { aspect: 0.75, cx: 0.5889, cy: 0.5354, bh: 0.8375 },
-    combination_female: { aspect: 0.75, cx: 0.5625, cy: 0.5266, bh: 0.8406 },
-    combination_male: { aspect: 0.7488, cx: 0.5917, cy: 0.4961, bh: 0.8612 },
-    desert_female: { aspect: 0.75, cx: 0.5146, cy: 0.5188, bh: 0.8562 },
-    desert_male: { aspect: 0.75, cx: 0.525, cy: 0.5141, bh: 0.8656 },
-    guardian_female: { aspect: 0.75, cx: 0.4729, cy: 0.5016, bh: 0.8906 },
-    guardian_male: { aspect: 0.75, cx: 0.5521, cy: 0.5141, bh: 0.8719 },
-    luxury_female: { aspect: 0.75, cx: 0.5, cy: 0.5516, bh: 0.8031 },
-    luxury_male: { aspect: 0.75, cx: 0.4312, cy: 0.5312, bh: 0.85 },
-    minimalist_female: { aspect: 0.75, cx: 0.4479, cy: 0.5391, bh: 0.8281 },
-    minimalist_male: { aspect: 1.0, cx: 0.4466, cy: 0.5183, bh: 0.8708 },
-    oily_female: { aspect: 0.75, cx: 0.5354, cy: 0.5219, bh: 0.85 },
-    oily_male: { aspect: 0.75, cx: 0.4625, cy: 0.5391, bh: 0.8594 },
-    sensitive_female: { aspect: 0.75, cx: 0.4833, cy: 0.5234, bh: 0.8469 },
-    sensitive_male: { aspect: 0.75, cx: 0.5396, cy: 0.5141, bh: 0.8719 },
+const CHARACTER_BODY_METRICS: Record<string, { aspect: number; cx: number; cy: number; bw: number; bh: number }> = {
+    ageless_female: { aspect: 0.75, cx: 0.55, cy: 0.5125, bw: 0.6521, bh: 0.8688 },
+    ageless_male: { aspect: 0.75, cx: 0.5889, cy: 0.5354, bw: 0.575, bh: 0.8375 },
+    combination_female: { aspect: 0.75, cx: 0.5625, cy: 0.5266, bw: 0.7615, bh: 0.8406 },
+    combination_male: { aspect: 0.7488, cx: 0.5917, cy: 0.4961, bw: 0.5906, bh: 0.8612 },
+    desert_female: { aspect: 0.75, cx: 0.5146, cy: 0.5188, bw: 0.6854, bh: 0.8562 },
+    desert_male: { aspect: 0.75, cx: 0.525, cy: 0.5141, bw: 0.65, bh: 0.8656 },
+    guardian_female: { aspect: 0.75, cx: 0.4729, cy: 0.5016, bw: 0.5448, bh: 0.8906 },
+    guardian_male: { aspect: 0.75, cx: 0.5521, cy: 0.5141, bw: 0.5813, bh: 0.8719 },
+    luxury_female: { aspect: 0.75, cx: 0.5, cy: 0.5516, bw: 0.6833, bh: 0.8031 },
+    luxury_male: { aspect: 0.75, cx: 0.4312, cy: 0.5312, bw: 0.6062, bh: 0.85 },
+    minimalist_female: { aspect: 0.75, cx: 0.4479, cy: 0.5391, bw: 0.8979, bh: 0.8281 },
+    minimalist_male: { aspect: 1.0, cx: 0.4466, cy: 0.5183, bw: 0.929, bh: 0.8708 },
+    oily_female: { aspect: 0.75, cx: 0.5354, cy: 0.5219, bw: 0.5771, bh: 0.85 },
+    oily_male: { aspect: 0.75, cx: 0.4625, cy: 0.5391, bw: 0.5312, bh: 0.8594 },
+    sensitive_female: { aspect: 0.75, cx: 0.4833, cy: 0.5234, bw: 0.549, bh: 0.8469 },
+    sensitive_male: { aspect: 0.75, cx: 0.5396, cy: 0.5141, bw: 0.5188, bh: 0.8719 },
 };
 
 /** 人物主体视觉高度占画框高度的比例：画框即主体边界，便于与文字按上下边缘精确对齐 */
 const TARGET_BODY_HEIGHT_RATIO = 1;
 
-function getCharacterFrame(key: PersonaKey, gender: "female" | "male") {
+function getCharacterFrame(key: PersonaKey, gender: "female" | "male", align: "left" | "right" = "left") {
     const metrics = CHARACTER_BODY_METRICS[`${key}_${gender}`] ?? {
         aspect: 0.75,
         cx: 0.5,
         cy: 0.52,
+        bw: 0.6,
         bh: 0.85,
     };
-    // 画框固定 3:4：按主体高度反推图片显示高度，再把主体中心对齐到画框 (50%, 50%)
+    // 画框固定 3:4：按主体高度反推图片显示高度；按左右列把主体视觉边缘贴齐画框外沿
     const renderedHeightRatio = TARGET_BODY_HEIGHT_RATIO / metrics.bh;
     const widthPct = ((renderedHeightRatio * metrics.aspect) / 0.75) * 100;
-    const leftPct = 50 - metrics.cx * widthPct;
+    const leftPct = align === "left"
+        ? -widthPct * (metrics.cx - metrics.bw / 2)
+        : 100 - widthPct * (metrics.cx + metrics.bw / 2);
     const topPct = (0.5 - metrics.cy * renderedHeightRatio) * 100;
     return {
         aspect: metrics.aspect,
+        centerX: leftPct + widthPct * metrics.cx,
         imageStyle: {
             width: `${widthPct}%`,
             left: `${leftPct}%`,
@@ -290,22 +294,24 @@ export function AnalyzingOverlay({
                                 exit={prefersReducedMotion
                                     ? { opacity: 0, transition: { duration: 0.1 } }
                                     : { opacity: 0, y: -6, transition: { duration: 0.18, ease: "easeIn" } }}
-                                className="flex flex-1 flex-col justify-center gap-10 py-4 pl-3 md:gap-12 md:py-6 md:pl-4"
+                                className="flex flex-1 flex-col justify-center gap-10 py-4 md:gap-12 md:py-6"
                             >
-                                <div className="grid translate-x-[6px] grid-cols-[minmax(0,34%)_minmax(0,1fr)] items-end gap-x-4 md:translate-x-[8px] md:grid-cols-[minmax(0,148px)_minmax(0,1fr)] md:gap-x-6">
+                                <div className="grid grid-cols-[minmax(0,34%)_minmax(0,1fr)] items-end gap-x-4 md:grid-cols-[minmax(0,148px)_minmax(0,1fr)] md:gap-x-6">
                                     <PersonaFigure
                                         persona={firstPersona}
                                         gender={gender}
                                         priority={pairIndex === 0}
+                                        align="left"
                                     />
-                                    <PersonaCopy persona={firstPersona} />
+                                    <PersonaCopy persona={firstPersona} align="end" />
                                 </div>
-                                <div className="grid translate-x-[2px] grid-cols-[minmax(0,1fr)_minmax(0,34%)] items-end gap-x-4 md:translate-x-[3px] md:grid-cols-[minmax(0,1fr)_minmax(0,148px)] md:gap-x-6">
+                                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,34%)] items-end gap-x-4 md:grid-cols-[minmax(0,1fr)_minmax(0,148px)] md:gap-x-6">
                                     <PersonaCopy persona={secondPersona} />
                                     <PersonaFigure
                                         persona={secondPersona}
                                         gender={gender}
                                         priority={pairIndex === 0}
+                                        align="right"
                                     />
                                 </div>
                             </m.div>
@@ -418,13 +424,15 @@ const PersonaFigure = memo(function PersonaFigure({
     persona,
     gender,
     priority,
+    align = "left",
 }: {
     persona: AnalysisPersona;
     gender: "female" | "male";
     priority?: boolean;
+    align?: "left" | "right";
 }) {
     const accent = getFactionAccent(persona.key);
-    const frame = getCharacterFrame(persona.key, gender);
+    const frame = getCharacterFrame(persona.key, gender, align);
 
     return (
         <figure
@@ -433,8 +441,9 @@ const PersonaFigure = memo(function PersonaFigure({
         >
             <span
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 -z-10 aspect-square w-[120%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                className="absolute top-1/2 -z-10 aspect-square w-[120%] -translate-x-1/2 -translate-y-1/2 rounded-full"
                 style={{
+                    left: `${frame.centerX}%`,
                     background: `radial-gradient(circle, color-mix(in srgb, ${accent} 22%, transparent) 0%, transparent 68%)`,
                 }}
             />
@@ -453,11 +462,11 @@ const PersonaFigure = memo(function PersonaFigure({
     );
 });
 
-function PersonaCopy({ persona }: { persona: AnalysisPersona }) {
+function PersonaCopy({ persona, align = "start" }: { persona: AnalysisPersona; align?: "start" | "end" }) {
     const accent = getFactionAccent(persona.key);
 
     return (
-        <div className="min-w-0 flex-1">
+        <div className={`min-w-0 w-fit max-w-full ${align === "end" ? "justify-self-end" : "justify-self-start"}`}>
             <div className="flex items-center gap-2">
                 {createElement(persona.icon, {
                     className: "h-[18px] w-[18px] shrink-0 md:h-5 md:w-5",
