@@ -177,12 +177,12 @@ export function PosterSaveModal({
             }
         >
             {imageUrl && (
-                <div className="mx-auto w-full max-w-[560px] overflow-hidden rounded-lg border bg-muted">
+                <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-lg border bg-muted">
                     <Image
                         src={imageUrl}
                         alt="肌智派证书海报"
-                        width={960}
-                        height={364}
+                        width={720}
+                        height={960}
                         unoptimized
                         className="h-auto w-full"
                     />

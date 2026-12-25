@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isMobileDevice, isWeChatBrowser } from "@/lib/share-device";
-import { renderTicketImage } from "@/lib/ticket-image";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { sanitizeFilename } from "@/lib/poster-utils";
 import { useToast } from "@/components/ui/Toast";
+
+class PosterRequestError extends Error {}
 
 async function blobToDataUrl(blob: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -22,17 +23,34 @@ async function blobToDataUrl(blob: Blob): Promise<string> {
 interface UseCertPosterParams {
     isMock: boolean;
     nickname: string;
-    /** 服务端海报兜底所需的报告 ID（DOM 截图失败时使用） */
+    /** 服务端海报所需的报告 ID */
     sessionId?: string;
+    /** 与页面展示保持一致的人物性别 */
+    gender?: "male" | "female";
+    /** 与页面展示保持一致的派系 key */
+    persona?: string;
     /** 真正触发下载/分享后调用（分享埋点） */
     onShared: () => void;
 }
 
+async function readPosterError(res: Response): Promise<string> {
+    if (res.status === 401) return "登录状态已失效，请重新登录后重试";
+    if (res.status === 404) return "报告不存在或已失效，无法生成证书";
+    if (res.status === 429) return "操作过于频繁，请稍后再试";
+    try {
+        const data = (await res.json()) as { error?: unknown };
+        if (typeof data?.error === "string" && data.error.trim()) return data.error;
+    } catch {
+        /* ignore */
+    }
+    return "证书生成遇到问题，请稍后重试";
+}
+
 /**
- * 证书海报：直接截取页面上的横向票券（含动态二维码），
- * 再走系统分享 / 下载 / 微信内长按保存兜底。
+ * 证书海报：统一使用服务端新版派系模板，进入页面空闲时预取，
+ * 点击后直接走系统分享 / 下载 / 微信内长按保存。
  */
-export function useCertPoster({ isMock, nickname, sessionId, onShared }: UseCertPosterParams) {
+export function useCertPoster({ isMock, nickname, sessionId, gender, persona, onShared }: UseCertPosterParams) {
     const toast = useToast();
     const [isGeneratingPoster, setIsGeneratingPoster] = useState(false);
     const [posterError, setPosterError] = useState<string | null>(null);
@@ -42,6 +60,7 @@ export function useCertPoster({ isMock, nickname, sessionId, onShared }: UseCert
     const savedPosterForSaveRef = useRef<string | null>(null);
     const posterBusyRef = useRef(false);
     const savedPosterTrackedRef = useRef(false);
+    const posterCacheRef = useRef<{ key: string; promise: Promise<Blob> } | null>(null);
 
     const setSavedPosterUrl = useCallback((url: string | null) => {
         const prev = savedPosterForSaveRef.current;
@@ -60,6 +79,54 @@ export function useCertPoster({ isMock, nickname, sessionId, onShared }: UseCert
         const timer = setTimeout(() => setPosterError(null), 6000);
         return () => clearTimeout(timer);
     }, [posterError]);
+
+    const fetchPoster = useCallback(async (): Promise<Blob> => {
+        if (!sessionId) throw new PosterRequestError("报告信息缺失，无法生成证书");
+        let res: Response;
+        try {
+            res = await fetchWithCsrf(
+                `/api/advisor/reports/${encodeURIComponent(sessionId)}/poster`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        variant: "qr",
+                        ...(gender ? { gender } : {}),
+                        ...(persona ? { persona } : {}),
+                        ...(nickname.trim() ? { nickname: nickname.trim() } : {}),
+                    }),
+                }
+            );
+        } catch {
+            throw new PosterRequestError("网络异常，证书生成失败，请稍后重试");
+        }
+        if (!res.ok) {
+            throw new PosterRequestError(await readPosterError(res));
+        }
+        return res.blob();
+    }, [sessionId, gender, persona, nickname]);
+
+    const posterRequestKey = sessionId
+        ? `${sessionId}|${gender ?? ""}|${persona ?? ""}|${nickname}`
+        : "";
+
+    const getPosterBlob = useCallback((): Promise<Blob> => {
+        if (!sessionId) return Promise.reject(new PosterRequestError("报告信息缺失，无法生成证书"));
+        const cached = posterCacheRef.current;
+        if (cached?.key === posterRequestKey) return cached.promise;
+        const promise = fetchPoster();
+        posterCacheRef.current = { key: posterRequestKey, promise };
+        promise.catch(() => {
+            if (posterCacheRef.current?.promise === promise) posterCacheRef.current = null;
+        });
+        return promise;
+    }, [sessionId, posterRequestKey, fetchPoster]);
+
+    // 性别就绪后空闲预取，点击下载/分享时无需再等待服务端生成
+    useEffect(() => {
+        if (!sessionId || !gender) return;
+        void getPosterBlob().catch(() => {});
+    }, [sessionId, gender, getPosterBlob]);
 
     const triggerDownload = useCallback(async (blob: Blob, filename: string): Promise<boolean> => {
         const blobUrl = URL.createObjectURL(blob);
@@ -107,21 +174,7 @@ export function useCertPoster({ isMock, nickname, sessionId, onShared }: UseCert
             setIsGeneratingPoster(true);
             setPosterError(null);
 
-            const blob = await renderTicketImage().catch(async (clientError) => {
-                // DOM 截图在 Safari/微信/CORS/字体未就绪等场景可能失败；
-                // 有报告 ID 时回退到服务端 sharp 海报（旧版视觉，但保证可下载）。
-                if (!sessionId) throw clientError;
-                const res = await fetchWithCsrf(
-                    `/api/advisor/reports/${encodeURIComponent(sessionId)}/poster`,
-                    {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ variant: "qr" }),
-                    }
-                );
-                if (!res.ok) throw clientError;
-                return res.blob();
-            });
+            const blob = await getPosterBlob();
 
             if (typeof navigator !== "undefined" && isWeChatBrowser(navigator.userAgent)) {
                 setPosterSaveIsDesktop(!isMobileDevice(navigator.userAgent, navigator.maxTouchPoints));
@@ -139,16 +192,16 @@ export function useCertPoster({ isMock, nickname, sessionId, onShared }: UseCert
             if (saved && !isMock) onShared();
         } catch (error) {
             console.error("证书生成失败:", error);
-            setPosterError("证书生成遇到问题，请稍后重试");
+            setPosterError(error instanceof PosterRequestError ? error.message : "证书生成遇到问题，请稍后重试");
         } finally {
             posterBusyRef.current = false;
             setIsGeneratingPoster(false);
         }
     }, [
+        getPosterBlob,
         isMock,
         nickname,
         onShared,
-        sessionId,
         setSavedPosterUrl,
         triggerDownload,
     ]);

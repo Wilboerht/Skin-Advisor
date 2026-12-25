@@ -432,10 +432,13 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         skincareFrequency: ipSkincareFrequency,
     }).key;
 
+    const posterGender = socialGender === "male" || socialGender === "female" ? socialGender : undefined;
     const certPoster = useCertPoster({
         isMock,
         nickname: userNickname,
         sessionId,
+        gender: posterGender,
+        persona: certPersonaKey,
         onShared: () => trackResultShare("image"),
     });
 

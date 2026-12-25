@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowDown, ArrowRight, Gift } from "lucide-react";
+import { ArrowDown, ArrowRight, Gift, Loader2 } from "lucide-react";
 import TearTicket from "@/components/ui/TearTicket";
 import { getCharacterImage, matchCharacterIP, type IPMatchParams } from "@/lib/result-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
@@ -81,19 +81,7 @@ const TICKET_ACCENT_STYLES: Record<string, { bg: string; hover: string; shadow: 
     },
 };
 
-function formatCertificateDate(value?: string): string | null {
-    if (!value) return null;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
-}
-
-function shortCertificateReportId(value?: string): string | null {
-    if (!value) return null;
-    const compact = value.replace(/[^a-zA-Z0-9]/g, "");
-    return compact ? compact.slice(-8).toUpperCase() : null;
-}
+const SHARE_CERTIFICATE_ENABLED = false;
 
 function firstSentence(text: string): string {
     const trimmed = text.trim();
@@ -104,13 +92,22 @@ function firstSentence(text: string): string {
 function TicketSharePrompt({
     mobile = false,
     accent,
+    disabled,
+    loading,
+    percentileLoading,
+    onClick,
     onGift,
 }: {
     mobile?: boolean;
     accent?: string;
+    disabled: boolean;
+    loading: boolean;
+    percentileLoading: boolean;
+    onClick: () => void;
     onGift?: () => void;
 }) {
     const accentStyle = TICKET_ACCENT_STYLES[accent ?? ""] ?? TICKET_ACCENT_STYLES.sensitive;
+    const shareDisabled = !SHARE_CERTIFICATE_ENABLED || disabled;
     return (
         <div className={cn("flex flex-col", mobile ? "items-center gap-2" : "items-start gap-2.5")}>
             <button
@@ -128,16 +125,26 @@ function TicketSharePrompt({
             </button>
             <button
                 type="button"
-                disabled
+                onClick={SHARE_CERTIFICATE_ENABLED ? onClick : undefined}
+                disabled={shareDisabled}
+                aria-busy={SHARE_CERTIFICATE_ENABLED && disabled}
                 className={cn(
                     "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[0.04em] text-[#FBF8F1] transition-colors",
                     accentStyle.bg,
+                    SHARE_CERTIFICATE_ENABLED && accentStyle.hover,
                     accentStyle.shadow,
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#173E59]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF8F1] disabled:cursor-not-allowed disabled:opacity-65",
                     mobile ? "h-[62px] min-w-[268px] px-9 text-[18px]" : "h-[54px] min-w-[220px] px-8 text-[16px]",
                 )}
             >
-                分享证书上线前开通
+                {SHARE_CERTIFICATE_ENABLED && disabled && <Loader2 className={cn("animate-spin", mobile ? "h-[18px] w-[18px]" : "h-4 w-4")} strokeWidth={2} aria-hidden="true" />}
+                {!SHARE_CERTIFICATE_ENABLED
+                    ? "分享证书上线前开通"
+                    : loading
+                        ? "生成中..."
+                        : percentileLoading
+                            ? "计算排名中..."
+                            : "点击分享证书"}
             </button>
         </div>
     );
@@ -204,10 +211,10 @@ export default function ShareCardPage({
     persona,
     gender,
     summary,
-    testDate,
-    reportId,
-    percentileSampleSize,
+    onDownloadPoster,
     onGift,
+    isPosterLoading = false,
+    isPercentileLoading = false,
     onOpenReport,
 }: ShareCardPageProps) {
     const ipParams: IPMatchParams = {
@@ -230,73 +237,16 @@ export default function ShareCardPage({
         typeof percentile === "number" && Number.isFinite(percentile)
             ? Math.round(percentile)
             : fallbackPercentileForScore(typeof score === "number" ? score : 80);
-    const characterReady = gender === "male" || gender === "female";
+    const disabled = isPosterLoading || isPercentileLoading;
 
     const [characterSrc, setCharacterSrc] = useState(characterImage);
     const [characterFailed, setCharacterFailed] = useState(false);
-    const [exportCharacterSrc, setExportCharacterSrc] = useState<string | null>(null);
     const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-    const certificateDate = formatCertificateDate(testDate);
-    const certificateReportId = shortCertificateReportId(reportId);
-    const certificateSampleSize =
-        typeof percentileSampleSize === "number" && percentileSampleSize > 0
-            ? percentileSampleSize
-            : null;
-    const certificateMeta = [
-        certificateDate ? `测肤日期 ${certificateDate}` : null,
-        certificateReportId ? `报告编号 ${certificateReportId}` : null,
-        certificateSampleSize ? `样本 ${certificateSampleSize} 位用户` : null,
-    ]
-        .filter(Boolean)
-        .join(" · ");
 
     useEffect(() => {
         setCharacterSrc(characterImage);
         setCharacterFailed(false);
     }, [characterImage]);
-
-    // html-to-image 在部分浏览器中会把透明 WebP 的透明区渲染成黑色；
-    // 导出票面使用预先压平到拱形底色的 PNG，页面仍保留透明原图。
-    useEffect(() => {
-        if (!characterReady || characterFailed) {
-            setExportCharacterSrc(null);
-            return undefined;
-        }
-        let active = true;
-        let attempts = 0;
-        let frame = 0;
-
-        const flatten = () => {
-            if (!active) return;
-            const image = document.querySelector<HTMLImageElement>(
-                "#certificate-ticket-export img[data-character-image]"
-            );
-            if (!image || !image.complete || !image.naturalWidth) {
-                attempts += 1;
-                if (attempts < 80) frame = requestAnimationFrame(flatten);
-                return;
-            }
-            try {
-                const canvas = document.createElement("canvas");
-                canvas.width = 960;
-                canvas.height = 1280;
-                const ctx = canvas.getContext("2d");
-                if (!ctx) return;
-                ctx.fillStyle = "#EDE7DC";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-                if (active) setExportCharacterSrc(canvas.toDataURL("image/png"));
-            } catch {
-                if (active) setExportCharacterSrc(null);
-            }
-        };
-
-        frame = requestAnimationFrame(flatten);
-        return () => {
-            active = false;
-            cancelAnimationFrame(frame);
-        };
-    }, [characterReady, characterFailed, characterSrc]);
 
     useEffect(() => {
         const target = buildReportShareUrl();
@@ -335,7 +285,6 @@ export default function ShareCardPage({
                             width={480}
                             height={640}
                             priority
-                            data-character-image
                             onError={() => {
                                 if (characterSrc !== CHARACTER_FALLBACK) setCharacterSrc(CHARACTER_FALLBACK);
                                 else setCharacterFailed(true);
@@ -369,6 +318,10 @@ export default function ShareCardPage({
             <div className="absolute right-[60px] top-[54px]">
                 <TicketSharePrompt
                     accent={characterIp.key}
+                    disabled={disabled}
+                    loading={isPosterLoading}
+                    percentileLoading={isPercentileLoading}
+                    onClick={onDownloadPoster}
                     onGift={onGift}
                 />
             </div>
@@ -529,6 +482,10 @@ export default function ShareCardPage({
                     <TicketSharePrompt
                         mobile
                         accent={characterIp.key}
+                        disabled={disabled}
+                        loading={isPosterLoading}
+                        percentileLoading={isPercentileLoading}
+                        onClick={onDownloadPoster}
                         onGift={onGift}
                     />
                 </div>
@@ -644,33 +601,6 @@ export default function ShareCardPage({
                 >
                     {mobileBody}
                 </TearTicket>
-            </div>
-
-            <div
-                id="certificate-ticket-export"
-                aria-hidden="true"
-                inert
-                data-export-character={!characterReady || exportCharacterSrc ? "ready" : "pending"}
-                className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] w-[1610px] bg-[#F4F1E7] p-10"
-            >
-                <div className="relative w-[1530px]">
-                    <div className="relative flex h-[505px] w-[1530px] overflow-hidden rounded-[48px] shadow-[0_24px_42px_rgba(43,35,25,0.14)]">
-                        <div className="relative h-full w-[1180px] shrink-0 bg-[#FBF8F1]">
-                            {renderDesktopBody(exportCharacterSrc || characterSrc)}
-                        </div>
-                        <div className="relative h-full w-[350px] shrink-0 bg-[#173E59]">
-                            {desktopStub}
-                        </div>
-                        <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute bottom-[22px] left-[1179px] top-[22px] w-px border-l border-dashed border-white/45"
-                        />
-                    </div>
-                </div>
-                <p className="mt-7 text-[14px] leading-[1.7] tracking-[0.02em] text-[#173E59]/75">
-                    *AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方
-                    {certificateMeta ? ` · ${certificateMeta}` : ""}
-                </p>
             </div>
         </div>
     );

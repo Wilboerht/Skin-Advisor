@@ -8,7 +8,7 @@ import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
 import { getScoreDistribution } from "@/lib/score-percentile-db";
 import { fallbackPercentileForScore, percentileFromDistribution } from "@/lib/score-percentile";
-import { renderReportPoster } from "@/lib/report/poster";
+import { renderReportPoster, VALID_PERSONAS } from "@/lib/report/poster";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
 
@@ -19,35 +19,39 @@ const SESSION_ID_RE = /^[0-9A-Za-z-]{8,128}$/;
 const BodySchema = z.object({
     variant: z.enum(["qr", "noqr"]).optional(),
     gender: z.enum(["male", "female"]).optional(),
+    persona: z.string().max(32).optional(),
+    nickname: z.string().trim().min(1).max(40).optional(),
 });
 
 /**
  * POST /api/advisor/reports/[id]/poster
- * 服务端证书海报（sharp）。H5/小程序端侧 canvas 失败时兜底，也可作为统一出图入口。
+ * 服务端证书海报（sharp），固定输出新版派系模板。
  */
 export async function POST(
     request: NextRequest,
     context: { params: Promise<{ id: string }> }
 ) {
     try {
+        const { id: sessionId } = await context.params;
+        if (!sessionId || !SESSION_ID_RE.test(sessionId)) {
+            return NextResponse.json({ error: "缺少报告参数" }, { status: 400 });
+        }
+
+        // 仅本地开发预览（mock-session）允许跳过登录与数据库校验
+        const isDevMock = process.env.NODE_ENV !== "production" && sessionId === "mock-session";
         const user = await getSessionUser(request);
-        if (!user) {
+        if (!user && !isDevMock) {
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return NextResponse.json({ error: "请先登录" }, { status: 401 });
         }
 
         const ip = getClientIP(request);
-        const limit = await rateLimit(`report-poster-${user.id}-${ip}`, "default", {
+        const limit = await rateLimit(`report-poster-${user?.id ?? "dev-mock"}-${ip}`, "default", {
             maxRequests: 20,
             windowMs: 60 * 1000,
         });
         if (!limit.success) {
             return NextResponse.json({ error: "请求过于频繁，请稍后再试" }, { status: 429 });
-        }
-
-        const { id: sessionId } = await context.params;
-        if (!sessionId || !SESSION_ID_RE.test(sessionId)) {
-            return NextResponse.json({ error: "缺少报告参数" }, { status: 400 });
         }
 
         const contentLength = Number(request.headers.get("content-length") || 0);
@@ -63,25 +67,43 @@ export async function POST(
             return NextResponse.json({ error: "参数错误" }, { status: 400 });
         }
 
-        const session = await prisma.advisorSession.findFirst({
-            where: { sessionId, userId: user.id, completedAt: { not: null }, archivedAt: null },
-            select: { sessionId: true, completedAt: true, analysisResult: true },
-        });
-        if (!session) {
-            return NextResponse.json({ error: "报告不存在或无权访问" }, { status: 404 });
+        let result;
+        let faceAnalysis: FaceAnalysisResult | null = null;
+        let completedAt: Date | null = null;
+
+        if (isDevMock) {
+            const mock = await import("@/app/(advisor)/result/mock-result");
+            result = mock.MOCK_RESULT;
+            faceAnalysis = mock.MOCK_FACE_ANALYSIS;
+        } else {
+            const session = await prisma.advisorSession.findFirst({
+                where: { sessionId, userId: user!.id, completedAt: { not: null }, archivedAt: null },
+                select: { sessionId: true, completedAt: true, analysisResult: true },
+            });
+            if (!session) {
+                return NextResponse.json({ error: "报告不存在或无权访问" }, { status: 404 });
+            }
+            const raw = (session.analysisResult || {}) as Record<string, unknown>;
+            result = normalizeAnalysisResult(raw);
+            if (!result) {
+                return NextResponse.json({ error: "报告尚未生成" }, { status: 404 });
+            }
+            faceAnalysis = (raw.faceAnalysis as FaceAnalysisResult | null) || null;
+            completedAt = session.completedAt;
         }
 
-        const raw = (session.analysisResult || {}) as Record<string, unknown>;
-        const result = normalizeAnalysisResult(raw);
-        if (!result) {
-            return NextResponse.json({ error: "报告尚未生成" }, { status: 404 });
-        }
-        const faceAnalysis = (raw.faceAnalysis as FaceAnalysisResult | null) || null;
+        const requestedPersona = parsed.data.persona;
+        const persona = requestedPersona && VALID_PERSONAS.has(requestedPersona)
+            ? requestedPersona
+            : (result.persona && VALID_PERSONAS.has(result.persona) ? result.persona : "guardian");
 
-        const persona = result.persona || "guardian";
+        const faceGender = faceAnalysis?.gender?.value;
+        const accountGender = user?.gender === "male" || user?.gender === "female" ? user.gender : undefined;
         const gender = parsed.data.gender
-            || faceAnalysis?.gender?.value
-            || "female";
+            ?? (faceGender === "male" || faceGender === "female" ? faceGender : undefined)
+            ?? accountGender
+            ?? "female";
+
         const advice = getSkinTypeByIpKey(persona)?.m7.suggestions
             ?.slice(0, 2)
             .map((item) => item.title);
@@ -90,13 +112,18 @@ export async function POST(
         let sampleSize = 0;
         if (typeof faceAnalysis?.overallScore === "number") {
             const roundedScore = Math.round(faceAnalysis.overallScore);
-            try {
-                const dist = await getScoreDistribution();
-                percentile = percentileFromDistribution(dist, roundedScore) ?? fallbackPercentileForScore(roundedScore);
-                sampleSize = dist.total;
-            } catch (error) {
-                logger.warn("[reports/poster] percentile failed", { error: String(error) });
+            if (isDevMock) {
                 percentile = fallbackPercentileForScore(roundedScore);
+                sampleSize = 320;
+            } else {
+                try {
+                    const dist = await getScoreDistribution();
+                    percentile = percentileFromDistribution(dist, roundedScore) ?? fallbackPercentileForScore(roundedScore);
+                    sampleSize = dist.total;
+                } catch (error) {
+                    logger.warn("[reports/poster] percentile failed", { error: String(error) });
+                    percentile = fallbackPercentileForScore(roundedScore);
+                }
             }
         }
 
@@ -104,11 +131,11 @@ export async function POST(
             persona,
             gender,
             variant: parsed.data.variant ?? "qr",
-            nickname: result.nickname || user.name || "用户",
+            nickname: parsed.data.nickname || result.nickname || user?.name || "用户",
             score: faceAnalysis?.overallScore,
             percentile,
             sampleSize,
-            testDate: result.analyzedAt || session.completedAt?.toISOString(),
+            testDate: result.analyzedAt || completedAt?.toISOString(),
             reportId: sessionId,
             advice,
         });

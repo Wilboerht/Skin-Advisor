@@ -341,7 +341,9 @@ export async function proxy(request: NextRequest) {
     // 安全性由路由内 authorizeInternalRequest 的 HMAC-SHA256 签名保证
     // （签名覆盖方法+路径+时间戳+nonce+请求体哈希）。
     const csrfExemptPrefixes = ["/api/internal"];
-    const isCApi = pathname.startsWith("/api/") && !isAdminApi
+    const isDevMockPoster = process.env.NODE_ENV !== "production"
+        && pathname === "/api/advisor/reports/mock-session/poster";
+    const isCApi = pathname.startsWith("/api/") && !isAdminApi && !isDevMockPoster
         && !csrfExemptPaths.some((p) => pathname === p || pathname === p + "/")
         && !csrfExemptPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"));
     if (isCApi) {

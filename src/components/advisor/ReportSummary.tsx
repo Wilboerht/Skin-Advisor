@@ -25,7 +25,7 @@ function SummaryProductThumb({ product, onOpen }: { product: ProductCardData; on
             onClick={onOpen}
             title={product.name}
             aria-label={`查看${product.name}详情`}
-            className="group relative aspect-[4/3] min-w-0 flex-1 cursor-pointer overflow-hidden rounded-[12px] bg-card/55 transition-[transform,opacity] duration-200 hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
+            className="group relative aspect-square min-w-0 flex-1 cursor-pointer overflow-hidden rounded-[12px] bg-card/55 transition-[transform,opacity] duration-200 hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
         >
             {imageError ? (
                 <span className="flex h-full w-full items-center justify-center text-brand-ink-soft/50">
