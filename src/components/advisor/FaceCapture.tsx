@@ -171,8 +171,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
   const [qualityHint, setQualityHint] = useState<string | null>(null); // 质量提示（闭眼/模糊）
   const [isAllCaptured, setIsAllCaptured] = useState(false);
   const isAllCapturedRef = useRef(isAllCaptured);
-  // 四角度拍完后先预览确认正面照，确认后再提交分析；仅提交失败时显示重试层
-  const [reviewImages, setReviewImages] = useState<FaceCaptureImages | null>(null);
+  // 四角度拍完自动提交分析；仅提交失败时显示重试层
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submittingRef = useRef(false);
   const pendingImagesRef = useRef<FaceCaptureImages | null>(null);
@@ -1110,7 +1109,6 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
     const order: CaptureStep[] = ["front", "left", "right", "chin"];
     const startIndex = order.indexOf(fromStep);
     pendingImagesRef.current = null;
-    setReviewImages(null);
     setSubmitError(null);
     setIsAllCaptured(false);
     setError(null);
@@ -1429,16 +1427,14 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
           setShowManualButton(false);
           successTimerRef.current = null;
           pendingImagesRef.current = null;
-          setReviewImages(null);
           setSubmitError(null);
           await initCameraRef.current().catch(() => undefined);
           return;
         }
 
-        // 四角度完成：先展示正面照确认，用户确认后再提交分析
+        // 四角度完成：直接提交分析，不再插入正面照确认步骤
         successTimerRef.current = null;
-        pendingImagesRef.current = allImages;
-        setReviewImages(allImages);
+        void submitImages(allImages);
       }, successDisplayDuration);
     }
       } catch (captureError) {
@@ -1451,7 +1447,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         setStabilityProgress(0);
       }
     }, 0);
-  }, [getNextStep, speak, stopCameraStream, trackFaceScanStep]);
+  }, [getNextStep, speak, stopCameraStream, submitImages, trackFaceScanStep]);
 
   // 保持 detectFace 始终能访问到最新的 takePhotoAuto，避免闭包过时
   useEffect(() => {
@@ -1949,51 +1945,15 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
           /* 拍摄完成后显示模糊的正面照作为背景 */
           <div className="relative h-full w-full">
             <m.img
-              src={reviewImages?.front || capturedImages.front || capturedImages.chin || ""}
+              src={capturedImages.front || capturedImages.chin || ""}
               className="h-full w-full object-cover blur-2xl opacity-50 scale-110"
             />
-            {reviewImages ? (
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="确认正面照"
-                className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/55 px-6 text-center"
-              >
-                <h3 className="text-lg font-medium text-white tracking-wide">确认正面照</h3>
-                <p className="mt-1 text-[12px] font-light text-white/70">将使用这张正面照进行肤质分析</p>
-                <m.img
-                  src={reviewImages.front}
-                  alt="正面照预览"
-                  className="mt-4 max-h-[48%] w-auto max-w-[78%] rounded-[20px] border border-white/20 object-contain shadow-[0_12px_32px_rgba(0,0,0,0.35)]"
-                />
-                <div className="mt-5 grid w-full max-w-[320px] grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => void restartCapture("front")}
-                    className="min-h-[48px] rounded-full border border-white/25 bg-white/10 px-4 text-[14px] text-white transition-colors hover:bg-white/20 active:scale-[0.98]"
-                  >
-                    重新拍摄
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const images = reviewImages;
-                      if (!images) return;
-                      setReviewImages(null);
-                      void submitImages(images);
-                    }}
-                    className="min-h-[48px] rounded-full bg-card px-4 text-[14px] font-medium text-brand-charcoal transition-colors hover:bg-white active:scale-[0.98]"
-                  >
-                    开始分析
-                  </button>
-                </div>
-              </div>
-            ) : !submitError ? (
+            {!submitError && (
               <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
                 <div className="h-16 w-16 mb-6 rounded-full border-4 border-white/20 border-t-white animate-spin" />
                 <p className="text-xl font-medium text-white tracking-widest">正在分析</p>
               </div>
-            ) : null}
+            )}
           </div>
         )}
 
