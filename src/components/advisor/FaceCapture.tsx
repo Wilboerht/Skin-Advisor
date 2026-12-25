@@ -34,6 +34,8 @@ export interface FaceCaptureImages {
 
 interface FaceCaptureProps {
   onCapture: (images: FaceCaptureImages) => Promise<void> | void;
+  /** 错误态返回问卷/退出时交给父级统一走退出确认与本地清理 */
+  onRequestExit?: () => void;
 }
 
 type LightLevel = "excellent" | "good" | "low" | "too_dark" | "too_bright" | "uneven" | "unknown";
@@ -46,21 +48,23 @@ type CaptureStep = "front" | "left" | "right" | "chin";
 type HeadPose = "front" | "left" | "right" | "chin" | "unknown";
 
 // 头部姿态判定阈值配置（便于后续 A/B 校准或外部配置）
+// 侧转阈值从 0.10 放宽到 0.08：侧脸/抬头仅用于动作引导，正脸图承担最终分析质量，
+// 抓到角度后应尽快完成拍摄，避免用户为了等进度环而长时间保持别扭姿势。
 const HEAD_POSE_THRESHOLDS = {
-  lookingLeft: 0.10,
-  lookingRight: -0.10,
+  lookingLeft: 0.08,
+  lookingRight: -0.08,
   centerHorizontal: 0.30,
-  chinNoseOffsetMax: 0.30,
-  chinTiltMax: 0.15,
+  chinNoseOffsetMax: 0.32,
 };
 
 // 下颚（抬头）检测阈值：改为「与用户正脸实测基准的差值」判定
 // 原因：正常平视 tiltRatio 在 0.25~0.55 之间波动，旧绝对阈值 0.35 恰好落在波动区间内，
 // 导致用户尚未抬头就被误判为 chin（过于灵敏）。
 // 现以正脸步骤拍摄瞬间实测的 tiltRatio 为个人基准，抬头需低于基准 CHIN_PITCH_DELTA 以上；
-// 无基准（异常路径）时用 CHIN_PITCH_FALLBACK_THRESHOLD（低于平视波动下沿 0.25）兜底。
-const CHIN_PITCH_DELTA = 0.15;
-const CHIN_PITCH_FALLBACK_THRESHOLD = 0.22;
+// 差值放宽到 0.10，避免用户已经明显抬头却因阈值过严拍不下来。
+// 无基准（异常路径）时用 CHIN_PITCH_FALLBACK_THRESHOLD（低于平视波动下沿）兜底。
+const CHIN_PITCH_DELTA = 0.10;
+const CHIN_PITCH_FALLBACK_THRESHOLD = 0.20;
 
 // 光线不足阈值：低于此值时禁止自动拍摄，但允许手动拍照
 // 取值 0-1；0.08 对应约 20 的灰度值，比原 0.15 更宽松，适应更多室内场景
@@ -68,17 +72,17 @@ const MIN_LIGHT_LEVEL_FOR_AUTO_CAPTURE = 0.08;
 // 光线分析节流间隔（ms），避免主线程被密集计算阻塞
 const LIGHT_ANALYSIS_INTERVAL_MS = 250;
 // 手动拍照按钮延迟：用户进入某一步骤后等待多久显示“手动拍照”
-const MANUAL_BUTTON_DELAY_MS = 3000; // 3 秒，比原 5 秒更友好
+const MANUAL_BUTTON_DELAY_MS = 2500;
 // 若持续未检测到面部，提前显示手动拍照按钮
-const NO_FACE_MANUAL_BUTTON_DELAY_MS = 5000;
+const NO_FACE_MANUAL_BUTTON_DELAY_MS = 1500;
 
 // 闭眼检测阈值：EAR（眼纵横比）低于此值判定为闭眼，禁止自动拍摄
 // 0.18 比文献常用 0.20 略宽松，兼容眼睛偏小的亚洲人群；取双眼最大值避免侧脸步骤远侧眼遮挡误判
 const EYE_CLOSED_EAR_THRESHOLD = 0.18;
 // chin（抬头）步骤的放宽阈值：抬头时 2D 投影下眼裂视觉上变窄，收紧阈值会误报闭眼
 const EYE_CLOSED_EAR_THRESHOLD_CHIN = 0.12;
-// 模糊检测：拉普拉斯方差低于此值判定为画面模糊，禁止自动拍摄（阈值从宽，仅供 A/B 校准）
-const MIN_SHARPNESS_VARIANCE = 40;
+// 模糊检测：拉普拉斯方差低于此值判定为画面模糊，禁止自动拍摄（阈值放宽，减少柔光/平滑肤质误伤）
+const MIN_SHARPNESS_VARIANCE = 30;
 // 模糊分析节流间隔（ms），画框区域 64x64 下采样，开销很小
 const BLUR_ANALYSIS_INTERVAL_MS = 500;
 // 无脸超过该时长后，检测间隔拉到 500ms 节能降热
@@ -98,7 +102,7 @@ const CAPTURE_STEPS: { step: CaptureStep; label: string; instruction: string; ic
   { step: "front", label: "正面", instruction: "请正对镜头", icon: <User className="h-6 w-6" /> },
   { step: "left", label: "右转", instruction: "请向右转头", icon: <ChevronLeft className="h-6 w-6" /> },
   { step: "right", label: "左转", instruction: "请向左转头", icon: <ChevronRight className="h-6 w-6" /> },
-  { step: "chin", label: "下颔", instruction: "请微微抬头", icon: <ChevronUp className="h-6 w-6" /> },
+  { step: "chin", label: "抬头", instruction: "请微微抬头", icon: <ChevronUp className="h-6 w-6" /> },
 ];
 
 /**
@@ -112,13 +116,15 @@ const CAPTURE_STEPS: { step: CaptureStep; label: string; instruction: string; ic
  * - 光线检测提示
  * - 前置/后置摄像头切换
  */
-export function FaceCapture({ onCapture }: FaceCaptureProps) {
+export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
   const router = useRouter();
   const { trackFaceScanStep } = useAdvisorAnalytics();
   // 面部模型状态：全站唯一事实源（face-models store 单飞加载，组件只订阅不持有副本）
   const { status: faceModelStatus, load: loadFaceModels } = useFaceModels();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // 拍照编码使用独立 canvas，避免与光线/清晰度分析的共享 canvas 产生异步竞态
+  const captureCanvasRef = useRef<HTMLCanvasElement>(null);
   const faceDetectionRef = useRef<number | null>(null);
   const stableCountRef = useRef<number>(0);
   // 活体采用被动策略：正脸稳定性 + 侧脸/抬头头部动作 + 服务端视觉反翻拍。
@@ -165,7 +171,8 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
   const [qualityHint, setQualityHint] = useState<string | null>(null); // 质量提示（闭眼/模糊）
   const [isAllCaptured, setIsAllCaptured] = useState(false);
   const isAllCapturedRef = useRef(isAllCaptured);
-  // 四角度拍完自动提交分析；仅在提交失败时显示重试层
+  // 四角度拍完后先预览确认正面照，确认后再提交分析；仅提交失败时显示重试层
+  const [reviewImages, setReviewImages] = useState<FaceCaptureImages | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submittingRef = useRef(false);
   const pendingImagesRef = useRef<FaceCaptureImages | null>(null);
@@ -328,6 +335,23 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
   useEffect(() => {
     lastFaceDetectedRef.current = Date.now();
   }, []);
+
+  /** 彻底停止摄像头与检测循环（错误态/断开时避免后台继续抓拍与相机常亮） */
+  const stopCameraStream = useCallback(() => {
+    if (faceDetectionRef.current) {
+      window.clearTimeout(faceDetectionRef.current);
+      faceDetectionRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setStream(null);
+  }, []);
+
   /**
    * 初始化摄像头
    * 注意：禁用美颜效果，确保获取原始相机画面用于AI肌肤分析
@@ -458,6 +482,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
         };
         const onEnded = () => {
           if (!isMountedRef.current) return;
+          stopCameraStream();
           setError("摄像头已断开，请检查设备连接后重试");
           setIsLoading(false);
         };
@@ -502,7 +527,10 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
       const errorName = (err as Error)?.name;
 
       if (errorName === 'NotAllowedError' || errorName === 'PermissionDeniedError') {
-        errorMessage = "摄像头权限被拒绝，请在浏览器地址栏点击锁图标允许访问摄像头";
+        const isWeChat = typeof navigator !== 'undefined' && /MicroMessenger/i.test(navigator.userAgent);
+        errorMessage = isWeChat
+          ? "摄像头权限被拒绝，请在微信中允许访问摄像头，或点击右上角 ··· 用浏览器打开后重试"
+          : "摄像头权限被拒绝，请在浏览器地址栏点击锁图标允许访问摄像头";
       } else if (errorName === 'NotFoundError' || errorName === 'DevicesNotFoundError') {
         errorMessage = "未检测到摄像头设备，请检查设备连接";
       } else if (errorName === 'NotReadableError' || errorName === 'TrackStartError') {
@@ -515,7 +543,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
       setIsLoading(false);
       setIsSwitchingCamera(false);
     }
-  }, [facingMode, isSwitchingCamera]);
+  }, [facingMode, isSwitchingCamera, stopCameraStream]);
 
   // 始终指向最新的 initCamera，避免将 initCamera 放入 effect 依赖导致循环触发
   const initCameraRef = useRef(initCamera);
@@ -721,8 +749,9 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
       }
     }
 
-    // 策略：中心点必须在椭圆内，且至少 2 个角点在椭圆内（允许部分头发/耳朵超出）
-    return centerValue <= 1.0 && cornersInside >= 2;
+    // 策略：中心点允许轻微越界（1.1x），角点至少 1 个在内即可——侧转/抬头时人脸框会偏移和收缩，
+    // 椭圆只作构图引导，避免角度已到位却因框位判定失败卡住自动拍摄
+    return centerValue <= 1.1 && cornersInside >= 1;
   }, []);
 
   /* 语音播报函数 */
@@ -761,7 +790,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
    * 使用 ref 读取可变状态，避免每次状态变化都重启 requestAnimationFrame 循环。
    */
   const detectFace = async () => {
-    if (cooldownRef.current || isDetectingRef.current) return;
+    if (error || cooldownRef.current || isDetectingRef.current) return;
     if (!videoRef.current || !faceModels.getApi() || faceModelStatus !== "ready" || isAllCapturedRef.current || isLoadingRef.current || isSwitchingCameraRef.current) return;
 
     const video = videoRef.current;
@@ -779,10 +808,10 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
         .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: isMobileInput ? 320 : 416, scoreThreshold: 0.3 }))
         .withFaceLandmarks();
 
-      // 稳定帧数要求：普通步骤需 5 帧，下颚（抬头）步骤容易误判需 7 帧。
-      // 进度分母与拍照帧数保持一致：进度环闭合（100%）的瞬间即拍照瞬间，
-      // 不再出现"环只走到 ~83% 就拍照、最后一段靠强制补满"的假进度
-      const requiredFrames = currentStepRef.current === 'chin' ? 7 : 5;
+      // 正面照参与 AI 分析，需要连续 3 帧稳定；侧脸/抬头仅做动作引导，方向匹配即拍（1 帧）。
+      // 进度分母与拍照帧数保持一致：进度环闭合（100%）的瞬间即拍照瞬间。
+      const currentStep = currentStepRef.current;
+      const requiredFrames = currentStep === "front" ? 3 : 1;
       const progressFrames = requiredFrames;
 
       if (detection) {
@@ -810,19 +839,17 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
         // 检查面部是否在椭圆框内（仅作为视觉引导，不作为硬性拍照门槛）
         const isInEllipse = isFaceInEllipse(displayBox, displayWidth, displayHeight);
 
-        // 检查面部大小是否合适——低于下限判定距离太远（分辨率不足），高于上限判定过近。
-        // chin（抬头）步骤用人脸框高度略缩，使用放宽的下限避免误报"距离太远"
-        const ellipseHeight = videoHeight * 0.70;
-        const faceToEllipseRatio = box.height / ellipseHeight;
+        // 检查面部大小是否合适——使用显示坐标系（与椭圆 UI 对齐，兼容 object-cover 裁剪/竖屏视频）
+        const ellipseHeight = displayHeight * 0.70;
+        const faceToEllipseRatio = displayBox.height / Math.max(1, ellipseHeight);
         const minFaceRatio =
-          currentStepRef.current === "chin"
+          currentStep === "chin"
             ? MIN_FACE_TO_ELLIPSE_RATIO_CHIN
             : MIN_FACE_TO_ELLIPSE_RATIO;
         const isFaceTooSmall = faceToEllipseRatio < minFaceRatio;
         const isFaceTooBig = faceToEllipseRatio > MAX_FACE_TO_ELLIPSE_RATIO;
         const isSizeOk = !isFaceTooSmall && !isFaceTooBig;
 
-        const currentStep = currentStepRef.current;
         // 计算头部朝向 (传入 currentStep 以优化判定逻辑；前置摄像头时反转水平偏移以匹配镜像视角)
         const headPose = calculateHeadPose(detection.landmarks, currentStep);
 
@@ -868,12 +895,14 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
           });
         }
 
-        // 核心拍照条件：姿势正确 + 大小基本合适 + 光线足够 + 睁眼 + 画面清晰
-        //（光线不足/闭眼/模糊时仍可手动拍照）
+        // 正面照核心拍照条件：姿势正确 + 大小合适 + 光线足够 + 睁眼 + 画面清晰；
+        // 侧脸/抬头仅做动作引导（不参与 AI 分析），姿势匹配且人在框内即可尽快放行。
         const isLightSufficient = lightBrightnessRef.current >= MIN_LIGHT_LEVEL_FOR_AUTO_CAPTURE;
-        // 过亮/不均/过暗不自动拍；低光保留自动拍（部分室内设备很难达到 good，另有提示与手动兜底）。
         const lightLevelOk = !["too_bright", "too_dark", "uneven", "unknown"].includes(lightLevelRef.current);
-        const canCapture = isInEllipse && isSizeOk && isPoseCorrect && lightLevelOk && isLightSufficient && isEyesOpen && isSharp;
+        const isFrontStep = currentStep === "front";
+        const canCapture = isFrontStep
+          ? isInEllipse && isSizeOk && isPoseCorrect && lightLevelOk && isLightSufficient && isEyesOpen && isSharp
+          : isInEllipse && isPoseCorrect;
 
         if (canCapture) {
           // 冷却结束后的静默期内：检测正常进行但不累加 stableCount，给用户调整姿势的缓冲
@@ -925,19 +954,16 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
           });
           setFaceStatus((prev) => (prev === "detecting" ? prev : "detecting"));
 
-          // 质量提示：仅姿势正确时展示距离/闭眼/模糊原因（姿势错误由主指令与语音引导，光线由底部指示器提示）
-          const hint =
-            isPoseCorrect && isFaceTooSmall
-              ? "距离太远，请靠近一些"
-              : isPoseCorrect && isFaceTooBig
-                ? "距离太近，请离远一点"
-                : !isInEllipse
-                  ? "请将面部移入椭圆框内"
-                  : isPoseCorrect && !isEyesOpen
-                    ? "请睁开眼睛"
-                    : isPoseCorrect && !isSharp && isLightSufficient
-                      ? "画面模糊，请保持手机稳定"
-                      : null;
+          // 质量提示：正面步骤才提示距离/闭眼/模糊；侧脸/抬头只保留构图提示
+          let hint: string | null = null;
+          if (!isInEllipse) {
+            hint = "请将面部移入椭圆框内";
+          } else if (isFrontStep && isPoseCorrect) {
+            if (isFaceTooSmall) hint = "距离太远，请靠近一些";
+            else if (isFaceTooBig) hint = "距离太近，请离远一点";
+            else if (!isEyesOpen) hint = "请睁开眼睛";
+            else if (!isSharp && isLightSufficient) hint = "画面模糊，请保持手机稳定";
+          }
           setQualityHint((prev) => (prev === hint ? prev : hint));
 
           const now = Date.now();
@@ -953,15 +979,15 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
               } else if (currentStep === "front") {
                 feedback = "请正对镜头";
               }
-            } else if (isFaceTooSmall) {
-              feedback = "距离太远，请靠近一些";
-            } else if (isFaceTooBig) {
-              feedback = "距离太近，请离远一点";
             } else if (!isInEllipse) {
               feedback = "请将面部移入椭圆框内";
-            } else if (!isEyesOpen) {
+            } else if (isFrontStep && isFaceTooSmall) {
+              feedback = "距离太远，请靠近一些";
+            } else if (isFrontStep && isFaceTooBig) {
+              feedback = "距离太近，请离远一点";
+            } else if (isFrontStep && !isEyesOpen) {
               feedback = "请睁开眼睛";
-            } else if (!isSharp && isLightSufficient) {
+            } else if (isFrontStep && !isSharp && isLightSufficient) {
               feedback = "画面模糊，请保持手机稳定";
             }
 
@@ -1009,7 +1035,8 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
           detectionIntervalRef.current = 300;
         } else if (avg > 35) {
           detectionIntervalRef.current = 200;
-        } else if (avg < 20) {
+        } else {
+          // 20~35ms 的中端机也保持最快间隔，避免停在上一次较慢档位拖慢抓拍
           detectionIntervalRef.current = 100;
         }
       }
@@ -1027,9 +1054,9 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
 
     const instruction = CAPTURE_STEPS.find(s => s.step === currentStep)?.instruction;
     if (instruction) {
-      // 如果刚拍完照（2秒内），延迟更久让"好"先播完，避免打断
+      // 如果刚拍完照，稍作延迟让"好"先播完，避免打断；流程提速后同步缩短等待
       const timeSinceCapture = justCapturedRef.current ? Date.now() - justCapturedRef.current : Infinity;
-      const delay = timeSinceCapture < 2000 ? 800 : 500;
+      const delay = timeSinceCapture < 1500 ? 300 : 400;
 
       let cancelled = false;
       const timer = setTimeout(async () => {
@@ -1083,6 +1110,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
     const order: CaptureStep[] = ["front", "left", "right", "chin"];
     const startIndex = order.indexOf(fromStep);
     pendingImagesRef.current = null;
+    setReviewImages(null);
     setSubmitError(null);
     setIsAllCaptured(false);
     setError(null);
@@ -1132,7 +1160,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
    * 使用 ref 读取 currentStep/capturedImages，避免 setTimeout 闭包过时。
    */
   const takePhotoAuto = useCallback((mode: "auto" | "manual" = "auto") => {
-    if (!videoRef.current || !canvasRef.current || cooldownRef.current || isSwitchingCameraRef.current) return;
+    if (!videoRef.current || !captureCanvasRef.current || cooldownRef.current || isSwitchingCameraRef.current) return;
     // 手动拍照仍允许作为兜底，但明确提示绕过了自动质量门控，避免用户误以为照片一定合格
     if (mode === "manual") {
       if (Date.now() - lastFaceDetectedRef.current > 1500) {
@@ -1148,7 +1176,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
 
     setTimeout(async () => {
       try {
-      const canvas = canvasRef.current;
+      const canvas = captureCanvasRef.current;
       const video = videoRef.current;
       if (!canvas || !video) {
         // 异常情况：恢复冷却标志，避免死锁
@@ -1252,11 +1280,28 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
         // 前置摄像头不再做水平镜像，上传给 AI 的图像与摄像头原始帧保持一致
         ctx.drawImage(video, cropX, cropY, cropWidth, cropHeight, 0, 0, outputWidth, outputHeight);
       } else {
-        // 没有面部检测框，使用原始方式
-        canvas.width = videoWidth;
-        canvas.height = videoHeight;
-
-        ctx.drawImage(video, 0, 0);
+        // 没有面部检测框（手动兜底）：从预览中心裁出 3:4 人像区域，避免把整张宽幅画面交给 AI
+        const targetRatio = 3 / 4;
+        const currentRatio = videoWidth / videoHeight;
+        let cropWidth = videoWidth;
+        let cropHeight = videoHeight;
+        if (currentRatio > targetRatio) {
+          cropWidth = videoHeight * targetRatio;
+        } else {
+          cropHeight = videoWidth / targetRatio;
+        }
+        const cropX = Math.max(0, (videoWidth - cropWidth) / 2);
+        const cropY = Math.max(0, (videoHeight - cropHeight) / 2);
+        cropWidth = Math.min(cropWidth, videoWidth - cropX);
+        cropHeight = Math.min(cropHeight, videoHeight - cropY);
+        const maxOutputWidth = 720;
+        const maxOutputHeight = 960;
+        const scale = Math.min(maxOutputWidth / cropWidth, maxOutputHeight / cropHeight, 1);
+        const outputWidth = Math.max(1, Math.round(cropWidth * scale));
+        const outputHeight = Math.max(1, Math.round(cropHeight * scale));
+        canvas.width = outputWidth;
+        canvas.height = outputHeight;
+        ctx.drawImage(video, cropX, cropY, cropWidth, cropHeight, 0, 0, outputWidth, outputHeight);
       }
 
       imageData = await encodeCanvas(canvas);
@@ -1301,8 +1346,8 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
     // 检查是否还有下一步
     const nextStep = getNextStep(step);
 
-    // 成功提示持续 1200ms（绿环闭合 0.5s + 对勾弹出，留出从容观看时间）
-    const successDisplayDuration = 1200;
+    // 成功提示：正面 650ms（需看清完成确认），侧脸/抬头 450ms 快速进入下一步
+    const successDisplayDuration = step === "front" ? 650 : 450;
 
     if (nextStep) {
       // 冷却已在 takePhotoAuto 入口处设置，这里只需展示成功状态
@@ -1320,8 +1365,8 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
         setShowManualButton(false);
         setCurrentStep(nextStep);
 
-        // 冷却期：给用户足够的准备时间，避免刚切换完就误拍
-        const cooldownDuration = nextStep === 'chin' ? 1200 : 800;
+        // 冷却期：只留极短缓冲，避免刚切换完就误拍，同时尽量不拖慢已摆好姿势的用户
+        const cooldownDuration = nextStep === 'chin' ? 250 : 180;
         const progressInterval = 50;
         let elapsed = 0;
 
@@ -1341,8 +1386,8 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
             }
             cooldownRef.current = false;
             setIsInCooldown(false);
-            // 冷却结束后增加 400ms 静默期，让用户有时间调整姿势
-            cooldownGracePeriodUntilRef.current = Date.now() + 400;
+            // 冷却结束后仅保留 100ms 静默期，避免切换瞬间误拍又不拖慢抓拍
+            cooldownGracePeriodUntilRef.current = Date.now() + 100;
           }
         }, progressInterval);
 
@@ -1355,24 +1400,9 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
       setShowSuccessForStep(step);
 
       successTimerRef.current = setTimeout(async () => {
-        // 所有步骤完成 - 自动提交分析
+        // 所有步骤完成：停止摄像头并进入正面照确认
         setIsAllCaptured(true);
-
-        // 停止面部检测
-        if (faceDetectionRef.current) {
-          window.clearTimeout(faceDetectionRef.current);
-          faceDetectionRef.current = null;
-        }
-
-        // 停止摄像头
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach((track) => track.stop());
-          streamRef.current = null;
-        }
-        if (videoRef.current) {
-          videoRef.current.srcObject = null;
-        }
-        setStream(null);
+        stopCameraStream();
 
         // 从 ref 读取已拍照片，避免 setTimeout 闭包过时
         const allImages: FaceCaptureImages = {
@@ -1399,18 +1429,21 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
           setShowManualButton(false);
           successTimerRef.current = null;
           pendingImagesRef.current = null;
+          setReviewImages(null);
           setSubmitError(null);
           await initCameraRef.current().catch(() => undefined);
           return;
         }
 
-        // 四角度完成：直接提交分析，不再插入照片确认步骤
+        // 四角度完成：先展示正面照确认，用户确认后再提交分析
         successTimerRef.current = null;
-        void submitImages(allImages);
+        pendingImagesRef.current = allImages;
+        setReviewImages(allImages);
       }, successDisplayDuration);
     }
       } catch (captureError) {
         console.error("[FaceCapture] capture processing failed:", captureError);
+        stopCameraStream();
         setError("拍照处理失败，请检查摄像头后重试");
         cooldownRef.current = false;
         setIsInCooldown(false);
@@ -1418,7 +1451,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
         setStabilityProgress(0);
       }
     }, 0);
-  }, [getNextStep, speak, submitImages, trackFaceScanStep]);
+  }, [getNextStep, speak, stopCameraStream, submitImages, trackFaceScanStep]);
 
   // 保持 detectFace 始终能访问到最新的 takePhotoAuto，避免闭包过时
   useEffect(() => {
@@ -1442,6 +1475,29 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
 
     // 等待视频就绪，避免 drawImage 抛异常
     if (video.readyState < 2) return;
+    const videoWidth = video.videoWidth;
+    const videoHeight = video.videoHeight;
+    if (!videoWidth || !videoHeight) return;
+
+    // 只取脸部区域（有检测框时）或画面中心区域采样，避免背景亮窗/深色背景影响光线判断
+    const faceBox = faceBoxRef.current;
+    let sx = 0;
+    let sy = 0;
+    let sw = videoWidth;
+    let sh = videoHeight;
+    if (faceBox) {
+      const padX = faceBox.width * 0.25;
+      const padY = faceBox.height * 0.25;
+      sx = Math.max(0, faceBox.x - padX);
+      sy = Math.max(0, faceBox.y - padY);
+      sw = Math.min(videoWidth - sx, faceBox.width + padX * 2);
+      sh = Math.min(videoHeight - sy, faceBox.height + padY * 2);
+    } else {
+      sw = videoWidth * 0.65;
+      sh = videoHeight * 0.70;
+      sx = (videoWidth - sw) / 2;
+      sy = (videoHeight - sh) / 2;
+    }
 
     const W = 50;
     const H = 38;
@@ -1452,7 +1508,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
     if (!ctx) return;
 
     try {
-      ctx.drawImage(video, 0, 0, W, H);
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
     } catch (e) {
       console.warn("[FaceCapture] drawImage failed in analyzeLightLevel:", e);
       return;
@@ -1723,7 +1779,7 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
 
   // 面部检测循环：按自适应间隔调度 setTimeout，避免 60fps rAF 空转占用主线程
   useEffect(() => {
-    if (!stream || faceModelStatus !== "ready" || isAllCaptured || isLoading) return;
+    if (!stream || faceModelStatus !== "ready" || isAllCaptured || isLoading || error) return;
 
     let timer: number | null = null;
     let cancelled = false;
@@ -1740,18 +1796,25 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
       faceDetectionRef.current = null;
       if (cancelled || document.hidden || inFlight) return;
       inFlight = true;
-      // 无脸超过 3 秒后降低检测频率（500ms），减少主线程占用与手机发热；
-      // 重新检测到脸后由 detectFace 更新 lastFaceDetectedRef，自动恢复原频率
-      const idleMs = Date.now() - lastFaceDetectedRef.current;
-      const interval =
-        idleMs > NO_FACE_IDLE_THRESHOLD_MS
-          ? NO_FACE_IDLE_INTERVAL_MS
-          : detectionIntervalRef.current;
       void detectFaceRef.current()
         .catch(() => undefined)
         .finally(() => {
           inFlight = false;
-          if (!cancelled) schedule(interval);
+          if (cancelled) return;
+          // 无脸超过 3 秒后降低检测频率（500ms），减少主线程占用与手机发热；
+          // 重新检测到脸后由 detectFace 更新 lastFaceDetectedRef，自动恢复原频率
+          const idleMs = Date.now() - lastFaceDetectedRef.current;
+          const baseInterval =
+            idleMs > NO_FACE_IDLE_THRESHOLD_MS
+              ? NO_FACE_IDLE_INTERVAL_MS
+              : detectionIntervalRef.current;
+          // 已经抓到正确姿势并开始累计稳定帧时，把下一次检测间隔减半（最快 100ms），
+          // 避免明明角度已到位还要多等几个检测周期才拍下去
+          const nextDelay =
+            stableCountRef.current > 0
+              ? Math.max(100, Math.round(baseInterval / 2))
+              : baseInterval;
+          schedule(nextDelay);
         });
     }
 
@@ -1777,12 +1840,13 @@ export function FaceCapture({ onCapture }: FaceCaptureProps) {
       }
       faceDetectionRef.current = null;
     };
-  }, [stream, faceModelStatus, isAllCaptured, isLoading]);
+  }, [stream, faceModelStatus, isAllCaptured, isLoading, error]);
 
-  // 定时检测光线（analyzeLightLevel 内部已节流）
+  // 定时检测光线（analyzeLightLevel 内部已节流）；启动时立即测一次，避免 unknown 阻塞首帧自动拍摄
   useEffect(() => {
     if (!stream || isAllCaptured) return;
 
+    analyzeLightLevel();
     const interval = setInterval(analyzeLightLevel, 300);
     return () => clearInterval(interval);
   }, [stream, isAllCaptured, analyzeLightLevel]);

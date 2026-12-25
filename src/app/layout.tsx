@@ -107,6 +107,9 @@ import { AuthModalGate } from "@/components/auth/AuthModalGate";
 import { AuthUrlDetector } from "@/components/auth/AuthUrlDetector";
 import { LegalDocModalProvider } from "@/components/website/LegalDocModalContext";
 import { LegalDocModalGate } from "@/components/website/LegalDocModalGate";
+import { FaqModalProvider } from "@/components/website/FaqModalContext";
+import { FaqModalGate } from "@/components/website/FaqModalGate";
+import { FaqUrlDetector } from "@/components/website/FaqUrlDetector";
 import { WebsiteLayoutClient } from "@/components/website/WebsiteLayoutClient";
 import { BottomDock } from "@/components/website/BottomDock";
 import { MotionConfigProvider } from "@/components/MotionConfigProvider";
@@ -163,6 +166,7 @@ export default function RootLayout({
             <UserProvider>
               <AuthModalProvider>
                 <LegalDocModalProvider>
+                <FaqModalProvider>
                 <WebsiteLayoutClient>
                   <main
                     id="main-content"
@@ -177,12 +181,17 @@ export default function RootLayout({
                   <AuthModalGate />
                   {/* URL 认证参数（?auth= / ?login=wechat_bind 等）的全局监听器，无 UI */}
                   <AuthUrlDetector />
+                  {/* /faq 旧链接重定向到 /?faq=1：自动唤起常见问题抽屉 */}
+                  <FaqUrlDetector />
                 </Suspense>
                 {/* 隐私政策/服务条款弹层：各弹窗内的法务链接统一入口，层级高于所有业务弹窗 */}
                 <LegalDocModalGate />
+                {/* 常见问题抽屉：顶栏/页脚/报告菜单统一入口，首次打开才加载 */}
+                <FaqModalGate />
                 {/* 全端底部 Dock：置于 <main> 外，避开 main 的 pointer-events hack；组件内按路由自我排除 */}
                 <BottomDock />
                 <PcGuide />
+                </FaqModalProvider>
                 </LegalDocModalProvider>
               </AuthModalProvider>
             </UserProvider>

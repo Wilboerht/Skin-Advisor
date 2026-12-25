@@ -16,7 +16,6 @@ export const PUBLIC_PATHS = [
     "/questions",              // 问卷页（页面公开，实际测肤需登录）
     "/face-scan",              // 面部扫描页（页面公开，实际测肤需登录）
     "/result",                 // 结果页（页面公开，报告数据需登录）
-    "/faq",                    // FAQ
     "/diary",                  // 旧链接兼容：重定向到 /?account=diary
     "/preview/:path*",         // 前端风格预览演示页（myskin 复刻 Demo 用）
     "/profile",                // 旧链接兼容：重定向到 /?account=profile

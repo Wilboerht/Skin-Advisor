@@ -7,16 +7,13 @@ import { SiteHeader } from "@/components/website/SiteHeader";
 import { Progress } from "@/components/ui/progress";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
 import { useLegalDocModal } from "@/components/website/LegalDocModalContext";
+import { useFaqModal } from "@/components/website/FaqModalContext";
 import { FOOTER_LINK_CLASS, FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
 import type { AccountTab } from "@/lib/account-tab";
 import { cn } from "@/lib/utils";
 
 const AccountModal = dynamic(
     () => import("@/components/website/AccountModal").then((mod) => mod.AccountModal),
-    { ssr: false },
-);
-const FaqModal = dynamic(
-    () => import("@/components/website/FaqModal").then((mod) => mod.FaqModal),
     { ssr: false },
 );
 const SkinTypesModal = dynamic(
@@ -132,10 +129,9 @@ export function FlowChrome({
 }: FlowChromeProps) {
     const [showAccount, setShowAccount] = useState(false);
     const [accountInitialTab, setAccountInitialTab] = useState<AccountTab>("profile");
-    const [showFaq, setShowFaq] = useState(false);
     const [showSkinTypes, setShowSkinTypes] = useState(false);
+    const { openFaq } = useFaqModal();
     const shouldRenderAccount = useLazyOpen(showAccount);
-    const shouldRenderFaq = useLazyOpen(showFaq);
     const shouldRenderSkinTypes = useLazyOpen(showSkinTypes);
 
     return (
@@ -150,7 +146,7 @@ export function FlowChrome({
                     setAccountInitialTab(tab);
                     setShowAccount(true);
                 }}
-                onOpenFaq={() => setShowFaq(true)}
+                onOpenFaq={openFaq}
                 onOpenSkinTypes={() => setShowSkinTypes(true)}
                 onExit={onExit}
                 exitDisabled={exitDisabled}
@@ -159,7 +155,7 @@ export function FlowChrome({
             <div className="flex min-h-0 flex-1 flex-col pt-[calc(64px+env(safe-area-inset-top,0px))] pc:pt-[calc(100px+env(safe-area-inset-top,0px))]">
                 {(back || progress) && <FlowTopRow back={back} progress={progress} />}
                 <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-                {showFooter && <FlowFooter onOpenFaq={() => setShowFaq(true)} />}
+                {showFooter && <FlowFooter onOpenFaq={openFaq} />}
             </div>
 
             {shouldRenderAccount && (
@@ -168,9 +164,6 @@ export function FlowChrome({
                     initialTab={accountInitialTab}
                     onClose={() => setShowAccount(false)}
                 />
-            )}
-            {shouldRenderFaq && (
-                <FaqModal isOpen={showFaq} onClose={() => setShowFaq(false)} />
             )}
             {shouldRenderSkinTypes && (
                 <SkinTypesModal isOpen={showSkinTypes} onClose={() => setShowSkinTypes(false)} />

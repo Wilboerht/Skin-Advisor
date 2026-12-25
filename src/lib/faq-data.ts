@@ -1,4 +1,4 @@
-/** FAQ 数据源：/faq 静态页（SEO）与首页 FaqModal 共用，单点维护 */
+/** FAQ 数据源：全局 FaqModal 抽屉共用，单点维护 */
 
 export interface FaqItem {
   question: string;

@@ -1,44 +1,153 @@
 /**
  * 统一图片上传客户端：优先阿里云 OSS，未配置时降级本地存储。
+ * 移动端常见 HEIC/HEIF/AVIF 及大图会先转 JPEG 压缩，保证扩展名与 MIME 一致。
  */
 import { uploadImageToOSS, isOSSConfigured, type UploadMetadata } from "./oss-upload-client";
 import { fetchWithCsrf, fetchWithRetry } from "./fetch-client";
-import { validateImageFile } from "./upload-constants";
+import {
+    ALLOWED_UPLOAD_TYPES,
+    validateImageFile,
+    validatePreparedImageFile,
+    resolveImageMime,
+    normalizeImageFilename,
+} from "./upload-constants";
 
-/**
- * 客户端压缩图片（Canvas API，无需 sharp）：
- * 最大宽度 1200px，输出 JPEG quality 0.85。
- */
-async function compressImage(file: Blob): Promise<Blob> {
-    // 小于 200KB 的图不压缩
-    if (file.size < 200 * 1024) return file;
+const COMPRESS_THRESHOLD_BYTES = 200 * 1024;
 
-    let bitmap: ImageBitmap | null = null;
-    try {
-        bitmap = await createImageBitmap(file);
-        const MAX_WIDTH = 1200;
-        let { width, height } = bitmap;
-        if (width > MAX_WIDTH) {
-            height = Math.round((MAX_WIDTH / width) * height);
-            width = MAX_WIDTH;
+interface DecodedImage {
+    source: CanvasImageSource;
+    width: number;
+    height: number;
+    cleanup: () => void;
+}
+
+interface PreparedImage {
+    blob: Blob;
+    filename: string;
+    mime: string;
+}
+
+function isHeicMime(mime: string | null): boolean {
+    return mime === "image/heic" || mime === "image/heif";
+}
+
+async function decodeImage(file: Blob): Promise<DecodedImage> {
+    if (typeof createImageBitmap === "function") {
+        try {
+            const bitmap = await createImageBitmap(file);
+            return {
+                source: bitmap,
+                width: bitmap.width,
+                height: bitmap.height,
+                cleanup: () => bitmap.close(),
+            };
+        } catch {
+            // Fall through to HTMLImageElement decoding (older iOS / HEIC native decode).
         }
+    }
+
+    const url = URL.createObjectURL(file);
+    const cleanup = () => URL.revokeObjectURL(url);
+    try {
+        const img = new Image();
+        img.decoding = "async";
+        await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error("IMAGE_DECODE_FAILED"));
+            img.src = url;
+        });
+        const width = img.naturalWidth || img.width;
+        const height = img.naturalHeight || img.height;
+        if (!width || !height) throw new Error("IMAGE_DECODE_FAILED");
+        return { source: img, width, height, cleanup };
+    } catch (error) {
+        cleanup();
+        throw error;
+    }
+}
+
+async function renderToJpeg(file: Blob, maxEdge: number): Promise<Blob> {
+    const decoded = await decodeImage(file);
+    try {
+        const scale = Math.min(1, maxEdge / Math.max(decoded.width, decoded.height));
+        const width = Math.max(1, Math.round(decoded.width * scale));
+        const height = Math.max(1, Math.round(decoded.height * scale));
 
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
-        if (!ctx) return file;
+        if (!ctx) throw new Error("CANVAS_UNAVAILABLE");
 
-        ctx.drawImage(bitmap, 0, 0, width, height);
-        const compressed = await new Promise<Blob>((resolve) => {
-            canvas.toBlob((b) => resolve(b || file), "image/jpeg", 0.85);
-        });
-        canvas.remove();
-        return compressed;
-    } catch {
-        return file; // 压缩失败则原图上传
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(decoded.source, 0, 0, width, height);
+
+        try {
+            const blob = await new Promise<Blob | null>((resolve) => {
+                canvas.toBlob((result) => resolve(result), "image/jpeg", 0.85);
+            });
+            if (!blob) throw new Error("IMAGE_ENCODE_FAILED");
+            return blob;
+        } finally {
+            canvas.width = 0;
+            canvas.height = 0;
+        }
     } finally {
-        bitmap?.close();
+        decoded.cleanup();
+    }
+}
+
+function withMimeType(file: Blob, mime: string): Blob {
+    if (file.type === mime) return file;
+    return new Blob([file], { type: mime });
+}
+
+async function prepareImage(
+    file: Blob,
+    filename: string,
+    metadata?: UploadMetadata
+): Promise<PreparedImage> {
+    const sourceMime = resolveImageMime(file.type, filename);
+    if (!sourceMime) {
+        throw new Error("不支持的图片格式，请上传 JPG、PNG、WebP、GIF、HEIC 或 AVIF 图片");
+    }
+
+    const isNativeOutput = ALLOWED_UPLOAD_TYPES.includes(sourceMime);
+    const needsConversion = !isNativeOutput;
+    const needsCompression = file.size >= COMPRESS_THRESHOLD_BYTES;
+
+    if (!needsConversion && !needsCompression) {
+        return {
+            blob: withMimeType(file, sourceMime),
+            filename: normalizeImageFilename(filename, sourceMime),
+            mime: sourceMime,
+        };
+    }
+
+    const maxEdge = metadata?.kind === "avatar" ? 512 : 1200;
+    try {
+        const blob = await renderToJpeg(file, maxEdge);
+        return {
+            blob,
+            filename: normalizeImageFilename(filename, "image/jpeg"),
+            mime: "image/jpeg",
+        };
+    } catch {
+        if (needsConversion) {
+            if (isHeicMime(sourceMime)) {
+                throw new Error("当前浏览器无法解析 HEIC/HEIF 照片，请将照片转为 JPG/PNG 后再上传");
+            }
+            throw new Error("图片解析失败，请更换图片后重试");
+        }
+        const fallbackFilename = normalizeImageFilename(filename, sourceMime);
+        const fallbackBlob = withMimeType(file, sourceMime);
+        try {
+            validatePreparedImageFile(fallbackBlob, fallbackFilename, metadata?.kind);
+        } catch {
+            throw new Error("图片处理失败，请更换较小的 JPG/PNG 图片后重试");
+        }
+        return { blob: fallbackBlob, filename: fallbackFilename, mime: sourceMime };
     }
 }
 
@@ -53,13 +162,15 @@ export async function uploadImage(
     filename: string = "image.jpg",
     metadata?: UploadMetadata
 ): Promise<string> {
-    validateImageFile(file);
-    const compressed = await compressImage(file);
+    validateImageFile(file, filename);
+    const prepared = await prepareImage(file, filename, metadata);
+    validatePreparedImageFile(prepared.blob, prepared.filename, metadata?.kind);
+    const { blob: compressed, filename: uploadFilename, mime } = prepared;
 
     // 优先阿里云 OSS
     if (isOSSConfigured()) {
         try {
-            return await uploadImageToOSS(compressed, filename, metadata);
+            return await uploadImageToOSS(compressed, uploadFilename, metadata);
         } catch (error) {
             console.warn("[Storage] OSS 上传失败，尝试备选方案", error);
         }
@@ -67,8 +178,8 @@ export async function uploadImage(
 
     // 降级本地存储
     const signBody: Record<string, unknown> = {
-        filename,
-        type: compressed.type || "image/jpeg",
+        filename: uploadFilename,
+        type: compressed.type || mime,
         size: compressed.size,
     };
     if (metadata?.sessionId) signBody.sessionId = metadata.sessionId;
@@ -99,6 +210,8 @@ export async function uploadImage(
         successActionStatus,
     } = signData.data;
 
+    const contentType = compressed.type || mime;
+
     if (storage === "oss") {
         const form = new FormData();
         form.append("key", key);
@@ -106,8 +219,8 @@ export async function uploadImage(
         form.append("OSSAccessKeyId", ossAccessKeyId);
         form.append("signature", signature);
         form.append("success_action_status", successActionStatus || "201");
-        form.append("Content-Type", compressed.type || "image/jpeg");
-        form.append("file", compressed, filename);
+        form.append("Content-Type", contentType);
+        form.append("file", compressed, uploadFilename);
 
         const uploadRes = await fetchWithRetry(uploadUrl, {
             method: "POST",
@@ -123,7 +236,7 @@ export async function uploadImage(
     const uploadRes = await fetchWithCsrf(uploadUrl, {
         method: "PUT",
         headers: {
-            "Content-Type": compressed.type || "image/jpeg",
+            "Content-Type": contentType,
         },
         body: compressed,
     }, { retries: 2, timeoutMs: 60_000 });

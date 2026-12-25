@@ -1,5 +1,10 @@
 import { fetchWithCsrf, fetchWithRetry } from "./fetch-client";
-import { MAX_UPLOAD_SIZE, ALLOWED_UPLOAD_TYPES, validateImageFile } from "./upload-constants";
+import {
+    MAX_UPLOAD_SIZE,
+    ALLOWED_UPLOAD_TYPES,
+    validateImageFile,
+    validatePreparedImageFile,
+} from "./upload-constants";
 
 export { MAX_UPLOAD_SIZE, ALLOWED_UPLOAD_TYPES, validateImageFile };
 
@@ -34,7 +39,7 @@ export async function uploadImageToOSS(
     filename: string = "image.jpg",
     metadata?: UploadMetadata
 ): Promise<string> {
-    validateImageFile(file);
+    validatePreparedImageFile(file, filename, metadata?.kind);
 
     // 1. 获取上传签名
     const signBody: Record<string, unknown> = {

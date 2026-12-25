@@ -81,7 +81,6 @@ const SENSITIVE_PATHS = ["/api/admin", "/api/cron"];
 // 报告/结果/个人中心/日记包含个人数据，必须禁止共享缓存与浏览器缓存。
 const PRIVATE_PAGE_PREFIXES = ["/reports", "/result", "/profile", "/diary"];
 const PUBLIC_CACHE_PAGE_PREFIXES = [
-    "/faq",
     "/privacy",
     "/terms",
     "/preview",

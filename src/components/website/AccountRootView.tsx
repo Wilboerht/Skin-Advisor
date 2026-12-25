@@ -702,7 +702,7 @@ export function AccountRootView({
             <input
               ref={avatarInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
+              accept="image/*,.heic,.heif,.avif"
               className="hidden"
               onChange={handleAvatarChange}
             />

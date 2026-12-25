@@ -10,6 +10,7 @@ import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { useAuth } from "@/hooks/useAuth";
 
 import { useAuthModal } from "@/components/auth/AuthModalContext";
+import { useFaqModal } from "@/components/website/FaqModalContext";
 import { hasPrivacyConsent, savePrivacyConsent } from "@/lib/consent-storage";
 import { ensureClientConsent, fetchConsentState, recordClientConsent } from "@/lib/consent-client";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
@@ -28,7 +29,6 @@ import { SiteHeader } from "@/components/website/SiteHeader";
 import type { AccountTab } from "@/components/website/AccountModal";
 import { normalizeAccountTab } from "@/lib/account-tab";
 const GiftModal = dynamic(() => import("@/components/website/GiftModal").then((mod) => mod.GiftModal), { ssr: false });
-const FaqModal = dynamic(() => import("@/components/website/FaqModal").then((mod) => mod.FaqModal), { ssr: false });
 const AccountModal = dynamic(() => import("@/components/website/AccountModal").then((mod) => mod.AccountModal), { ssr: false });
 const AdvisorContactModal = dynamic(() => import("@/components/website/AdvisorContactModal").then((mod) => mod.AdvisorContactModal), { ssr: false });
 const SkinTypesModal = dynamic(() => import("@/components/website/SkinTypesModal").then((mod) => mod.SkinTypesModal), { ssr: false });
@@ -159,6 +159,7 @@ export default function HomeClient() {
   // 使用普通路由跳转，避免 iOS 18.2+ 上视图过渡快照冻结 loading 画面
   const { push: navPush, isPending: isNavigating } = useNavPush(["/questions"]);
   const { openAuthModal } = useAuthModal();
+  const { openFaq } = useFaqModal();
   const [isLoading, setIsLoading] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [isAdvisorOpening, setIsAdvisorOpening] = useState(false);
@@ -212,8 +213,6 @@ export default function HomeClient() {
     giftLastOpenRef.current = now;
     setShowGiftModal(true);
   }, []);
-  // FAQ 模态框（首页"常见问题"描边胶囊入口）
-  const [showFaqModal, setShowFaqModal] = useState(false);
   // 了解肌智派弹窗（替代原 /skin-types 独立页）
   const [showSkinTypesModal, setShowSkinTypesModal] = useState(false);
   const [nickname, setNickname] = useState("");
@@ -254,7 +253,6 @@ export default function HomeClient() {
   const shouldRenderAccount = useLazyOpen(showAccountModal);
   const shouldRenderAdvisor = useLazyOpen(showAdvisorModal);
   const shouldRenderGift = useLazyOpen(showGiftModal);
-  const shouldRenderFaq = useLazyOpen(showFaqModal);
   const shouldRenderOnboarding = useLazyOpen(showOnboardingModal);
   const shouldRenderSkinTypes = useLazyOpen(showSkinTypesModal);
 
@@ -270,16 +268,6 @@ export default function HomeClient() {
       }
     };
   }, []);
-
-  // FAQ 入口防抖：打开后 250ms 内忽略重复点击——双击第二下会落在弹层遮罩上导致"秒关"，
-  // 前缘节流不延迟首次响应
-  const faqLastOpenRef = useRef(0);
-  const handleOpenFaq = () => {
-    const now = Date.now();
-    if (now - faqLastOpenRef.current < 250) return;
-    faqLastOpenRef.current = now;
-    setShowFaqModal(true);
-  };
 
   const openSkinTypesModal = () => {
     setShowSkinTypesModal(true);
@@ -736,7 +724,7 @@ export default function HomeClient() {
       <SiteHeader
         variant="flow"
         onOpenAccount={openAccountModal}
-        onOpenFaq={handleOpenFaq}
+        onOpenFaq={openFaq}
         onOpenSkinTypes={openSkinTypesModal}
         onOpenGift={openGiftModal}
       />
@@ -812,7 +800,7 @@ export default function HomeClient() {
           <div className="relative z-[80] bg-card">
             {/* 上下留白对称：与 SiteFooter 一致走 --chrome-edge-gutter（18/32），底部叠加安全区 */}
             <div className="flex w-full items-center px-6 pt-[var(--chrome-edge-gutter)] pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pc:px-10">
-              <HomepageFooter onOpenFaq={handleOpenFaq} />
+              <HomepageFooter onOpenFaq={openFaq} />
             </div>
           </div>
         </m.div>
@@ -859,12 +847,6 @@ export default function HomeClient() {
           isOpen={showSkinTypesModal}
           onClose={() => setShowSkinTypesModal(false)}
           onStartTest={handleStart}
-        />
-      )}
-      {shouldRenderFaq && (
-        <FaqModal
-          isOpen={showFaqModal}
-          onClose={() => setShowFaqModal(false)}
         />
       )}
       {shouldRenderOnboarding && (

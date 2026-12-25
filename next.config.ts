@@ -134,6 +134,12 @@ const nextConfig: NextConfig = {
         destination: "/",
         permanent: true,
       },
+      // 常见问题已改为全局 FAQ 抽屉：/faq 旧链接（搜索结果、收藏）308 到首页并自动打开抽屉
+      {
+        source: "/faq",
+        destination: "/?faq=1",
+        permanent: true,
+      },
     ];
   },
   async headers() {

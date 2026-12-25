@@ -8,6 +8,13 @@ import { BookmarkShape } from "@/components/website/HomeFeatureCards";
 
 const DESIGN_WIDTH = 430;
 const DESIGN_HEIGHT = 716;
+/** 卡片含倾斜后的实际纵向占用比例（手机 10.5%–91.5% / 平板 8%–94%），按此适配可裁掉画布多余留白 */
+const PHONE_CONTENT_HEIGHT_RATIO = 0.81;
+const TABLET_CONTENT_HEIGHT_RATIO = 0.86;
+/** 适配后上下保留的呼吸空间比例 */
+const CONTENT_SAFE_RATIO = 0.92;
+/** 卡牌视觉中心位于画布 51% 处（略低于画布中心 1%），缩放后上移补偿使其在可视区居中 */
+const CONTENT_CENTER_OFFSET = (0.51 - 0.5) * DESIGN_HEIGHT;
 
 interface HomeMobileHeroProps {
   onStartTest: () => void;
@@ -71,7 +78,14 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor, isSt
       // 首页入场动画会对 home-shell 做 0.98 缩放，getBoundingClientRect 会被动画污染导致比例偏小
       const viewportWidth = viewport.clientWidth;
       const viewportHeight = viewport.clientHeight;
-      const nextScale = Math.min(viewportWidth / DESIGN_WIDTH, viewportHeight / DESIGN_HEIGHT, 1.5);
+      // 按卡牌实际占用区域（而非整张 716 画布）适配高度：短视口下卡牌保持更大，
+      // 画布上下预留的空白由 overflow-hidden 裁掉，避免大面积留白
+      const contentRatio = width < 768 ? PHONE_CONTENT_HEIGHT_RATIO : TABLET_CONTENT_HEIGHT_RATIO;
+      const nextScale = Math.min(
+        viewportWidth / DESIGN_WIDTH,
+        (viewportHeight * CONTENT_SAFE_RATIO) / (DESIGN_HEIGHT * contentRatio),
+        1.5
+      );
       setIsScaled(true);
       setScale(nextScale);
       // 手机端让中间白卡延伸到屏幕右缘；半屏（768–1023）仍保持居中卡片
@@ -208,8 +222,16 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor, isSt
       <h1 className="sr-only">觉醒你的肌肤派系</h1>
       <div ref={viewportRef} className="relative z-10 flex h-full w-full flex-1 items-center justify-center">
         <div
-          className="relative h-full w-full"
-          style={isScaled ? { width: DESIGN_WIDTH * scale, height: DESIGN_HEIGHT * scale } : undefined}
+          className={isScaled ? "absolute left-1/2 top-1/2" : "relative h-full w-full"}
+          style={
+            isScaled
+              ? {
+                  width: DESIGN_WIDTH * scale,
+                  height: DESIGN_HEIGHT * scale,
+                  transform: `translate(-50%, calc(-50% - ${CONTENT_CENTER_OFFSET * scale}px))`,
+                }
+              : undefined
+          }
         >
         <div
           className="relative mx-auto h-full w-full max-w-[430px]"

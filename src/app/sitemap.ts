@@ -7,19 +7,13 @@ const baseUrl = SITE_URL;
 const CONTENT_UPDATED_AT = new Date("2026-08-11");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // 静态页面
+  // 静态页面（FAQ 已改为首页抽屉，无独立页面）
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
       lastModified: CONTENT_UPDATED_AT,
       changeFrequency: "daily",
       priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/faq`,
-      lastModified: CONTENT_UPDATED_AT,
-      changeFrequency: "monthly",
-      priority: 0.6,
     },
   ];
 

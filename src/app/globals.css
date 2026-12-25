@@ -42,7 +42,7 @@
 
 @font-face {
   font-family: "NIHPLOD Han Sans";
-  src: url("/fonts/source-han-sans-cn-light.woff2") format("woff2");
+  src: url("/fonts/source-han-sans-cn-light.woff2?v=2") format("woff2");
   font-weight: 300;
   font-style: normal;
   font-display: swap;

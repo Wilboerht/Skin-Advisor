@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { TopBarShell, type TopBarMenuEntry } from "@/components/website/TopBarShell";
 import { useLegalDocModal } from "@/components/website/LegalDocModalContext";
+import { useFaqModal } from "@/components/website/FaqModalContext";
 import UserBadge from "@/components/advisor/UserBadge";
 
 /**
@@ -20,6 +21,7 @@ import UserBadge from "@/components/advisor/UserBadge";
  */
 export function ReportTopBar({ onReTest }: { onReTest?: () => void } = {}) {
     const { openLegalDoc } = useLegalDocModal();
+    const { openFaq } = useFaqModal();
     const iconClass = "h-4 w-4 text-foreground/75";
 
     const menuItems: TopBarMenuEntry[] = [
@@ -31,11 +33,12 @@ export function ReportTopBar({ onReTest }: { onReTest?: () => void } = {}) {
             href: "/account",
         },
         {
-            kind: "link",
+            kind: "button",
             key: "report-faq",
             label: "常见问题",
             icon: <CircleHelp className={iconClass} strokeWidth={1.75} />,
-            href: "/faq",
+            onClick: openFaq,
+            ariaHasPopup: true,
         },
         ...(onReTest
             ? [

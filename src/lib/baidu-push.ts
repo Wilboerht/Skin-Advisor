@@ -52,13 +52,6 @@ export async function pushUrlsToBaidu(
  * 获取所有需要推送的 URL 列表 (对应 sitemap 内容)
  */
 export function getAllSiteUrls(baseUrl: string): string[] {
-  const urls: string[] = [];
-
-  // 首页
-  urls.push(baseUrl);
-
-  // 静态页面
-  urls.push(`${baseUrl}/faq`);
-
-  return urls;
+  // FAQ 已改为首页抽屉，无独立静态页面；当前仅首页需要推送
+  return [baseUrl];
 }

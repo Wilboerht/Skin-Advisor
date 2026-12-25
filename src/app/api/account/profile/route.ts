@@ -297,6 +297,7 @@ export async function PATCH(req: NextRequest) {
         has_password?: boolean;
         account_created_at?: string | null;
         error?: string;
+        error_description?: string;
         message?: string;
     } | null;
 
@@ -318,6 +319,15 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ error: "forbidden", message: "当前账号没有修改资料的权限" }, { status: 403 });
     }
     if (!res.ok || !data) {
+        if (res.status >= 400 && res.status < 500) {
+            return NextResponse.json(
+                {
+                    error: data?.error || "upstream_rejected",
+                    message: data?.error_description || data?.message || "资料修改未通过校验，请检查后重试",
+                },
+                { status: res.status }
+            );
+        }
         logger.warn("[account/profile] PATCH 官网响应异常", { status: res.status });
         return NextResponse.json({ error: "upstream_error", message: "官网服务暂时不可用，请稍后再试" }, { status: 502 });
     }

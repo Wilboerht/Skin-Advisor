@@ -356,6 +356,18 @@ describe("PATCH /api/account/profile", () => {
         expect(res.status).toBe(401);
     });
 
+    it("官网 400 校验错误透传状态码与说明", async () => {
+        mocks.fetch.mockResolvedValue(jsonResponse(400, {
+            error: "invalid_request",
+            error_description: "头像地址不合法，请使用官方头像上传接口",
+        }));
+        const res = await PATCH(fakeReq({ avatar: "https://smart.nihplod.cn/uploads/avatars/a.jpg" }));
+        expect(res.status).toBe(400);
+        const body = await res.json();
+        expect(body.error).toBe("invalid_request");
+        expect(body.message).toContain("头像地址");
+    });
+
     it("官网 5xx 返回 502", async () => {
         mocks.fetch.mockResolvedValue(jsonResponse(500, {}));
         const res = await PATCH(fakeReq({ nickname: "x" }));
