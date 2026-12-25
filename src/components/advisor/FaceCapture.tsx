@@ -94,7 +94,10 @@ const NO_FACE_IDLE_INTERVAL_MS = 500;
 const MIN_FACE_TO_ELLIPSE_RATIO = 0.30;
 // chin（抬头）步骤的放宽下限：抬头动作会让人脸框高度略缩，避免误报"距离太远"
 const MIN_FACE_TO_ELLIPSE_RATIO_CHIN = 0.28;
-const MAX_FACE_TO_ELLIPSE_RATIO = 1.05;
+// 上限放宽：object-cover 预览会裁切 9:16 视频的上下区域，正常近距离自拍映射到
+// 显示坐标系后人脸框很容易超过椭圆高度的 1.05 倍（旧值在约 73% 屏高就判定过近），
+// 导致用户靠近后进度环不涨、无法自动拍照；放宽到 1.35 仍能保证裁剪区域完整可分析
+const MAX_FACE_TO_ELLIPSE_RATIO = 1.35;
 
 // 步骤配置
 const CAPTURE_STEPS: { step: CaptureStep; label: string; instruction: string; icon: React.ReactNode }[] = [
@@ -747,9 +750,14 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
       }
     }
 
+    // 近距离时人脸框自然大于椭圆，四个角点可能都在椭圆外；
+    // 此时只要人脸中心在椭圆内（1.1x 容错）且脸部足够大，就视为构图通过，避免近距离无法自动拍照
+    const faceHeightRatio = faceBox.height / Math.max(1, containerHeight * ellipseHeightRatio);
+    const isLargeFace = faceHeightRatio >= 0.85;
+
     // 策略：中心点允许轻微越界（1.1x），角点至少 1 个在内即可——侧转/抬头时人脸框会偏移和收缩，
     // 椭圆只作构图引导，避免角度已到位却因框位判定失败卡住自动拍摄
-    return centerValue <= 1.1 && cornersInside >= 1;
+    return centerValue <= 1.1 && (cornersInside >= 1 || isLargeFace);
   }, []);
 
   /* 语音播报函数 */

@@ -560,10 +560,11 @@ export const ConsultantReportSchema = z.object({
     issues: z.array(ConsultantIssueSchema).max(3),
     strengths: z.array(z.string()).default([]),
     routineNote: z.string().optional(),
+    // 与推荐产品上限（后台最多 6 款）及 prompt「productReasons 0-6 个」保持一致
     productReasons: z.array(z.object({
         id: z.union([z.string(), z.number()]),
         reason: z.string().optional(),
-    }).passthrough()).max(3).optional(),
+    }).passthrough()).max(6).optional(),
 }).passthrough();
 
 export type ConsultantIssue = z.infer<typeof ConsultantIssueSchema>;

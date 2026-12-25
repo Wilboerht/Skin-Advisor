@@ -14,6 +14,8 @@ interface ConclusionTabProps {
     onOpenDiary?: () => void;
     sessionId?: string;
     onProductClick?: (productId: string) => void;
+    /** 切换到「产品推荐」标签页查看全部产品 */
+    onViewAllProducts?: () => void;
 }
 
 export function ConclusionTab({
@@ -23,6 +25,7 @@ export function ConclusionTab({
     onOpenDiary,
     sessionId,
     onProductClick,
+    onViewAllProducts,
 }: ConclusionTabProps) {
     const concernsLabel = result.skinProfile.concerns
         .slice(0, 2)
@@ -32,7 +35,12 @@ export function ConclusionTab({
 
     return (
         <div className="space-y-8 md:space-y-12">
-            <ReportSummary result={result} sessionId={sessionId} onProductClick={onProductClick} />
+            <ReportSummary
+                result={result}
+                sessionId={sessionId}
+                onProductClick={onProductClick}
+                onViewAllProducts={onViewAllProducts}
+            />
 
             <ResultCards
                 score={faceAnalysis?.overallScore ?? undefined}

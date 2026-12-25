@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import { ImageOff, ListChecks, Sparkles, Target } from "lucide-react";
+import { ChevronRight, ImageOff, ListChecks, Sparkles, Target } from "lucide-react";
 import type { ComprehensiveResult } from "@/lib/analysis-result";
 import type { ConsultantIssue } from "@/lib/advisor-utils";
 import { SEVERITY_BADGE_STYLES } from "@/lib/severity-badge";
@@ -15,6 +15,8 @@ interface ReportSummaryProps {
     result: ComprehensiveResult;
     sessionId?: string;
     onProductClick?: (productId: string) => void;
+    /** 切换到「产品推荐」标签页查看全部产品 */
+    onViewAllProducts?: () => void;
 }
 
 function SummaryProductThumb({ product, onOpen }: { product: ProductCardData; onOpen: () => void }) {
@@ -60,7 +62,7 @@ function firstSentence(text?: string): string {
 }
 
 /** 报告结论三卡：整体底子 / 最需关注 / 接下来先做（设计稿 9） */
-export function ReportSummary({ result, sessionId, onProductClick }: ReportSummaryProps) {
+export function ReportSummary({ result, sessionId, onProductClick, onViewAllProducts }: ReportSummaryProps) {
     const report = result.consultantReport;
     const severityRank: Record<ConsultantIssue["severity"], number> = {
         severe: 3,
@@ -117,6 +119,9 @@ export function ReportSummary({ result, sessionId, onProductClick }: ReportSumma
             .slice(0, 3)
             .map(({ product }) => product);
     }, [result.products, nextStep, topIssue?.skincarePlan]);
+
+    const totalProducts = result.products?.length ?? 0;
+    const hasMoreProducts = totalProducts > nextStepProducts.length;
 
     const trackEvent = (event: "product_detail_open" | "purchase_click", data: Record<string, unknown>) => {
         if (!sessionId) return;
@@ -200,6 +205,18 @@ export function ReportSummary({ result, sessionId, onProductClick }: ReportSumma
                                 />
                             ))}
                         </div>
+                    )}
+                    {onViewAllProducts && (nextStepProducts.length > 0 ? hasMoreProducts : totalProducts > 0) && (
+                        <button
+                            type="button"
+                            onClick={onViewAllProducts}
+                            className="mt-3 inline-flex w-fit cursor-pointer items-center gap-0.5 self-end rounded-sm text-[12px] font-medium text-brand-bronze-dark transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                        >
+                            {nextStepProducts.length > 0
+                                ? `查看全部 ${totalProducts} 款产品`
+                                : `查看为你推荐的 ${totalProducts} 款产品`}
+                            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                        </button>
                     )}
                 </div>
             </div>

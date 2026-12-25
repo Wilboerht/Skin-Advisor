@@ -195,6 +195,7 @@ export default function ReportPage({
                             onOpenDiary={onOpenDiary}
                             sessionId={sessionId}
                             onProductClick={onProductClick}
+                            onViewAllProducts={productData.length > 0 ? () => handleTabChange("products") : undefined}
                         />
                         {!isV2Report && (
                             <div className="space-y-6">
