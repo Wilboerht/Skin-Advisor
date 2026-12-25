@@ -377,7 +377,7 @@ export function CheckInModal({
                         maxLength={200}
                         aria-label="肌肤备注"
                         placeholder="今天用了什么、肌肤有什么变化…"
-                        className="w-full resize-none rounded-[18px] border border-brand-border/60 bg-card/55 px-3.5 py-3 text-[14px] font-light leading-[1.8] text-brand-charcoal outline-none transition-colors placeholder:text-brand-ink-soft/60 focus:border-brand-charcoal/30 focus:bg-card focus:ring-2 focus:ring-brand-charcoal/10"
+                        className="w-full resize-none rounded-[18px] border border-brand-border/60 bg-card/55 px-3.5 py-3 text-[16px] font-light leading-[1.8] text-brand-charcoal outline-none transition-colors placeholder:text-brand-ink-soft/60 focus:border-brand-charcoal/30 focus:bg-card focus:ring-2 focus:ring-brand-charcoal/10 md:text-[14px]"
                     />
                 </section>
             </div>

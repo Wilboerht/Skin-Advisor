@@ -232,6 +232,11 @@ function formatDate(iso: string | null): string {
   ).padStart(2, "0")}`;
 }
 
+/** 读取当前时间（独立函数，避免在组件作用域内直接调用 Date 触发纯度检查） */
+function currentIsoTimestamp(): string {
+  return new Date().toISOString();
+}
+
 function formatDateTime(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -640,19 +645,77 @@ export function PointsMallPanel({
         return;
       }
 
-      await apiPost("/api/account/points/redeem", {
-        productId: confirmGift.id,
+      const redeemedGift = confirmGift;
+      const redeemedAddress = addresses.find((a) => a.id === addressId) ?? null;
+      const existingRedemptionIds = new Set(redemptions.map((r) => r.id));
+      const redeemResult = await apiPost<{
+        id?: unknown;
+        redemptionId?: unknown;
+        redemption?: { id?: unknown };
+      }>("/api/account/points/redeem", {
+        productId: redeemedGift.id,
         addressId,
         requestId,
       });
+      const newRedemptionId =
+        typeof redeemResult?.id === "string"
+          ? redeemResult.id
+          : typeof redeemResult?.redemptionId === "string"
+            ? redeemResult.redemptionId
+            : typeof redeemResult?.redemption?.id === "string"
+              ? redeemResult.redemption.id
+              : undefined;
       setConfirmGift(null);
       setRedeemRequestId(null);
-      changeView("main");
       // 成功提示：5 秒后自动消失
       setRedeemSuccess(true);
       await loadPointsData();
       await loadGiftsData();
-      await loadRedemptions();
+
+      // 刷新兑换记录并直接打开本次新建的记录详情
+      let latestRedemptions: RedemptionRecord[] = [];
+      try {
+        const data = await apiGet<{ redemptions: RedemptionRecord[]; hasMore: boolean; total: number }>(
+          "/api/account/points/redemptions",
+          { offset: "0" }
+        );
+        latestRedemptions = data.redemptions ?? [];
+        setRedemptions(latestRedemptions);
+        setHasMoreRedemptions(Boolean(data.hasMore));
+        setRedemptionTotal(data.total ?? latestRedemptions.length);
+      } catch {
+        // 记录拉取失败时仍用本地信息构造详情，避免兑换成功后无处可看
+      }
+      const newestFirst = [...latestRedemptions].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+      const newlyAppeared = newestFirst.filter((r) => !existingRedemptionIds.has(r.id));
+      const createdFromList =
+        (newRedemptionId ? newestFirst.find((r) => r.id === newRedemptionId) : undefined) ??
+        newlyAppeared.find((r) => r.productName === redeemedGift.name) ??
+        newlyAppeared[0];
+      // 官网记录存在写入延迟（或本地预览不落库）：用本次兑换信息先打开详情，避免退回商城首页
+      const createdRedemption: RedemptionRecord = createdFromList ?? {
+        id: newRedemptionId ?? `local-${requestId}`,
+        productName: redeemedGift.name,
+        priceYuan: redeemedGift.priceYuan,
+        points: redeemedGift.cost ?? 0,
+        status: "PENDING",
+        recipient: redeemedAddress?.recipient ?? null,
+        phone: redeemedAddress?.phone ?? null,
+        address: redeemedAddress
+          ? `${redeemedAddress.region ?? ""} ${redeemedAddress.detail ?? ""}`.trim() || null
+          : null,
+        carrier: null,
+        waybillNo: null,
+        fulfilledAt: null,
+        createdAt: currentIsoTimestamp(),
+      };
+      if (!createdFromList) {
+        setRedemptions((prev) => [createdRedemption, ...prev.filter((r) => r.id !== createdRedemption.id)]);
+        setRedemptionTotal((prev) => prev + 1);
+      }
+      openRedemptionDetail(createdRedemption, "main");
     } catch (e) {
       const message = e instanceof Error ? e.message : "";
       // 官网超时/不可达时结果可能已成功：不要鼓励直接重试，先让用户查兑换记录

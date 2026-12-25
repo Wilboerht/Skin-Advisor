@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { CalendarDays, ChevronLeft, Sparkles } from "lucide-react";
 import { SKIN_STATE_LABELS } from "@/lib/skin-state";
 import { cn } from "@/lib/utils";
 
@@ -141,8 +141,9 @@ export function ReportHeader({
                         <time
                             dateTime={analyzedAt ?? undefined}
                             aria-label={`测肤日期 ${date}`}
-                            className="shrink-0 text-[12px] font-light leading-none tabular-nums tracking-[0.02em] text-brand-ink-soft md:hidden"
+                            className="inline-flex shrink-0 items-center gap-1 text-[12px] font-light leading-none tabular-nums tracking-[0.02em] text-brand-ink-soft md:hidden"
                         >
+                            <CalendarDays className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
                             {date}
                         </time>
                     )}

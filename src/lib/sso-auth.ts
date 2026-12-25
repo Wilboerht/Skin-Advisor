@@ -75,6 +75,12 @@ export interface SsoProfileClaims {
      * null=主站明确为未设置/保密（清除本地值）；male/female=设定值。
      * 仅作问卷默认值的体验优化，非权益判定依据，展示级字段可从 id_token 读取 */
     gender?: "male" | "female" | null;
+    /** 主站生日（birthday scope ISO 字符串）；undefined=本次未携带；null=主站明确未设置 */
+    birthday?: string | null;
+    /** 主站是否已设置密码（profile scope has_password）；undefined=本次未携带 */
+    hasPassword?: boolean;
+    /** 主站账号创建时间（profile scope account_created_at ISO 字符串）；undefined=本次未携带 */
+    accountCreatedAt?: string | null;
 }
 
 /**
@@ -144,6 +150,16 @@ export async function fetchSsoUserinfo(accessToken: string): Promise<SsoProfileC
             // 键存在才视为"主站明确下发"（含 null=清除），旧版主站无此字段时不动本地值
             gender: "gender" in data
                 ? (data.gender === "male" || data.gender === "female" ? data.gender : null)
+                : undefined,
+            birthday: "birthday" in data
+                ? (typeof data.birthday === "string" && data.birthday.trim() ? data.birthday : null)
+                : undefined,
+            hasPassword: typeof data.has_password === "boolean" ? data.has_password : undefined,
+            accountCreatedAt: "account_created_at" in data
+                ? (typeof data.account_created_at === "string" &&
+                    !Number.isNaN(new Date(data.account_created_at).getTime())
+                    ? data.account_created_at
+                    : null)
                 : undefined,
         };
     } catch {
@@ -600,6 +616,25 @@ export async function upsertLocalUser(
         typeof profile?.totalSpent === "number" && Number.isFinite(profile.totalSpent)
             ? Math.max(0, Math.floor(profile.totalSpent))
             : undefined;
+    const birthday = profile?.birthday;
+    const hasPassword = typeof profile?.hasPassword === "boolean" ? profile.hasPassword : undefined;
+    const parsedAccountCreatedAt =
+        profile?.accountCreatedAt === null
+            ? null
+            : typeof profile?.accountCreatedAt === "string"
+                ? new Date(profile.accountCreatedAt)
+                : undefined;
+    const accountCreatedAt =
+        parsedAccountCreatedAt === null
+            ? null
+            : parsedAccountCreatedAt && !Number.isNaN(parsedAccountCreatedAt.getTime())
+                ? parsedAccountCreatedAt
+                : undefined;
+    const officialProfileSyncedAt =
+        options?.profileSyncedAt &&
+        (birthday !== undefined || hasPassword !== undefined || accountCreatedAt !== undefined)
+            ? options.profileSyncedAt
+            : undefined;
 
     const select = {
         id: true,
@@ -625,8 +660,12 @@ export async function upsertLocalUser(
         ...(totalSpent !== undefined ? { totalSpent } : {}),
         // gender 三态：undefined 不动；null 清除；male/female 设定（见 SsoProfileClaims）
         ...(profile?.gender !== undefined ? { gender: profile.gender } : {}),
+        ...(birthday !== undefined ? { birthday } : {}),
+        ...(hasPassword !== undefined ? { hasPassword } : {}),
+        ...(accountCreatedAt !== undefined ? { accountCreatedAt } : {}),
         // userinfo 回源成功时由调用方传入当前时间，标记资料已同步（/api/auth/me 据此做 6 小时强制刷新）
         ...(options?.profileSyncedAt ? { profileSyncedAt: options.profileSyncedAt } : {}),
+        ...(officialProfileSyncedAt ? { officialProfileSyncedAt } : {}),
     };
 
     try {
@@ -641,7 +680,11 @@ export async function upsertLocalUser(
                 membershipLevel: membershipLevel || null,
                 totalSpent: totalSpent ?? 0,
                 gender: profile?.gender ?? null,
+                birthday: birthday ?? null,
+                hasPassword: hasPassword ?? null,
+                accountCreatedAt: accountCreatedAt ?? null,
                 profileSyncedAt: options?.profileSyncedAt ?? null,
+                officialProfileSyncedAt: officialProfileSyncedAt ?? null,
                 password: null,
                 role: UserRole.USER,
                 tokenVersion: 0,
@@ -682,7 +725,11 @@ export async function upsertLocalUser(
                         membershipLevel: membershipLevel || null,
                         totalSpent: totalSpent ?? 0,
                         gender: profile?.gender ?? null,
+                        birthday: birthday ?? null,
+                        hasPassword: hasPassword ?? null,
+                        accountCreatedAt: accountCreatedAt ?? null,
                         profileSyncedAt: options?.profileSyncedAt ?? null,
+                        officialProfileSyncedAt: officialProfileSyncedAt ?? null,
                         password: null,
                         role: UserRole.USER,
                         tokenVersion: 0,
@@ -810,13 +857,32 @@ async function getLocalSessionDbUserFromRefreshToken() {
 
 /** 本地用户资料回源间隔：与 Cookie 会话 /api/auth/me 的 30 分钟刷新口径一致 */
 const PROFILE_SYNC_TTL_MS = 30 * 60 * 1000;
-/** userinfo 回源失败后的全局退避：主站故障时避免每个 Bearer 请求都等 3 秒 */
+/** userinfo 回源失败后的按用户退避：主站故障时避免每个 Bearer 请求都等 3 秒，同时不阻塞其他用户 */
 const PROFILE_SYNC_BACKOFF_MS = 60_000;
-let profileSyncBackoffUntil = 0;
+const PROFILE_SYNC_BACKOFF_MAX_USERS = 5_000;
+const profileSyncBackoffUntil = new Map<string, number>();
 
 /** 仅测试使用：重置 userinfo 回源退避状态 */
 export function resetProfileSyncBackoffForTests(): void {
-    profileSyncBackoffUntil = 0;
+    profileSyncBackoffUntil.clear();
+}
+
+function getProfileSyncBackoffUntil(userId: string): number {
+    return profileSyncBackoffUntil.get(userId) ?? 0;
+}
+
+function setProfileSyncBackoff(userId: string, until: number): void {
+    if (profileSyncBackoffUntil.size >= PROFILE_SYNC_BACKOFF_MAX_USERS) {
+        const now = Date.now();
+        for (const [id, expiresAt] of profileSyncBackoffUntil) {
+            if (expiresAt <= now) profileSyncBackoffUntil.delete(id);
+        }
+        if (profileSyncBackoffUntil.size >= PROFILE_SYNC_BACKOFF_MAX_USERS) {
+            const oldest = profileSyncBackoffUntil.keys().next().value;
+            if (oldest !== undefined) profileSyncBackoffUntil.delete(oldest);
+        }
+    }
+    profileSyncBackoffUntil.set(userId, until);
 }
 
 /**
@@ -848,21 +914,21 @@ async function sessionUserFromVerifiedPayload(
         const stale = !syncedAt || Date.now() - syncedAt > PROFILE_SYNC_TTL_MS;
         const needsSync = stale || (canSyncMembership && !dbUser.membershipLevel);
 
-        // 主站 userinfo 故障时做 60 秒负缓存，避免每个请求都等满 3 秒超时
-        if (needsSync && Date.now() >= profileSyncBackoffUntil) {
+        // 主站 userinfo 故障时按用户做 60 秒负缓存，避免每个请求都等满 3 秒超时
+        if (needsSync && Date.now() >= getProfileSyncBackoffUntil(dbUser.id)) {
             try {
                 const profile = await fetchSsoUserinfo(accessToken);
                 if (profile) {
-                    profileSyncBackoffUntil = 0;
+                    profileSyncBackoffUntil.delete(dbUser.id);
                     const synced = await upsertLocalUser(payload, profile, {
                         profileSyncedAt: new Date(),
                     });
                     if (synced) dbUser = synced;
                 } else {
-                    profileSyncBackoffUntil = Date.now() + PROFILE_SYNC_BACKOFF_MS;
+                    setProfileSyncBackoff(dbUser.id, Date.now() + PROFILE_SYNC_BACKOFF_MS);
                 }
             } catch (err) {
-                profileSyncBackoffUntil = Date.now() + PROFILE_SYNC_BACKOFF_MS;
+                setProfileSyncBackoff(dbUser.id, Date.now() + PROFILE_SYNC_BACKOFF_MS);
                 logger.warn("[MP Auth] profile sync failed", {
                     userId: payload.sub,
                     error: err instanceof Error ? err.message : String(err),

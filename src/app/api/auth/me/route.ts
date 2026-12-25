@@ -114,6 +114,9 @@ export async function GET(req: NextRequest) {
                 membershipLevel: info.membershipLevel,
                 totalSpent: info.totalSpent,
                 gender: info.gender,
+                birthday: info.birthday,
+                hasPassword: info.hasPassword,
+                accountCreatedAt: info.accountCreatedAt,
             }, { profileSyncedAt: new Date() });
         }
     }

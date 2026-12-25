@@ -136,6 +136,10 @@ export async function POST(request: NextRequest) {
         return unauthorized("jti 重放", { jti });
     }
     const jtiExpiresAt = (typeof payload.exp === "number" ? payload.exp * 1000 : Date.now()) + 60_000;
+    const eventAt =
+        typeof payload.iat === "number" && Number.isFinite(payload.iat)
+            ? new Date(payload.iat * 1000)
+            : new Date();
 
     // ---------- 更新本地用户 ----------
     // membershipLevel/totalSpent 来自验签后的 token，是除 userinfo 回源外
@@ -165,6 +169,12 @@ export async function POST(request: NextRequest) {
             );
             data.avatarUrl = avatarUrl ?? null;
         }
+        if ("birthday" in profile) {
+            data.birthday =
+                typeof profile.birthday === "string" && profile.birthday.trim()
+                    ? profile.birthday
+                    : null;
+        }
 
         // membership 为可选字段：纯资料变更事件不携带，此时不动会员字段。
         // profileSyncedAt 只表示会员数据回源时间，纯资料事件不能推进它，
@@ -181,11 +191,22 @@ export async function POST(request: NextRequest) {
         }
 
         // updateMany 而非 update：用户可能尚未登录过子站（本地无记录），此时空操作返回 200，
-        // 让主站视为投递成功（用户首次登录时会通过 userinfo 回源拿到最新资料）
-        const result = await prisma.user.updateMany({ where: { id: userId }, data });
+        // 让主站视为投递成功（用户首次登录时会通过 userinfo 回源拿到最新资料）。
+        // 同时用 lastProfileEventAt 防乱序：旧事件（iat 更早）重试晚到时不覆盖新数据。
+        data.lastProfileEventAt = eventAt;
+        const result = await prisma.user.updateMany({
+            where: {
+                id: userId,
+                OR: [
+                    { lastProfileEventAt: null },
+                    { lastProfileEventAt: { lte: eventAt } },
+                ],
+            },
+            data,
+        });
         await markJtiSeen(jti, jtiExpiresAt);
         if (result.count === 0) {
-            logger.info("[profile-webhook] 本地无此用户，跳过更新", { userId });
+            logger.info("[profile-webhook] 本地无此用户或事件已过期，跳过更新", { userId });
         } else {
             logger.info("[profile-webhook] 用户资料已同步", {
                 userId,

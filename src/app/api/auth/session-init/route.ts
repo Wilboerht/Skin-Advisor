@@ -144,8 +144,11 @@ export async function GET(req: NextRequest) {
             phone: userinfo?.phone,
             membershipLevel: userinfo?.membershipLevel,
             totalSpent: userinfo?.totalSpent,
-            // gender 三态透传（undefined 不动 / null 清除 / 值设定，见 sso-auth.ts SsoProfileClaims）
+            // gender 三态透传：undefined 未携带 / null 清除 / 值设定（见 sso-auth.ts SsoProfileClaims）
             gender: userinfo?.gender,
+            birthday: userinfo?.birthday,
+            hasPassword: userinfo?.hasPassword,
+            accountCreatedAt: userinfo?.accountCreatedAt,
         }, {
             // 登录路径全量同步：userinfo 回源成功才标记同步时间，失败则留给 /api/auth/me 重试
             profileSyncedAt: userinfo ? new Date() : undefined,

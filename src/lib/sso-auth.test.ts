@@ -249,6 +249,33 @@ describe("getSessionUser Bearer 通道", () => {
         });
     });
 
+    it("userinfo 含生日/密码状态/主站账号创建时间时同步写入本地缓存", async () => {
+        mocks.mpVerify.mockResolvedValue({ sub: "user_mp_1" });
+        mocks.upsert
+            .mockResolvedValueOnce({ ...dbUser, profileSyncedAt: null })
+            .mockResolvedValueOnce({ ...dbUser, profileSyncedAt: new Date() });
+        mocks.fetch.mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                nickname: "测试昵称",
+                birthday: "1995-06-01T00:00:00.000Z",
+                has_password: true,
+                account_created_at: "2024-03-01T08:00:00.000Z",
+            }),
+        });
+
+        await getSessionUser(bearerReq("profile-cache-token"));
+
+        expect(mocks.fetch).toHaveBeenCalledTimes(1);
+        expect(mocks.upsert.mock.calls[1][0].update).toMatchObject({
+            name: "测试昵称",
+            birthday: "1995-06-01T00:00:00.000Z",
+            hasPassword: true,
+            accountCreatedAt: new Date("2024-03-01T08:00:00.000Z"),
+            officialProfileSyncedAt: expect.any(Date),
+        });
+    });
+
     it("profileSyncedAt 新鲜但 membershipLevel 为空 → 仍回源补齐会员", async () => {
         mocks.mpVerify.mockResolvedValue({ sub: "user_mp_1", scope: "openid profile membership" });
         mocks.upsert

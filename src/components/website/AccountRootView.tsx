@@ -27,21 +27,27 @@ function maskPhoneForDisplay(phone?: string | null): string | null {
   return `${phone.slice(0, 3)}****${phone.slice(-4)}`;
 }
 
-/** GET /api/account/profile 响应（BFF 转发主站资料：昵称/头像/性别/打码手机号/会员等级/生日） */
+type OfficialStatus = "ok" | "unavailable" | "unauthorized" | "cached" | "unknown";
+
+/** GET /api/account/profile 响应（本地快照 + 官方同步状态） */
 interface AccountProfile {
   nickname: string | null;
   avatar: string | null;
-  /** 性别（主站 gender claim）；null/未同步 = 保密 */
+  /** 性别：主站 gender claim；null/未同步 = 保密 */
   gender?: "male" | "female" | null;
-  /** 打码手机号（如 138****1234）；未绑定为 null */
+  /** 打码手机号，如 138****1234；未绑定为 null */
   phone?: string | null;
   membershipLevel?: string | null;
-  /** 本地账号创建时间（用于展示会籍时长） */
-  createdAt?: string | null;
-  /** 生日（YYYY-MM-DD）：本地 DB 无字段，由 BFF 回源主站 userinfo，不可达时降级为 null */
+  /** 主站账号创建时间（展示注册时长） */
+  accountCreatedAt?: string | null;
+  /** 生日（主站 userinfo birthday，ISO 字符串）；null = 未设置或尚无缓存 */
   birthday?: string | null;
-  /** 是否已设置密码（主站 userinfo has_password，profile scope）；null = 官网未返回 */
+  /** 是否已设置密码（主站 userinfo has_password）；null = 尚无缓存 */
   hasPassword?: boolean | null;
+  /** 官方资料同步状态：ok=本次回源成功；cached=本地缓存；unavailable/unauthorized=暂不可用/需重新登录 */
+  officialStatus?: OfficialStatus;
+  /** 官方扩展字段最近一次成功同步时间 */
+  officialSyncedAt?: string | null;
 }
 
 /** PATCH /api/account/profile 请求体（BFF 转发主站 userinfo，成功后回传同名结果） */
@@ -68,10 +74,10 @@ const LEVEL_LABELS: Record<string, string> = {
   ADVANCED: "金卡会员",
 };
 
-function formatMembershipDuration(createdAt?: string | null): string {
-  if (!createdAt) return "—";
+function formatAccountDuration(createdAt?: string | null): string {
+  if (!createdAt) return "";
   const start = new Date(createdAt);
-  if (Number.isNaN(start.getTime())) return "—";
+  if (Number.isNaN(start.getTime())) return "";
   const days = Math.max(0, Math.floor((Date.now() - start.getTime()) / 86_400_000));
   if (days < 1) return "今日加入";
   if (days < 30) return `${days} 天`;
@@ -148,8 +154,12 @@ export function AccountRootView({
   const fadeEnter = reduceMotion ? { duration: 0 } : { duration: 0.18, ease: "easeOut" as const };
   const fadeExit = reduceMotion ? { duration: 0 } : { duration: 0.1, ease: "easeIn" as const };
 
-  // 主站资料（BFF）：拉取失败时回退展示 UserProvider 的会话字段
+  // 本地资料快照：先毫秒级返回，官方扩展字段随后渐进同步
   const [profile, setProfile] = useState<AccountProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState(false);
+  const [officialLoading, setOfficialLoading] = useState(false);
+  const [officialStatus, setOfficialStatus] = useState<OfficialStatus>("unknown");
   // 保存进行态（防重复提交）：avatar / nickname
   const [saving, setSaving] = useState<string | null>(null);
   // 保存互斥锁用 ref：state 闭包在连续事件里可能读到旧值，ref 才是可靠锁
@@ -182,24 +192,63 @@ export function AccountRootView({
 
   // 资料读请求序号：账号切换/连续重取时作废旧响应，避免写回串场
   const profileSeqRef = useRef(0);
+  const loadedUserIdRef = useRef<string | null>(null);
 
-  /** 拉取主站资料（BFF）；失败静默回退会话字段展示 */
-  const loadProfile = useCallback(async () => {
+  /** 渐进同步官方扩展资料（生日/密码状态/注册时间/头像）：失败保留本地缓存并暴露可重试状态 */
+  const loadOfficialProfile = useCallback(async () => {
     const seq = ++profileSeqRef.current;
+    setOfficialLoading(true);
     try {
-      const res = await fetch("/api/account/profile");
+      const res = await fetch("/api/account/profile?sync=1", { cache: "no-store" });
       if (seq !== profileSeqRef.current) return;
       if (res.status === 401) {
         setSessionExpired(true);
+        setOfficialStatus("unauthorized");
         return;
       }
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`profile sync ${res.status}`);
       const data = (await res.json()) as AccountProfile;
-      if (seq === profileSeqRef.current) setProfile(data);
+      if (seq !== profileSeqRef.current) return;
+      setProfile(data);
+      setProfileError(false);
+      setOfficialStatus(data.officialStatus ?? "unavailable");
     } catch {
-      /* 回退到会话字段展示 */
+      if (seq !== profileSeqRef.current) return;
+      setOfficialStatus("unavailable");
+    } finally {
+      if (seq === profileSeqRef.current) setOfficialLoading(false);
     }
   }, []);
+
+  /** 先读本地快照（毫秒级展示），再自动触发官方资料同步 */
+  const loadProfile = useCallback(async (options?: { silent?: boolean }) => {
+    const seq = ++profileSeqRef.current;
+    if (!options?.silent) {
+      setProfileLoading(true);
+      setProfileError(false);
+    }
+    try {
+      const res = await fetch("/api/account/profile", { cache: "no-store" });
+      if (seq !== profileSeqRef.current) return;
+      if (res.status === 401) {
+        setSessionExpired(true);
+        setProfileLoading(false);
+        return;
+      }
+      if (!res.ok) throw new Error(`profile ${res.status}`);
+      const data = (await res.json()) as AccountProfile;
+      if (seq !== profileSeqRef.current) return;
+      setProfile(data);
+      setProfileError(false);
+      setProfileLoading(false);
+      setOfficialStatus(data.officialStatus ?? "unknown");
+      void loadOfficialProfile();
+    } catch {
+      if (seq !== profileSeqRef.current) return;
+      setProfileLoading(false);
+      setProfileError(true);
+    }
+  }, [loadOfficialProfile]);
 
   /** 密码变更成功：官网已撤销全部 OAuth 会话（含本站），本地展示已设置并提示重新登录 */
   const handlePasswordUpdated = useCallback(() => {
@@ -218,12 +267,42 @@ export function AccountRootView({
   }, [toast, changeSubView]);
 
   useEffect(() => {
-    // 账号切换时先清空旧数据，避免重取期间展示上一账号的内容
-    setProfile(null);
-    setSessionExpired(false);
-    void loadProfile();
-    // 账号切换（user.id 变化）时重新拉取，避免展示上一账号的残留数据
-  }, [user.id, loadProfile]);
+    if (!active) return;
+    const switchedUser = loadedUserIdRef.current !== user.id;
+    if (switchedUser) {
+      loadedUserIdRef.current = user.id;
+      setProfile(null);
+      setProfileError(false);
+      setOfficialStatus("unknown");
+      setOfficialLoading(false);
+      setSessionExpired(false);
+    }
+    void loadProfile({ silent: !switchedUser });
+  }, [active, user.id, loadProfile]);
+
+  useEffect(() => {
+    if (!active) return;
+    const refreshOnVisible = () => {
+      if (document.visibilityState === "visible") void loadProfile({ silent: true });
+    };
+    const refreshOnOnline = () => void loadProfile({ silent: true });
+    document.addEventListener("visibilitychange", refreshOnVisible);
+    window.addEventListener("online", refreshOnOnline);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshOnVisible);
+      window.removeEventListener("online", refreshOnOnline);
+    };
+  }, [active, loadProfile]);
+
+  useEffect(() => {
+    if (
+      profile?.membershipLevel &&
+      user.membershipLevel &&
+      profile.membershipLevel !== user.membershipLevel
+    ) {
+      void refresh();
+    }
+  }, [profile?.membershipLevel, user.membershipLevel, refresh]);
 
   // 账号切换：清理上一账号的本地展示覆盖
   useEffect(() => {
@@ -271,10 +350,13 @@ export function AccountRootView({
       const data = (await res.json().catch(() => null)) as Partial<AccountProfile> | null;
       // 合并而非替换：PATCH 只回传被修改的字段（昵称/头像/性别/生日），
       // 替换会把 phone/membershipLevel 等读接口字段清掉
-      if (data) setProfile((prev) => (prev ? { ...prev, ...data } : (data as AccountProfile)));
+      if (data) {
+        setProfile((prev) => (prev ? { ...prev, ...data } : prev));
+      }
       toast.success("已保存");
       // 同步 UserProvider 会话用户态（昵称/头像/性别全站可见）
       await refresh();
+      if (!profile) void loadProfile({ silent: true });
       return { ok: true };
     } catch {
       toast.error("网络异常，保存未成功");
@@ -364,16 +446,43 @@ export function AccountRootView({
   };
   // 手机号：换绑后的本地覆盖优先；否则 BFF 打码返回；回退会话字段时同样打码（会话里的 phoneNumber 是完整号码）
   const phoneLabel = phoneOverride || maskPhoneForDisplay(profile?.phone || user.phone) || "未绑定";
-  // 密码：已设置/未设置；官网未返回（null/undefined）时显示 —，表单按「修改」起步并靠 PASSWORD_NOT_SET 兜底；
-  // 变更成功后用本地覆盖立即反映「已设置」（官网已撤销会话，回源会降级）
+  const officialCacheAvailable = Boolean(profile?.officialSyncedAt);
+  const officialFieldsKnown = officialStatus === "ok" || officialCacheAvailable;
+  const officialFieldsLoading =
+    profileLoading ||
+    (!officialCacheAvailable &&
+      (officialLoading || (officialStatus === "unknown" && !profileError)));
+  const officialFieldsUnavailable = !officialFieldsKnown && !officialFieldsLoading;
+  const officialUnavailableText =
+    officialStatus === "unauthorized" ? "请重新登录" : "暂时无法获取";
+  const effectiveMembershipLevel = profile?.membershipLevel ?? user.membershipLevel ?? "";
+  const durationLabel =
+    saving === "avatar"
+      ? "上传中..."
+      : profile?.accountCreatedAt
+        ? formatAccountDuration(profile.accountCreatedAt)
+        : profileError
+          ? "加载失败"
+          : officialFieldsLoading
+            ? "加载中..."
+            : officialFieldsUnavailable
+              ? officialUnavailableText
+              : "暂无数据";
+  // 密码：已设置/未设置；官方资料加载中/失败时明确区分，不再用 — 混淆未知与未设置
   const passwordLabel =
     passwordOverride === true
       ? "已设置"
-      : profile?.hasPassword === true
-        ? "已设置"
-        : profile?.hasPassword === false
-          ? "未设置"
-          : "—";
+      : typeof profile?.hasPassword === "boolean"
+        ? profile.hasPassword
+          ? "已设置"
+          : "未设置"
+        : profileError
+          ? "加载失败"
+          : officialFieldsLoading
+            ? "加载中..."
+            : officialFieldsUnavailable
+              ? officialUnavailableText
+              : "暂不可用";
   // 收货地址：挂载时轻量拉一次数量（地址簿很小）；展开区增删改后会回报最新数量
   const addressLabel = addressCount === null ? "—" : addressCount > 0 ? "已设置" : "未设置";
 
@@ -395,7 +504,13 @@ export function AccountRootView({
     ? profile.birthday.slice(0, 10)
     : birthdayLockedHint
       ? "日期暂不可见"
-      : "未设置";
+      : profileError
+        ? "加载失败"
+        : officialFieldsLoading
+          ? "加载中..."
+          : officialFieldsUnavailable
+            ? officialUnavailableText
+            : "未设置";
   const birthdayLocked = Boolean(profile?.birthday) || birthdayLockedHint;
   const subViewBackRow = (
     <div className="mb-4 hidden items-center md:flex">
@@ -425,6 +540,55 @@ export function AccountRootView({
               className="shrink-0 h-7 px-3 rounded-full border border-brand-warning/30 bg-card/70 text-[12px] hover:bg-card transition-colors cursor-pointer"
             >
               重新登录
+            </button>
+          </div>
+        )}
+        {!sessionExpired && profileError && (
+          <div
+            role="alert"
+            className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-[12px] text-brand-bronze-dark"
+          >
+            <span>个人资料加载失败，请重试</span>
+            <button
+              type="button"
+              onClick={() => void loadProfile()}
+              className="shrink-0 h-7 px-3 rounded-full border border-brand-warning/30 bg-card/70 text-[12px] hover:bg-card transition-colors cursor-pointer"
+            >
+              重试
+            </button>
+          </div>
+        )}
+        {!sessionExpired && !profileError && officialStatus === "unauthorized" && !officialLoading && (
+          <div
+            role="alert"
+            className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-[12px] text-brand-bronze-dark"
+          >
+            <span>主站登录状态已失效，部分资料可能不是最新</span>
+            <button
+              type="button"
+              onClick={onRequestLogin}
+              className="shrink-0 h-7 px-3 rounded-full border border-brand-warning/30 bg-card/70 text-[12px] hover:bg-card transition-colors cursor-pointer"
+            >
+              重新登录
+            </button>
+          </div>
+        )}
+        {!sessionExpired && !profileError && officialStatus === "unavailable" && !officialLoading && (
+          <div
+            role="status"
+            className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-brand-border/70 bg-brand-surface-warm/60 px-4 py-3 text-[12px] text-brand-ink-soft"
+          >
+            <span>
+              {officialCacheAvailable
+                ? "部分资料暂时无法同步，当前展示的是缓存"
+                : "部分资料暂时无法获取"}
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadOfficialProfile()}
+              className="shrink-0 h-7 px-3 rounded-full border border-brand-border/70 bg-card/70 text-[12px] text-brand-charcoal hover:bg-card transition-colors cursor-pointer"
+            >
+              重试
             </button>
           </div>
         )}
@@ -558,23 +722,18 @@ export function AccountRootView({
                 type="button"
                 onClick={() => onNavigateVip?.()}
                 title="前往会员中心"
-                aria-label={`${LEVEL_LABELS[profile?.membershipLevel ?? user.membershipLevel ?? ""] ?? "普通会员"}，前往会员中心`}
+                aria-label={`${LEVEL_LABELS[effectiveMembershipLevel] ?? "普通会员"}，前往会员中心`}
                 className={`inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10.5px] font-normal tracking-[0.02em] transition-[filter,transform] hover:brightness-[0.97] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/20 ${
-                  LEVEL_PILL_STYLES[(profile?.membershipLevel ?? user.membershipLevel ?? "REGULAR")] ??
-                  LEVEL_PILL_STYLES.REGULAR
+                  LEVEL_PILL_STYLES[effectiveMembershipLevel || "REGULAR"] ?? LEVEL_PILL_STYLES.REGULAR
                 }`}
               >
-                {LEVEL_LABELS[profile?.membershipLevel ?? user.membershipLevel ?? ""] ?? "普通会员"}
+                {LEVEL_LABELS[effectiveMembershipLevel] ?? "普通会员"}
                 <ChevronRight className="h-3 w-3 opacity-55" strokeWidth={1.8} aria-hidden="true" />
               </button>
             </div>
             <p className="mt-1.5 text-[12px] font-light tracking-[0.01em] text-brand-ink-soft">
-              会籍时长
-              <span className="ml-1.5 font-normal text-brand-charcoal">
-                {saving === "avatar"
-                  ? "上传中..."
-                  : formatMembershipDuration(profile?.createdAt)}
-              </span>
+              注册时长
+              <span className="ml-1.5 font-normal text-brand-charcoal">{durationLabel}</span>
             </p>
           </div>
         </div>

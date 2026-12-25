@@ -215,6 +215,19 @@ model User {
   // /api/auth/me 据此在超过 6 小时后强制回源刷新，保证银卡消费加赠在两次登录之间也能生效
   profileSyncedAt DateTime?
 
+  // 主站账号创建时间（userinfo account_created_at），用于展示注册/陪伴时长
+  accountCreatedAt DateTime?
+
+  // 主站 userinfo 资料缓存：生日（ISO 字符串）与是否已设置密码
+  birthday      String?
+  hasPassword   Boolean?
+
+  // 官方扩展资料（生日/密码状态/账号创建时间）最近一次完整回源时间
+  officialProfileSyncedAt DateTime?
+
+  // 主站 profile_update webhook 最后应用时间，用于拒绝乱序旧事件
+  lastProfileEventAt DateTime?
+
   // NOTE: role should ideally be an enum (user, disabled).
   // Kept as String for broader database compatibility.
   role            String           @default("user")

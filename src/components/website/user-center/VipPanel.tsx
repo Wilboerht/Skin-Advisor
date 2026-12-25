@@ -311,7 +311,11 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
       if (!res.ok) throw new Error(`membership ${res.status}`);
       if (data?.membershipLevel) {
         setVipData(data);
-        if (user && data.membershipLevel !== user.membershipLevel) {
+        if (
+          user &&
+          (data.membershipLevel !== user.membershipLevel ||
+            (typeof user.totalSpent === "number" && data.totalSpent !== user.totalSpent))
+        ) {
           void refresh();
         }
       } else {
@@ -390,10 +394,23 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   }, []);
 
   useEffect(() => {
-    void loadVIPData();
-    void loadPointsData();
-    void loadSkinTestUsage();
-  }, [loadVIPData, loadPointsData, loadSkinTestUsage]);
+    if (!active) return;
+    const refreshAll = () => {
+      void loadVIPData();
+      void loadPointsData();
+      void loadSkinTestUsage();
+    };
+    refreshAll();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshAll();
+    };
+    window.addEventListener("online", refreshAll);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("online", refreshAll);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [active, loadVIPData, loadPointsData, loadSkinTestUsage]);
 
   // 打卡实际到账积分后（POINTS_CHANGED_EVENT）静默刷新余额，保持与主站账本一致
   useEffect(() => {

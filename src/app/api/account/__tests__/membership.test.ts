@@ -8,6 +8,11 @@ const mocks = vi.hoisted(() => ({
     verify: vi.fn(),
     hasSsoSessionCookies: vi.fn(),
     fetch: vi.fn(),
+    updateMany: vi.fn(),
+}));
+
+vi.mock("@/lib/prisma", () => ({
+    default: { user: { updateMany: mocks.updateMany } },
 }));
 
 vi.mock("@/lib/sso-auth", () => ({
@@ -51,6 +56,7 @@ beforeEach(() => {
     mocks.getAccessToken.mockResolvedValue("at-1");
     mocks.verify.mockResolvedValue({ sub: "u-m" });
     mocks.hasSsoSessionCookies.mockResolvedValue(false);
+    mocks.updateMany.mockResolvedValue({ count: 1 });
 });
 
 describe("GET /api/account/membership", () => {
@@ -74,15 +80,46 @@ describe("GET /api/account/membership", () => {
         expect(init.headers.Authorization).toBe("Bearer at-1");
     });
 
-    it("30 秒内同一用户命中进程内缓存，不重复回源", async () => {
+    it("不缓存会员结果：连续请求回源最新等级并回写本地缓存", async () => {
         mocks.getSessionUser.mockResolvedValue({ id: "u-m2", role: "user", tokenVersion: 0 });
-        mocks.fetch.mockResolvedValue(jsonResponse(200, membershipPayload));
+        mocks.fetch
+            .mockResolvedValueOnce(jsonResponse(200, membershipPayload))
+            .mockResolvedValueOnce(jsonResponse(200, {
+                ...membershipPayload,
+                membershipLevel: "DIAMOND",
+                totalSpent: 12000,
+                accountCreatedAt: "2024-03-01T08:00:00.000Z",
+            }));
 
         const first = await GET(fakeReq());
         const second = await GET(fakeReq());
         expect(first.status).toBe(200);
         expect(second.status).toBe(200);
-        expect(mocks.fetch).toHaveBeenCalledTimes(1);
+        expect(first.headers.get("cache-control")).toBe("no-store");
+        expect(second.headers.get("cache-control")).toBe("no-store");
+        expect(mocks.fetch).toHaveBeenCalledTimes(2);
+        expect((mocks.fetch.mock.calls[0][1] as RequestInit).cache).toBe("no-store");
+        await expect(second.json()).resolves.toMatchObject({
+            membershipLevel: "DIAMOND",
+            totalSpent: 12000,
+        });
+        expect(mocks.updateMany).toHaveBeenLastCalledWith({
+            where: { id: "u-m2" },
+            data: {
+                membershipLevel: "DIAMOND",
+                totalSpent: 12000,
+                accountCreatedAt: new Date("2024-03-01T08:00:00.000Z"),
+            },
+        });
+    });
+
+    it("本地缓存回写失败不影响会员响应", async () => {
+        mocks.getSessionUser.mockResolvedValue({ id: "u-m6", role: "user", tokenVersion: 0 });
+        mocks.fetch.mockResolvedValue(jsonResponse(200, membershipPayload));
+        mocks.updateMany.mockRejectedValueOnce(new Error("db down"));
+        const res = await GET(fakeReq());
+        expect(res.status).toBe(200);
+        await expect(res.json()).resolves.toEqual(membershipPayload);
     });
 
     it("官网 401 返回 401", async () => {
