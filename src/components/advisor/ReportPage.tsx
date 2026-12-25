@@ -220,7 +220,6 @@ export default function ReportPage({
                         report={result.consultantReport}
                         faceAnalysis={faceAnalysis}
                         persona={result.persona}
-                        sessionId={sessionId}
                     />
                 )}
 

@@ -28,6 +28,8 @@ export interface TearTicketProps {
   onTear?: () => void;
   width?: number;
   height?: number;
+  /** SSR/首帧兜底缩放（hydrate 前避免按原始宽度溢出），挂载后由 ResizeObserver 校正 */
+  initialFit?: number;
   stubSize?: number;
   radius?: number;
   holes?: number;
@@ -219,6 +221,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
   onTear,
   width = 460,
   height = 250,
+  initialFit = 1,
   stubSize = 150,
   radius = 16,
   holes = 12,
@@ -251,7 +254,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
   const used = controlled ? torn : inner;
   const [grabbing, setGrabbing] = useState(false);
   const [instant, setInstant] = useState(used);
-  const [fit, setFit] = useState(1);
+  const [fit, setFit] = useState(initialFit);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);

@@ -359,16 +359,9 @@ export function ProductDrawer({
                         <h4 className="mb-2 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal">
                           主要功效
                         </h4>
-                        <div className="flex flex-wrap gap-1.5">
-                          {product.benefits.map((benefit, index) => (
-                            <span
-                              key={`${benefit}-${index}`}
-                              className="rounded-full bg-card/70 px-2.5 py-1 text-[12px] font-light leading-none text-brand-charcoal-light"
-                            >
-                              {benefit}
-                            </span>
-                          ))}
-                        </div>
+                        <p className="text-[13.5px] font-light leading-[1.9] text-brand-charcoal-light">
+                          {product.benefits.join("、")}
+                        </p>
                       </section>
                     )}
                     {!product.description?.trim() && (
@@ -415,7 +408,7 @@ export function ProductDrawer({
                               onClick={() => onPurchaseClick?.(link)}
                               aria-label={`前往${link.platform}购买`}
                               title={link.platform}
-                              className="inline-flex h-9 min-w-[52px] items-center justify-center rounded-full border border-brand-border/70 bg-card/70 px-3.5 transition-colors hover:border-brand-charcoal/20 hover:bg-card"
+                              className="inline-flex h-9 items-center justify-center rounded-full border border-brand-border/70 bg-card/70 px-3 transition-colors hover:border-brand-charcoal/20 hover:bg-card [&_svg]:h-3 [&_svg]:w-auto"
                             >
                               <PlatformIcon platform={link.platform} />
                             </a>

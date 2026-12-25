@@ -263,10 +263,21 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
             return prev;
         });
     }, [user, result]);
-    const [socialGender, setSocialGender] = useState<string>(''); // Initialize empty to avoid flash mismatch
+    // SSR 安全：历史报告首屏直接从快照/面部分析性别初始化，避免 hydrate 前人物 IP 空白
+    const initialSnapshotGender = initialData?.answers?.gender;
+    const initialFaceGender = initialData?.faceAnalysis?.gender?.value;
+    const [socialGender, setSocialGender] = useState<string>(() => {
+        if (initialSnapshotGender === 'male' || initialSnapshotGender === 'female') {
+            return initialSnapshotGender;
+        }
+        if (initialFaceGender === 'male' || initialFaceGender === 'female') {
+            return initialFaceGender;
+        }
+        return '';
+    });
 
-    // 历史报告页（/reports/:id）：性别以该次测肤快照为准，而非 localStorage 里的当前偏好，
-    // 避免用户测后改性别再打开旧报告时误弹性别不一致弹窗
+    // 历史报告页（/reports/:id）：性别以该次测肤快照为准，而非 localStorage 里的当前偏好。
+    // 避免用户测后改性别再打开旧报告时误弹性别不一致弹窗。
     const isHistoricalReport = !!(id || initialData);
     const snapshotGender = initialData?.answers?.gender;
 
@@ -1525,8 +1536,8 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 {expired && <ExpiredReportBanner />}
                                 <div className="flex min-h-full flex-col">
                                     {/* 手机端统一 16px 页面边距，票面最高 420px 居中；平板 24px，PC 48px */}
-                                    <div className="flex-1 px-4 pb-8 pt-8 sm:px-6 lg:pb-12 lg:pt-[100px] pc:px-12">
-                                        <section aria-label="肌智派证书（第一面）">
+                                    <div className="flex flex-1 items-center justify-center px-4 py-3 sm:px-6 sm:py-6 lg:pb-12 lg:pt-[100px] pc:px-12">
+                                        <section aria-label="肌智派证书（第一面）" className="w-full">
                                             <ShareCardPage
                                                 nickname={userNickname}
                                                 score={faceAnalysis?.overallScore ?? undefined}

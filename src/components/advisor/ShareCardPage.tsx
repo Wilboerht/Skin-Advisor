@@ -216,7 +216,6 @@ export default function ShareCardPage({
     persona,
     gender,
     summary,
-    sessionId,
     testDate,
     reportId,
     percentileSampleSize,
@@ -316,7 +315,7 @@ export default function ShareCardPage({
     }, [characterReady, characterFailed, characterSrc]);
 
     useEffect(() => {
-        const target = buildReportShareUrl(sessionId);
+        const target = buildReportShareUrl();
         if (!target) {
             setQrDataUrl(null);
             return undefined;
@@ -332,7 +331,7 @@ export default function ShareCardPage({
         return () => {
             active = false;
         };
-    }, [sessionId]);
+    }, []);
 
     const openReport = () => onOpenReport?.();
 
@@ -345,7 +344,7 @@ export default function ShareCardPage({
                     className="absolute inset-0 overflow-hidden rounded-t-[174px] rounded-b-[20px] bg-[#EDE7DC]"
                     style={{ backgroundColor: "#EDE7DC" }}
                 >
-                    {characterReady && !characterFailed && (
+                    {!characterFailed && (
                         <Image
                             src={imageSrc}
                             alt={characterName}
@@ -424,13 +423,13 @@ export default function ShareCardPage({
 
             <div className="absolute bottom-[46px] left-[58px]">
                 <p className="mb-2 text-[11px] font-light tracking-[0.06em] text-white/75">
-                    扫码查看
+                    肌智派
                 </p>
                 <div className="h-[132px] w-[132px] rounded-[10px] border border-white/20 bg-white p-3">
                     {qrDataUrl && (
                         <Image
                             src={qrDataUrl}
-                            alt="扫码查看完整报告"
+                            alt="扫码打开肌智派首页"
                             width={416}
                             height={416}
                             unoptimized
@@ -513,7 +512,7 @@ export default function ShareCardPage({
                         aria-hidden="true"
                         className="absolute inset-0 rounded-t-[118px] rounded-b-[20px] bg-[#EDE7DC]"
                     />
-                    {characterReady && !characterFailed && (
+                    {!characterFailed && (
                         <Image
                             src={characterSrc}
                             alt={characterName}
@@ -590,7 +589,7 @@ export default function ShareCardPage({
                         {qrDataUrl && (
                             <Image
                                 src={qrDataUrl}
-                                alt="扫码查看完整报告"
+                                alt="扫码打开肌智派首页"
                                 width={416}
                                 height={416}
                                 unoptimized
@@ -600,7 +599,7 @@ export default function ShareCardPage({
                         )}
                     </div>
                     <p className="mt-1.5 text-[14px] font-light leading-none tracking-[0.06em] text-white/75">
-                        扫码查看
+                        肌智派
                     </p>
                 </div>
             </div>
@@ -613,6 +612,7 @@ export default function ShareCardPage({
                 <TearTicket
                     width={1530}
                     height={505}
+                    initialFit={0.78}
                     stubSize={350}
                     radius={48}
                     holes={23}
@@ -639,10 +639,11 @@ export default function ShareCardPage({
 
             </div>
 
-            <div className="relative mx-auto w-[min(calc(100vw_-_40px),348px)] xl:hidden">
+            <div className="relative mx-auto w-[min(calc(100vw_-_112px),336px)] xl:hidden">
                 <TearTicket
                     width={420}
                     height={872}
+                    initialFit={0.64}
                     stubSize={200}
                     orientation="vertical"
                     radius={68}

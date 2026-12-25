@@ -10,14 +10,12 @@ import { getScoreBand } from "@/lib/score-bands";
 import { SEVERITY_BADGE_STYLES } from "@/lib/severity-badge";
 import { stripConsultantStepLabels, splitConsultantSentences } from "@/lib/consultant-text";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
-import { ReportFeedbackButton } from "@/components/advisor/ReportFeedbackButton";
 import { cn } from "@/lib/utils";
 
 interface DiagnosisTabProps {
     report: ConsultantReport;
     faceAnalysis: FaceAnalysisResult | null;
     persona?: string;
-    sessionId?: string;
 }
 
 const SEVERITY_LABELS: Record<ConsultantIssue["severity"], string> = {
@@ -32,7 +30,7 @@ function PlanLines({ text }: { text: string }) {
     return (
         <div className="space-y-2">
             {splitConsultantSentences(stripConsultantStepLabels(text)).map((line, index) => (
-                <p key={index} className="flex gap-2 text-[13px] leading-[1.85] text-brand-charcoal">
+                <p key={index} className="flex gap-2 text-[13px] leading-[1.8] text-brand-charcoal">
                     <span aria-hidden="true" className="mt-[0.7em] h-1 w-1 shrink-0 rounded-full bg-brand-bronze/70" />
                     <span>{line}</span>
                 </p>
@@ -81,7 +79,7 @@ function EvidencePills({
     );
 }
 
-export function DiagnosisTab({ report, faceAnalysis, persona, sessionId }: DiagnosisTabProps) {
+export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProps) {
     const issues = Array.isArray(report.issues) ? report.issues : [];
     const strengths = Array.isArray(report.strengths) ? report.strengths : [];
     const personaData = persona ? getSkinTypeByIpKey(persona) : undefined;
@@ -157,26 +155,26 @@ export function DiagnosisTab({ report, faceAnalysis, persona, sessionId }: Diagn
                                             transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                                             className="overflow-hidden"
                                         >
-                                            <div className="space-y-6 border-t border-brand-charcoal/[0.06] px-4 pb-4 pt-4 md:px-5">
+                                            <div className="space-y-5 border-t border-brand-charcoal/[0.06] px-4 pb-4 pt-4 md:px-5">
                                                 <div>
-                                                    <p className="text-[13px] leading-[1.85] text-brand-charcoal">
+                                                    <p className="text-[13px] leading-[1.8] text-brand-charcoal">
                                                         {stripConsultantStepLabels(issue.observation)}
                                                     </p>
                                                     <EvidencePills issue={issue} dimensions={faceAnalysis?.dimensions} />
                                                 </div>
 
                                                 <section>
-                                                    <h4 className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-primary">
+                                                    <h4 className="flex items-center gap-2 text-[14px] font-semibold leading-[1.5] text-brand-primary">
                                                         <HelpCircle className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                                                         为什么会出现这个问题
                                                     </h4>
-                                                    <p className="mt-3 text-[13px] leading-[1.85] text-brand-charcoal">
+                                                    <p className="mt-2.5 text-[13px] leading-[1.8] text-brand-charcoal">
                                                         {stripConsultantStepLabels(issue.directCauses)}
                                                     </p>
                                                     {issue.indirectCauses?.trim() && (
-                                                        <div className="mt-4 border-t border-brand-charcoal/[0.06] pt-4">
-                                                            <p className="text-[14px] font-medium leading-[1.5] text-brand-charcoal">间接诱因 · 生活习惯</p>
-                                                            <p className="mt-1.5 text-[13px] leading-[1.85] text-brand-charcoal-light">
+                                                        <div className="mt-3.5 border-t border-brand-charcoal/[0.06] pt-3.5">
+                                                            <p className="text-[12px] font-medium leading-[1.5] tracking-[0.02em] text-brand-ink-soft">间接诱因 · 生活习惯</p>
+                                                            <p className="mt-1 text-[13px] leading-[1.8] text-brand-charcoal-light">
                                                                 {stripConsultantStepLabels(issue.indirectCauses)}
                                                             </p>
                                                         </div>
@@ -184,20 +182,20 @@ export function DiagnosisTab({ report, faceAnalysis, persona, sessionId }: Diagn
                                                 </section>
 
                                                 <section>
-                                                    <h4 className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-primary">
+                                                    <h4 className="flex items-center gap-2 text-[14px] font-semibold leading-[1.5] text-brand-primary">
                                                         <Sparkles className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                                                         怎么办
                                                     </h4>
-                                                    <div className="mt-3 grid gap-3 md:grid-cols-2 md:gap-4">
+                                                    <div className="mt-2.5 grid gap-3 md:grid-cols-2 md:gap-4">
                                                         <div className="rounded-[20px] bg-card/70 p-4 md:p-5">
-                                                            <p className="text-[14px] font-medium leading-[1.5] text-brand-primary">护理方案</p>
-                                                            <div className="mt-3">
+                                                            <p className="text-[13.5px] font-medium leading-[1.5] text-brand-primary">护理方案</p>
+                                                            <div className="mt-2.5">
                                                                 <PlanLines text={issue.skincarePlan} />
                                                             </div>
                                                         </div>
                                                         <div className="rounded-[20px] bg-card/70 p-4 md:p-5">
-                                                            <p className="text-[14px] font-medium leading-[1.5] text-brand-primary">生活调整</p>
-                                                            <div className="mt-3">
+                                                            <p className="text-[13.5px] font-medium leading-[1.5] text-brand-primary">生活调整</p>
+                                                            <div className="mt-2.5">
                                                                 <PlanLines text={issue.lifestylePlan} />
                                                             </div>
                                                         </div>
@@ -213,15 +211,6 @@ export function DiagnosisTab({ report, faceAnalysis, persona, sessionId }: Diagn
                                                         </span>
                                                     </p>
                                                 )}
-
-                                                <div className="flex justify-end">
-                                                    <ReportFeedbackButton
-                                                        sessionId={sessionId}
-                                                        targetType="finding"
-                                                        targetKey={`issue-${issueIndex + 1}`}
-                                                        targetLabel={issue.title}
-                                                    />
-                                                </div>
                                             </div>
                                         </m.div>
                                     )}
