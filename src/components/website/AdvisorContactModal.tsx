@@ -7,6 +7,7 @@ import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
 import { AdvisorQr } from "@/components/website/AdvisorQr";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { MODAL_BODY_TEXT_CLASS } from "@/components/ui/modal-styles";
+import { cn } from "@/lib/utils";
 
 interface AdvisorContactModalProps {
     isOpen: boolean;
