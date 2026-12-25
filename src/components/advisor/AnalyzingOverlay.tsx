@@ -121,8 +121,8 @@ const CHARACTER_BODY_METRICS: Record<string, { aspect: number; cx: number; cy: n
     sensitive_male: { aspect: 0.75, cx: 0.5396, cy: 0.5141, bh: 0.8719 },
 };
 
-/** 统一后的人物主体视觉高度占画框高度的比例 */
-const TARGET_BODY_HEIGHT_RATIO = 0.84;
+/** 人物主体视觉高度占画框高度的比例：画框即主体边界，便于与文字按上下边缘精确对齐 */
+const TARGET_BODY_HEIGHT_RATIO = 1;
 
 function getCharacterFrame(key: PersonaKey, gender: "female" | "male") {
     const metrics = CHARACTER_BODY_METRICS[`${key}_${gender}`] ?? {
@@ -290,9 +290,9 @@ export function AnalyzingOverlay({
                                 exit={prefersReducedMotion
                                     ? { opacity: 0, transition: { duration: 0.1 } }
                                     : { opacity: 0, y: -6, transition: { duration: 0.18, ease: "easeIn" } }}
-                                className="flex flex-1 flex-col justify-center gap-2 py-5 md:gap-3 md:py-8"
+                                className="flex flex-1 flex-col justify-center gap-4 py-4 md:gap-5 md:py-6"
                             >
-                                <div className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] items-center gap-x-3 md:grid-cols-[minmax(0,176px)_minmax(0,1fr)] md:gap-x-5">
+                                <div className="grid grid-cols-[minmax(0,34%)_minmax(0,1fr)] items-end gap-x-3 md:grid-cols-[minmax(0,148px)_minmax(0,1fr)] md:gap-x-5">
                                     <PersonaFigure
                                         persona={firstPersona}
                                         gender={gender}
@@ -300,7 +300,7 @@ export function AnalyzingOverlay({
                                     />
                                     <PersonaCopy persona={firstPersona} />
                                 </div>
-                                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,40%)] items-center gap-x-3 md:grid-cols-[minmax(0,1fr)_minmax(0,176px)] md:gap-x-5">
+                                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,34%)] items-start gap-x-3 md:grid-cols-[minmax(0,1fr)_minmax(0,148px)] md:gap-x-5">
                                     <PersonaCopy persona={secondPersona} />
                                     <PersonaFigure
                                         persona={secondPersona}
@@ -433,7 +433,7 @@ const PersonaFigure = memo(function PersonaFigure({
         >
             <span
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 -z-10 aspect-square w-full -translate-x-1/2 -translate-y-1/2 rounded-full"
+                className="absolute left-1/2 top-1/2 -z-10 aspect-square w-[120%] -translate-x-1/2 -translate-y-1/2 rounded-full"
                 style={{
                     background: `radial-gradient(circle, color-mix(in srgb, ${accent} 22%, transparent) 0%, transparent 68%)`,
                 }}
