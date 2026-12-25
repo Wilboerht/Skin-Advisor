@@ -10,7 +10,6 @@ import { getFactionAccent, getFactionIcon } from "@/components/website/faction-i
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
-import { cn } from "@/lib/utils";
 
 /**
  * 分析等待页（设计稿 7）：
@@ -98,6 +97,56 @@ const ANALYSIS_PAIRS: [AnalysisPersona, AnalysisPersona][] = [
 const PERSONA_ROTATE_MS = 6000;
 const ELAPSED_REVEAL_MS = 8000;
 
+/**
+ * 各角色素材在 3:4 画布内的“人物主体”包围盒（按 alpha 最大连通域实测）：
+ * aspect 画布宽高比；cx/cy 主体中心相对画布比例；bh 主体高度相对画布高度比例。
+ * 用于把不同角色统一缩放到相同视觉高度并居中，避免有的显大、有的显小。
+ */
+const CHARACTER_BODY_METRICS: Record<string, { aspect: number; cx: number; cy: number; bh: number }> = {
+    ageless_female: { aspect: 0.75, cx: 0.55, cy: 0.5125, bh: 0.8688 },
+    ageless_male: { aspect: 0.75, cx: 0.5889, cy: 0.5354, bh: 0.8375 },
+    combination_female: { aspect: 0.75, cx: 0.5625, cy: 0.5266, bh: 0.8406 },
+    combination_male: { aspect: 0.7488, cx: 0.5917, cy: 0.4961, bh: 0.8612 },
+    desert_female: { aspect: 0.75, cx: 0.5146, cy: 0.5188, bh: 0.8562 },
+    desert_male: { aspect: 0.75, cx: 0.525, cy: 0.5141, bh: 0.8656 },
+    guardian_female: { aspect: 0.75, cx: 0.4729, cy: 0.5016, bh: 0.8906 },
+    guardian_male: { aspect: 0.75, cx: 0.5521, cy: 0.5141, bh: 0.8719 },
+    luxury_female: { aspect: 0.75, cx: 0.5, cy: 0.5516, bh: 0.8031 },
+    luxury_male: { aspect: 0.75, cx: 0.4312, cy: 0.5312, bh: 0.85 },
+    minimalist_female: { aspect: 0.75, cx: 0.4479, cy: 0.5391, bh: 0.8281 },
+    minimalist_male: { aspect: 1.0, cx: 0.4466, cy: 0.5183, bh: 0.8708 },
+    oily_female: { aspect: 0.75, cx: 0.5354, cy: 0.5219, bh: 0.85 },
+    oily_male: { aspect: 0.75, cx: 0.4625, cy: 0.5391, bh: 0.8594 },
+    sensitive_female: { aspect: 0.75, cx: 0.4833, cy: 0.5234, bh: 0.8469 },
+    sensitive_male: { aspect: 0.75, cx: 0.5396, cy: 0.5141, bh: 0.8719 },
+};
+
+/** 统一后的人物主体视觉高度占画框高度的比例 */
+const TARGET_BODY_HEIGHT_RATIO = 0.84;
+
+function getCharacterFrame(key: PersonaKey, gender: "female" | "male") {
+    const metrics = CHARACTER_BODY_METRICS[`${key}_${gender}`] ?? {
+        aspect: 0.75,
+        cx: 0.5,
+        cy: 0.52,
+        bh: 0.85,
+    };
+    // 画框固定 3:4：按主体高度反推图片显示高度，再把主体中心对齐到画框 (50%, 50%)
+    const renderedHeightRatio = TARGET_BODY_HEIGHT_RATIO / metrics.bh;
+    const widthPct = ((renderedHeightRatio * metrics.aspect) / 0.75) * 100;
+    const leftPct = 50 - metrics.cx * widthPct;
+    const topPct = (0.5 - metrics.cy * renderedHeightRatio) * 100;
+    return {
+        aspect: metrics.aspect,
+        imageStyle: {
+            width: `${widthPct}%`,
+            left: `${leftPct}%`,
+            top: `${topPct}%`,
+            height: "auto",
+        } as const,
+    };
+}
+
 interface AnalyzingOverlayProps {
     progress: number;
     /** 分析阶段：用于阶段清单与进度文案，避免仅凭模拟进度判断 */
@@ -113,6 +162,7 @@ interface AnalyzingOverlayProps {
 
 export function AnalyzingOverlay({
     progress,
+    status,
     onCancel,
     queuePosition,
     queueWaitSeconds,
@@ -176,7 +226,16 @@ export function AnalyzingOverlay({
         return () => clearTimeout(timeout);
     }, [isExiting]);
 
-    const getStatusText = useCallback((p: number) => {
+    const getStatusText = useCallback((p: number, phase?: AnalyzingOverlayProps["status"]) => {
+        if (phase === "preparing" || phase === "idle") return "正在准备分析...";
+        if (phase === "analyzing_face") return "正在识别人脸特征与肤质状态...";
+        if (phase === "completed") return "报告已就绪，即将呈现...";
+        if (phase === "analyzing_skin") {
+            if (p < 75) return "正在为您匹配最合适的护理方案...";
+            if (p < 90) return "正在梳理专属于您的护肤建议...";
+            if (p < 100) return "正在生成您的专属护肤报告...";
+            return "报告已就绪，即将呈现...";
+        }
         if (p < 45) return "正在阅读您的肌肤故事...";
         if (p < 60) return "正在为您匹配最合适的护理方案...";
         if (p < 75) return "正在梳理专属于您的护肤建议...";
@@ -211,7 +270,7 @@ export function AnalyzingOverlay({
                 showFooter
                 className="bg-brand-canvas"
             >
-                <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pb-6 pl-10 pr-[42px] pt-4 md:pb-8 md:pt-6 pc:px-10">
+                <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-10 pb-6 pt-4 md:pb-8 md:pt-6">
                     <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
                         {/* 派系错落展示：左图右文 / 左文右图 */}
                         <AnimatePresence mode="wait" initial={false}>
@@ -231,24 +290,22 @@ export function AnalyzingOverlay({
                                 exit={prefersReducedMotion
                                     ? { opacity: 0, transition: { duration: 0.1 } }
                                     : { opacity: 0, y: -6, transition: { duration: 0.18, ease: "easeIn" } }}
-                                className="flex flex-1 flex-col justify-center py-5 md:py-8"
+                                className="flex flex-1 flex-col justify-center gap-2 py-5 md:gap-3 md:py-8"
                             >
-                                <div className="flex items-center justify-between gap-2.5 md:gap-5">
+                                <div className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] items-center gap-x-3 md:grid-cols-[minmax(0,176px)_minmax(0,1fr)] md:gap-x-5">
                                     <PersonaFigure
                                         persona={firstPersona}
                                         gender={gender}
                                         priority={pairIndex === 0}
-                                        className="w-[40%] max-w-[180px]"
                                     />
                                     <PersonaCopy persona={firstPersona} />
                                 </div>
-                                <div className="mt-1 flex items-center justify-between gap-2.5 md:mt-2 md:gap-5">
+                                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,40%)] items-center gap-x-3 md:grid-cols-[minmax(0,1fr)_minmax(0,176px)] md:gap-x-5">
                                     <PersonaCopy persona={secondPersona} />
                                     <PersonaFigure
                                         persona={secondPersona}
                                         gender={gender}
                                         priority={pairIndex === 0}
-                                        className="w-[40%] max-w-[180px]"
                                     />
                                 </div>
                             </m.div>
@@ -287,7 +344,7 @@ export function AnalyzingOverlay({
                                 aria-valuenow={Math.round(progress)}
                                 aria-valuemin={0}
                                 aria-valuemax={100}
-                                aria-valuetext={getStatusText(progress)}
+                                aria-valuetext={getStatusText(progress, status)}
                                 aria-label="分析进度"
                                 className="mt-2.5 h-[6px] w-full overflow-hidden rounded-full bg-brand-charcoal/[0.08]"
                             >
@@ -312,7 +369,7 @@ export function AnalyzingOverlay({
                                         aria-live="polite"
                                         className="text-[16px] font-normal leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[17px]"
                                     >
-                                        {getStatusText(progress)}
+                                        {getStatusText(progress, status)}
                                     </p>
                                     {queuePosition !== undefined && queuePosition > 0 && (
                                         <p className="mt-1.5 flex items-start gap-1.5 text-[12px] font-light leading-[1.6] text-brand-bronze-dark">
@@ -361,22 +418,22 @@ const PersonaFigure = memo(function PersonaFigure({
     persona,
     gender,
     priority,
-    className,
 }: {
     persona: AnalysisPersona;
     gender: "female" | "male";
     priority?: boolean;
-    className?: string;
 }) {
     const accent = getFactionAccent(persona.key);
+    const frame = getCharacterFrame(persona.key, gender);
 
     return (
         <figure
             aria-hidden="true"
-            className={cn("relative isolate h-[176px] shrink-0 md:h-[230px]", className)}
+            className="relative isolate aspect-[3/4] w-full shrink-0"
         >
             <span
-                className="absolute left-1/2 top-[52%] -z-10 aspect-square w-full -translate-x-1/2 -translate-y-1/2 rounded-full"
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 -z-10 aspect-square w-full -translate-x-1/2 -translate-y-1/2 rounded-full"
                 style={{
                     background: `radial-gradient(circle, color-mix(in srgb, ${accent} 22%, transparent) 0%, transparent 68%)`,
                 }}
@@ -384,11 +441,13 @@ const PersonaFigure = memo(function PersonaFigure({
             <Image
                 src={`/images/character/${persona.key}/${persona.key}_${gender}.webp`}
                 alt=""
-                fill
+                width={Math.round(frame.aspect * 1000)}
+                height={1000}
                 unoptimized
                 priority={priority}
-                sizes="(min-width: 768px) 190px, 160px"
-                className="object-contain object-bottom drop-shadow-[0_12px_22px_rgba(0,38,62,0.08)]"
+                sizes="(min-width: 768px) 176px, 40vw"
+                className="pointer-events-none absolute max-w-none select-none drop-shadow-[0_12px_22px_rgba(0,38,62,0.08)]"
+                style={frame.imageStyle}
             />
         </figure>
     );

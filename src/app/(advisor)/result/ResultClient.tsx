@@ -566,6 +566,15 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         if (!isMock) trackResultFlip("cover", coverMeta);
     }, [coverMeta, trackResultFlip, isMock]);
 
+    // 封面稳定后空闲预取完整报告 chunk，避免首次「查看完整报告」出现大块 loading
+    useEffect(() => {
+        if (!result || pageIndex !== 0) return undefined;
+        const timer = window.setTimeout(() => {
+            void import("@/components/advisor/ReportPage").catch(() => {});
+        }, 600);
+        return () => window.clearTimeout(timer);
+    }, [result, pageIndex]);
+
     // 封面/报告切换后把焦点移到新激活的页面区域，避免焦点随退场层卸载掉回 <body>
     const prevPageIndexRef = useRef(pageIndex);
     useEffect(() => {
@@ -981,14 +990,10 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         if (!pending || !authInitializedRef.current) return;
         // eslint-disable-next-line react-hooks/immutability -- 一次性暂存的"读取即消费"清空是有意为之；ref 在 effect 中写读合法
         pendingResultRef.current = null;
-        if (userRef.current) {
-            router.replace(`/reports/${pending.sessionId}`, { scroll: false });
-        } else {
-            setResult(pending.result);
-            if (pending.faceAnalysis) setFaceAnalysis(pending.faceAnalysis);
-            setSessionId(pending.sessionId);
-            router.replace('/result', { scroll: false });
-        }
+        setResult(pending.result);
+        if (pending.faceAnalysis) setFaceAnalysis(pending.faceAnalysis);
+        setSessionId(pending.sessionId);
+        router.replace('/result', { scroll: false });
     }, [authInitialized, user, router]);
 
     useEffect(() => {
@@ -1057,24 +1062,12 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                             setUserNickname(prev => (prev === '您' || prev === userRef.current?.name ? recoveredNickname : prev));
                         }
 
-                        if (authInitializedRef.current) {
-                            if (userRef.current) {
-                                router.replace(`/reports/${recoveredSessionId}`, { scroll: false });
-                            } else {
-                                if (normalized) setResult(normalized);
-                                if (rawResult.faceAnalysis) {
-                                    setFaceAnalysis(rawResult.faceAnalysis as FaceAnalysisResult);
-                                }
-                                setSessionId(recoveredSessionId);
-                                router.replace('/result', { scroll: false });
-                            }
-                        } else if (normalized) {
-                            pendingResultRef.current = {
-                                result: normalized,
-                                faceAnalysis: (rawResult.faceAnalysis as FaceAnalysisResult) || null,
-                                sessionId: recoveredSessionId,
-                            };
+                        if (normalized) setResult(normalized);
+                        if (rawResult.faceAnalysis) {
+                            setFaceAnalysis(rawResult.faceAnalysis as FaceAnalysisResult);
                         }
+                        setSessionId(recoveredSessionId);
+                        router.replace('/result', { scroll: false });
                         return;
                     }
                     // 服务端明确 not_found：才允许回退到全新分析（会复用同一 sessionId 以保持幂等）
@@ -1104,22 +1097,12 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                 }
 
                 // 先跳转/暂存，登录用户不在 /result 渲染结果，避免闪烁
-                if (authInitializedRef.current) {
-                    if (userRef.current) {
-                        router.replace(`/reports/${newSessionId}`, { scroll: false });
-                    } else {
-                        setResult(newResult as unknown as ComprehensiveResult);
-                        if (newFace) setFaceAnalysis(newFace);
-                        setSessionId(newSessionId);
-                        router.replace('/result', { scroll: false });
-                    }
-                } else {
-                    pendingResultRef.current = {
-                        result: newResult as unknown as ComprehensiveResult,
-                        faceAnalysis: newFace || null,
-                        sessionId: newSessionId,
-                    };
-                }
+                // 分析完成直接在当前 ResultClient 内渲染结果，并清理 analyzing 查询参数；
+                // 不再整页跳 /reports/:id，避免进度条 100% 后闪一层通用 loading 再重挂载。
+                setResult(newResult as unknown as ComprehensiveResult);
+                if (newFace) setFaceAnalysis(newFace);
+                setSessionId(newSessionId);
+                router.replace('/result', { scroll: false });
 
             } catch (e: unknown) {
                 console.error("Async analysis error caught in component:", e);

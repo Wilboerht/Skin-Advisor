@@ -633,7 +633,7 @@ export default function QuestionsPage() {
             const latest = answersRef.current[fieldName];
             if (JSON.stringify(latest ?? null) !== JSON.stringify(expected ?? null)) return;
             handleNextWithAnswers(newAnswers);
-        }, 500);
+        }, 280);
     };
 
     const handleSelect = (value: string, options?: { autoAdvance?: boolean }) => {

@@ -23,16 +23,15 @@ import { isSkinStateValue, type SkinStateValue } from "@/lib/skin-state";
 
 export default function FaceScanPage() {
     const router = useRouter();
-    // 预取首页与问卷页路由，避免顶栏/返回入口冷导航"点了没反应"
-    const { push: navPush } = useNavPush(["/", "/questions?edit=true"]);
+    // 本地开发环境自动启用 mock 模式，跳过 AI 调用
+    const isDev = process.env.NODE_ENV !== "production";
+    const resultUrl = isDev ? "/result?status=analyzing\u0026mock=true" : "/result?status=analyzing";
+    // 预取首页、问卷页、结果页路由，避免扫脸完成后冷导航出现通用 loading
+    const { push: navPush } = useNavPush(["/", "/questions?edit=true", resultUrl]);
     const toast = useToast();
     const reduceMotion = usePrefersReducedMotion();
     const { trackFaceScanStart, trackFaceScanComplete } = useAdvisorAnalytics();
     const { user, isInitialized } = useAuth();
-
-    // 本地开发环境自动启用 mock 模式，跳过 AI 调用
-    const isDev = process.env.NODE_ENV !== "production";
-    const resultUrl = isDev ? "/result?status=analyzing\u0026mock=true" : "/result?status=analyzing";
 
     const hasTrackedStart = useRef(false);
     const [hasStarted, setHasStarted] = useState(false);
@@ -200,8 +199,9 @@ export default function FaceScanPage() {
         }
 
         trackFaceScanComplete();
-        // 保持 isSubmitting=true 直到导航完成，避免提交期间重复触发
-        router.push(resultUrl);
+        // 保持 isSubmitting=true 直到导航完成，避免提交期间重复触发；
+        // 用 replace 替换扫脸页历史，返回键回到问卷而不是重新进入拍摄。
+        router.replace(resultUrl);
         } catch (err) {
             // 捕获动态导入失败（ChunkLoadError）等未预期异常，避免 UI 卡在转圈
             console.error("[FaceScan] handleCaptureComplete failed:", err);
