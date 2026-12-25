@@ -165,7 +165,6 @@ function AdvisorMobileBody({ hasAccess }: { hasAccess: boolean }) {
                             variant={hasAccess ? "placeholder" : "locked"}
                             size={112}
                             caption=""
-                            showPlaceholderLabel={false}
                         />
                     </div>
                     <ol className="min-w-0 flex-1 space-y-3 max-[359px]:w-full">
@@ -186,7 +185,7 @@ function AdvisorMobileBody({ hasAccess }: { hasAccess: boolean }) {
                 </div>
             </section>
 
-            <p className="border-t border-brand-charcoal/10 pt-3.5 text-left text-[12px] font-light leading-relaxed text-brand-ink-soft">
+            <p className="text-left text-[12px] font-light leading-relaxed text-brand-ink-soft">
                 {hasAccess
                     ? "添加专属顾问，获取报告解读与一对一护肤建议。"
                     : "升级银卡及以上会员，即可解锁专属顾问一对一服务。"}

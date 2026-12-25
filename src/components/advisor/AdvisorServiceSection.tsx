@@ -90,7 +90,9 @@ export function AdvisorServiceSection({
                             </button>
                         )}
                     </div>
-                ) : hasAccess ? (
+                ) : (
+                    // 已登录统一结构：左侧服务说明（未解锁显示当前等级与升级按钮），右侧二维码区
+                    // 已解锁但暂无真实二维码图片 → 「即将开放」遮罩；普卡未解锁 → 「即将解锁」遮罩
                     <div
                         className={
                             embedded
@@ -99,7 +101,7 @@ export function AdvisorServiceSection({
                         }
                     >
                         <div className="min-w-0 flex-1 text-center md:text-left">
-                            {embedded ? (
+                            {embedded && hasAccess ? (
                                 <Image
                                     src="/images/jzp-eyebrow.png"
                                     alt={`肌智派 · ${LEVEL_LABELS[level] || "会员"}已解锁`}
@@ -109,8 +111,16 @@ export function AdvisorServiceSection({
                                     className="mb-3 mx-auto block h-11 w-auto object-contain md:mx-0"
                                 />
                             ) : (
-                                <span className="mb-4 inline-flex h-[30px] items-center rounded-full border border-[var(--color-brand-charcoal-light)]/[0.3] bg-[var(--color-brand-charcoal-light)]/[0.04] px-4 text-[12px] font-light tracking-[0.04em] text-[var(--color-brand-charcoal-light)]">
-                                    {LEVEL_LABELS[level] || "会员"} · 已解锁
+                                <span
+                                    className={
+                                        embedded
+                                            ? "mb-3 inline-flex h-6 items-center rounded-full bg-brand-selected px-2.5 text-[11px] font-medium leading-none tracking-[0.02em] text-brand-charcoal"
+                                            : "mb-4 inline-flex h-[30px] items-center rounded-full border border-[var(--color-brand-charcoal-light)]/[0.3] bg-[var(--color-brand-charcoal-light)]/[0.04] px-4 text-[12px] font-light tracking-[0.04em] text-[var(--color-brand-charcoal-light)]"
+                                    }
+                                >
+                                    {hasAccess
+                                        ? `${LEVEL_LABELS[level] || "会员"} · 已解锁`
+                                        : `当前等级 · ${LEVEL_LABELS[level] || "普通会员"}`}
                                 </span>
                             )}
                             <h3
@@ -132,56 +142,37 @@ export function AdvisorServiceSection({
                             >
                                 {service.desc}
                             </p>
+                            {!hasAccess && onOpenMembership && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenMembership}
+                                    className={
+                                        embedded
+                                            ? "mt-4 inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-brand-selected px-6 text-[13px] font-medium text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:opacity-70"
+                                            : "mt-5 inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[var(--color-brand-charcoal-light)]/30 bg-card px-5 text-[13px] font-medium text-[var(--color-brand-charcoal-light)] transition-colors hover:border-[var(--color-brand-charcoal-light)]/55 hover:bg-[var(--color-brand-charcoal-light)]/[0.06]"
+                                    }
+                                >
+                                    去会员中心
+                                    <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+                                </button>
+                            )}
                         </div>
                         {embedded ? (
                             <div className="w-full max-w-[260px] shrink-0 rounded-[24px] border border-brand-border/60 bg-card p-3 md:w-[300px] md:p-3.5">
                                 <AdvisorQr
-                                    variant="placeholder"
-                                    caption="微信扫码添加"
-                                    showCenterIcon={false}
+                                    variant={hasAccess ? "placeholder" : "locked"}
+                                    caption=""
                                 />
                             </div>
                         ) : (
                             <div className="w-full max-w-[260px] shrink-0 rounded-2xl border border-brand-charcoal/[0.08] bg-card p-4">
                                 <div className="rounded-[20px] bg-card/70 p-3">
                                     <AdvisorQr
-                                        variant="placeholder"
-                                        caption="微信扫码添加"
-                                        showCenterIcon={false}
+                                        variant={hasAccess ? "placeholder" : "locked"}
+                                        caption=""
                                     />
                                 </div>
                             </div>
-                        )}
-                    </div>
-                ) : (
-                    <div className={`flex flex-col items-center text-center ${embedded ? "py-2 md:py-4" : "rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"}`}>
-                        <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full ${embedded ? "bg-brand-selected/80" : "bg-brand-charcoal/[0.04]"}`}>
-                            <Sparkles className={`h-5 w-5 ${embedded ? "text-brand-bronze-dark" : "text-muted-foreground"}`} strokeWidth={1.4} />
-                        </div>
-                        <h3 className={embedded ? "mb-2 text-balance font-sans text-[18px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]" : "mb-2 font-sans text-base font-light tracking-[0.02em] text-foreground md:text-lg"}>
-                            专属 AI 护肤顾问
-                        </h3>
-                        <p className={embedded ? "mb-4 text-[13px] leading-[1.85] text-brand-ink-soft" : "mb-5 text-[13px] font-light leading-[1.8] tracking-[0.06em] text-muted-foreground"}>
-                            银卡及以上会员可使用专属 AI 护肤顾问
-                            <br />
-                            <span className={embedded ? "text-[12px] font-light leading-[1.75]" : undefined}>
-                                获得报告解读、护理方案与产品搭配的一对一建议
-                            </span>
-                        </p>
-                        <span className={embedded ? "inline-flex h-6 items-center rounded-full bg-brand-selected px-2.5 text-[11px] font-medium leading-none tracking-[0.02em] text-brand-charcoal" : "mb-5 inline-flex h-[26px] items-center rounded-full border border-brand-charcoal/[0.12] px-3 text-[11px] font-light tracking-[0.04em] text-muted-foreground"}>
-                            当前等级 · {LEVEL_LABELS[level] || "普通会员"}
-                        </span>
-                        {onOpenMembership && (
-                            <button
-                                type="button"
-                                onClick={onOpenMembership}
-                                className={embedded
-                                    ? "mt-4 inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-brand-selected px-6 text-[13px] font-medium text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:opacity-70"
-                                    : "mt-5 inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[var(--color-brand-charcoal-light)]/30 bg-card px-5 text-[13px] font-medium text-[var(--color-brand-charcoal-light)] transition-colors hover:border-[var(--color-brand-charcoal-light)]/55 hover:bg-[var(--color-brand-charcoal-light)]/[0.06]"}
-                            >
-                                去会员中心
-                                <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
-                            </button>
                         )}
                     </div>
                 )}

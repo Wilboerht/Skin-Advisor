@@ -13,12 +13,8 @@ interface AdvisorQrProps {
     src?: string;
     caption?: string;
     className?: string;
-    /** 占位图中心图标（设计稿 15 的报告页占位不显示图标） */
-    showCenterIcon?: boolean;
     /** 二维码边长（px），默认 210 */
     size?: number;
-    /** 占位图是否显示「二维码占位」文案 */
-    showPlaceholderLabel?: boolean;
 }
 
 const QR_DOTS =
