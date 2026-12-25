@@ -6,10 +6,10 @@ import { DEFAULT_QUESTIONS, type Question } from "@/config/questions";
 import { QuestionStep } from "@/components/advisor/QuestionStep";
 import { GenderSelection } from "@/components/advisor/GenderSelection";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
+import { QuestionEntryLoadingScreen } from "@/components/advisor/QuestionEntryLoadingScreen";
 import {
     FlowActionButton,
     FlowLoadingContent,
-    FlowLoadingScreen,
     FlowStateContent,
     flowActionIconClass,
 } from "@/components/advisor/FlowState";
@@ -851,12 +851,8 @@ export default function QuestionsPage() {
     // 入口守卫：未同意隐私协议且未登录时显示友好提示
     // 必须在性别页分支之前——新用户 gender 必为 null，放后面守卫永远不生效
     if (accessDenied === null) {
-        // 守卫检查（localStorage + 登录态）尚未完成，先渲染加载态避免闪出性别选择页
-        return (
-            <FlowChrome>
-                <FlowLoadingScreen label="正在确认授权状态..." />
-            </FlowChrome>
-        );
+        // 守卫检查（localStorage + 登录态）尚未完成，统一展示问卷入口全屏加载页
+        return <QuestionEntryLoadingScreen />;
     }
 
     if (accessDenied) {
@@ -931,11 +927,20 @@ export default function QuestionsPage() {
     // 会话初始化期间（/api/auth/me 未返回）且无本地性别记录时先渲染加载态：
     // 避免先闪出"无预选"标题再切换为"个人账号信息"文案
     if (!gender && !isUserInitialized) {
-        return (
-            <FlowChrome>
-                <FlowLoadingScreen label="正在检查登录状态..." />
-            </FlowChrome>
-        );
+        return <QuestionEntryLoadingScreen />;
+    }
+
+    // 服务配置 / 性别预选准备期间，同样复用「即将进入 AI 问卷」全屏加载页，
+    // 避免首页过渡 → 授权检查 → 服务检查多次切换加载文案
+    if (
+        !genderConfirmed &&
+        (aiConfigured === null ||
+            (aiConfigured === true &&
+                !limitExceeded &&
+                !(queueBusy && !queueDismissed) &&
+                !profileGenderResolved))
+    ) {
+        return <QuestionEntryLoadingScreen />;
     }
 
     if (!genderConfirmed) {
