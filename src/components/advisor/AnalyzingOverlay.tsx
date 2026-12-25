@@ -290,7 +290,7 @@ export function AnalyzingOverlay({
                                 exit={prefersReducedMotion
                                     ? { opacity: 0, transition: { duration: 0.1 } }
                                     : { opacity: 0, y: -6, transition: { duration: 0.18, ease: "easeIn" } }}
-                                className="flex flex-1 flex-col justify-center gap-7 py-4 pl-3 md:gap-8 md:py-6 md:pl-4"
+                                className="flex flex-1 flex-col justify-center gap-10 py-4 pl-3 md:gap-12 md:py-6 md:pl-4"
                             >
                                 <div className="grid grid-cols-[minmax(0,34%)_minmax(0,1fr)] items-end gap-x-4 md:grid-cols-[minmax(0,148px)_minmax(0,1fr)] md:gap-x-6">
                                     <PersonaFigure
@@ -300,7 +300,7 @@ export function AnalyzingOverlay({
                                     />
                                     <PersonaCopy persona={firstPersona} />
                                 </div>
-                                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,34%)] items-start gap-x-4 md:grid-cols-[minmax(0,1fr)_minmax(0,148px)] md:gap-x-6">
+                                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,34%)] items-end gap-x-4 md:grid-cols-[minmax(0,1fr)_minmax(0,148px)] md:gap-x-6">
                                     <PersonaCopy persona={secondPersona} />
                                     <PersonaFigure
                                         persona={secondPersona}
