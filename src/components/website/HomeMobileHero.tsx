@@ -15,12 +15,6 @@ const TABLET_CONTENT_HEIGHT_RATIO = 0.86;
 const CONTENT_SAFE_RATIO = 0.92;
 /** 卡牌视觉中心位于画布 51% 处（略低于画布中心 1%），缩放后上移补偿使其在可视区居中 */
 const CONTENT_CENTER_OFFSET = (0.51 - 0.5) * DESIGN_HEIGHT;
-/** 高屏（宽度受限）时上下卡片向外展开的目标外边距与最大展开距离（设计稿单位，保证仍与中间卡保持层叠） */
-const SPREAD_TARGET_GAP_PX = 20;
-const MAX_SPREAD_DESIGN_PX: Record<"phone" | "tablet", number> = {
-  phone: 112,
-  tablet: 94,
-};
 
 interface HomeMobileHeroProps {
   onStartTest: () => void;
@@ -57,7 +51,6 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor, isSt
   const [scale, setScale] = useState(1);
   const [isScaled, setIsScaled] = useState(false);
   const [phoneBleed, setPhoneBleed] = useState(0);
-  const [deckSpread, setDeckSpread] = useState(0);
   const [isPhoneLayout, setIsPhoneLayout] = useState(true);
   const [isCompactLandscape, setIsCompactLandscape] = useState(false);
 
@@ -79,7 +72,6 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor, isSt
         setIsScaled(false);
         setScale(1);
         setPhoneBleed(0);
-        setDeckSpread(0);
         return;
       }
       // 用 clientWidth/clientHeight（布局尺寸）而非 getBoundingClientRect：
@@ -102,13 +94,6 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor, isSt
           ? Math.max(0, (viewportWidth / nextScale - DESIGN_WIDTH) / 2)
           : 0
       );
-      // 高屏（宽度受限）时卡牌组按高度居中会留下较大上下空白：
-      // 在保持与中间卡层叠的前提下，把上/下两张卡向外展开吃满多余高度
-      const contentHeightPx = DESIGN_HEIGHT * contentRatio * nextScale;
-      const naturalGap = Math.max(0, (viewportHeight - contentHeightPx) / 2);
-      const neededSpreadCss = Math.max(0, naturalGap - SPREAD_TARGET_GAP_PX);
-      const maxSpread = width < 768 ? MAX_SPREAD_DESIGN_PX.phone : MAX_SPREAD_DESIGN_PX.tablet;
-      setDeckSpread(Math.min(maxSpread, neededSpreadCss / nextScale));
     };
 
     const scheduleUpdate = () => {
@@ -270,7 +255,6 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor, isSt
           aria-label={isOpeningAdvisor ? "正在打开专属顾问" : "联系专属顾问"}
           aria-haspopup="dialog"
           className="absolute left-[36%] top-[17%] z-10 flex h-[28%] w-[85%] rotate-[16deg] flex-col justify-start rounded-[28px] border border-white/70 bg-[#C8D1DE] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.08),0_6px_14px_-8px_rgba(23,62,85,0.22)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer disabled:cursor-wait disabled:opacity-80 md:top-[14.5%]"
-          style={{ translate: `0 ${-deckSpread}px` }}
         >
           <div className="flex flex-col items-start">
             <div className="flex items-center gap-2.5">
@@ -298,7 +282,6 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor, isSt
           aria-label="查看护肤档案"
           aria-haspopup="dialog"
           className="absolute left-[36%] top-[57%] z-10 flex h-[28%] w-[85%] -rotate-[16deg] flex-col justify-end rounded-[28px] border border-white/70 bg-[#D4C5B3] p-6 text-left shadow-[0_1px_2px_rgba(23,62,85,0.09),0_7px_16px_-8px_rgba(23,62,85,0.23)] transition-transform duration-200 active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-royal/50 focus-visible:ring-offset-2 cursor-pointer md:top-[59.5%]"
-          style={{ translate: `0 ${deckSpread}px` }}
         >
           <div className="flex flex-col items-start">
             <span className="inline-flex items-center rounded-md bg-[#A49082] px-2.5 py-1 text-[13px] font-medium tracking-[0.02em] text-white">

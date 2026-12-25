@@ -1,4 +1,5 @@
 import { fetchWithCsrf } from "@/lib/fetch-client";
+import { STORAGE_KEYS } from "@/lib/storage-keys";
 import {
     ALL_CONSENT_SCOPES,
     CONSENT_VERSION,
@@ -19,6 +20,38 @@ export interface ConsentApiState {
 
 /** 授权检查结果：区分“确实未同意”和“服务端暂时不可用”，避免把网络错误误报成未同意 */
 export type ConsentCheckResult = "granted" | "required" | "unavailable";
+
+// 同一登录账号/标签页内，服务端刚确认过的完整授权在短时间内复用，
+// 避免问卷页 → 扫脸页 → 分析提交重复请求授权接口造成等待。
+const CONSENT_CACHE_TTL_MS = 10 * 60 * 1000;
+const CONSENT_CACHE_PREFIX = "advisor_consent_granted:";
+
+function consentCacheKey(scopes: ConsentScope[]): string | null {
+    try {
+        const owner = localStorage.getItem(STORAGE_KEYS.ADVISOR_CLIENT_OWNER) || "";
+        if (!owner) return null;
+        return `${CONSENT_CACHE_PREFIX}${owner}:${CONSENT_VERSION}:${scopes.join(",")}`;
+    } catch {
+        return null;
+    }
+}
+
+function readConsentCache(key: string | null): boolean {
+    if (!key) return false;
+    try {
+        const at = Number(sessionStorage.getItem(key) || "0");
+        return Number.isFinite(at) && at > 0 && Date.now() - at < CONSENT_CACHE_TTL_MS;
+    } catch {
+        return false;
+    }
+}
+
+function writeConsentCache(key: string | null): void {
+    if (!key) return;
+    try {
+        sessionStorage.setItem(key, String(Date.now()));
+    } catch { /* ignore */ }
+}
 
 export async function fetchConsentState(): Promise<ConsentApiState | null> {
     // 旧 Safari/WebView 不支持 AbortSignal.timeout，用 AbortController 做兼容降级
@@ -57,6 +90,7 @@ export async function recordClientConsent(
         const state = (body?.data ?? null) as ConsentApiState | null;
         if (state?.contentHashes && scopes.every((scope) => state.granted.includes(scope))) {
             savePrivacyConsent(state.contentHashes);
+            writeConsentCache(consentCacheKey(scopes));
         }
         return state;
     } catch {
@@ -77,9 +111,15 @@ export async function recordClientConsent(
 export async function ensureClientConsent(
     scopes: ConsentScope[] = ALL_CONSENT_SCOPES
 ): Promise<ConsentCheckResult> {
+    const cacheKey = consentCacheKey(scopes);
+    if (readConsentCache(cacheKey)) return "granted";
+
     const state = await fetchConsentState();
     if (!state) return "unavailable";
-    if (scopes.every((scope) => state.granted.includes(scope))) return "granted";
+    if (scopes.every((scope) => state.granted.includes(scope))) {
+        writeConsentCache(cacheKey);
+        return "granted";
+    }
 
     const local = getPrivacyConsentPayload();
     if (!local?.consentedAt || !local.contentHashes || local.version !== CONSENT_VERSION) {
@@ -100,5 +140,7 @@ export async function ensureClientConsent(
 
     const recorded = await recordClientConsent(scopes);
     if (!recorded) return "unavailable";
-    return scopes.every((scope) => recorded.granted.includes(scope)) ? "granted" : "required";
+    const granted = scopes.every((scope) => recorded.granted.includes(scope));
+    if (granted) writeConsentCache(cacheKey);
+    return granted ? "granted" : "required";
 }

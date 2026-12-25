@@ -100,6 +100,8 @@ export default function QuestionsPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     // 同步提交锁：setIsSubmitting 是异步的，双击/自动切题+手动继续仍可能重复提交
     const submitLockRef = useRef(false);
+    // 路由跳转卡住时的兜底：超时后改走整页导航，避免一直停在“正在准备面部扫描”
+    const submitNavFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const genderScrollRef = useRef<HTMLDivElement>(null);
     // 自动切题定时器（单选/互斥多选 300ms 后自动跳转），用于清理与防重入
@@ -525,6 +527,10 @@ export default function QuestionsPage() {
         return () => {
             flushRef.current();
             clearAutoAdvance();
+            if (submitNavFallbackRef.current) {
+                clearTimeout(submitNavFallbackRef.current);
+                submitNavFallbackRef.current = null;
+            }
         };
     }, []);
 
@@ -742,7 +748,17 @@ export default function QuestionsPage() {
             } catch { /* ignore */ }
         }
         trackQuestionnaireComplete(finalAnswers);
-        navPush(isFreeRetry ? "/result?status=analyzing" : "/face-scan");
+        const target = isFreeRetry ? "/result?status=analyzing" : "/face-scan";
+        navPush(target);
+        if (submitNavFallbackRef.current) clearTimeout(submitNavFallbackRef.current);
+        const targetPath = target.split("?")[0];
+        submitNavFallbackRef.current = setTimeout(() => {
+          submitNavFallbackRef.current = null;
+          if (typeof window === "undefined") return;
+          if (window.location.pathname === targetPath) return;
+          // SPA 跳转 3 秒仍未完成：整页导航兜底，避免全屏准备遮罩永久卡住
+          window.location.assign(target);
+        }, 3000);
     };
 
     // 辅助函数：处理带特定答案的完成逻辑

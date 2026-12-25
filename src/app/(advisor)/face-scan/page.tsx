@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FaceCapture, type FaceCaptureImages } from "@/components/advisor/FaceCapture";
-import { m, AnimatePresence } from "framer-motion";
+import { m } from "framer-motion";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { AlertTriangle, Loader2, LogOut } from "lucide-react";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
@@ -36,7 +36,6 @@ export default function FaceScanPage() {
     const hasTrackedStart = useRef(false);
     const [hasStarted, setHasStarted] = useState(false);
     const [entryReady, setEntryReady] = useState(false);
-    const [isPreparing, setIsPreparing] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showExitConfirm, setShowExitConfirm] = useState(false);
     const [storageError, setStorageError] = useState(false);
@@ -140,20 +139,6 @@ export default function FaceScanPage() {
         return () => { cancelled = true; };
     }, [trackFaceScanStart, router, toast, isDev, isInitialized, user]);
 
-    // 全屏准备遮罩最多 8 秒：之后进入相机，由 FaceCapture 展示模型慢加载提示与手动拍照入口
-    useEffect(() => {
-        if (!isPreparing) return;
-        const timer = setTimeout(() => setIsPreparing(false), 8000);
-        return () => clearTimeout(timer);
-    }, [isPreparing]);
-
-    // 模型就绪/失败后关闭准备遮罩（失败时 FaceCapture 会给出"手动拍照 + 重试"降级引导）
-    useEffect(() => {
-        if (faceModelStatus === "ready" || faceModelStatus === "failed") {
-            setIsPreparing(false);
-        }
-    }, [faceModelStatus]);
-
     // 模型预加载：统一走 face-models store（问卷页选性别时已空闲调度，这里是刷新直达本页的兜底）；
     // 空闲调度启动，避免 face-api/TF.js 的解析编译长任务挤占顶部栏"返回/退出"的点击响应
     useEffect(() => {
@@ -202,6 +187,13 @@ export default function FaceScanPage() {
         // 保持 isSubmitting=true 直到导航完成，避免提交期间重复触发；
         // 用 replace 替换扫脸页历史，返回键回到问卷而不是重新进入拍摄。
         router.replace(resultUrl);
+        // SPA 导航失败/卡住时整页导航兜底，避免“正在分析”遮罩永久停留
+        setTimeout(() => {
+            if (typeof window === "undefined") return;
+            if (window.location.pathname !== "/result") {
+                window.location.assign(resultUrl);
+            }
+        }, 3500);
         } catch (err) {
             // 捕获动态导入失败（ChunkLoadError）等未预期异常，避免 UI 卡在转圈
             console.error("[FaceScan] handleCaptureComplete failed:", err);
@@ -261,11 +253,11 @@ export default function FaceScanPage() {
                                 /* ignore */
                             }
                             setHasStarted(true);
+                            // 模型在后台继续加载：直接进入相机，避免全屏“准备中”卡住用户；
+                            // FaceCapture 会接管慢加载提示与手动拍照兜底。
                             if (faceModelStatus !== "ready") {
-                                setIsPreparing(true);
                                 void loadFaceModels().catch((err) => {
                                     console.warn("[FaceScan] face model load failed", err);
-                                    setIsPreparing(false);
                                 });
                             }
                         }}
@@ -290,44 +282,6 @@ export default function FaceScanPage() {
                     </div>
                 )}
             </FlowChrome>
-
-            {/* 全屏加载遮罩：模型加载中 */}
-            <AnimatePresence>
-                {isPreparing && (
-                    <m.div
-                        role="status"
-                        aria-live="polite"
-                        initial={reduceMotion ? false : { opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, pointerEvents: "none" }}
-                        transition={{ duration: reduceMotion ? 0 : 0.25 }}
-                        className="fixed inset-0 z-[var(--z-loading)] flex flex-col items-center justify-center bg-brand-canvas px-6"
-                    >
-                        <div className="flex w-full max-w-[300px] flex-col items-center text-center">
-                            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/75 shadow-[0_1px_3px_rgba(23,62,85,0.08)]">
-                                <Loader2
-                                    aria-hidden="true"
-                                    className="h-6 w-6 animate-spin text-brand-bronze-dark/80"
-                                    strokeWidth={1.8}
-                                />
-                            </span>
-                            <p className="mt-4 text-[17px] font-medium leading-snug tracking-[0.01em] text-brand-charcoal">
-                                正在准备面部扫描
-                            </p>
-                            <p className="mt-1.5 text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
-                                首次加载模型可能需要 10–30 秒
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => setIsPreparing(false)}
-                                className="mt-5 inline-flex h-9 items-center justify-center rounded-full border border-brand-border/70 bg-white/70 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:border-brand-charcoal/20 hover:bg-white active:scale-[0.98] cursor-pointer"
-                            >
-                                先进入相机
-                            </button>
-                        </div>
-                    </m.div>
-                )}
-            </AnimatePresence>
 
             {/* Exit Confirmation Modal —— 复用 /questions 风格 */}
             <ResponsiveDialog
