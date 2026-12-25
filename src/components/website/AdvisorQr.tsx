@@ -85,10 +85,11 @@ export function AdvisorQr({
                         <QrCorner style={cornerStyle({ right: cornerOffset, top: cornerOffset })} />
                         <QrCorner style={cornerStyle({ bottom: cornerOffset, left: cornerOffset })} />
                         {variant === "locked" ? (
-                            <div className="relative z-10 flex flex-col items-center gap-1.5">
+                            // 未解锁：保留二维码占位底图，上面盖一层柔化遮罩 + 锁与「即将解锁」
+                            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-brand-surface-warm/80 backdrop-blur-[2px]">
                                 <span
                                     className={cn(
-                                        "flex items-center justify-center rounded-full bg-white/90 text-brand-primary shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)] ring-1 ring-brand-azure/15",
+                                        "flex items-center justify-center rounded-full bg-white/95 text-brand-primary shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)] ring-1 ring-brand-azure/15",
                                         iconBoxClass,
                                     )}
                                 >
@@ -96,13 +97,11 @@ export function AdvisorQr({
                                 </span>
                                 <p
                                     className={cn(
-                                        "text-center leading-[1.6] text-brand-charcoal-light",
-                                        compact ? "max-w-[80px] text-[10px]" : "max-w-[130px] text-[11px]",
+                                        "text-center font-medium leading-none tracking-[0.02em] text-brand-charcoal-light",
+                                        compact ? "text-[11px]" : "text-[12.5px]",
                                     )}
                                 >
-                                    升级银卡及以上会员
-                                    <br />
-                                    即可解锁
+                                    即将解锁
                                 </p>
                             </div>
                         ) : (

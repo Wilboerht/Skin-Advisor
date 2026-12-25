@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Crown, MessageCircleHeart, QrCode } from "lucide-react";
+import { ArrowRight, Check, Lock, MessageCircleHeart, QrCode } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
@@ -132,88 +132,63 @@ function WeChatIcon({ className }: { className?: string }) {
 }
 
 function AdvisorMobileBody({ hasAccess }: { hasAccess: boolean }) {
-    if (hasAccess) {
-        return (
-            <div className="flex flex-col gap-5">
-                <section>
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand-surface-warm/70 text-brand-bronze-dark">
-                                <QrCode className="h-4 w-4" strokeWidth={1.7} />
-                            </span>
-                            <h3 className="text-[14.5px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
-                                扫码添加顾问
-                            </h3>
-                        </div>
-                        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-brand-surface-warm/70 px-2.5 text-[11px] font-medium leading-none tracking-[0.04em] text-brand-bronze-dark">
-                            <WeChatIcon className="h-3.5 w-3.5" />
-                            微信扫码
-                        </span>
-                    </div>
-
-                    <div className="flex items-center gap-4 max-[359px]:flex-col max-[359px]:gap-3">
-                        <div className="shrink-0 rounded-[26px] border border-brand-border/70 bg-card p-3 shadow-[0_1px_2px_rgba(23,62,85,0.04)]">
-                            <AdvisorQr
-                                variant="placeholder"
-                                size={112}
-                                caption=""
-                                showPlaceholderLabel={false}
-                            />
-                        </div>
-                        <ol className="min-w-0 flex-1 space-y-3 max-[359px]:w-full">
-                            {MOBILE_STEPS.map((step, index) => (
-                                <li key={step} className="flex items-center gap-2.5">
-                                    <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-brand-selected/80 text-[11px] font-medium tabular-nums text-brand-charcoal">
-                                        {index + 1}
-                                    </span>
-                                    <span className="text-[13px] font-light leading-[1.55] text-brand-ink-soft">
-                                        {step}
-                                    </span>
-                                </li>
-                            ))}
-                        </ol>
-                    </div>
-                </section>
-
-                <p className="border-t border-brand-charcoal/10 pt-3.5 text-left text-[12px] font-light leading-relaxed text-brand-ink-soft">
-                    添加专属顾问，获取报告解读与一对一护肤建议。
-                </p>
-            </div>
-        );
-    }
-
+    // 普通会员与其他等级保持同一套结构（扫码区 + 步骤），仅遮罩二维码提示即将解锁
     return (
         <div className="flex flex-col gap-5">
             <section>
                 <div className="mb-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                         <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand-surface-warm/70 text-brand-bronze-dark">
-                            <Crown className="h-4 w-4" strokeWidth={1.7} />
+                            <QrCode className="h-4 w-4" strokeWidth={1.7} />
                         </span>
                         <h3 className="text-[14.5px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal">
-                            专属权益
+                            {hasAccess ? "扫码添加顾问" : "专属顾问服务"}
                         </h3>
                     </div>
-                    <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-brand-surface-warm/70 px-2.5 text-[11px] font-medium leading-none tracking-[0.04em] text-brand-bronze-dark">
-                        银卡及以上
-                    </span>
+                    {hasAccess ? (
+                        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-brand-surface-warm/70 px-2.5 text-[11px] font-medium leading-none tracking-[0.04em] text-brand-bronze-dark">
+                            <WeChatIcon className="h-3.5 w-3.5" />
+                            微信扫码
+                        </span>
+                    ) : (
+                        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-brand-surface-warm/70 px-2.5 text-[11px] font-medium leading-none tracking-[0.04em] text-brand-bronze-dark">
+                            <Lock className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
+                            银卡及以上
+                        </span>
+                    )}
                 </div>
-                <ul className="divide-y divide-brand-charcoal/10 rounded-[24px] bg-brand-surface-warm/65 px-4 py-1">
-                    {ADVISOR_SERVICES.map((service) => (
-                        <li key={service} className="flex items-center gap-3 py-3.5">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card/80 text-brand-bronze-dark">
-                                <Check className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-                            </span>
-                            <span className="text-[13.5px] font-light leading-[1.6] text-brand-ink-soft/90">
-                                {service}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
+
+                <div className="flex items-center gap-4 max-[359px]:flex-col max-[359px]:gap-3">
+                    <div className="shrink-0 rounded-[26px] border border-brand-border/70 bg-card p-3 shadow-[0_1px_2px_rgba(23,62,85,0.04)]">
+                        <AdvisorQr
+                            variant={hasAccess ? "placeholder" : "locked"}
+                            size={112}
+                            caption=""
+                            showPlaceholderLabel={false}
+                        />
+                    </div>
+                    <ol className="min-w-0 flex-1 space-y-3 max-[359px]:w-full">
+                        {MOBILE_STEPS.map((step, index) => (
+                            <li key={step} className="flex items-center gap-2.5">
+                                <span className={cn(
+                                    "flex size-[22px] shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums text-brand-charcoal",
+                                    hasAccess ? "bg-brand-selected/80" : "bg-brand-surface-warm/70",
+                                )}>
+                                    {index + 1}
+                                </span>
+                                <span className="text-[13px] font-light leading-[1.55] text-brand-ink-soft">
+                                    {step}
+                                </span>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
             </section>
 
             <p className="border-t border-brand-charcoal/10 pt-3.5 text-left text-[12px] font-light leading-relaxed text-brand-ink-soft">
-                升级银卡及以上会员，即可解锁专属顾问一对一服务。
+                {hasAccess
+                    ? "添加专属顾问，获取报告解读与一对一护肤建议。"
+                    : "升级银卡及以上会员，即可解锁专属顾问一对一服务。"}
             </p>
         </div>
     );
