@@ -1,13 +1,49 @@
 "use client";
 
-import { ListChecks, Sparkles, Target } from "lucide-react";
+import { useMemo, useState } from "react";
+import Image from "next/image";
+import { ImageOff, ListChecks, Sparkles, Target } from "lucide-react";
 import type { ComprehensiveResult } from "@/lib/analysis-result";
 import type { ConsultantIssue } from "@/lib/advisor-utils";
 import { SEVERITY_BADGE_STYLES } from "@/lib/severity-badge";
 import { cn } from "@/lib/utils";
+import type { ProductCardData } from "./ProductCard";
+import { ProductDrawer } from "@/components/website/ProductDrawer";
+import { toDrawerProduct } from "./product-drawer-adapter";
 
 interface ReportSummaryProps {
     result: ComprehensiveResult;
+    sessionId?: string;
+    onProductClick?: (productId: string) => void;
+}
+
+function SummaryProductThumb({ product, onOpen }: { product: ProductCardData; onOpen: () => void }) {
+    const [imageError, setImageError] = useState(false);
+    return (
+        <button
+            type="button"
+            onClick={onOpen}
+            title={product.name}
+            aria-label={`查看${product.name}详情`}
+            className="group relative aspect-[4/3] min-w-0 flex-1 cursor-pointer overflow-hidden rounded-[12px] bg-card/55 transition-[transform,opacity] duration-200 hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
+        >
+            {imageError ? (
+                <span className="flex h-full w-full items-center justify-center text-brand-ink-soft/50">
+                    <ImageOff className="h-5 w-5" aria-hidden="true" />
+                </span>
+            ) : (
+                <Image
+                    src={product.image}
+                    alt=""
+                    fill
+                    sizes="(max-width: 768px) 30vw, 160px"
+                    unoptimized={product.image.startsWith("/") || product.image.startsWith("https://")}
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    onError={() => setImageError(true)}
+                />
+            )}
+        </button>
+    );
 }
 
 const SEVERITY_LABELS: Record<ConsultantIssue["severity"], string> = {
@@ -24,7 +60,7 @@ function firstSentence(text?: string): string {
 }
 
 /** 报告结论三卡：整体底子 / 最需关注 / 接下来先做（设计稿 9） */
-export function ReportSummary({ result }: ReportSummaryProps) {
+export function ReportSummary({ result, sessionId, onProductClick }: ReportSummaryProps) {
     const report = result.consultantReport;
     const severityRank: Record<ConsultantIssue["severity"], number> = {
         severe: 3,
@@ -37,6 +73,65 @@ export function ReportSummary({ result }: ReportSummaryProps) {
     const overview = report?.overview || result.analysis.summary || "本次报告已生成，请查看下方详细分析。";
     const nextStep = (topIssue?.skincarePlan ? firstSentence(topIssue.skincarePlan) : "")
         || "先按下方每日方案完成基础清洁、保湿与防晒，4 周后复测对比。";
+
+    const [selectedProduct, setSelectedProduct] = useState<ProductCardData | null>(null);
+    const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+    const drawerProduct = useMemo(
+        () => (selectedProduct ? toDrawerProduct(selectedProduct) : null),
+        [selectedProduct],
+    );
+
+    // 从建议文案里匹配成分/品类/功效相关的产品，优先展示相关度最高的 3 个
+    const nextStepProducts = useMemo<ProductCardData[]>(() => {
+        const candidates = (result.products ?? []).filter(
+            (product) => typeof product.image === "string" && product.image.trim().length > 0,
+        ) as ProductCardData[];
+        if (candidates.length === 0) return [];
+        const planText = `${nextStep} ${topIssue?.skincarePlan ?? ""}`;
+        const compactText = planText.replace(/\s+/g, "");
+        const scoreOf = (product: ProductCardData): number => {
+            let score = 0;
+            for (const raw of product.keyIngredients ?? []) {
+                const compact = raw.replace(/\s+/g, "");
+                if (compact.length >= 2 && compactText.includes(compact)) {
+                    score += 3;
+                    continue;
+                }
+                const tokens = raw
+                    .split(/[\s/、,，;；()（）]+/)
+                    .map((token) => token.replace(/\s+/g, ""))
+                    .filter((token) => token.length >= 2);
+                if (tokens.some((token) => compactText.includes(token))) score += 2;
+            }
+            if (product.category && planText.includes(product.category)) score += 1;
+            for (const benefit of product.benefits ?? []) {
+                const compact = benefit.replace(/\s+/g, "");
+                if (compact.length >= 2 && compactText.includes(compact)) score += 1;
+            }
+            return score;
+        };
+        return candidates
+            .map((product, index) => ({ product, index, score: scoreOf(product) }))
+            .sort((a, b) => b.score - a.score || a.index - b.index)
+            .slice(0, 3)
+            .map(({ product }) => product);
+    }, [result.products, nextStep, topIssue?.skincarePlan]);
+
+    const trackEvent = (event: "product_detail_open" | "purchase_click", data: Record<string, unknown>) => {
+        if (!sessionId) return;
+        fetch("/api/advisor/analytics/track", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sessionId, event, data }),
+        }).catch(() => { /* analytics must not block UI */ });
+    };
+
+    const openProduct = (product: ProductCardData) => {
+        onProductClick?.(product.id);
+        trackEvent("product_detail_open", { productId: product.id, productName: product.name });
+        setSelectedProduct(product);
+        setIsDrawerOpen(true);
+    };
 
     return (
         <section aria-label="报告结论摘要">
@@ -94,8 +189,32 @@ export function ReportSummary({ result }: ReportSummaryProps) {
                     <p className="mt-3.5 text-[13px] leading-[1.85] text-brand-charcoal line-clamp-7 md:mt-4 md:text-[14px]">
                         {nextStep}
                     </p>
+                    {nextStepProducts.length > 0 && (
+                        <div className="mt-4 flex gap-2.5 md:mt-5">
+                            {nextStepProducts.map((product) => (
+                                <SummaryProductThumb
+                                    key={product.id}
+                                    product={product}
+                                    onOpen={() => openProduct(product)}
+                                />
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
+            <ProductDrawer
+                isOpen={isDrawerOpen}
+                onClose={() => setIsDrawerOpen(false)}
+                product={drawerProduct}
+                imageFit="contain"
+                onPurchaseClick={(link) => trackEvent("purchase_click", {
+                    productId: selectedProduct?.id,
+                    productName: selectedProduct?.name,
+                    platform: link.platform,
+                    platformKey: link.id,
+                    url: link.url,
+                })}
+            />
         </section>
     );
 }

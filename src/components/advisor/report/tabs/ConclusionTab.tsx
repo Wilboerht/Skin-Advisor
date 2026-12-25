@@ -12,6 +12,8 @@ interface ConclusionTabProps {
     faceAnalysis: FaceAnalysisResult | null;
     previousSummary?: PreviousTestSummary | null;
     onOpenDiary?: () => void;
+    sessionId?: string;
+    onProductClick?: (productId: string) => void;
 }
 
 export function ConclusionTab({
@@ -19,6 +21,8 @@ export function ConclusionTab({
     faceAnalysis,
     previousSummary,
     onOpenDiary,
+    sessionId,
+    onProductClick,
 }: ConclusionTabProps) {
     const concernsLabel = result.skinProfile.concerns
         .slice(0, 2)
@@ -28,7 +32,7 @@ export function ConclusionTab({
 
     return (
         <div className="space-y-8 md:space-y-12">
-            <ReportSummary result={result} />
+            <ReportSummary result={result} sessionId={sessionId} onProductClick={onProductClick} />
 
             <ResultCards
                 score={faceAnalysis?.overallScore ?? undefined}

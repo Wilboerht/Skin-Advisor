@@ -193,6 +193,8 @@ export default function ReportPage({
                             faceAnalysis={faceAnalysis}
                             previousSummary={previousSummary}
                             onOpenDiary={onOpenDiary}
+                            sessionId={sessionId}
+                            onProductClick={onProductClick}
                         />
                         {!isV2Report && (
                             <div className="space-y-6">
