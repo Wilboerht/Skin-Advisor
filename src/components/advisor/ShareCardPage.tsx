@@ -81,7 +81,7 @@ const TICKET_ACCENT_STYLES: Record<string, { bg: string; hover: string; shadow: 
     },
 };
 
-const SHARE_CERTIFICATE_ENABLED = false;
+const SHARE_CERTIFICATE_ENABLED = true;
 
 function firstSentence(text: string): string {
     const trimmed = text.trim();
