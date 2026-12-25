@@ -48,11 +48,10 @@ type CaptureStep = "front" | "left" | "right" | "chin";
 type HeadPose = "front" | "left" | "right" | "chin" | "unknown";
 
 // 头部姿态判定阈值配置（便于后续 A/B 校准或外部配置）
-// 侧转阈值从 0.10 放宽到 0.08：侧脸/抬头仅用于动作引导，正脸图承担最终分析质量，
-// 抓到角度后应尽快完成拍摄，避免用户为了等进度环而长时间保持别扭姿势。
+// 侧转阈值收紧到 0.14：侧脸/抬头只做动作引导，但也要避免轻微晃动或快速绕头连续误过。
 const HEAD_POSE_THRESHOLDS = {
-  lookingLeft: 0.08,
-  lookingRight: -0.08,
+  lookingLeft: 0.14,
+  lookingRight: -0.14,
   centerHorizontal: 0.30,
   chinNoseOffsetMax: 0.32,
 };
@@ -61,9 +60,9 @@ const HEAD_POSE_THRESHOLDS = {
 // 原因：正常平视 tiltRatio 在 0.25~0.55 之间波动，旧绝对阈值 0.35 恰好落在波动区间内，
 // 导致用户尚未抬头就被误判为 chin（过于灵敏）。
 // 现以正脸步骤拍摄瞬间实测的 tiltRatio 为个人基准，抬头需低于基准 CHIN_PITCH_DELTA 以上；
-// 差值放宽到 0.10，避免用户已经明显抬头却因阈值过严拍不下来。
+// 差值收紧到 0.14：需要更明确的抬头动作，避免自然俯仰波动被误判为 chin。
 // 无基准（异常路径）时用 CHIN_PITCH_FALLBACK_THRESHOLD（低于平视波动下沿）兜底。
-const CHIN_PITCH_DELTA = 0.10;
+const CHIN_PITCH_DELTA = 0.14;
 const CHIN_PITCH_FALLBACK_THRESHOLD = 0.20;
 
 // 光线不足阈值：低于此值时禁止自动拍摄，但允许手动拍照
@@ -807,10 +806,10 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: isMobileInput ? 320 : 416, scoreThreshold: 0.3 }))
         .withFaceLandmarks();
 
-      // 正面照参与 AI 分析，需要连续 3 帧稳定；侧脸/抬头仅做动作引导，方向匹配即拍（1 帧）。
+      // 正面照参与 AI 分析，需要连续 3 帧稳定；侧脸/抬头做动作引导，需 2 帧确认避免绕头瞬过。
       // 进度分母与拍照帧数保持一致：进度环闭合（100%）的瞬间即拍照瞬间。
       const currentStep = currentStepRef.current;
-      const requiredFrames = currentStep === "front" ? 3 : 1;
+      const requiredFrames = currentStep === "front" ? 3 : 2;
       const progressFrames = requiredFrames;
 
       if (detection) {
@@ -901,7 +900,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         const isFrontStep = currentStep === "front";
         const canCapture = isFrontStep
           ? isInEllipse && isSizeOk && isPoseCorrect && lightLevelOk && isLightSufficient && isEyesOpen && isSharp
-          : isInEllipse && isPoseCorrect;
+          : isInEllipse && isSizeOk && isPoseCorrect;
 
         if (canCapture) {
           // 冷却结束后的静默期内：检测正常进行但不累加 stableCount，给用户调整姿势的缓冲
