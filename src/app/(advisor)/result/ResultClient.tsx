@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useRef, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import dynamic from "next/dynamic";
 import { ArrowRight, ArrowUp, AlertCircle, X, Info, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
@@ -54,7 +55,7 @@ function ReportPanelLoading() {
 
 function ExpiredReportBanner() {
     return (
-        <div className="w-full bg-brand-surface-warm px-4 py-2.5">
+        <div className="relative z-10 w-full bg-brand-surface-warm px-4 py-2.5">
             <div className="mx-auto flex max-w-[900px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-center">
                 <p className="text-[12px] text-brand-bronze-dark">
                     该报告已超过 90 天有效期，皮肤状态可能已变化，建议重新测试更新档案。
@@ -1531,10 +1532,24 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, pointerEvents: "none" }}
                                 transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeInOut" }}
                             >
+                                {/* 与首页一致的移动端背景水印；内容层置于其上 */}
+                                <div
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute inset-0 z-0 overflow-hidden pc:hidden"
+                                >
+                                    <Image
+                                        src="/images/N-mobile.svg"
+                                        alt=""
+                                        fill
+                                        unoptimized
+                                        sizes="100vw"
+                                        className="object-cover object-center"
+                                    />
+                                </div>
                                 {/* 标题固定顶部；证书卡紧跟页头，tab 到标题/卡片的间距一致。
                                     证书面使用纯色背景；页脚含 AI 声明与报告元信息。 */}
                                 {expired && <ExpiredReportBanner />}
-                                <div className="flex min-h-full flex-col">
+                                <div className="relative z-10 flex min-h-full flex-col">
                                     {/* 手机端统一 16px 页面边距，票面最高 420px 居中；平板 24px，PC 48px */}
                                     <div className="flex flex-1 items-center justify-center px-4 py-3 sm:px-6 sm:py-6 lg:pb-12 lg:pt-[100px] pc:px-12">
                                         <section aria-label="肌智派证书（第一面）" className="w-full">
