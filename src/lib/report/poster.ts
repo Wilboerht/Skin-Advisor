@@ -99,7 +99,7 @@ function buildQrOverlaySvg(input: ReportPosterInput): string {
     const parts: string[] = [];
 
     if (input.nickname?.trim()) {
-        const nickname = `${fitNickname(input.nickname, 10)}的肌肤人格是`;
+        const nickname = `用户${fitNickname(input.nickname, 7)}的肌智派系是`;
         parts.push(text(88, 322, nickname, { size: 36 }));
     }
 
