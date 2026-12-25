@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowDown, ArrowRight, Gift, Loader2 } from "lucide-react";
+import { ArrowDown, ArrowRight, Gift } from "lucide-react";
 import TearTicket from "@/components/ui/TearTicket";
 import { getCharacterImage, matchCharacterIP, type IPMatchParams } from "@/lib/result-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
@@ -104,18 +104,10 @@ function firstSentence(text: string): string {
 function TicketSharePrompt({
     mobile = false,
     accent,
-    disabled,
-    loading,
-    percentileLoading,
-    onClick,
     onGift,
 }: {
     mobile?: boolean;
     accent?: string;
-    disabled: boolean;
-    loading: boolean;
-    percentileLoading: boolean;
-    onClick: () => void;
     onGift?: () => void;
 }) {
     const accentStyle = TICKET_ACCENT_STYLES[accent ?? ""] ?? TICKET_ACCENT_STYLES.sensitive;
@@ -136,20 +128,16 @@ function TicketSharePrompt({
             </button>
             <button
                 type="button"
-                onClick={onClick}
-                disabled={disabled}
-                aria-busy={disabled}
+                disabled
                 className={cn(
                     "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[0.04em] text-[#FBF8F1] transition-colors",
                     accentStyle.bg,
-                    accentStyle.hover,
                     accentStyle.shadow,
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#173E59]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF8F1] disabled:cursor-not-allowed disabled:opacity-65",
                     mobile ? "h-[62px] min-w-[268px] px-9 text-[18px]" : "h-[54px] min-w-[220px] px-8 text-[16px]",
                 )}
             >
-                {disabled && <Loader2 className={cn("animate-spin", mobile ? "h-[18px] w-[18px]" : "h-4 w-4")} strokeWidth={2} aria-hidden="true" />}
-                {loading ? "生成中..." : percentileLoading ? "计算排名中..." : "点击分享证书"}
+                分享证书上线前开通
             </button>
         </div>
     );
@@ -219,10 +207,7 @@ export default function ShareCardPage({
     testDate,
     reportId,
     percentileSampleSize,
-    onDownloadPoster,
     onGift,
-    isPosterLoading = false,
-    isPercentileLoading = false,
     onOpenReport,
 }: ShareCardPageProps) {
     const ipParams: IPMatchParams = {
@@ -245,7 +230,6 @@ export default function ShareCardPage({
         typeof percentile === "number" && Number.isFinite(percentile)
             ? Math.round(percentile)
             : fallbackPercentileForScore(typeof score === "number" ? score : 80);
-    const disabled = isPosterLoading || isPercentileLoading;
     const characterReady = gender === "male" || gender === "female";
 
     const [characterSrc, setCharacterSrc] = useState(characterImage);
@@ -335,7 +319,7 @@ export default function ShareCardPage({
 
     const openReport = () => onOpenReport?.();
 
-    const renderDesktopBody = (imageSrc: string, staticExport = false) => (
+    const renderDesktopBody = (imageSrc: string) => (
         <div className="relative h-full w-full text-[#173E59]">
             <div className="pointer-events-none absolute inset-[22px] rounded-[38px] border border-dashed border-[#173E59]/25" />
 
@@ -385,10 +369,6 @@ export default function ShareCardPage({
             <div className="absolute right-[60px] top-[54px]">
                 <TicketSharePrompt
                     accent={characterIp.key}
-                    disabled={staticExport ? false : disabled}
-                    loading={staticExport ? false : isPosterLoading}
-                    percentileLoading={staticExport ? false : isPercentileLoading}
-                    onClick={onDownloadPoster}
                     onGift={onGift}
                 />
             </div>
@@ -549,10 +529,6 @@ export default function ShareCardPage({
                     <TicketSharePrompt
                         mobile
                         accent={characterIp.key}
-                        disabled={disabled}
-                        loading={isPosterLoading}
-                        percentileLoading={isPercentileLoading}
-                        onClick={onDownloadPoster}
                         onGift={onGift}
                     />
                 </div>
@@ -680,7 +656,7 @@ export default function ShareCardPage({
                 <div className="relative w-[1530px]">
                     <div className="relative flex h-[505px] w-[1530px] overflow-hidden rounded-[48px] shadow-[0_24px_42px_rgba(43,35,25,0.14)]">
                         <div className="relative h-full w-[1180px] shrink-0 bg-[#FBF8F1]">
-                            {renderDesktopBody(exportCharacterSrc || characterSrc, true)}
+                            {renderDesktopBody(exportCharacterSrc || characterSrc)}
                         </div>
                         <div className="relative h-full w-[350px] shrink-0 bg-[#173E59]">
                             {desktopStub}
