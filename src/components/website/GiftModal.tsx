@@ -41,7 +41,7 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
             <div className="relative mt-6 flex justify-center">
                 <div
                     aria-hidden
-                    className="pointer-events-none absolute left-1/2 top-1/2 h-28 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-gold/15 blur-3xl"
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-28 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(201,168,108,0.22),rgba(201,168,108,0))]"
                 />
                 <Image
                     src="/images/gift-package.webp"
@@ -111,7 +111,7 @@ function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
             <div className="relative mb-5 flex justify-center">
                 <div
                     aria-hidden
-                    className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-gold/15 blur-3xl sm:h-28 sm:w-44"
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(201,168,108,0.22),rgba(201,168,108,0))] sm:h-28 sm:w-44"
                 />
                 <Image
                     src="/images/gift-package.webp"

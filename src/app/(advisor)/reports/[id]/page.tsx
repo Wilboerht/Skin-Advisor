@@ -3,9 +3,11 @@ import Link from "next/link";
 import { cache } from "react";
 import ResultClient from "../../result/ResultClient";
 import { type ComprehensiveResult, type PreviousTestSummary, isCompletedAnalysisResult, normalizeAnalysisResult } from "@/lib/analysis-result";
+import { extractPreviousSummary } from "@/lib/report/previous-summary";
 import prisma from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/lib/sso-auth";
+import { hasDataConsent } from "@/lib/consent-guard";
 import { notFound, redirect } from "next/navigation";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 
@@ -42,31 +44,11 @@ const getPreviousSummary = cache(
                 completedAt: { not: null, ...(before ? { lt: before } : {}) },
             },
             orderBy: { completedAt: "desc" },
-            select: { analysisResult: true, completedAt: true },
+            select: { sessionId: true, analysisResult: true, completedAt: true },
         });
         if (!prev) return null;
-        const raw = (prev.analysisResult as unknown as Record<string, unknown>) || {};
-        const face = raw.faceAnalysis as Record<string, unknown> | undefined;
-        // 新格式 skinProfile 优先，旧格式/归档兼容路径 skinAnalysis 兜底（与 normalizeAnalysisResult 一致）
-        const skin = (raw.skinProfile ?? raw.skinAnalysis) as Record<string, unknown> | undefined;
-        const dims = face?.dimensions as Record<string, { score?: unknown }> | undefined;
-        const dimScore = (key: "waterOil" | "sensitivity" | "skinTone") =>
-            typeof dims?.[key]?.score === "number" ? (dims[key]!.score as number) : null;
-        const summary: PreviousTestSummary = {
-            persona: typeof raw.persona === "string" ? raw.persona : null,
-            score: typeof face?.overallScore === "number" ? face.overallScore : null,
-            skinAge: typeof skin?.skinAge === "number" ? skin.skinAge : null,
-            at: prev.completedAt?.toISOString() ?? null,
-            dimensions: {
-                waterOil: dimScore("waterOil"),
-                sensitivity: dimScore("sensitivity"),
-                skinTone: dimScore("skinTone"),
-            },
-        };
-        // 全空即无有效对比基准（降级旧记录）：与游客端快照守卫（ResultClient 恢复 localStorage 处的判断）一致，
-        // 避免渲染三格全 "—" 的无意义对比卡、结论误写"整体肌肤状态保持稳定"
-        if (summary.persona == null && summary.score == null && summary.skinAge == null) return null;
-        return summary;
+        // 与小程序 previous-summary 接口共用同一提取口径（热层 + 归档冷层）
+        return extractPreviousSummary(prev.analysisResult, prev.completedAt, prev.sessionId);
     }
 );
 
@@ -87,6 +69,18 @@ export default async function ReportDetailPage(props: {
 
     if (!user) {
         redirect(`/?auth=login&redirect=${encodeURIComponent(`/reports/${id}`)}`);
+    }
+
+    // 服务端直出报告页同样受同意状态约束：撤回隐私/条款/面部/健康同意后不得绕过 API 直接读历史报告
+    let consentAllowed = false;
+    try {
+        consentAllowed = await hasDataConsent(user.id);
+    } catch (error) {
+        logger.error(`Failed to check consent for report page: ${String(error)}`);
+        throw error;
+    }
+    if (!consentAllowed) {
+        redirect("/?start=1&consent=required");
     }
 
     let previousSummary: PreviousTestSummary | null = null;
@@ -176,7 +170,7 @@ export default async function ReportDetailPage(props: {
 
 function ReportArchived() {
     return (
-        <div className="flex min-h-screen items-center justify-center bg-brand-canvas px-4">
+        <div className="result-system-font-scope flex min-h-screen items-center justify-center bg-brand-canvas px-4">
             <div className="text-center max-w-md">
                 <div className="text-5xl mb-4">🗂️</div>
                 <h2 className="text-xl font-bold text-brand-charcoal-light mb-2">报告已归档</h2>

@@ -73,6 +73,7 @@ export function validateSpentDraft(input: SpentDraftInput): string | null {
   if (amount) {
     const value = Number(amount);
     if (!Number.isFinite(value)) return "消费金额格式不正确";
+    if (!Number.isInteger(value)) return "消费金额需为整数（元）";
     if (value < MIN_AMOUNT) return `消费金额不能小于 ¥${MIN_AMOUNT.toLocaleString()}`;
     if (value > MAX_AMOUNT) return `消费金额不能超过 ¥${MAX_AMOUNT.toLocaleString()}`;
   }

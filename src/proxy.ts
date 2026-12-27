@@ -57,6 +57,7 @@ function isStaticAssetRequest(pathname: string): boolean {
     if (
         pathname.startsWith("/_next/") ||
         pathname.startsWith("/images/") ||
+        pathname.startsWith("/mp-assets/") ||
         pathname.startsWith("/fonts/") ||
         pathname.startsWith("/models/")
     ) {
@@ -282,7 +283,12 @@ export async function proxy(request: NextRequest) {
                 );
             }
             // Admin page — redirect to login（基准取公网 origin，standalone 下 request.url 是监听地址）
-            return NextResponse.redirect(new URL("/admin/login", getPublicOrigin() || request.url));
+            const loginUrl = new URL("/admin/login", getPublicOrigin() || request.url);
+            const target = `${rawPathname}${request.nextUrl.search}`;
+            if (target.startsWith("/admin") && target !== "/admin") {
+                loginUrl.searchParams.set("redirect", target);
+            }
+            return NextResponse.redirect(loginUrl);
         }
     }
 
@@ -309,6 +315,9 @@ export async function proxy(request: NextRequest) {
         // 公开认证接口（SSO 迁移后仅保留仍被 AuthModal 使用的接口）
         "/api/auth/send-code",
         "/api/auth/reset-password",
+        // 小程序找回密码（无浏览器 Cookie；路由内 IP 限流 + 主站短信验证码校验）
+        "/api/account/password-reset/send-code",
+        "/api/account/password-reset",
         "/api/auth/wechat",
         "/api/auth/wechat/bind",
         "/api/auth/session-init",   // SSO 本地 session 引导（尚无本地 JWT）
@@ -460,6 +469,7 @@ export async function proxy(request: NextRequest) {
         pathname.startsWith("/_next/static/") ||
         pathname.startsWith("/fonts/") ||
         pathname.startsWith("/images/") ||
+        pathname.startsWith("/mp-assets/") ||
         pathname.startsWith("/models/")
     ) {
         response.headers.set("Cache-Control", "public, max-age=31536000, immutable");

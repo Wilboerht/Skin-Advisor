@@ -97,7 +97,7 @@ export default async function AdminFunnelPage({
         <div className="space-y-4">
           {steps.map((step, index) => {
             const prev = index > 0 ? steps[index - 1] : null;
-            const fromStart = step.count / base;
+            const fromStart = Math.min(1, step.count / base);
             const fromPrev =
               prev && prev.count > 0 ? step.count / prev.count : null;
             return (

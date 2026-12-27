@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   consentEventUpdateMany: vi.fn(),
   userDeleteMany: vi.fn(),
   userFindUnique: vi.fn(),
+  userDeletionTombstoneUpsert: vi.fn(),
   deleteUserAvatar: vi.fn(),
   deleteUserFaceUploads: vi.fn(),
   error: vi.fn(),
@@ -49,6 +50,7 @@ vi.mock("@/lib/prisma", () => ({
     aIUsageLog: { updateMany: mocks.aiUsageUpdateMany },
     consentEvent: { updateMany: mocks.consentEventUpdateMany },
     user: { deleteMany: mocks.userDeleteMany, findUnique: mocks.userFindUnique },
+    userDeletionTombstone: { upsert: mocks.userDeletionTombstoneUpsert },
   },
 }));
 vi.mock("@/lib/user-data-files", () => ({
@@ -86,6 +88,7 @@ function stubCounts(t: number, d: number, f: number, s: number, a: number, u: nu
   mocks.aiUsageUpdateMany.mockResolvedValue({ count: a });
   mocks.consentEventUpdateMany.mockResolvedValue({ count: 0 });
   mocks.userDeleteMany.mockResolvedValue({ count: u });
+  mocks.userDeletionTombstoneUpsert.mockResolvedValue({ userId: USER });
 }
 
 beforeEach(() => {

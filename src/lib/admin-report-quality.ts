@@ -4,6 +4,7 @@ import {
   resolveAdvisorAnalyticsWindow,
   type AdvisorAnalyticsDays,
 } from "@/lib/admin-analytics-window";
+import { bumpSharedCacheVersion, getSharedCacheVersion } from "@/lib/shared-cache";
 
 export const ADMIN_REPORT_QUALITY_DAYS = 30;
 
@@ -41,9 +42,10 @@ export interface AdminReportQualitySummary {
 }
 
 const CACHE_TTL_MS = 30_000;
+const CACHE_NAMESPACE = "admin-report-quality";
 const cache = new Map<
   string,
-  { value: AdminReportQualitySummary; expiresAt: number }
+  { value: AdminReportQualitySummary; expiresAt: number; version: number }
 >();
 const inflight = new Map<string, Promise<AdminReportQualitySummary>>();
 
@@ -51,6 +53,7 @@ const inflight = new Map<string, Promise<AdminReportQualitySummary>>();
 export function invalidateAdminReportQualityCache(): void {
   cache.clear();
   inflight.clear();
+  void bumpSharedCacheVersion(CACHE_NAMESPACE);
 }
 
 export async function getAdminReportQualitySummary(
@@ -59,9 +62,10 @@ export async function getAdminReportQualitySummary(
 ): Promise<AdminReportQualitySummary> {
   const window = resolveAdvisorAnalyticsWindow(days, offsetDays);
   const key = advisorAnalyticsWindowKey(window.days, window.offsetDays);
+  const version = await getSharedCacheVersion(CACHE_NAMESPACE);
 
   const cached = cache.get(key);
-  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  if (cached && cached.expiresAt > Date.now() && cached.version === version) return cached.value;
 
   const pending = inflight.get(key);
   if (pending) return pending;
@@ -72,7 +76,7 @@ export async function getAdminReportQualitySummary(
     window.days,
   )
     .then((value) => {
-      cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+      cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS, version });
       if (cache.size > 20) {
         const oldest = cache.keys().next().value;
         if (oldest) cache.delete(oldest);

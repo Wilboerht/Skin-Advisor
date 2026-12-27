@@ -7,6 +7,11 @@ export const maxDuration = 15;
 
 const MEMBERSHIP_LEVELS = new Set(["REGULAR", "SILVER", "GOLD", "DIAMOND"]);
 
+function normalizeLevelParam(raw: string): string | undefined {
+    if (raw === "ADVANCED") return "GOLD";
+    return MEMBERSHIP_LEVELS.has(raw) ? raw : undefined;
+}
+
 /**
  * 内部接口：管理端用户测肤概览（供主站控制中台用户详情「测肤档案」调用）
  *
@@ -26,7 +31,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
 
     const levelParam = searchParams.get("level") || "";
-    const level = MEMBERSHIP_LEVELS.has(levelParam) ? levelParam : undefined;
+    const level = normalizeLevelParam(levelParam);
     const totalSpentRaw = searchParams.get("totalSpent");
     const totalSpentNum =
         totalSpentRaw !== null && totalSpentRaw !== "" ? Number(totalSpentRaw) : NaN;

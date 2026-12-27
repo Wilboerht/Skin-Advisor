@@ -1,4 +1,5 @@
 import { adminFetch } from "@/lib/admin-fetch";
+import { extractAdminErrorMessage } from "@/lib/admin-error";
 
 export interface AdminExportDownloadResult {
     filename: string;
@@ -18,10 +19,8 @@ export async function downloadAdminExport(
     const response = await adminFetch(`/api/admin/export?${search.toString()}`);
 
     if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as
-            | { error?: string }
-            | null;
-        throw new Error(payload?.error || "导出失败");
+        const payload = await response.json().catch(() => null);
+        throw new Error(extractAdminErrorMessage(payload, "导出失败"));
     }
 
     const truncated = response.headers.get("X-Export-Truncated") === "true";

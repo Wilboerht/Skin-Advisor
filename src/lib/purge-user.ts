@@ -65,9 +65,36 @@ export async function purgeUserData(userId: string): Promise<PurgeUserResult> {
                     userAgent: null,
                 },
             }),
-            // 最后删用户行：RefreshToken/PushSubscription/ReminderSettings 级联清除
+            // 最后删用户行：RefreshToken/PushSubscription/ReminderSettings/NotificationTask/NotificationPreference/NotificationDailyQuota 级联清除
             prisma.user.deleteMany({ where: { id: userId } }),
+            // 写入删除墓碑：即使主站 status-webhook 丢失，也禁止该 userId 通过 SSO 重新自动建号
+            prisma.userDeletionTombstone.upsert({
+                where: { userId },
+                create: { userId, deletedBy: "purge" },
+                update: { deletedAt: new Date(), deletedBy: "purge" },
+            }),
         ]);
+
+    // 清理首登前暂存的待同步手机号（Setting JSON 含明文手机号，注销时必须一并删除）
+    try {
+        const settingStore = (prisma as unknown as {
+            setting?: { deleteMany?: (args: unknown) => Promise<unknown> };
+        }).setting;
+        if (settingStore?.deleteMany) {
+            await settingStore.deleteMany({
+                where: {
+                    key: {
+                        in: [
+                            `pending_phone_sync:${userId}`,
+                            `consent_sync_pending:${userId}`,
+                        ],
+                    },
+                },
+            });
+        }
+    } catch {
+        // 清理失败不阻断主注销事务，已有定期清理任务兜底
+    }
 
     return {
         testRecords: testRecords.count,

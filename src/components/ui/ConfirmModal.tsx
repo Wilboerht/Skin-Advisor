@@ -41,16 +41,21 @@ export function ConfirmModal({
         setIsSubmitting(true);
         setError(null);
         try {
-            // 30 秒超时保护，防止 Promise 永不 resolve
+            // 60 秒超时保护，防止 Promise 永不 resolve（底层请求可能仍在执行，由发起方负责幂等）
             const result = onConfirm();
             if (result instanceof Promise) {
-                const timeout = new Promise<never>((_, reject) =>
-                    setTimeout(
-                        () => reject(new Error("操作超时，请重试")),
-                        30000,
-                    ),
-                );
-                await Promise.race([result, timeout]);
+                let timer: ReturnType<typeof setTimeout> | null = null;
+                const timeout = new Promise<never>((_, reject) => {
+                    timer = setTimeout(
+                        () => reject(new Error("操作超时，服务端可能仍在处理，请刷新后确认结果")),
+                        60000,
+                    );
+                });
+                try {
+                    await Promise.race([result, timeout]);
+                } finally {
+                    if (timer) clearTimeout(timer);
+                }
             }
             setIsSubmitting(false);
         } catch (err) {

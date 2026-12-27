@@ -123,6 +123,8 @@ export interface ReportViewMeta {
     reportVersion: number;
     viewVersion: number;
     analyzedAt?: string;
+    /** 报告过期时间（ISO）；超过后 H5/小程序展示过期提示但允许查看 */
+    expiresAt?: string;
     dataSource?: string;
     nickname?: string;
     persona?: string;
@@ -140,6 +142,12 @@ export interface ReportViewMeta {
     };
     narrativeSource?: ReportNarrativeSource;
     validationMessage?: string;
+}
+
+/** 旧版报告（v1）保留的只读详情字段 */
+export interface ReportViewLegacyDetails {
+    details: string[];
+    lifestyleTips: string[];
 }
 
 export interface ReportViewDimension {
@@ -229,8 +237,10 @@ export interface ReportView {
     products: ReportProduct[];
     safety: SafetyNotes | null;
     next: ReportViewNext;
-    /** true = 由 v1/v2 旧报告适配而来 */
+    /** true = 旧版报告（无 consultantReport.overview，与 H5 ReportPage isV2Report 口径一致） */
     legacy: boolean;
+    /** 旧版报告详情（仅 legacy 且存在时返回） */
+    legacyDetails?: ReportViewLegacyDetails;
 }
 
 /** 历史列表 / 小程序档案时间线用的轻量摘要 */

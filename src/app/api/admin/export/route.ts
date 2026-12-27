@@ -11,6 +11,8 @@ import { logger } from "@/lib/logger";
 // Restricted to super_admin and admin
 // PII exports (users, sessions, audit-logs) restricted to super_admin only
 // whitepaper 为脱敏群体统计数据（无身份标识、无敏感问卷字段），admin 可导出
+export const maxDuration = 60;
+
 export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (request, { admin }) => {
     // Rate limit
     const ip = getClientIP(request);
@@ -22,9 +24,31 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
     const type = request.nextUrl.searchParams.get("type") || "products";
 
     // Sensitive exports (PII) require super_admin
-    if ((type === "users" || type === "sessions" || type === "audit-logs") && !canExportPII(admin.role)) {
+    if (
+        (type === "users" || type === "sessions" || type === "audit-logs" || type === "product-feedback") &&
+        !canExportPII(admin.role)
+    ) {
         return NextResponse.json({ error: "Forbidden - super_admin required for this export" }, { status: 403 });
     }
+
+    const escapeCSV = (val: unknown) => {
+        let str = String(val ?? "");
+        // Defend against CSV injection: prefix dangerous characters with apostrophe。
+        // 允许前导空白（Excel 会忽略空白后执行公式），但不要把普通的 0/百分号误伤。
+        const DANGEROUS_PREFIXES = /^\s*[=+\-@\t\r|]/;
+        if (DANGEROUS_PREFIXES.test(str)) {
+            str = "'" + str;
+        }
+        if (
+            str.includes(",") ||
+            str.includes('"') ||
+            str.includes("\n") ||
+            str.includes("\r")
+        ) {
+            return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+    };
 
     try {
         let data: unknown[][] = [];
@@ -37,7 +61,7 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
 
         switch (type) {
             case "products":
-                const products = await prisma.product.findMany({
+                const productsRaw = await prisma.product.findMany({
                     // 只取导出列，避免 5000 条完整产品（图片/长文本/JSON）全部进内存
                     select: {
                         id: true,
@@ -49,8 +73,9 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
                         createdAt: true,
                     },
                     orderBy: { createdAt: "desc" },
-                    take: 5000, // Hard limit to prevent memory exhaustion
+                    take: 5001, // Hard limit to prevent memory exhaustion（多取 1 条用于准确判断截断）
                 });
+                const products = productsRaw.slice(0, 5000);
                 headers = ["ID", "Name", "Category", "Price", "Active", "Featured", "Created"];
                 data = products.map((p) => [
                     p.id,
@@ -63,27 +88,30 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
                 ]);
                 filename = `products_export_${new Date().toISOString().split("T")[0]}.csv`;
                 rowLimit = 5000;
-                truncated = products.length >= rowLimit;
+                truncated = productsRaw.length > rowLimit;
                 break;
 
             case "users":
-                const users = await prisma.user.findMany({
+                const usersRaw = await prisma.user.findMany({
                     // 显式白名单：导出不需要密码哈希、tokenVersion 等字段
                     select: {
                         id: true,
                         email: true,
+                        phoneNumber: true,
                         name: true,
                         role: true,
                         createdAt: true,
                         _count: { select: { advisorSessions: true } },
                     },
                     orderBy: { createdAt: "desc" },
-                    take: 5000, // Hard limit to prevent memory exhaustion
+                    take: 5001, // Hard limit to prevent memory exhaustion
                 });
-                headers = ["ID", "Email", "Name", "Role", "Tests Taken", "Created"];
+                const users = usersRaw.slice(0, 5000);
+                headers = ["ID", "Email", "Phone", "Name", "Role", "Tests Taken", "Created"];
                 data = users.map((u) => [
                     u.id,
-                    u.email,
+                    u.email || "",
+                    u.phoneNumber || "",
                     u.name || "",
                     u.role,
                     u._count.advisorSessions,
@@ -91,13 +119,13 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
                 ]);
                 filename = `users_export_${new Date().toISOString().split("T")[0]}.csv`;
                 rowLimit = 5000;
-                truncated = users.length >= rowLimit;
+                truncated = usersRaw.length > rowLimit;
                 break;
 
             case "sessions":
-                const sessions = await prisma.advisorSession.findMany({
+                const sessionsRaw = await prisma.advisorSession.findMany({
                     orderBy: { createdAt: "desc" },
-                    take: 1000, // Limit to last 1000
+                    take: 1001, // Limit to last 1000（多取 1 条判断截断）
                     // 显式白名单：不含 analysisResult/answers/interactions 等大 JSON，
                     // 避免导出时把完整报告/问卷全部读进内存
                     select: {
@@ -107,13 +135,15 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
                         startedAt: true,
                         completedAt: true,
                         resultShared: true,
-                        user: { select: { email: true, name: true } },
+                        user: { select: { email: true, phoneNumber: true, name: true } },
                     },
                 });
-                headers = ["ID", "User Email", "User Name", "Province", "Device", "Started", "Completed", "Shared"];
+                const sessions = sessionsRaw.slice(0, 1000);
+                headers = ["ID", "User Email", "User Phone", "User Name", "Province", "Device", "Started", "Completed", "Shared"];
                 data = sessions.map((s) => [
                     s.id,
                     s.user?.email || "Guest",
+                    s.user?.phoneNumber || "",
                     s.user?.name || "",
                     s.province || "",
                     s.deviceType || "",
@@ -123,14 +153,15 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
                 ]);
                 filename = `sessions_export_${new Date().toISOString().split("T")[0]}.csv`;
                 rowLimit = 1000;
-                truncated = sessions.length >= rowLimit;
+                truncated = sessionsRaw.length > rowLimit;
                 break;
 
-            case "whitepaper":
+            case "whitepaper": {
                 // 白皮书群体统计：每行一条已完成测肤的脱敏统计字段（热层+冷层通吃）。
                 // 不含任何身份标识（userId/邮箱/昵称）与敏感问卷字段（过敏史/孕期/医美等），
                 // 地域粒度只到省级，供《NIHPLOD 中国女性白皮书》等群体统计使用。
-                headers = [
+                // 采用流式响应：分批查询并逐批写出，避免 2 万行整包驻留内存与网关超时。
+                const whitepaperHeaders = [
                     "CompletedAt", "SkinType(AI)", "Persona", "OverallScore",
                     "Wrinkles", "WaterOil", "Spots", "Texture",
                     "AgeRange", "Budget", "SkinType(Self)", "PrimaryConcern",
@@ -173,44 +204,159 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
                     ];
                 };
 
-                // 游标分批读取：避免一次把 20000 条完整 answers/analysisResult 载入内存。
-                // 只累积脱敏后的行数组，单批 JSON 解析完即释放。
                 const WHITEPAPER_LIMIT = 20000;
                 const WHITEPAPER_BATCH = 500;
-                const whitepaperRows: unknown[][] = [];
-                let cursorId: string | undefined;
-                while (whitepaperRows.length < WHITEPAPER_LIMIT) {
-                    const batch = await prisma.advisorSession.findMany({
-                        where: { completedAt: { not: null } },
-                        orderBy: [{ completedAt: "asc" }, { id: "asc" }],
-                        take: Math.min(WHITEPAPER_BATCH, WHITEPAPER_LIMIT - whitepaperRows.length),
-                        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
-                        select: {
-                            id: true,
-                            completedAt: true,
-                            answers: true,
-                            analysisResult: true,
-                            faceScanUsed: true,
-                            faceScanSkipped: true,
-                            province: true,
-                            shareMethod: true,
-                            resultShared: true,
-                            archivedAt: true,
-                            utmSource: true,
-                        },
-                    });
-                    if (batch.length === 0) break;
-                    for (const session of batch) {
-                        whitepaperRows.push(toWhitepaperRow(session));
-                    }
-                    cursorId = batch[batch.length - 1].id;
-                    if (batch.length < WHITEPAPER_BATCH) break;
+                const totalCompleted = await prisma.advisorSession.count({
+                    where: { completedAt: { not: null } },
+                });
+                const exportCount = Math.min(totalCompleted, WHITEPAPER_LIMIT);
+                const whitepaperTruncated = totalCompleted > WHITEPAPER_LIMIT;
+                let whitepaperFilename = `whitepaper_stats_${new Date().toISOString().split("T")[0]}.csv`;
+                if (whitepaperTruncated) {
+                    whitepaperFilename = whitepaperFilename.replace(
+                        /\.csv$/i,
+                        `_truncated_first_${WHITEPAPER_LIMIT}.csv`
+                    );
                 }
-                data = whitepaperRows;
-                filename = `whitepaper_stats_${new Date().toISOString().split("T")[0]}.csv`;
-                rowLimit = WHITEPAPER_LIMIT;
-                truncated = whitepaperRows.length >= rowLimit;
+
+                await logAdminAction({
+                    adminId: admin.adminId,
+                    action: "export",
+                    resource: "Whitepaper",
+                    details: {
+                        count: exportCount,
+                        truncated: whitepaperTruncated,
+                        rowLimit: WHITEPAPER_LIMIT,
+                        streaming: true,
+                    },
+                    ...getClientInfo(request),
+                });
+
+                const encoder = new TextEncoder();
+                const stream = new ReadableStream<Uint8Array>({
+                    async start(controller) {
+                        const writeLine = (row: unknown[]) => {
+                            controller.enqueue(
+                                encoder.encode(row.map(escapeCSV).join(",") + "\n")
+                            );
+                        };
+                        try {
+                            writeLine(whitepaperHeaders);
+                            let written = 0;
+                            let cursorId: string | undefined;
+                            while (written < WHITEPAPER_LIMIT) {
+                                const batch = await prisma.advisorSession.findMany({
+                                    where: { completedAt: { not: null } },
+                                    orderBy: [{ completedAt: "asc" }, { id: "asc" }],
+                                    take: Math.min(WHITEPAPER_BATCH, WHITEPAPER_LIMIT - written),
+                                    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+                                    select: {
+                                        id: true,
+                                        completedAt: true,
+                                        answers: true,
+                                        analysisResult: true,
+                                        faceScanUsed: true,
+                                        faceScanSkipped: true,
+                                        province: true,
+                                        shareMethod: true,
+                                        resultShared: true,
+                                        archivedAt: true,
+                                        utmSource: true,
+                                    },
+                                });
+                                if (batch.length === 0) break;
+                                for (const session of batch) {
+                                    writeLine(toWhitepaperRow(session));
+                                }
+                                written += batch.length;
+                                cursorId = batch[batch.length - 1].id;
+                                if (batch.length < WHITEPAPER_BATCH) break;
+                            }
+                            controller.close();
+                        } catch (streamError) {
+                            logger.error("Whitepaper export stream error:", streamError);
+                            controller.error(streamError);
+                        }
+                    },
+                });
+
+                return new NextResponse(stream, {
+                    headers: {
+                        "Content-Type": "text/csv; charset=utf-8",
+                        "Content-Disposition": `attachment; filename="${whitepaperFilename}"; filename*=UTF-8''${encodeURIComponent(whitepaperFilename)}`,
+                        "Cache-Control": "no-store",
+                        ...(whitepaperTruncated
+                            ? {
+                                "X-Export-Truncated": "true",
+                                "X-Export-Row-Limit": String(WHITEPAPER_LIMIT),
+                            }
+                            : {}),
+                    },
+                });
+            }
+
+            case "product-feedback": {
+                const q = (request.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
+                const ratingRaw = request.nextUrl.searchParams.get("rating");
+                const rating = ratingRaw && /^[1-5]$/.test(ratingRaw) ? Number(ratingRaw) : null;
+                auditFilters = { q: q || null, rating: rating ? String(rating) : null };
+                const andConditions: Record<string, unknown>[] = [];
+                if (rating) andConditions.push({ rating });
+                if (q) {
+                    andConditions.push({
+                        OR: [
+                            { productId: q },
+                            { product: { name: { contains: q, mode: "insensitive" } } },
+                        ],
+                    });
+                }
+                const feedbackWhere = andConditions.length > 0 ? { AND: andConditions } : {};
+                const feedbackRaw = await prisma.productFeedback.findMany({
+                    where: feedbackWhere,
+                    orderBy: { createdAt: "desc" },
+                    take: 5001,
+                    select: {
+                        id: true,
+                        rating: true,
+                        skinFeel: true,
+                        effect: true,
+                        repurchase: true,
+                        note: true,
+                        createdAt: true,
+                        sessionId: true,
+                        product: { select: { id: true, name: true, category: true } },
+                        user: { select: { id: true, name: true, email: true, phoneNumber: true } },
+                    },
+                });
+                const feedbacks = feedbackRaw.slice(0, 5000);
+                headers = [
+                    "ID", "UserID", "UserName", "UserEmail", "UserPhone",
+                    "ProductID", "ProductName", "ProductCategory",
+                    "Rating", "SkinFeel", "Effect", "Repurchase", "Note",
+                    "SessionID", "CreatedAt",
+                ];
+                data = feedbacks.map((item) => [
+                    item.id,
+                    item.user.id,
+                    item.user.name || "",
+                    item.user.email || "",
+                    item.user.phoneNumber || "",
+                    item.product.id,
+                    item.product.name,
+                    item.product.category,
+                    item.rating,
+                    item.skinFeel || "",
+                    item.effect || "",
+                    item.repurchase === null ? "" : item.repurchase ? "Yes" : "No",
+                    item.note || "",
+                    item.sessionId || "",
+                    new Date(item.createdAt).toISOString(),
+                ]);
+                filename = `product_feedback_export_${new Date().toISOString().split("T")[0]}.csv`;
+                rowLimit = 5000;
+                truncated = feedbackRaw.length > rowLimit;
                 break;
+            }
 
             case "audit-logs":
                 const startDate = request.nextUrl.searchParams.get("startDate") || undefined;
@@ -250,14 +396,22 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
                     // 包含结束日全天（北京时间次日零点）
                     where.createdAt = { ...where.createdAt, lte: new Date(d.getTime() + 24 * 60 * 60 * 1000) };
                 }
-                const auditLogs = await prisma.adminAuditLog.findMany({
+                if (startDate && endDate) {
+                    const startParsed = parseBeijingDate(startDate);
+                    const endParsed = parseBeijingDate(endDate);
+                    if (startParsed && endParsed && endParsed.getTime() < startParsed.getTime()) {
+                        return NextResponse.json({ error: "开始日期不能晚于结束日期" }, { status: 400 });
+                    }
+                }
+                const auditLogsRaw = await prisma.adminAuditLog.findMany({
                     where,
                     orderBy: { createdAt: "desc" },
-                    take: 5000,
+                    take: 5001,
                     include: {
                         admin: { select: { username: true, name: true } }
                     }
                 });
+                const auditLogs = auditLogsRaw.slice(0, 5000);
                 headers = ["ID", "Admin", "Action", "Resource", "ResourceID", "Details", "IP", "CreatedAt"];
                 data = auditLogs.map((log) => [
                     log.id,
@@ -271,7 +425,7 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
                 ]);
                 filename = `audit_logs_export_${new Date().toISOString().split("T")[0]}.csv`;
                 rowLimit = 5000;
-                truncated = auditLogs.length >= rowLimit;
+                truncated = auditLogsRaw.length > rowLimit;
                 break;
 
             default:
@@ -279,20 +433,6 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
         }
 
         // Convert to CSV
-        const escapeCSV = (val: unknown) => {
-            let str = String(val ?? "");
-            // Defend against CSV injection: prefix dangerous characters with apostrophe。
-            // 允许前导空白（Excel 会忽略空白后执行公式），但不要把普通的 0/百分号误伤。
-            const DANGEROUS_PREFIXES = /^\s*[=+\-@\t\r|]/;
-            if (DANGEROUS_PREFIXES.test(str)) {
-                str = "'" + str;
-            }
-            if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-                return `"${str.replace(/"/g, '""')}"`;
-            }
-            return str;
-        };
-
         const csvContent = [
             headers.join(","),
             ...data.map((row) => row.map(escapeCSV).join(",")),

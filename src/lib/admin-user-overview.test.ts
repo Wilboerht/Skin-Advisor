@@ -63,6 +63,7 @@ describe("getAdminUserOverview", () => {
         mocks.userFindUnique.mockResolvedValue({
             role: "user",
             dailyTestLimit: 20,
+            dailyTestLimitCustomized: true,
             membershipLevel: "SILVER",
             createdAt: new Date("2026-01-01T00:00:00Z"),
         });
@@ -98,6 +99,7 @@ describe("getAdminUserOverview", () => {
         expect(result.account).toEqual({
             role: "user",
             dailyTestLimit: 20,
+            dailyTestLimitCustomized: true,
             createdAt: "2026-01-01T00:00:00.000Z",
             lastActiveAt: "2026-03-02T10:00:00.000Z",
         });

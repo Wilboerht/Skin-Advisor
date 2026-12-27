@@ -90,6 +90,7 @@ describe("updateAdminUser", () => {
                 data: expect.objectContaining({
                     role: "disabled",
                     previousRole: "user",
+                    localDisabled: true,
                     tokenVersion: { increment: 1 },
                 }),
             })
@@ -170,7 +171,7 @@ describe("updateAdminUser", () => {
         );
     });
 
-    it("仅修改每日上限时不撤销 refresh token", async () => {
+    it("仅修改每日上限时不撤销 refresh token，并显式标记 customized=true", async () => {
         mocks.userUpdate.mockResolvedValue({ role: "user", dailyTestLimit: 20 });
 
         const result = await updateAdminUser({
@@ -180,9 +181,62 @@ describe("updateAdminUser", () => {
             request,
         });
 
+        expect(mocks.userUpdate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({
+                    dailyTestLimit: 20,
+                    dailyTestLimitCustomized: true,
+                }),
+            })
+        );
         expect(mocks.refreshUpdateMany).not.toHaveBeenCalled();
         expect(result.found && result.changed).toBe(true);
         expect(result.found && result.current.dailyTestLimit).toBe(20);
+    });
+
+    it("resetDailyTestLimit 恢复默认值并清除 customized 标记", async () => {
+        mocks.userFindUnique.mockResolvedValue({
+            ...baseUser,
+            dailyTestLimit: 30,
+            dailyTestLimitCustomized: true,
+        });
+        mocks.userUpdate.mockResolvedValue({ role: "user", dailyTestLimit: 10 });
+
+        const result = await updateAdminUser({
+            userId: "user-1",
+            patch: { resetDailyTestLimit: true },
+            operator: { id: "admin-1" },
+            request,
+        });
+
+        expect(mocks.userUpdate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({
+                    dailyTestLimit: 10,
+                    dailyTestLimitCustomized: false,
+                }),
+            })
+        );
+        expect(result.found && result.changed).toBe(true);
+    });
+
+    it("主站封禁中的用户不能在子站/控制中台被启用", async () => {
+        mocks.userFindUnique.mockResolvedValue({
+            ...baseUser,
+            role: "disabled",
+            previousRole: "user",
+            mainStatusDisabled: true,
+        });
+
+        const result = await updateAdminUser({
+            userId: "user-1",
+            patch: { role: "user" },
+            operator: { id: "admin-1" },
+            request,
+        });
+
+        expect(mocks.userUpdate).not.toHaveBeenCalled();
+        expect(result.found && result.changed).toBe(false);
     });
 
     it("字段未变化时不执行 update", async () => {

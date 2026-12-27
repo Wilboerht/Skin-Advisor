@@ -91,7 +91,11 @@ async function apiRequest<T>(
   if (!res.ok || !data?.success) {
     const code = data?.error?.code;
     dispatchIfAuthError(res.status, code);
-    throw new Error(data?.error?.message || `请求失败 (${res.status})`);
+    const err = new Error(data?.error?.message || `请求失败 (${res.status})`) as Error & {
+      code?: string;
+    };
+    err.code = code;
+    throw err;
   }
   return data.data as T;
 }
@@ -656,6 +660,7 @@ export function PointsMallPanel({
         productId: redeemedGift.id,
         addressId,
         requestId,
+        expectedPoints: redeemedGift.cost,
       });
       const newRedemptionId =
         typeof redeemResult?.id === "string"
@@ -718,8 +723,14 @@ export function PointsMallPanel({
       openRedemptionDetail(createdRedemption, "main");
     } catch (e) {
       const message = e instanceof Error ? e.message : "";
-      // 官网超时/不可达时结果可能已成功：不要鼓励直接重试，先让用户查兑换记录
-      if (/官网服务|UPSTREAM|超时|timeout/i.test(message)) {
+      const code = e && typeof e === "object" ? (e as { code?: string }).code : undefined;
+      if (code === "PRICE_CHANGED") {
+        showError("礼品所需积分已变化，已刷新礼品列表，请重新确认后兑换");
+        setConfirmGift(null);
+        setRedeemRequestId(null);
+        await Promise.all([loadGiftsData(), loadPointsData()]);
+      } else if (/官网服务|UPSTREAM|超时|timeout/i.test(message)) {
+        // 官网超时/不可达时结果可能已成功：不要鼓励直接重试，先让用户查兑换记录
         showError("兑换结果未知，请先在「我的兑换记录」中确认，避免重复兑换");
       } else {
         showError(message || "兑换失败，请稍后重试");
@@ -863,7 +874,7 @@ export function PointsMallPanel({
             >
         {/* 兑换成功提示（面板内，可手动关闭，5 秒自动消失） */}
         {redeemSuccess && (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-[18px] bg-brand-surface-warm/70 px-4 py-3">
+          <div role="status" aria-live="polite" className="mb-4 flex items-center justify-between gap-3 rounded-[18px] bg-brand-surface-warm/70 px-4 py-3">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-charcoal" strokeWidth={1.7} />
               <p className="text-[12px] font-light leading-relaxed text-brand-charcoal">
@@ -924,8 +935,8 @@ export function PointsMallPanel({
 
           {/* 即将过期提醒（常显，不依赖明细展开） */}
           {expiringSoon && (
-            <p className="relative mt-3 flex items-start gap-1.5 text-[11.5px] font-light leading-relaxed text-brand-bronze-dark">
-              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
+            <p role="status" className="relative mt-3 flex items-start gap-1.5 text-[11.5px] font-light leading-relaxed text-brand-bronze-dark">
+              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 {expiringSoon.points.toLocaleString()} 积分将于{" "}
                 {formatDate(new Date(expiringSoon.date).toISOString())} 过期，

@@ -56,13 +56,20 @@ const ACTION_LABELS: Record<string, string> = {
     login_break_glass_failed: "应急登录失败",
     admin_sso_sync_revoke: "同步主站会话",
     admin_sso_sync_update: "同步主站账号",
+    admin_sso_admin_revoke: "主站权限变更撤销会话",
+    admin_sso_logout_revoke: "主站登出撤销会话",
     create: "创建",
     update: "更新",
     delete: "删除",
+    export: "数据导出",
+    requeue: "重放通知任务",
+    cleanup_guests: "清理过期游客",
+    delete_tombstone: "解除已删除用户限制",
     batch_delete: "批量删除",
     batch_activate: "批量上架",
     batch_deactivate: "批量下架",
     batch_feature: "批量推荐",
+    batch_unfeature: "批量取消精选",
     ship: "发货",
     reward_approved: "奖励通过",
     reward_rejected: "奖励拒绝",
@@ -231,6 +238,10 @@ export default function AuditLogsClient({ role }: { role: string }) {
 
     const handleExport = async () => {
         setExporting(true);
+        if (timePreset === "custom" && startDate && endDate && startDate > endDate) {
+            toast.error("开始日期不能晚于结束日期");
+            return;
+        }
         try {
             const params = new URLSearchParams({ type: "audit-logs" });
             if (selectedAdmin !== "all") params.set("adminId", selectedAdmin);
@@ -246,7 +257,13 @@ export default function AuditLogsClient({ role }: { role: string }) {
                 if (range.end) params.set("endDate", range.end);
             }
             const response = await adminFetch(`/api/admin/export?${params}`);
-            if (!response.ok) throw new Error("导出失败");
+            if (!response.ok) {
+                const payload = await response.json().catch(() => null) as { error?: string | { message?: string } } | null;
+                const message = typeof payload?.error === "string"
+                    ? payload.error
+                    : payload?.error?.message || "导出失败";
+                throw new Error(message);
+            }
             const truncated =
                 response.headers.get("X-Export-Truncated") === "true";
             const exportLimit =
@@ -487,6 +504,11 @@ export default function AuditLogsClient({ role }: { role: string }) {
                                 updateParams({ endDate: value || null })
                             }
                         />
+                        {startDate && endDate && startDate > endDate && (
+                            <p className="text-xs text-brand-danger-strong sm:col-span-2">
+                                开始日期不能晚于结束日期
+                            </p>
+                        )}
                     </div>
                 )}
             </PanelCard>

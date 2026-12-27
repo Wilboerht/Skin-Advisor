@@ -184,7 +184,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   response.cookies.set(USER_COOKIE_NAME, "", { ...USER_ACCESS_COOKIE_OPTIONS, maxAge: 0 });
   response.cookies.set(USER_REFRESH_COOKIE_NAME, "", { ...USER_REFRESH_COOKIE_OPTIONS, maxAge: 0 });
 
-  const ssoLogoutUrl = scope === "global" ? response.headers.get("location") : null;
+  let ssoLogoutUrl = scope === "global" ? response.headers.get("location") : null;
+  if (ssoLogoutUrl) {
+    // 子站“退出所有平台”需携带 all_devices=1，主站 /logout 确认页据此默认勾选全设备登出
+    try {
+      const url = new URL(ssoLogoutUrl);
+      if (!url.searchParams.has("all_devices")) url.searchParams.set("all_devices", "1");
+      ssoLogoutUrl = url.toString();
+    } catch {
+      // 非法 location 保持原值
+    }
+  }
   const body = revocationFailed
     ? {
         success: false,

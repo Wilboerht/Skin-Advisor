@@ -11,6 +11,17 @@ const mocks = vi.hoisted(() => ({
     reportFeedbackFindUnique: vi.fn(),
     reportFeedbackUpdate: vi.fn(),
     reportFeedbackDelete: vi.fn(),
+    notificationFindMany: vi.fn(),
+    notificationFindUnique: vi.fn(),
+    notificationUpdate: vi.fn(),
+    notificationDelete: vi.fn(),
+    preferenceFindMany: vi.fn(),
+    preferenceFindUnique: vi.fn(),
+    preferenceUpdate: vi.fn(),
+    preferenceDelete: vi.fn(),
+    quotaFindMany: vi.fn(),
+    quotaUpsert: vi.fn(),
+    quotaDelete: vi.fn(),
     userUpdate: vi.fn(),
     userDelete: vi.fn(),
     info: vi.fn(),
@@ -30,6 +41,23 @@ vi.mock("@/lib/prisma", () => {
         reportQualityLog: { updateMany: vi.fn() },
         testRecord: { updateMany: vi.fn() },
         pushSubscription: { updateMany: vi.fn() },
+        notificationTask: {
+            findMany: mocks.notificationFindMany,
+            findUnique: mocks.notificationFindUnique,
+            update: mocks.notificationUpdate,
+            delete: mocks.notificationDelete,
+        },
+        notificationPreference: {
+            findMany: mocks.preferenceFindMany,
+            findUnique: mocks.preferenceFindUnique,
+            update: mocks.preferenceUpdate,
+            delete: mocks.preferenceDelete,
+        },
+        notificationDailyQuota: {
+            findMany: mocks.quotaFindMany,
+            upsert: mocks.quotaUpsert,
+            delete: mocks.quotaDelete,
+        },
         statusWebhookEvent: { updateMany: vi.fn() },
         aIUsageLog: { updateMany: vi.fn() },
         refreshToken: { deleteMany: vi.fn() },
@@ -109,6 +137,17 @@ beforeEach(() => {
     mocks.reportFeedbackFindUnique.mockResolvedValue(null);
     mocks.reportFeedbackUpdate.mockResolvedValue({});
     mocks.reportFeedbackDelete.mockResolvedValue({});
+    mocks.notificationFindMany.mockResolvedValue([]);
+    mocks.notificationFindUnique.mockResolvedValue(null);
+    mocks.notificationUpdate.mockResolvedValue({});
+    mocks.notificationDelete.mockResolvedValue({});
+    mocks.preferenceFindMany.mockResolvedValue([]);
+    mocks.preferenceFindUnique.mockResolvedValue(null);
+    mocks.preferenceUpdate.mockResolvedValue({});
+    mocks.preferenceDelete.mockResolvedValue({});
+    mocks.quotaFindMany.mockResolvedValue([]);
+    mocks.quotaUpsert.mockResolvedValue({});
+    mocks.quotaDelete.mockResolvedValue({});
 });
 
 describe("mergeUserData 日记冲突", () => {
@@ -201,5 +240,43 @@ describe("mergeUserData 报告反馈迁移", () => {
 
         expect(mocks.reportFeedbackDelete).toHaveBeenCalledWith({ where: { id: "rf-old" } });
         expect(mocks.reportFeedbackUpdate).not.toHaveBeenCalled();
+    });
+});
+
+describe("mergeUserData 通知任务迁移", () => {
+    it("同步迁移用户、去重键与 payload", async () => {
+        mocks.notificationFindMany.mockResolvedValue([{
+            id: "notification-1",
+            userId: "source",
+            dedupeKey: "report-ready:session-1:source",
+            payload: { userId: "source", score: 80 },
+        }]);
+
+        await __internal.mergeUserData("source", "target");
+
+        expect(mocks.notificationUpdate).toHaveBeenCalledWith({
+            where: { id: "notification-1" },
+            data: {
+                userId: "target",
+                dedupeKey: "report-ready:session-1:target",
+                payload: { userId: "target", score: 80 },
+            },
+        });
+        expect(mocks.notificationDelete).not.toHaveBeenCalled();
+    });
+
+    it("目标已有同去重键任务时删除源任务，避免重复通知", async () => {
+        mocks.notificationFindMany.mockResolvedValue([{
+            id: "notification-1",
+            userId: "source",
+            dedupeKey: "report-ready:session-1:source",
+            payload: { userId: "source" },
+        }]);
+        mocks.notificationFindUnique.mockResolvedValue({ id: "notification-target" });
+
+        await __internal.mergeUserData("source", "target");
+
+        expect(mocks.notificationDelete).toHaveBeenCalledWith({ where: { id: "notification-1" } });
+        expect(mocks.notificationUpdate).not.toHaveBeenCalled();
     });
 });

@@ -22,6 +22,7 @@ const RECENT_DIARY_LIMIT = 7;
 export interface AdminUserOverviewAccount {
     role: string;
     dailyTestLimit: number;
+    dailyTestLimitCustomized: boolean;
     createdAt: string;
     lastActiveAt: string | null;
 }
@@ -78,6 +79,7 @@ export async function getAdminUserOverview(
                 select: {
                     role: true,
                     dailyTestLimit: true,
+                    dailyTestLimitCustomized: true,
                     createdAt: true,
                 },
             }),
@@ -135,6 +137,7 @@ export async function getAdminUserOverview(
             ? {
                   role: user.role,
                   dailyTestLimit: user.dailyTestLimit,
+                  dailyTestLimitCustomized: user.dailyTestLimitCustomized,
                   createdAt: user.createdAt.toISOString(),
                   lastActiveAt: lastActiveAt?.toISOString() ?? null,
               }

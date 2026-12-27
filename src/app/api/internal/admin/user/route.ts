@@ -9,11 +9,20 @@ export const maxDuration = 15;
 const patchSchema = z
     .object({
         dailyTestLimit: z.number().int().min(0).max(9999).optional(),
+        resetDailyTestLimit: z.literal(true).optional(),
         role: z.enum(["user", "disabled"]).optional(),
     })
-    .refine((data) => data.dailyTestLimit !== undefined || data.role !== undefined, {
-        message: "patch 至少包含一个字段",
-    });
+    .refine(
+        (data) =>
+            data.dailyTestLimit !== undefined ||
+            data.resetDailyTestLimit === true ||
+            data.role !== undefined,
+        { message: "patch 至少包含一个字段" }
+    )
+    .refine(
+        (data) => !(data.dailyTestLimit !== undefined && data.resetDailyTestLimit === true),
+        { message: "不能同时设置和重置每日测试额度" }
+    );
 
 const bodySchema = z.object({
     patch: patchSchema,

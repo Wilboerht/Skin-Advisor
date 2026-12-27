@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { Clock, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,12 @@ export function AdvisorQr({
     className,
     size = 210,
 }: AdvisorQrProps) {
-    const showImage = variant === "image" && Boolean(src);
+    const [imageError, setImageError] = useState(false);
+    useEffect(() => {
+        setImageError(false);
+    }, [src, variant]);
+    // 真实图片加载失败时自动回退为「即将开放」占位遮罩，避免展示破图
+    const showImage = variant === "image" && Boolean(src) && !imageError;
     const isLocked = variant === "locked";
     const compact = size < 160;
     const cornerSize = compact ? Math.round(size * 0.125) : 26;
@@ -65,7 +70,14 @@ export function AdvisorQr({
                 style={{ width: size, height: size }}
             >
                 {showImage ? (
-                    <Image src={src as string} alt="顾问微信二维码" fill className="object-contain p-2.5" />
+                    <Image
+                        src={src as string}
+                        alt="顾问微信二维码"
+                        fill
+                        unoptimized
+                        className="object-contain p-2.5"
+                        onError={() => setImageError(true)}
+                    />
                 ) : (
                     <>
                         <span
@@ -80,7 +92,7 @@ export function AdvisorQr({
                         <QrCorner style={cornerStyle({ right: cornerOffset, top: cornerOffset })} />
                         <QrCorner style={cornerStyle({ bottom: cornerOffset, left: cornerOffset })} />
                         {/* 未解锁：锁 + 即将解锁；已解锁但暂无真实二维码图片：时钟 + 即将开放 */}
-                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-brand-surface-warm/80 backdrop-blur-[2px]">
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-brand-surface-warm/90">
                             <span
                                 className={cn(
                                     "flex items-center justify-center rounded-full bg-white/95 text-brand-primary shadow-[0_6px_18px_-8px_rgba(0,38,62,0.35)] ring-1 ring-brand-azure/15",

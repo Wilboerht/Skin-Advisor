@@ -178,6 +178,9 @@ export function validateProductionEnv(): EnvValidationResult {
     if (!env.WECHAT_TOKEN?.trim()) {
         warnings.push("WECHAT_TOKEN 未配置：微信公众号 webhook 将返回 404");
     }
+    if (!env.ALERT_WEBHOOK_URL?.trim()) {
+        warnings.push("ALERT_WEBHOOK_URL 未配置：AI 与通知告警不会外发，仅保留在应用日志");
+    }
     if (
         env.ADMIN_SSO_ENABLED !== "true" &&
         env.ADMIN_LOCAL_LOGIN_ENABLED !== "true" &&

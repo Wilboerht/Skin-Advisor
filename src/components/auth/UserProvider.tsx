@@ -75,6 +75,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     // 会话代际：logout 自增，使登出前已发出的在途 loadUser 结果作废，
     // 防止其响应在登出后落地把用户态"复活"
     const sessionGenRef = useRef(0);
+    const disabledNoticeShownRef = useRef(false);
 
     const loadUser = useCallback(async () => {
         if (inflightRef.current) return inflightRef.current;
@@ -93,11 +94,22 @@ export function UserProvider({ children }: { children: ReactNode }) {
                         if (attempt === 1) continue;
                         return;
                     }
-                    const data = (await res.json()) as { user: User | null };
+                    const data = (await res.json()) as {
+                        user: User | null;
+                        accountDisabled?: boolean;
+                    };
                     const nextUser = data.user ?? null;
                     // 期间已登出（logout 使代际递增）：丢弃本次结果，不更新用户态
                     if (gen !== sessionGenRef.current) {
                         return;
+                    }
+                    if (data.accountDisabled) {
+                        if (!disabledNoticeShownRef.current) {
+                            disabledNoticeShownRef.current = true;
+                            toast.error("账号已被限制使用测肤功能，请联系客服");
+                        }
+                    } else if (nextUser) {
+                        disabledNoticeShownRef.current = false;
                     }
                     // 先同步 owner 标记，避免子组件 effect 先于 Provider effect 读取本地数据时
                     // 把本账号刚写入的照片/结果误判为“无主”而删除。
@@ -142,7 +154,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         } finally {
             inflightRef.current = null;
         }
-    }, []);
+    }, [toast]);
 
     // 共享设备账号隔离：账号变化（A→B、退出后登录、异常崩溃后 B 登录）时，
     // 立即清掉上一位用户的问卷/人脸/结果/同意记录，避免跨账号串数据。

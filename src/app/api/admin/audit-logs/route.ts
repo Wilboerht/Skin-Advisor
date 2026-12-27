@@ -7,15 +7,11 @@ import { Prisma } from "@prisma/client";
 import { logger } from "@/lib/logger";
 import { parseBeijingDate } from "@/lib/time";
 
-// 筛选器缓存 (5min TTL，actions/resources 几乎不变)
-let cachedFilters: { actions: string[]; resources: string[] } | null = null;
-let cacheTimestamp = 0;
-const FILTERS_CACHE_TTL = 5 * 60 * 1000;
-
 // 审计详情中可能包含的 PII 字段。普通 admin 只保留操作上下文，
 // 防止通过审计详情绕过用户列表的 email/phone 脱敏策略。
+// 说明：不再屏蔽通用 "name"（产品名/规则名/操作人显示名均非 C 端 PII），避免普通管理员无法识别操作对象。
 const SENSITIVE_DETAIL_KEYS = new Set([
-    "email", "name", "username", "phone", "phonenumber", "mobile",
+    "email", "username", "phone", "phonenumber", "mobile",
     "ip", "ipaddress", "useragent", "password", "token", "accesstoken",
     "refreshtoken", "secret", "openid", "unionid", "address", "recipient",
 ]);
@@ -85,25 +81,32 @@ export const GET = withAdminAuth(async (request, { admin }) => {
             whereCondition.resource = resource;
         }
 
-        // Admin filter
-        if (adminId && adminId !== "all") {
+        const isSuperAdminRole = admin.role === "super_admin";
+
+        // Admin filter（普通管理员无管理员筛选能力，忽略该参数，避免通过 URL 越权探测）
+        if (adminId && adminId !== "all" && isSuperAdminRole) {
             whereCondition.adminId = adminId;
         }
 
         // Date range filter（与导出接口一致：按北京时间日界解析）
         if (startDate || endDate) {
             whereCondition.createdAt = {};
+            let startBound: Date | null = null;
             if (startDate) {
                 const d = parseBeijingDate(startDate);
                 if (!d) {
                     return NextResponse.json({ error: "Invalid startDate" }, { status: 400 });
                 }
+                startBound = d;
                 whereCondition.createdAt.gte = d;
             }
             if (endDate) {
                 const d = parseBeijingDate(endDate);
                 if (!d) {
                     return NextResponse.json({ error: "Invalid endDate" }, { status: 400 });
+                }
+                if (startBound && d.getTime() < startBound.getTime()) {
+                    return NextResponse.json({ error: "开始日期不能晚于结束日期" }, { status: 400 });
                 }
                 // 包含结束日全天（北京时间次日零点）
                 whereCondition.createdAt.lte = new Date(d.getTime() + 24 * 60 * 60 * 1000);
@@ -131,22 +134,14 @@ export const GET = withAdminAuth(async (request, { admin }) => {
             })
         ]);
 
-        // Get unique actions and resources for filter dropdowns (cached 5min)
-        if (!cachedFilters || Date.now() - cacheTimestamp > FILTERS_CACHE_TTL) {
-            const [actionsResult, resourcesResult] = await Promise.all([
-                prisma.adminAuditLog.findMany({ distinct: ['action'], select: { action: true } }),
-                prisma.adminAuditLog.findMany({ distinct: ['resource'], select: { resource: true } }),
-            ]);
-            cachedFilters = {
-                actions: actionsResult.map(a => a.action),
-                resources: resourcesResult.map(r => r.resource),
-            };
-            cacheTimestamp = Date.now();
-        }
+        // Get unique actions and resources for filter dropdowns（实时查询，避免新动作 5 分钟内不可见）
+        const [actionsResult, resourcesResult] = await Promise.all([
+            prisma.adminAuditLog.findMany({ distinct: ['action'], select: { action: true } }),
+            prisma.adminAuditLog.findMany({ distinct: ['resource'], select: { resource: true } }),
+        ]);
 
         // 非超管：脱敏 ip/userAgent 与 details 内的 PII，保留操作审计能力
-        const isSuperAdmin = admin.role === "super_admin";
-        const data = isSuperAdmin
+        const data = isSuperAdminRole
             ? logs
             : logs.map(log => ({
                 ...log,
@@ -160,8 +155,9 @@ export const GET = withAdminAuth(async (request, { admin }) => {
             data,
             filters: {
                 // 管理员筛选列表仅超管可见（与 /api/admin/admins 的 super_admin 限制一致）
-                admins: isSuperAdmin ? admins : [],
-                ...cachedFilters!,
+                admins: isSuperAdminRole ? admins : [],
+                actions: actionsResult.map(a => a.action),
+                resources: resourcesResult.map(r => r.resource),
             },
             pagination: {
                 page,

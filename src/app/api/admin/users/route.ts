@@ -10,6 +10,7 @@ import { logger } from "@/lib/logger";
 // PII 脱敏工具
 function maskEmail(email: string): string {
     const [local, domain] = email.split("@");
+    if (!domain) return "***";
     if (local.length <= 1) return `*@${domain}`;
     return `${local[0]}***@${domain}`;
 }
@@ -92,10 +93,13 @@ export const GET = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (re
                     avatarUrl: true,
                     role: true,
                     previousRole: true,
+                    localDisabled: true,
+                    mainStatusDisabled: true,
                     membershipLevel: true,
                     totalSpent: true,
                     gender: true,
                     dailyTestLimit: true,
+                    dailyTestLimitCustomized: true,
                     createdAt: true,
                     updatedAt: true,
                     _count: {

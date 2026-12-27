@@ -22,6 +22,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run colors:check
+      - run: npm run fonts:check
       - run: npm test
       # 防止只通过类型检查、但 Next 生产构建失败（新页面/客户端组件边界问题）。
       # CI 没有生产 env 文件；这里只提供构建期占位值，不连接数据库/AI/SSO。

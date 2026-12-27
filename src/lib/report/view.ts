@@ -207,6 +207,8 @@ export interface BuildReportViewInput {
     sessionId?: string;
     /** 历史报告缺少 result.analyzedAt 时的兜底时间（通常取 session.completedAt） */
     completedAt?: string;
+    /** 报告过期时间（ISO） */
+    expiresAt?: string;
 }
 
 export function buildReportSummaryCard({
@@ -248,8 +250,23 @@ export function buildReportSummaryCard({
     };
 }
 
-export function buildReportView({ result, faceAnalysis, sessionId, completedAt }: BuildReportViewInput): ReportView {
+function cleanLegacyList(value: unknown): string[] {
+    if (!Array.isArray(value)) return [];
+    return value
+        .filter((item): item is string => typeof item === "string")
+        .map((item) => item.trim())
+        .filter(Boolean);
+}
+
+export function buildReportView({ result, faceAnalysis, sessionId, completedAt, expiresAt }: BuildReportViewInput): ReportView {
     const reportV3 = result.reportV3;
+    const isV2Report = !!result.consultantReport?.overview?.trim();
+    const legacy = !isV2Report;
+    const legacyDetailsRaw = {
+        details: cleanLegacyList(result.analysis?.details),
+        lifestyleTips: cleanLegacyList(result.analysis?.lifestyleTips),
+    };
+    const hasLegacyDetails = legacy && (legacyDetailsRaw.details.length > 0 || legacyDetailsRaw.lifestyleTips.length > 0);
     const dimensions = buildDimensions(faceAnalysis);
     const findings = buildFindings(result, reportV3);
 
@@ -319,6 +336,7 @@ export function buildReportView({ result, faceAnalysis, sessionId, completedAt }
                 : (reportV3 ? 3 : result.consultantReport ? 2 : 1),
             viewVersion: REPORT_VIEW_VERSION,
             analyzedAt: result.analyzedAt || completedAt,
+            ...(expiresAt ? { expiresAt } : {}),
             dataSource: result.dataSource,
             nickname: result.nickname,
             persona: result.persona,
@@ -368,6 +386,7 @@ export function buildReportView({ result, faceAnalysis, sessionId, completedAt }
         products: buildProducts(result, reportV3),
         safety: reportV3?.safety ?? result.safetyNotes ?? null,
         next: reportV3?.next ?? buildNext(faceAnalysis),
-        legacy: !reportV3,
+        legacy,
+        ...(hasLegacyDetails ? { legacyDetails: legacyDetailsRaw } : {}),
     };
 }

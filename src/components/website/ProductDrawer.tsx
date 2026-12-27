@@ -14,7 +14,7 @@ import { m, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, ShoppingBag, X } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
 import { XiaohongshuLink } from "@/components/website/XiaohongshuLink";
-import { getPlatformIcon } from "./PlatformIcons";
+import { PlatformIcon } from "./PlatformIcons";
 
 interface PurchaseLink {
   id: string;
@@ -58,32 +58,6 @@ interface ProductDrawerProps {
   onPurchaseClick?: (link: PurchaseLink) => void;
 }
 
-/** 平台图标组件 */
-export function PlatformIcon({ platform }: { platform: string }) {
-  const p = platform.trim();
-  if (p.includes("微信小店") || p.toLowerCase().includes("wechat")) {
-    return <>{getPlatformIcon("wechat-shop")}</>;
-  }
-  if (p.includes("天猫") || p.toLowerCase().includes("tmall")) {
-    return <>{getPlatformIcon("tmall")}</>;
-  }
-  if (
-    p.includes("小红书") ||
-    p.toLowerCase().includes("xiaohongshu") ||
-    p.toLowerCase().includes("xhs")
-  ) {
-    return <>{getPlatformIcon("xiaohongshu")}</>;
-  }
-  if (
-    p.includes("抖音") ||
-    p.toLowerCase().includes("douyin") ||
-    p.toLowerCase().includes("tiktok")
-  ) {
-    return <>{getPlatformIcon("douyin")}</>;
-  }
-  return <ShoppingBag className="h-4 w-4" />;
-}
-
 /**
  * 产品详情抽屉
  * - 移动端：底部抽屉（圆角顶部 + 标题栏 + 滚动内容 + 吸底操作区）
@@ -104,7 +78,13 @@ export function ProductDrawer({
   const reduceMotion = usePrefersReducedMotion();
   const isCompact = useMediaQuery("(max-width: 1023.98px)");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [imageError, setImageError] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  // 切换产品/图片或重新打开时重置加载失败状态，失败后回退到「暂无图片」占位避免破图
+  useEffect(() => {
+    setImageError(false);
+  }, [product?.id, currentImageIndex, isOpen]);
 
   useBodyScrollLock({ enabled: isOpen && Boolean(product), iosSafe: true });
   const dialogRef = useFocusTrap<HTMLDivElement>(isOpen && mounted && Boolean(product), onClose);
@@ -156,7 +136,7 @@ export function ProductDrawer({
           )}
           onClick={onClose}
         >
-          <div className="absolute inset-0 bg-[#F4F1E7]/70 backdrop-blur-md lg:bg-black/20 lg:backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-[#F4F1E7]/85 lg:bg-black/20 lg:backdrop-blur-sm" />
 
           <m.div
             ref={dialogRef}
@@ -211,7 +191,7 @@ export function ProductDrawer({
                 {/* 产品图片 */}
                 <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-[18px] bg-brand-surface-warm/60">
                   <AnimatePresence mode="wait">
-                    {product.images[currentImageIndex] ? (
+                    {product.images[currentImageIndex] && !imageError ? (
                       <m.div
                         key={currentImageIndex}
                         initial={{ opacity: 0 }}
@@ -224,7 +204,7 @@ export function ProductDrawer({
                           src={product.images[currentImageIndex].url}
                           alt={product.images[currentImageIndex].alt || product.name}
                           fill
-                          className={imageFit === "contain" ? "object-contain" : "object-cover"}
+                          className={imageFit === "contain" ? "object-contain p-4" : "object-cover"}
                           sizes="(max-width: 1024px) 100vw, 40vw"
                           quality={90}
                           priority
@@ -232,6 +212,7 @@ export function ProductDrawer({
                             product.images[currentImageIndex].url.startsWith("/") ||
                             product.images[currentImageIndex].url.startsWith("https://")
                           }
+                          onError={() => setImageError(true)}
                         />
                       </m.div>
                     ) : (
@@ -248,7 +229,7 @@ export function ProductDrawer({
                         type="button"
                         onClick={handlePrevImage}
                         aria-label="上一张图片"
-                        className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.12)] backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 cursor-pointer"
+                        className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.12)] transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 cursor-pointer"
                       >
                         <ChevronLeft className="h-4 w-4" strokeWidth={1.8} />
                       </button>
@@ -256,7 +237,7 @@ export function ProductDrawer({
                         type="button"
                         onClick={handleNextImage}
                         aria-label="下一张图片"
-                        className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.12)] backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 cursor-pointer"
+                        className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-brand-charcoal shadow-[0_1px_3px_rgba(23,62,85,0.12)] transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 cursor-pointer"
                       >
                         <ChevronRight className="h-4 w-4" strokeWidth={1.8} />
                       </button>

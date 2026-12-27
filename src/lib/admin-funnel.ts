@@ -4,6 +4,7 @@ import {
   resolveAdvisorAnalyticsWindow,
   type AdvisorAnalyticsDays,
 } from "@/lib/admin-analytics-window";
+import { bumpSharedCacheVersion, getSharedCacheVersion } from "@/lib/shared-cache";
 
 export const ADMIN_FUNNEL_DAYS = 30;
 
@@ -28,9 +29,10 @@ export interface AdminFunnelSummary {
 }
 
 const CACHE_TTL_MS = 30_000;
+const CACHE_NAMESPACE = "admin-funnel";
 const cache = new Map<
   string,
-  { value: AdminFunnelCounts; expiresAt: number }
+  { value: AdminFunnelCounts; expiresAt: number; version: number }
 >();
 const inflight = new Map<string, Promise<AdminFunnelCounts>>();
 
@@ -38,6 +40,7 @@ const inflight = new Map<string, Promise<AdminFunnelCounts>>();
 export function invalidateAdminFunnelCache(): void {
   cache.clear();
   inflight.clear();
+  void bumpSharedCacheVersion(CACHE_NAMESPACE);
 }
 
 export async function getAdminFunnelCounts(
@@ -51,16 +54,17 @@ export async function getAdminFunnelCounts(
     options.offsetDays ?? 0,
   );
   const key = advisorAnalyticsWindowKey(window.days, window.offsetDays);
+  const version = await getSharedCacheVersion(CACHE_NAMESPACE);
 
   const cached = cache.get(key);
-  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  if (cached && cached.expiresAt > Date.now() && cached.version === version) return cached.value;
 
   const pending = inflight.get(key);
   if (pending) return pending;
 
   const task = loadAdminFunnelCounts(window.from, window.to)
     .then((value) => {
-      cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+      cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS, version });
       if (cache.size > 20) {
         const oldest = cache.keys().next().value;
         if (oldest) cache.delete(oldest);

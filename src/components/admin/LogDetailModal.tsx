@@ -65,14 +65,28 @@ export function LogDetailModal({ isOpen, onClose, log }: LogDetailModalProps) {
         const details = log.details;
         if (!details) return null;
 
+        const prevCandidate =
+            details.prev !== undefined
+                ? details.prev
+                : details.previous !== undefined
+                  ? details.previous
+                  : details.before;
+        const nextCandidate =
+            details.next !== undefined
+                ? details.next
+                : details.current !== undefined
+                  ? details.current
+                  : details.after;
         if (
-            details.prev &&
-            details.next &&
-            typeof details.prev === "object" &&
-            typeof details.next === "object"
+            prevCandidate &&
+            nextCandidate &&
+            typeof prevCandidate === "object" &&
+            typeof nextCandidate === "object" &&
+            !Array.isArray(prevCandidate) &&
+            !Array.isArray(nextCandidate)
         ) {
-            const prevObj = details.prev as Record<string, unknown>;
-            const nextObj = details.next as Record<string, unknown>;
+            const prevObj = prevCandidate as Record<string, unknown>;
+            const nextObj = nextCandidate as Record<string, unknown>;
             const keys = Array.from(
                 new Set([...Object.keys(prevObj), ...Object.keys(nextObj)]),
             );

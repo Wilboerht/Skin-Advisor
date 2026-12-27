@@ -47,9 +47,12 @@ describe("validateSpentDraft", () => {
         expect(validateSpentDraft({ ...base, amountClaimed: "abc" })).toMatch(/格式/);
     });
 
-    it("金额边界与小数通过", () => {
+    it("金额边界通过，小数被拒绝（与主站整数 schema 对齐）", () => {
         expect(validateSpentDraft({ ...base, amountClaimed: "1" })).toBeNull();
-        expect(validateSpentDraft({ ...base, amountClaimed: "1280.5" })).toBeNull();
+        expect(validateSpentDraft({ ...base, amountClaimed: "1280" })).toBeNull();
+        expect(validateSpentDraft({ ...base, amountClaimed: "1280.5" })).toBe(
+            "消费金额需为整数（元）"
+        );
         expect(validateSpentDraft({ ...base, amountClaimed: String(MAX_AMOUNT) })).toBeNull();
     });
 });

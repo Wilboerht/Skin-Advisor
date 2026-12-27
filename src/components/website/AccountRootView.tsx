@@ -13,6 +13,7 @@ import { PhoneSection } from "@/components/website/account-sections/PhoneSection
 import { NicknameSection } from "@/components/website/account-sections/NicknameSection";
 import { GenderSection } from "@/components/website/account-sections/GenderSection";
 import { BirthdaySection } from "@/components/website/account-sections/BirthdaySection";
+import { NotificationSection } from "@/components/website/account-sections/NotificationSection";
 import { PanelShell } from "@/components/website/user-center/PanelShell";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { uploadImage } from "@/lib/upload-client";
@@ -95,7 +96,8 @@ export type ProfileSubView =
   | "birthday"
   | "address"
   | "phone"
-  | "password";
+  | "password"
+  | "notifications";
 
 interface AccountRootViewProps {
   user: User;
@@ -659,6 +661,12 @@ export function AccountRootView({
                 onCancel={() => changeSubView("main")}
               />
             )}
+            {subView === "notifications" && (
+              <NotificationSection
+                onSessionExpired={handleSessionExpired}
+                onCancel={() => changeSubView("main")}
+              />
+            )}
           </motion.div>
         ) : (
         <motion.div
@@ -861,6 +869,33 @@ export function AccountRootView({
             </button>
           </div>
 
+            </div>
+          </section>
+
+          <section>
+            <h3 className="mb-2 px-4 text-[12.5px] font-normal tracking-[0.02em] text-brand-ink-soft">
+              通知设置
+            </h3>
+            <div className="flex flex-col gap-0.5 rounded-[24px] bg-brand-surface-warm/70 p-1">
+              <div className="group rounded-[18px] transition-colors">
+                <button
+                  type="button"
+                  onClick={() => changeSubView("notifications")}
+                  className="flex w-full items-center justify-between gap-3 rounded-[18px] px-3 py-3.5 text-left transition-colors hover:bg-white/45 active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                >
+                  <div className="flex min-w-0 items-center gap-3 md:gap-6">
+                    <div className="w-[4.5rem] shrink-0 md:w-20">
+                      <p className="text-left text-[13.5px] font-light tracking-[0.02em] text-brand-ink-soft">通知偏好</p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-medium text-brand-charcoal">管理</p>
+                    </div>
+                  </div>
+                  <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
+                    <ChevronRight className="size-3.5" strokeWidth={1.8} />
+                  </span>
+                </button>
+              </div>
             </div>
           </section>
 

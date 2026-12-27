@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionUser, isSubsiteAccountDisabled } from "@/lib/sso-auth";
 import { accountDisabledResponse } from "@/lib/api-response";
+import { enforceDataConsent } from "@/lib/consent-guard";
 import { normalizeAnalysisResult } from "@/lib/analysis-result";
 import { normalizeImagePath } from "@/types/product";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
@@ -32,6 +33,8 @@ export async function GET(request: NextRequest) {
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return NextResponse.json({ error: "请先登录" }, { status: 401 });
         }
+        const consentError = await enforceDataConsent(user.id);
+        if (consentError) return consentError;
 
         const ip = getClientIP(request);
         const limit = await rateLimit(`product-feedback-pending-${user.id}-${ip}`, "default", {
@@ -89,6 +92,18 @@ export async function GET(request: NextRequest) {
                 if (items.length >= MAX_ITEMS) break;
             }
             if (items.length >= MAX_ITEMS) break;
+        }
+
+        // 已下架/删除的产品不再展示在待反馈列表，避免用户提交时 404
+        if (items.length > 0 && prisma.product) {
+            const activeProducts = await prisma.product.findMany({
+                where: { id: { in: items.map((item) => item.productId) }, active: true },
+                select: { id: true },
+            });
+            const activeIds = new Set(activeProducts.map((product) => product.id));
+            return NextResponse.json({
+                items: items.filter((item) => activeIds.has(item.productId)),
+            });
         }
 
         return NextResponse.json({ items });

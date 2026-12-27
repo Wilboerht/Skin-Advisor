@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { startOfTodayShanghai } from "@/lib/time";
 import { logger } from "@/lib/logger";
+import { bumpSharedCacheVersion, getSharedCacheVersion } from "@/lib/shared-cache";
 
 export interface AdminDashboardOverview {
     totalUsers: number;
@@ -68,19 +69,41 @@ function getSkinTypeColor(type: string): string {
 }
 
 const STATS_CACHE_TTL_MS = 30_000;
-let statsCache: { value: AdminDashboardStats; expiresAt: number } | null = null;
+const STATS_CACHE_NAMESPACE = "admin-stats";
+let statsCache: { value: AdminDashboardStats; expiresAt: number; version: number } | null = null;
 let statsInflight: Promise<AdminDashboardStats> | null = null;
+let statsGeneration = 0;
+
+/** 管理端用户/产品变更后立即失效（本地 + 共享版本号通知其他实例） */
+export function invalidateAdvisorDashboardStatsCache(): void {
+    statsGeneration += 1;
+    statsCache = null;
+    statsInflight = null;
+    void bumpSharedCacheVersion(STATS_CACHE_NAMESPACE);
+}
 
 /**
  * 子站管理端仪表盘统计（admin stats 路由与主站控制中台内部接口共用）。
- * 30 秒进程内缓存 + 并发防击穿，避免每次刷新都重复全表聚合。
+ * 30 秒缓存 + 并发防击穿 + 共享版本号失效，避免每次刷新都重复全表聚合。
  */
-export async function getAdvisorDashboardStats(): Promise<AdminDashboardStats> {
-    if (statsCache && statsCache.expiresAt > Date.now()) return statsCache.value;
+export async function getAdvisorDashboardStats(options: { fresh?: boolean } = {}): Promise<AdminDashboardStats> {
+    if (options.fresh) {
+        statsGeneration += 1;
+        statsCache = null;
+        statsInflight = null;
+        void bumpSharedCacheVersion(STATS_CACHE_NAMESPACE);
+    }
+    const version = await getSharedCacheVersion(STATS_CACHE_NAMESPACE);
+    if (statsCache && statsCache.expiresAt > Date.now() && statsCache.version === version) {
+        return statsCache.value;
+    }
     if (!statsInflight) {
+        const currentGeneration = statsGeneration;
         statsInflight = loadAdvisorDashboardStats()
             .then((value) => {
-                statsCache = { value, expiresAt: Date.now() + STATS_CACHE_TTL_MS };
+                if (currentGeneration === statsGeneration) {
+                    statsCache = { value, expiresAt: Date.now() + STATS_CACHE_TTL_MS, version };
+                }
                 return value;
             })
             .finally(() => {

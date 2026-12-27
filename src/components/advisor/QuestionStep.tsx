@@ -16,13 +16,6 @@ interface QuestionStepProps {
   totalSteps: number;
 }
 
-const SENSITIVE_FIELDS = [
-  "pregnancy",
-  "menstrualCycle",
-  "medicalBeauty",
-  "allergies",
-];
-
 export function QuestionStep({
   question,
   selectedValue,
@@ -71,16 +64,6 @@ export function QuestionStep({
         {question.subtext && (
           <p className="text-sm text-muted-foreground pc:text-xl pc:text-muted-foreground">
             {question.subtext}
-          </p>
-        )}
-
-        {currentStep === 1 && (
-          <p className="text-xs text-muted-foreground pc:hidden">预计约 2 分钟完成</p>
-        )}
-
-        {SENSITIVE_FIELDS.includes(question.fieldName) && (
-          <p className="text-xs text-muted-foreground pc:hidden">
-            该信息仅用于安全筛查与方案避雷，不会在报告中公开展示。
           </p>
         )}
       </div>

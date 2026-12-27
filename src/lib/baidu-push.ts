@@ -4,7 +4,7 @@
  *
  * 使用方式:
  *   - 首次提交: npx tsx scripts/baidu-push.ts
- *   - 定时推送: 在百度站长平台设置 Cron: GET /api/baidu-push?token=xxx
+ *   - 定时推送: GET /api/baidu-push，请求头 Authorization: Bearer <CRON_SECRET>
  */
 
 const BAIDU_PUSH_URL = "http://data.zz.baidu.com";
@@ -30,6 +30,7 @@ export async function pushUrlsToBaidu(
     method: "POST",
     headers: { "Content-Type": "text/plain" },
     body,
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!response.ok) {

@@ -9,6 +9,7 @@
 | v1.4 | 2026-02 | 日记页新增测肤记录模态框：抽共享组件 TestHistoryList 复用 /api/advisor/history，/profile 区块保留 |
 | v1.5 | 2026-02 | 日记历史区升级为时间线视图：合并测肤事件、替换原倒序列表、不显示空日期、近 30 天 + 加载更早、藏青细线左轴 |
 | v1.6 | 2026-02 | 登录链路修复：SSO 跳转壳加 8s 超时逃生出口；AuthUrlDetector 上移至根 layout 全局生效；"我的"登录后回跳 /profile；AuthModal 双 dialog 改断点条件渲染 |
+| v1.7 | 2026-12 | 常见问题改为全局 FAQ 抽屉：移除 /faq 静态页及 sitemap/baidu-push/public-paths/proxy/llms.txt 引用；旧链接 /faq 308 → /?faq=1 自动打开抽屉，首页/流程页/报告菜单统一走全局入口 |
 
 ## 1. 背景与问题
 
@@ -35,7 +36,7 @@
 2. **首页改版**：主视觉卡 + 派系卡片墙 + 活动胶囊入口 + FAQ 模态框入口
 3. **新建护肤日记页**（/diary）：每日打卡 + 测肤趋势
 4. **移除顶部导航栏**：所有内容页（测评流程页除外，见 3.2）
-5. **FAQ 模态框化**：FAQ 内容改为首页触发的模态框；`/faq` 静态页保留（仅作 SEO 入口，见 4.4）
+5. **FAQ 全局抽屉化**：FAQ 内容改为全局「常见问题」抽屉（首页、流程页、报告菜单统一入口）；`/faq` 静态页已移除，旧链接 308 到 `/?faq=1` 并自动打开抽屉（见 4.4）
 
 ### 3.2 不做（Out of Scope）
 
@@ -45,7 +46,6 @@
 - 管理后台（/admin）不动
 - "测肤有礼"活动不进入 Dock，保留首页胶囊入口
 - "探索旎柏"外链从导航中移除（可在后续版本并入"我的"页面）
-- **`/faq` 路由不删除**：sitemap.ts、robots.ts、baidu-push.ts、proxy.ts 中的相关条目全部保持现状（SEO 基础设施不动）
 
 ## 4. 详细设计
 
@@ -182,15 +182,16 @@ model DiaryEntry {
 
 未登录访问 /diary：页面正常渲染，打卡区和趋势区显示"登录后记录你的护肤日记"引导卡 + 登录按钮。
 
-### 4.4 FAQ 模态框（v1.1 新增）
+### 4.4 FAQ 全局抽屉（v1.1 新增，v1.7 调整）
 
-**背景**：FAQ 从独立页面改为首页触发的模态框，为 Dock 四 tab 结构让位；但 `/faq` 静态页保留——它带 `FAQPageSchema` 结构化数据（搜索富摘要）、canonical，且已被 sitemap.ts / robots.ts（5 条 allow 规则）/ baidu-push.ts / proxy.ts 引用，删除代价大、SEO 损失明确。
+**背景**：FAQ 从独立页面改为全局「常见问题」抽屉，为 Dock 四 tab 结构让位；v1.7 起不再保留 `/faq` 静态页，旧链接通过 308 重定向到首页并自动唤起抽屉。
 
 **方案**
-- FAQ 数据抽离：`src/app/faq/page.tsx` 中的 `faqs` 数组抽到共享文件（如 `src/lib/faq-data.ts`），页面与模态框共用同一份数据源，单点维护
-- `FaqModal` 组件：复用现有模态框体系（焦点圈定 useFocusTrap、滚动锁 useBodyScrollLock、Esc 关闭，参考 AuthModal/GiftModal 模式），内容区可滚动，手风琴展开样式与原 `<details>` 列表一致
-- 触发入口：首页 FAQ 描边文字链（见 4.2 第 4 项）
-- `/faq` 静态页：保留路由与全部 SEO 元数据不动，仅从站内导航/页脚入口中移除（现状页脚本就无 FAQ 链接，顶栏菜单将整体废弃，无额外摘除工作）
+- FAQ 数据源：`src/lib/faq-data.ts` 单点维护，`FaqModal` 直接读取
+- 全局抽屉体系：`FaqModalContext` 提供 `openFaq/closeFaq/isOpen`，`FaqModalGate` 懒挂载 `FaqModal` 于根 layout，`FaqUrlDetector` 监听 `?faq=1` 自动打开并清理 URL（与 LegalDocModalContext/Gate 同构）
+- 触发入口：首页顶栏/页脚、流程页 `FlowChrome`、报告页 `ReportTopBar` 菜单统一通过 `useFaqModal().openFaq()` 打开
+- 旧路由兼容：`next.config.ts` 配置 `/faq` → `/?faq=1` 308 重定向，匿名访问也能落到首页并打开抽屉；`/faq` 页面文件已删除
+- 引用清理：`sitemap.ts`、`baidu-push.ts`、`public-paths.ts`、`proxy.ts` 缓存前缀、`public/llms.txt` 中不再包含 `/faq`；`FAQPageSchema` 历史组件保留但不再有静态页消费
 
 ## 5. 非功能需求
 
@@ -205,7 +206,7 @@ model DiaryEntry {
 2. 测评流程页（问卷/扫脸/结果/报告）无 Dock、无顶部栏，与现状完全一致（含结果详情页的深色顶栏引用不受影响）；/admin 与 /login、/register 等认证页同样无 Dock、行为不变
 3. 首页首屏可见藏青主视觉卡，点击可进入测评流程
 4. 派系墙 8 张卡片可正常跳转详情页，移动端可横滑
-5. 首页 FAQ 入口可打开模态框，内容与 /faq 页一致（共用数据源）；直接访问 /faq 静态页仍正常渲染且 SEO 元数据完整
+5. 首页/流程页/报告菜单的常见问题入口均可打开全局 FAQ 抽屉；直接访问旧链接 `/faq` 308 跳转到 `/?faq=1` 并自动打开抽屉（无独立静态页）
 6. /diary 未登录显示引导；登录后可打卡、当日重复打卡为更新而非报错（以客户端本地日期为"当日"判据）
 7. 趋势区在测肤记录 ≥2 次时显示折线，否则显示引导文案；趋势区"测肤记录"按钮可打开记录模态框，列表与 /profile 数据一致，点击可进报告详情；/profile 原测肤记录区块功能不变
 8. /diary 历史区为时间线视图：日记与测肤事件按日合并倒序、今天置顶（含未打卡引导）、空日期不渲染、首屏近 30 天可"加载更早"、测肤条目可跳报告详情

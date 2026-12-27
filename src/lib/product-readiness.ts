@@ -14,7 +14,16 @@ function hasNonEmptyArray(value: unknown): boolean {
 }
 
 function hasReasonEntries(value: unknown): boolean {
-    return Boolean(value) && typeof value === "object" && Object.keys(value as Record<string, unknown>).length > 0;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    return Object.values(value as Record<string, unknown>).some((entry) => {
+        if (typeof entry === "string") return entry.trim().length > 0;
+        if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+            return Object.values(entry as Record<string, unknown>).some(
+                (season) => typeof season === "string" && season.trim().length > 0
+            );
+        }
+        return false;
+    });
 }
 
 export function needsRecommendationConfig(product: ProductReadinessInput): boolean {

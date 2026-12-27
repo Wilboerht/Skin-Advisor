@@ -13,13 +13,11 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, Globe, Link2, QrCode, ScanLine } from "lucide-react";
 import { shouldShowPcGate } from "@/lib/pc-gate";
-import { createReportQrDataUrl } from "@/lib/report-qr";
 import BorderGlow from "@/components/website/BorderGlow";
 
 const SideRays = dynamic(() => import("@/components/website/SideRays"), { ssr: false });
 
-const MINIPROGRAM_QR_SRC =
-    process.env.NEXT_PUBLIC_MINIPROGRAM_QR_SRC || "/images/miniprogram-qr.png";
+const MINIPROGRAM_QR_SRC = process.env.NEXT_PUBLIC_MINIPROGRAM_QR_SRC || "";
 
 const subscribeNoop = () => () => {};
 const getServerSnapshot = () => false;
@@ -109,17 +107,25 @@ export function PcGuide() {
         let cancelled = false;
         setSiteHost(window.location.host);
 
-        const probe = new window.Image();
-        probe.onload = () => {
-            if (!cancelled) setMpQrStatus("ready");
-        };
-        probe.onerror = () => {
-            if (!cancelled) setMpQrStatus("missing");
-        };
-        probe.src = MINIPROGRAM_QR_SRC;
+        let probe: HTMLImageElement | null = null;
+        if (MINIPROGRAM_QR_SRC) {
+            probe = new window.Image();
+            probe.onload = () => {
+                if (!cancelled) setMpQrStatus("ready");
+            };
+            probe.onerror = () => {
+                if (!cancelled) setMpQrStatus("missing");
+            };
+            probe.src = MINIPROGRAM_QR_SRC;
+        } else {
+            setMpQrStatus("missing");
+        }
 
         const targetUrl = `${window.location.origin}${window.location.pathname}${window.location.search}`;
-        createReportQrDataUrl(targetUrl, { margin: 0, errorCorrectionLevel: "H" })
+        void import("@/lib/report-qr")
+            .then(({ createReportQrDataUrl }) =>
+                createReportQrDataUrl(targetUrl, { margin: 0, errorCorrectionLevel: "H" }),
+            )
             .then((dataUrl) => {
                 if (!cancelled) setSiteQr(dataUrl);
             })
@@ -127,8 +133,10 @@ export function PcGuide() {
 
         return () => {
             cancelled = true;
-            probe.onload = null;
-            probe.onerror = null;
+            if (probe) {
+                probe.onload = null;
+                probe.onerror = null;
+            }
         };
     }, [pathname]);
 

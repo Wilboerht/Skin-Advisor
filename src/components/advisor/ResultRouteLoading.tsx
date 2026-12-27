@@ -8,5 +8,9 @@ import { PageLoadingScreen } from "@/components/ui/PageLoader";
  * 不再展示与结果页版式耦合的骨架占位，避免加载态与真实页面之间产生割裂感。
  */
 export function ResultRouteLoading() {
-    return <PageLoadingScreen />;
+    return (
+        <div className="result-system-font-scope">
+            <PageLoadingScreen />
+        </div>
+    );
 }

@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 import { redirect } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import AdminSidebar from "@/components/admin/AdminSidebar";
-import { ToastProvider } from "@/components/ui/Toast";
 
 import { verifyAdminSession } from "@/lib/admin-auth";
+import { getAdminTotpEnforcementDate } from "@/lib/admin-policy";
 
 export default async function AdminDashboardLayout({
     children,
@@ -27,8 +27,22 @@ export default async function AdminDashboardLayout({
         redirect("/admin/login");
     }
 
+    const totpDeadline = getAdminTotpEnforcementDate();
+    // eslint-disable-next-line react-hooks/purity
+    const nowMs = Date.now();
+    const showTotpWarning =
+        admin.authSource === "sso" &&
+        admin.mainTotpEnabled === false &&
+        totpDeadline !== null &&
+        totpDeadline.getTime() > nowMs;
+    const totpDeadlineLabel = totpDeadline
+        ? totpDeadline.toLocaleDateString("zh-CN", { timeZone: "Asia/Shanghai" })
+        : "";
+    const mainAdminBase = (
+        process.env.NEXT_PUBLIC_MAIN_ADMIN_URL || "https://nihplod.cn/admin"
+    ).replace(/\/+$/, "");
+
     return (
-        <ToastProvider>
             <div className="flex h-screen bg-card text-foreground font-sans">
                 <a
                     href="#admin-main-content"
@@ -42,13 +56,12 @@ export default async function AdminDashboardLayout({
                     className="flex-1 overflow-y-auto px-4 pb-6 pt-20 sm:px-6 lg:pb-8 lg:pr-8 lg:pt-6 md:pt-6"
                 >
                     <div className="mx-auto w-full max-w-7xl">
-                        {admin.authSource === "sso" &&
-                            admin.mainTotpEnabled === false && (
+                        {showTotpWarning && (
                                 <div className="mb-4 rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-sm text-brand-bronze-dark">
-                                    您尚未开启 NIHPLOD 主站二次验证，2027-11-01
+                                    您尚未开启 NIHPLOD 主站二次验证，{totpDeadlineLabel}
                                     后将无法访问测肤后台。
                                     <a
-                                        href="https://nihplod.cn/admin/settings/totp"
+                                        href={`${mainAdminBase}/settings/totp`}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="ml-1 font-medium underline underline-offset-2"
@@ -69,6 +82,5 @@ export default async function AdminDashboardLayout({
                     </div>
                 </main>
             </div>
-        </ToastProvider>
     );
 }

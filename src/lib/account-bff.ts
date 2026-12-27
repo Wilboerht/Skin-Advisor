@@ -7,7 +7,7 @@
 import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { decodeJwt } from "jose";
-import { getAccessToken, refreshSessionFromCookie, ssoVerifier, hasSsoSessionCookies } from "@/lib/sso-auth";
+import { getAccessToken, refreshSessionFromCookie, ssoVerifier, mpVerifier, hasSsoSessionCookies } from "@/lib/sso-auth";
 import { SSO_SERVER_BASE_URL } from "@/lib/sso-config";
 import { callOfficialApi } from "@/lib/official-api";
 import { getClientIP } from "@/lib/ratelimit";
@@ -205,8 +205,16 @@ export async function resolveOfficialAccessToken(
     const authHeader = req?.headers.get("authorization") || "";
     const token = await getAccessToken(req);
     if (token) {
-        const payload = await ssoVerifier.verify(token);
+        const payload = await ssoVerifier.verify(token).catch(() => null);
         if (payload?.sub) return token;
+        // 小程序 Bearer：audience 为小程序 public client，由 mpVerifier 验签；
+        // 验证通过且 sub 与当前本地用户一致才放行（防止串号）。
+        const mpPayload = await mpVerifier.verify(token).catch(() => null);
+        if (mpPayload?.sub) {
+            const id = String(mpPayload.sub);
+            if (expectedUserId && !userTokenMatchesUser(token, expectedUserId)) return null;
+            return id ? token : null;
+        }
 
         // Bearer 通道（小程序/服务端）：验证失败直接拒绝，禁止回退浏览器 Cookie，
         // 否则调用方可能借用同浏览器中另一账号的官网登录态。

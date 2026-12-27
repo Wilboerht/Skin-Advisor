@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
         if (!result.ok || !responseData.success) {
             return NextResponse.json(
                 { success: false, error: responseData.error || { code: ErrorCode.UPSTREAM_ERROR, message: "验证码发送未成功" } },
-                { status: result.status || 400 }
+                { status: !result.ok ? result.status : 502 }
             );
         }
 

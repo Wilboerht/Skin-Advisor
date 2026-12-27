@@ -20,18 +20,25 @@ import {
     BarChart3,
     LayoutDashboard,
     Filter,
+    BellRing,
+    MessageSquare,
+    UserX,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
 
 const BASE_MENU_ITEMS = [
     { href: "/admin", label: "仪表盘", icon: LayoutDashboard },
     { href: "/admin/funnel", label: "转化漏斗", icon: Filter },
     { href: "/admin/products", label: "产品管理", icon: Package },
+    { href: "/admin/feedback", label: "商品反馈", icon: MessageSquare },
     { href: "/admin/recommendation-rules", label: "推荐规则", icon: Wand2 },
     { href: "/admin/ai-costs", label: "AI成本", icon: BarChart3 },
     { href: "/admin/report-quality", label: "报告质量", icon: Activity },
     { href: "/admin/users", label: "用户管理", icon: Users },
+    { href: "/admin/deleted-users", label: "已删除用户", icon: UserX },
+    { href: "/admin/notifications", label: "通知运维", icon: BellRing },
     { href: "/admin/audit-logs", label: "安全审计", icon: Shield },
     { href: "/admin/exports", label: "数据导出", icon: Download },
 ];
@@ -49,7 +56,9 @@ export default function AdminSidebar() {
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [admin, setAdmin] = useState<AdminMe | null>(null);
+    const [loggingOut, setLoggingOut] = useState(false);
     const isMobile = useIsMobile();
+    const toast = useToast();
 
     useEffect(() => {
         // 移动端点击导航后自动收起侧栏
@@ -82,14 +91,21 @@ export default function AdminSidebar() {
     const menuItems = BASE_MENU_ITEMS;
 
     const handleLogout = async () => {
+        if (loggingOut) return;
+        setLoggingOut(true);
         try {
             const res = await fetch("/api/admin/auth/logout", {
                 method: "POST",
             });
-            if (!res.ok) throw new Error("Logout failed");
+            if (!res.ok) {
+                const payload = await res.json().catch(() => null) as { error?: string } | null;
+                throw new Error(payload?.error || "退出登录失败，请稍后重试");
+            }
             router.push("/admin/login");
-        } catch {
-            // silently handle
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "退出登录失败，请稍后重试");
+        } finally {
+            setLoggingOut(false);
         }
     };
 
@@ -104,7 +120,7 @@ export default function AdminSidebar() {
 
     return (
         <>
-            <header className="fixed inset-x-0 top-0 z-[60] flex h-14 items-center gap-3 border-b border-border/80 bg-card/95 px-4 backdrop-blur md:hidden">
+            <header className="fixed inset-x-0 top-0 z-[60] flex h-14 items-center gap-3 border-b border-border/80 bg-card/95 px-4 md:hidden">
                 <button
                     className="-ml-2 flex h-11 w-11 items-center justify-center rounded-lg text-foreground/75 transition-colors hover:bg-brand-charcoal/[0.05] hover:text-foreground"
                     onClick={() => setMobileOpen(!mobileOpen)}
@@ -268,9 +284,10 @@ export default function AdminSidebar() {
                     <button
                         type="button"
                         onClick={handleLogout}
+                        disabled={loggingOut}
                         aria-label={collapsed ? "退出登录" : undefined}
                         className={cn(
-                            "flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground/75 hover:bg-brand-charcoal/[0.05] hover:text-brand-danger-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                            "flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground/75 hover:bg-brand-charcoal/[0.05] hover:text-brand-danger-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60",
                             collapsed ? "justify-center" : "",
                         )}
                         title={collapsed ? "退出登录" : undefined}
@@ -281,7 +298,7 @@ export default function AdminSidebar() {
                                 collapsed ? "mr-0" : "mr-3",
                             )}
                         />
-                        {!collapsed && <span>退出登录</span>}
+                        {!collapsed && <span>{loggingOut ? "退出中..." : "退出登录"}</span>}
                     </button>
                 </div>
             </div>

@@ -1,10 +1,7 @@
-/**
- * GET /api/internal/retest-due 测试
- * 覆盖：鉴权失败 401（不做限流）、限流 429、30 天 CST 窗口筛选（含空值/过新/过旧）。
- * 窗口动态构造（相对"今天"），避免固定日期随时钟漂移失效。
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextRequest } from "next/server";
+import { GET } from "../retest-due/route";
+import { RETEST_INTERVAL_DAYS } from "@/lib/retest-policy";
 
 const mocks = vi.hoisted(() => ({
   authorizeInternalRequest: vi.fn(),
@@ -23,15 +20,11 @@ vi.mock("@/lib/ratelimit", () => ({
   getClientIP: mocks.getClientIP,
 }));
 vi.mock("@/lib/prisma", () => ({
-  default: {
-    $queryRaw: mocks.queryRaw,
-  },
+  default: { $queryRaw: mocks.queryRaw },
 }));
 vi.mock("@/lib/logger", () => ({
   logger: { error: mocks.error, warn: mocks.warn },
 }));
-
-import { GET } from "../retest-due/route";
 
 function fakeReq(url: string): NextRequest {
   return {
@@ -45,11 +38,13 @@ const URL_ = "http://localhost/api/internal/retest-due";
 const DAY_MS = 86_400_000;
 const CST_OFFSET_MS = 8 * 60 * 60 * 1000;
 
-/** 相对于 CST 今天，偏移 offsetDays 天的"正午"（返回 UTC Date） */
 function cstNoon(offsetDays: number): Date {
   const nowCst = new Date(Date.now() + CST_OFFSET_MS);
-  const todayStartUtc =
-    Date.UTC(nowCst.getUTCFullYear(), nowCst.getUTCMonth(), nowCst.getUTCDate()) - CST_OFFSET_MS;
+  const todayStartUtc = Date.UTC(
+    nowCst.getUTCFullYear(),
+    nowCst.getUTCMonth(),
+    nowCst.getUTCDate()
+  ) - CST_OFFSET_MS;
   return new Date(todayStartUtc + offsetDays * DAY_MS + 12 * 60 * 60 * 1000);
 }
 
@@ -63,12 +58,7 @@ describe("GET /api/internal/retest-due", () => {
   });
 
   it("鉴权失败返回 401，且不做限流", async () => {
-    mocks.authorizeInternalRequest.mockResolvedValue({
-      ok: false,
-      mode: "signed",
-      reason: "signature_mismatch",
-      status: 401,
-    });
+    mocks.authorizeInternalRequest.mockResolvedValue({ ok: false, mode: "signed", status: 401 });
     const res = await GET(fakeReq(URL_));
     expect(res.status).toBe(401);
     expect(mocks.rateLimit).not.toHaveBeenCalled();
@@ -76,34 +66,60 @@ describe("GET /api/internal/retest-due", () => {
 
   it("限流触发返回 429", async () => {
     mocks.rateLimit.mockResolvedValue({ success: false, limit: 30, remaining: 0, reset: Date.now() });
-    const res = await GET(fakeReq(URL_));
-    expect(res.status).toBe(429);
+    expect((await GET(fakeReq(URL_))).status).toBe(429);
   });
 
-  it("返回 SQL 窗口内（30 天前 CST 自然日）的用户", async () => {
-    const inWindow = cstNoon(-30); // 30 天前正午 → 命中
-    // SQL 已按时间窗口与禁用角色过滤，这里模拟查询结果
+  it("默认返回共享复测周期窗口内的用户且不禁用缓存", async () => {
+    const inWindow = cstNoon(-RETEST_INTERVAL_DAYS);
     mocks.queryRaw.mockResolvedValue([{ userId: "u1", lastTestAt: inWindow }]);
-
     const res = await GET(fakeReq(URL_));
-
     expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     await expect(res.json()).resolves.toEqual({
       users: [{ userId: "u1", lastTestAt: inWindow.toISOString() }],
+      page: { limit: null, lookbackDays: 1, hasMore: false, nextCursor: null },
     });
   });
 
-  it("无命中返回空名单", async () => {
-    mocks.queryRaw.mockResolvedValue([]);
+  it("默认不截断超过旧上限的候选", async () => {
+    const rows = Array.from({ length: 501 }, (_, index) => ({
+      userId: `u${index}`,
+      lastTestAt: cstNoon(-RETEST_INTERVAL_DAYS),
+    }));
+    mocks.queryRaw.mockResolvedValue(rows);
     const res = await GET(fakeReq(URL_));
-    expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ users: [] });
+    const body = await res.json();
+    expect(body.users).toHaveLength(501);
+    expect(body.page.hasMore).toBe(false);
   });
 
-  it("子站账号已禁用的用户由 SQL 过滤后不进入名单", async () => {
-    mocks.queryRaw.mockResolvedValue([]);
+  it("可选分页返回稳定游标", async () => {
+    const rows = [
+      { userId: "u2", lastTestAt: cstNoon(-RETEST_INTERVAL_DAYS) },
+      { userId: "u1", lastTestAt: cstNoon(-RETEST_INTERVAL_DAYS) },
+    ];
+    mocks.queryRaw.mockResolvedValue(rows);
+    const res = await GET(fakeReq(`${URL_}?limit=1`));
+    const body = await res.json();
+    expect(body.users).toHaveLength(1);
+    expect(body.page).toEqual({ limit: 1, lookbackDays: 1, hasMore: true, nextCursor: expect.any(String) });
+    const cursor = JSON.parse(Buffer.from(body.page.nextCursor, "base64url").toString("utf8"));
+    expect(cursor).toEqual({ userId: "u2", lastTestAt: rows[0].lastTestAt.toISOString() });
+  });
+
+  it("无效 limit 或 cursor 返回 400 且不查询", async () => {
+    expect((await GET(fakeReq(`${URL_}?limit=0`))).status).toBe(400);
+    expect((await GET(fakeReq(`${URL_}?limit=501`))).status).toBe(400);
+    expect((await GET(fakeReq(`${URL_}?cursor=not-a-cursor`))).status).toBe(400);
+    expect((await GET(fakeReq(`${URL_}?lookbackDays=31`))).status).toBe(400);
+    expect(mocks.queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("无命中返回空名单", async () => {
     const res = await GET(fakeReq(URL_));
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ users: [] });
+    const body = await res.json();
+    expect(body.users).toEqual([]);
+    expect(body.page.hasMore).toBe(false);
   });
 });

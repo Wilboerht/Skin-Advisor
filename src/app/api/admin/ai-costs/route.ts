@@ -29,9 +29,10 @@ export const GET = withAdminAuth(async (request: NextRequest) => {
         ? requestedPeriod
         : "today";
     const provider = searchParams.get("provider") || undefined;
+    const fresh = searchParams.get("refresh") === "1";
 
     try {
-        const data = await getAdminAICostData(period, provider);
+        const data = await getAdminAICostData(period, provider, { fresh });
         return NextResponse.json(data);
     } catch (error) {
         logger.error("[Admin AI Costs] Error:", error);

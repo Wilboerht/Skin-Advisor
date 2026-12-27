@@ -83,8 +83,11 @@ function buildMetrics(
     for (const key of DIMENSION_ORDER) {
         dimensions[key] = rows.map((row) => dimensionScore(row.dimensions, key));
     }
-    // texture 不属于十维，由六区域 texture 均值派生（与旧趋势口径一致）
-    dimensions.texture = rows.map((row) => zoneTextureAverage(row.zones));
+    // texture 不属于十维：优先六区域 texture 均值；归档后 zones 为空时回退 dimensions.texture.score，
+    // 避免归档行在细腻度趋势上出现断点。
+    dimensions.texture = rows.map(
+        (row) => zoneTextureAverage(row.zones) ?? dimensionScore(row.dimensions, "texture")
+    );
 
     const metrics: SkinTrendMetric[] = [
         { key: "overall", label: "综合评分", values: scores },
@@ -124,6 +127,7 @@ async function getAssessmentTrends(userId: string): Promise<SkinTrends | null> {
         orderBy: { completedAt: "desc" },
         take: 100,
         select: {
+            sessionId: true,
             completedAt: true,
             overallScore: true,
             dimensions: true,
@@ -135,12 +139,41 @@ async function getAssessmentTrends(userId: string): Promise<SkinTrends | null> {
         .reverse();
     if (valid.length < 2) return null;
 
+    // 冷层归档会清空 SkinAssessment.dimensions（仅保留分数摘要），这里从 AdvisorSession.analysisResult
+    // 的归档/冷层摘要回填维度，避免归档后趋势维度断档。
+    const missingDimensionIds = valid
+        .filter((row) => Object.keys(asRecord(row.dimensions) ?? {}).length === 0)
+        .map((row) => row.sessionId);
+    const archivedDimensionById = new Map<string, Record<string, unknown>>();
+    if (missingDimensionIds.length > 0) {
+        const sessions = await prisma.advisorSession.findMany({
+            where: { sessionId: { in: missingDimensionIds } },
+            select: { sessionId: true, analysisResult: true },
+        });
+        for (const session of sessions) {
+            const raw = asRecord(session.analysisResult);
+            const trendDims = resolveTrendDimensions(raw?.faceAnalysis);
+            const restored: Record<string, unknown> = {};
+            if (trendDims.wrinkles != null) restored.wrinkles = { score: trendDims.wrinkles };
+            if (trendDims.waterOil != null) restored.waterOil = { score: trendDims.waterOil };
+            if (trendDims.spots != null) restored.spots = { score: trendDims.spots };
+            if (trendDims.texture != null) restored.texture = { score: trendDims.texture };
+            if (Object.keys(restored).length > 0) archivedDimensionById.set(session.sessionId, restored);
+        }
+    }
+
     const dates = valid.map((row) => row.completedAt);
     const scores = valid.map((row) => Math.round(row.overallScore as number));
-    const normalized = valid.map((row) => ({
-        dimensions: asRecord(row.dimensions),
-        zones: asRecord(row.zones),
-    }));
+    const normalized = valid.map((row) => {
+        const existingDimensions = asRecord(row.dimensions);
+        return {
+            dimensions:
+                existingDimensions && Object.keys(existingDimensions).length > 0
+                    ? existingDimensions
+                    : archivedDimensionById.get(row.sessionId) ?? null,
+            zones: asRecord(row.zones),
+        };
+    });
     const { dimensions, metrics } = buildMetrics(scores, normalized);
     const zones = buildZoneMetrics(normalized);
     return {

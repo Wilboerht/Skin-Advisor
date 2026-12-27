@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Clock, Loader2, ScanFace } from "lucide-react";
 import { getFactionAccent } from "@/components/website/faction-icons";
+import { isConsentRequiredResponse, redirectToConsentFlow } from "@/lib/consent-storage";
 
 /**
  * TestHistoryList — 测肤记录列表（含数据拉取与分页）
@@ -102,6 +103,10 @@ export function TestHistoryList({
       });
       if (res.status === 401) {
         if (seq === requestSeqRef.current) setAuthExpired(true);
+        return;
+      }
+      if (await isConsentRequiredResponse(res)) {
+        redirectToConsentFlow();
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

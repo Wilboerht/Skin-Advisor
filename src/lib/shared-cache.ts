@@ -164,6 +164,40 @@ export function getSharedCacheMode(): "redis" | "memory" {
     return process.env.REDIS_URL?.trim() ? "redis" : "memory";
 }
 
+// ============================================================================
+// 跨实例缓存失效版本：进程内缓存在读取时比对版本号，写操作 bump 后所有实例可见
+// ============================================================================
+const versionMemory = new Map<string, number>();
+
+export async function getSharedCacheVersion(namespace: string): Promise<number> {
+    const key = `cachever:${namespace}`;
+    const client = await ensureRedisConnected();
+    if (client) {
+        try {
+            const raw = await withCacheTimeout<string | null>(client.get(key), null);
+            if (raw !== null) {
+                const parsed = Number(raw);
+                return Number.isFinite(parsed) ? parsed : 0;
+            }
+        } catch {
+            // Redis 读取失败时回退本实例版本
+        }
+    }
+    return versionMemory.get(namespace) ?? 0;
+}
+
+export async function bumpSharedCacheVersion(namespace: string): Promise<void> {
+    const key = `cachever:${namespace}`;
+    versionMemory.set(namespace, (versionMemory.get(namespace) ?? 0) + 1);
+    const client = await ensureRedisConnected();
+    if (!client) return;
+    try {
+        await withCacheTimeout(client.incr(key), 0);
+    } catch {
+        // 忽略 Redis 失败；最坏情况下其他实例等待本地 TTL 过期
+    }
+}
+
 // 启动时预热连接：避免第一个测肤请求承担 Redis 建连延迟。
 // 构建阶段不连接（构建机通常没有 Redis）。
 if (typeof window === "undefined"

@@ -111,7 +111,7 @@ function buildConditions(faceAnalysis: FaceAnalysisResult | null): SkinAssessmen
 function buildFindings(result: ComprehensiveResult): SkinAssessmentFinding[] {
     const v3 = result.reportV3;
     if (v3?.findings?.length) {
-        return v3.findings.map((finding) => ({
+        const mapped = v3.findings.map((finding) => ({
             id: finding.id,
             title: finding.title,
             severity: finding.severity,
@@ -120,6 +120,16 @@ function buildFindings(result: ComprehensiveResult): SkinAssessmentFinding[] {
                 .filter((ref) => ref.type === "dimension")
                 .map((ref) => ref.key),
         }));
+        // 与报告摘要 topFinding 口径一致：优先把 reportV3.summary.topFindingIds[0] 置顶，
+        // 使历史列表 findings[0] 与详情页 topFinding 一致。
+        const preferredId = v3.summary?.topFindingIds?.[0];
+        if (preferredId) {
+            const index = mapped.findIndex((item) => item.id === preferredId);
+            if (index > 0) {
+                return [mapped[index], ...mapped.slice(0, index), ...mapped.slice(index + 1)];
+            }
+        }
+        return mapped;
     }
     return (result.consultantReport?.issues ?? []).map((issue, index) => ({
         id: `issue-${index + 1}`,

@@ -7,6 +7,7 @@ import {
     Download,
     FileSpreadsheet,
     Lock,
+    MessageSquare,
     Package,
     Shield,
     Users,
@@ -18,7 +19,7 @@ import { useToast } from "@/components/ui/Toast";
 import { downloadAdminExport } from "@/lib/admin-export-client";
 import { isSuperAdmin } from "@/lib/permissions";
 
-type ExportType = "products" | "whitepaper" | "users" | "sessions" | "audit-logs";
+type ExportType = "products" | "whitepaper" | "product-feedback" | "users" | "sessions" | "audit-logs";
 
 interface ExportDefinition {
     type: ExportType;
@@ -50,9 +51,18 @@ const EXPORTS: ExportDefinition[] = [
         requiresSuper: false,
     },
     {
+        type: "product-feedback",
+        title: "商品反馈数据",
+        description:
+            "用户对推荐产品的评分、肤感、效果、回购意愿与备注（含用户联系方式与备注文本）。",
+        limit: "最多 5000 条",
+        icon: MessageSquare,
+        requiresSuper: true,
+    },
+    {
         type: "users",
         title: "用户增长数据",
-        description: "用户 ID、邮箱、姓名、角色、测试次数、注册时间。",
+        description: "用户 ID、邮箱、手机号、姓名、角色、测试次数、注册时间。",
         limit: "最多 5000 条",
         icon: Users,
         requiresSuper: true,
@@ -61,7 +71,7 @@ const EXPORTS: ExportDefinition[] = [
         type: "sessions",
         title: "诊断请求记录",
         description:
-            "最近 1000 条测肤会话：用户、省份、设备、开始/完成时间、是否分享。",
+            "最近 1000 条测肤会话：用户邮箱/手机号、省份、设备、开始/完成时间、是否分享。",
         limit: "最多 1000 条",
         icon: Activity,
         requiresSuper: true,
@@ -115,7 +125,7 @@ export function ExportsClient({ role }: { role: string }) {
             />
 
             <div className="rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-sm leading-relaxed text-brand-bronze-dark">
-                用户、诊断请求、审计日志包含身份或联系方式等敏感信息，仅超级管理员可导出。
+                用户、诊断请求、商品反馈、审计日志包含身份或联系方式等敏感信息，仅超级管理员可导出。
                 所有导出操作都会写入审计日志，并受行数上限约束。
             </div>
 

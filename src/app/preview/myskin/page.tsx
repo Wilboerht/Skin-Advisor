@@ -41,7 +41,7 @@ export default function MyskinPreviewPage() {
     <div className="min-h-screen bg-card">
       <div className="max-w-[1280px] mx-auto bg-[#F4F4E8] min-h-screen">
         {/* ===== Navbar (fixed-top 风格) ===== */}
-        <nav className="fixed top-0 inset-x-0 z-50 bg-[#F4F4E8]/95 backdrop-blur-sm border-b border-[#A99A83]/15">
+        <nav className="fixed top-0 inset-x-0 z-50 bg-[#F4F4E8]/95 border-b border-[#A99A83]/15">
           <div className="max-w-[1280px] mx-auto px-4 md:px-8 h-[50px] flex items-center justify-between">
             <a href="#home" className="text-[22px] leading-none" style={{ fontFamily: SERIF, color: GOLD, fontWeight: 700 }}>
               肌智派<span style={{ color: PSOGREEN }}>.</span>

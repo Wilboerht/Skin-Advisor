@@ -363,6 +363,9 @@ export async function POST(request: NextRequest) {
                 where: { sessionId: faceSessionId, faceScanCompletedAt: null },
                 data: { faceScanStartedAt: null },
             }).catch(() => undefined);
+            if (usageReserve.accountDisabled) {
+                return accountDisabledResponse();
+            }
             // 游客测肤需登录：返回 401（非 429），前端据此引导登录
             if (usageReserve.requireLogin) {
                 return NextResponse.json(

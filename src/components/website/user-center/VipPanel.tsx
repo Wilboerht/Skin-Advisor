@@ -419,11 +419,13 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
     return () => window.removeEventListener(POINTS_CHANGED_EVENT, onPointsChanged);
   }, [loadPointsData]);
 
-  // 补录申请提交/刷新后：重拉会员卡与积分（审核通过后的等级/消费/积分变化即时体现）
+  // 补录申请提交/刷新后：先重拉会员卡与积分，再刷新测肤用量（审核通过后的等级/消费/配额变化即时体现）
   const handleApplicationsLoaded = useCallback(() => {
-    void loadVIPData();
-    void loadPointsData();
-  }, [loadVIPData, loadPointsData]);
+    void (async () => {
+      await Promise.all([loadVIPData(), loadPointsData()]);
+      await loadSkinTestUsage();
+    })();
+  }, [loadVIPData, loadPointsData, loadSkinTestUsage]);
 
   // 测肤用量不可用时的手动刷新
   const refreshSkinTestUsage = useCallback(async () => {
@@ -485,8 +487,14 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const tierStyle = TIER_CARD_STYLES[currentLevel.level] ?? TIER_CARD_STYLES.REGULAR;
   const tierCardBorderClass = getMembershipCardBorderClass(currentLevel.level);
   const cardBgImage = getMembershipCardBgImage(currentLevel.level);
+  const adminQuotaRestricted =
+    skinTestUsage != null &&
+    skinTestUsage.remaining === 0 &&
+    skinTestUsage.quota.dailyLimit === 0;
   const skinDailyExhausted =
-    skinTestUsage != null && skinTestUsage.dailyRemaining === 0;
+    skinTestUsage != null &&
+    skinTestUsage.dailyRemaining === 0 &&
+    !adminQuotaRestricted;
   const skinLifetimeExhausted =
     skinTestUsage != null &&
     !skinTestUsage.quota.unlimited &&
@@ -1017,16 +1025,20 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                             )}
                             <div>
                               <p className="text-[12.5px] font-medium text-brand-charcoal">
-                                {skinDailyExhausted && !skinLifetimeExhausted
-                                  ? "今日测肤次数已用完"
-                                  : "测肤次数已用完"}
+                                {adminQuotaRestricted
+                                  ? "账号测肤次数已受限"
+                                  : skinDailyExhausted && !skinLifetimeExhausted
+                                    ? "今日测肤次数已用完"
+                                    : "测肤次数已用完"}
                               </p>
                               <p className="mt-0.5 text-[12px] font-light leading-[1.7] text-brand-ink-soft">
-                                {skinDailyExhausted && !skinLifetimeExhausted
-                                  ? "每日额度将于明日 0 点重置"
-                                  : vipData.membershipLevel === "SILVER"
-                                    ? "升级金卡会员可享不限次 AI 测肤"
-                                    : "升级银卡会员可获更多测肤次数"}
+                                {adminQuotaRestricted
+                                  ? "当前账号的测肤额度已被管理员限制，请联系客服处理"
+                                  : skinDailyExhausted && !skinLifetimeExhausted
+                                    ? "每日额度将于明日 0 点重置"
+                                    : vipData.membershipLevel === "SILVER"
+                                      ? "升级金卡会员可享不限次 AI 测肤"
+                                      : "升级银卡会员可获更多测肤次数"}
                               </p>
                             </div>
                           </div>
@@ -1068,7 +1080,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                       className="inline-flex h-[52px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-brand-surface-warm/70 px-6 text-[15px] font-medium tracking-[0.03em] text-brand-ink-soft/75"
                     >
                       <ScanFace className="h-4 w-4" strokeWidth={1.7} />
-                      今日次数已用完
+                      {adminQuotaRestricted ? "账号测肤次数受限" : "今日次数已用完"}
                     </button>
                   )}
                   <p className="text-center text-[11.5px] font-light leading-relaxed text-brand-ink-soft/80">

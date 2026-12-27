@@ -70,24 +70,29 @@ function fitNickname(value: string, maxChars: number): string {
 function buildOverlaySvg(input: ReportPosterInput): string {
     const parts: string[] = [];
 
-    if (input.nickname?.trim()) {
-        const nickname = `用户${fitNickname(input.nickname, 7)}的肌智派系是`;
-        parts.push(text(88, 322, nickname, { size: 36 }));
-    }
+    const rawNickname = input.nickname?.trim();
+    const nickname = rawNickname
+        ? `用户${fitNickname(rawNickname, 7)}的肌智派系是`
+        : "用户的肌智派系是";
+    parts.push(text(88, 322, nickname, { size: 36 }));
 
     const advice = (input.advice ?? []).filter((item) => typeof item === "string" && item.trim()).slice(0, 2);
-    advice.forEach((line, index) => {
+    const adviceLines = advice.length > 0 ? advice : ["请结合完整报告查看护肤建议"];
+    adviceLines.forEach((line, index) => {
         parts.push(text(90, 668 + index * 40, fitText(line, 20), { size: 24, opacity: 0.82 }));
     });
 
-    if (typeof input.score === "number" && Number.isFinite(input.score)) {
-        parts.push(text(282, 1305, String(Math.round(input.score)), { size: 154, weight: 700, anchor: "middle" }));
-    }
+    const scoreText = typeof input.score === "number" && Number.isFinite(input.score)
+        ? String(Math.round(input.score))
+        : "—";
+    parts.push(text(282, 1305, scoreText, { size: 154, weight: 700, anchor: "middle" }));
 
     if (typeof input.percentile === "number" && Number.isFinite(input.percentile)) {
         const percentile = Math.round(input.percentile);
         const fontSize = percentile >= 100 ? 66 : 78;
         parts.push(text(557, 1170, `${percentile}%`, { size: fontSize, weight: 700, anchor: "middle" }));
+    } else {
+        parts.push(text(557, 1170, "—", { size: 78, weight: 700, anchor: "middle" }));
     }
 
     return `<svg width="${CERT_WIDTH}" height="${CERT_HEIGHT}" viewBox="0 0 ${CERT_WIDTH} ${CERT_HEIGHT}" xmlns="http://www.w3.org/2000/svg">${parts.join("")}</svg>`;
@@ -103,10 +108,10 @@ function posterCacheKey(input: ReportPosterInput): string {
     return JSON.stringify({
         persona: input.persona,
         gender: input.gender,
-        nickname: input.nickname?.trim().slice(0, 12) ?? "",
+        nickname: input.nickname?.trim() ?? "",
         score: typeof input.score === "number" && Number.isFinite(input.score) ? Math.round(input.score) : null,
         percentile: typeof input.percentile === "number" && Number.isFinite(input.percentile) ? Math.round(input.percentile) : null,
-        advice: (input.advice ?? []).filter((item) => typeof item === "string" && item.trim()).slice(0, 2).map((item) => item.trim().slice(0, 24)),
+        advice: (input.advice ?? []).filter((item) => typeof item === "string" && item.trim()).slice(0, 2).map((item) => item.trim()),
     });
 }
 
@@ -131,7 +136,7 @@ export async function renderReportPoster(input: ReportPosterInput): Promise<Buff
         const buffer = await sharp(backgroundPath(input.persona, input.gender))
             .resize(CERT_WIDTH, CERT_HEIGHT, { fit: "fill" })
             .composite([{ input: svg }])
-            .png({ compressionLevel: 4 })
+            .jpeg({ quality: 95, chromaSubsampling: "4:4:4" })
             .toBuffer();
 
         if (posterCache.size >= POSTER_CACHE_LIMIT) {

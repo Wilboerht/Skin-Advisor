@@ -7,7 +7,7 @@ import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
 import { syncProductsFromMain } from "@/lib/product-sync";
 
-export const maxDuration = 60;
+export const maxDuration = 180;
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;

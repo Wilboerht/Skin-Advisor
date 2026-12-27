@@ -5,8 +5,10 @@ import prisma from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { buildArchivedSummary } from "@/lib/session-archive";
 import { cleanupOrphanProductAssets } from "@/lib/product-assets";
+import { processPendingMainConsentSync } from "@/lib/main-consent-sync";
 import { deleteExpiredOSSGuestFiles } from "@/lib/ali-oss";
 import { DATA_RETENTION, coldSummaryCutoff } from "@/lib/data-retention";
+import { cleanupNotificationTasks } from "@/lib/notifications";
 
 export const maxDuration = 60;
 
@@ -520,7 +522,17 @@ export async function GET(request: NextRequest) {
             });
         }
 
-        // ===== 11. 清理到期同意证据（注销后默认保留 3 年）=====
+        // ===== 11. 清理通知历史与短期频控记录 =====
+        let notificationCleanup = { sent: 0, dead: 0, cancelled: 0, quotas: 0 };
+        try {
+            notificationCleanup = await cleanupNotificationTasks();
+        } catch (notificationError) {
+            logger.error("[Cleanup] Notification task cleanup failed", {
+                error: notificationError instanceof Error ? notificationError.message : String(notificationError),
+            });
+        }
+
+        // ===== 12. 清理到期同意证据（注销后默认保留 3 年）=====
         let deletedConsentEvents = 0;
         try {
             const result = await prisma.consentEvent.deleteMany({
@@ -530,6 +542,40 @@ export async function GET(request: NextRequest) {
         } catch (consentErr) {
             logger.error("[Cleanup] Consent event cleanup failed", {
                 error: consentErr instanceof Error ? consentErr.message : String(consentErr),
+            });
+        }
+
+        // 重放失败的“子站→主站法律同意同步”持久化队列
+        try {
+            const consentSync = await processPendingMainConsentSync({ limit: 20 });
+            if (consentSync.processed > 0) {
+                logger.info("[Cleanup] 主站同意同步队列重放完成", consentSync);
+            }
+        } catch (error) {
+            logger.warn("[Cleanup] 主站同意同步队列重放失败", {
+                error: error instanceof Error ? error.message : String(error),
+            });
+        }
+
+        // 清理超过 30 天未消费的“待同步手机号”暂存（用户长期未登录/已不存在的隐私兜底）
+        try {
+            const settingStore = (prisma as unknown as {
+                setting?: { deleteMany?: (args: unknown) => Promise<unknown> };
+            }).setting;
+            if (settingStore?.deleteMany) {
+                const staleBefore = new Date(now - 30 * 24 * 60 * 60 * 1000);
+                await settingStore.deleteMany({
+                    where: {
+                        OR: [
+                            { key: { startsWith: "pending_phone_sync:" }, updatedAt: { lt: staleBefore } },
+                            { key: { startsWith: "consent_sync_pending:" }, updatedAt: { lt: staleBefore } },
+                        ],
+                    },
+                });
+            }
+        } catch (error) {
+            logger.warn("[Cleanup] 清理过期待同步手机号失败", {
+                error: error instanceof Error ? error.message : String(error),
             });
         }
 
@@ -549,6 +595,7 @@ export async function GET(request: NextRequest) {
                 productFiles: deletedProductFiles,
                 orphanReservations: deletedOrphanReservations,
                 consentEvents: deletedConsentEvents,
+                notificationTasks: notificationCleanup,
             },
         });
     } catch (error: unknown) {

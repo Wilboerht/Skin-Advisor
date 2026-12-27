@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, isSubsiteAccountDisabled } from "@/lib/sso-auth";
 import { accountDisabledResponse } from "@/lib/api-response";
+import { enforceDataConsent } from "@/lib/consent-guard";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
 import {
@@ -28,6 +29,8 @@ export async function GET(request: NextRequest) {
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
+        const consentError = await enforceDataConsent(user.id);
+        if (consentError) return consentError;
 
         const ip = getClientIP(request);
         const limit = await rateLimit(`diary-${ip}`, "default", { maxRequests: 20, windowMs: 60 * 1000 });
@@ -92,6 +95,8 @@ export async function POST(request: NextRequest) {
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
+        const consentError = await enforceDataConsent(user.id);
+        if (consentError) return consentError;
 
         const ip = getClientIP(request);
         const limit = await rateLimit(`diary-post-${ip}`, "default", { maxRequests: 10, windowMs: 60 * 1000 });
@@ -150,7 +155,7 @@ export async function DELETE(request: NextRequest) {
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
-
+        // 删除自己的日记属于数据删除权，不因撤回同意而阻断（仅要求已登录+限流）
         const ip = getClientIP(request);
         const limit = await rateLimit(`diary-delete-${ip}`, "default", { maxRequests: 10, windowMs: 60 * 1000 });
         if (!limit.success) {

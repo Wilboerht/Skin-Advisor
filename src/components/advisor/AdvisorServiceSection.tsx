@@ -83,7 +83,7 @@ export function AdvisorServiceSection({
                                 onClick={onLogin}
                                 className={embedded
                                     ? "group inline-flex h-11 items-center justify-center gap-2 rounded-full bg-brand-selected px-7 text-[13px] font-medium tracking-[0.02em] text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:opacity-70"
-                                    : "group inline-flex h-11 items-center justify-center gap-2 rounded-full border border-brand-primary/25 bg-brand-primary/[0.08] px-8 text-[13px] font-normal tracking-[0.08em] text-brand-primary backdrop-blur-md transition-colors duration-300 hover:border-brand-primary/40 hover:bg-brand-primary/[0.12]"}
+                                    : "group inline-flex h-11 items-center justify-center gap-2 rounded-full border border-brand-primary/25 bg-brand-primary/[0.08] px-8 text-[13px] font-normal tracking-[0.08em] text-brand-primary transition-colors duration-300 hover:border-brand-primary/40 hover:bg-brand-primary/[0.12]"}
                             >
                                 <span>立即登录</span>
                                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" />

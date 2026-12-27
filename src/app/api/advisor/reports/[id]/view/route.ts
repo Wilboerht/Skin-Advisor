@@ -8,6 +8,7 @@ import { buildReportSummaryCard, buildReportView } from "@/lib/report/view";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
 import { apiError } from "@/lib/api-response";
+import { enforceDataConsent } from "@/lib/consent-guard";
 
 export const maxDuration = 10;
 
@@ -47,6 +48,8 @@ export async function GET(
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return errorResponse("UNAUTHORIZED", "请先登录", 401);
         }
+        const consentError = await enforceDataConsent(user.id);
+        if (consentError) return consentError;
 
         const { id: sessionId } = await context.params;
         if (!sessionId || !SESSION_ID_RE.test(sessionId)) {
@@ -100,6 +103,7 @@ export async function GET(
             faceAnalysis,
             sessionId,
             completedAt: session.completedAt.toISOString(),
+            expiresAt: session.expiresAt?.toISOString(),
         });
         return NextResponse.json({ view }, { headers: rateLimitHeaders });
     } catch (error) {

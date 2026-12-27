@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { bumpSharedCacheVersion, getSharedCacheVersion } from "@/lib/shared-cache";
 
 export const ADMIN_REPORT_FEEDBACK_DAYS = 30;
 const ADMIN_REPORT_FEEDBACK_RECENT_LIMIT = 20;
@@ -25,6 +26,7 @@ export interface AdminReportFeedbackTrendPoint {
 export interface AdminReportFeedbackRecentItem {
     id: string;
     sessionId: string;
+    userId: string;
     targetType: string;
     targetKey: string;
     verdict: string;
@@ -75,27 +77,41 @@ export interface AdminReportFeedbackSummary {
 }
 
 const CACHE_TTL_MS = 30_000;
-let cache: { value: AdminReportFeedbackSummary; expiresAt: number } | null = null;
-let inflight: Promise<AdminReportFeedbackSummary> | null = null;
+const CACHE_NAMESPACE = "admin-report-feedback";
+const cache = new Map<number, { value: AdminReportFeedbackSummary; expiresAt: number; version: number }>();
+const inflight = new Map<number, Promise<AdminReportFeedbackSummary>>();
 
 /** 测试/后台需要立即刷新时使用 */
 export function invalidateAdminReportFeedbackCache(): void {
-    cache = null;
+    cache.clear();
+    inflight.clear();
+    void bumpSharedCacheVersion(CACHE_NAMESPACE);
 }
 
-export async function getAdminReportFeedbackSummary(): Promise<AdminReportFeedbackSummary> {
-    if (cache && cache.expiresAt > Date.now()) return cache.value;
-    if (!inflight) {
-        inflight = loadAdminReportFeedbackSummary()
+export async function getAdminReportFeedbackSummary(
+    days: number = ADMIN_REPORT_FEEDBACK_DAYS
+): Promise<AdminReportFeedbackSummary> {
+    const normalizedDays = Math.max(1, Math.min(365, Math.floor(days)));
+    const version = await getSharedCacheVersion(CACHE_NAMESPACE);
+    const cached = cache.get(normalizedDays);
+    if (cached && cached.expiresAt > Date.now() && cached.version === version) return cached.value;
+    let pending = inflight.get(normalizedDays);
+    if (!pending) {
+        pending = loadAdminReportFeedbackSummary(normalizedDays)
             .then((value) => {
-                cache = { value, expiresAt: Date.now() + CACHE_TTL_MS };
+                cache.set(normalizedDays, { value, expiresAt: Date.now() + CACHE_TTL_MS, version });
+                if (cache.size > 10) {
+                    const oldest = cache.keys().next().value;
+                    if (oldest !== undefined) cache.delete(oldest);
+                }
                 return value;
             })
             .finally(() => {
-                inflight = null;
+                inflight.delete(normalizedDays);
             });
+        inflight.set(normalizedDays, pending);
     }
-    return inflight;
+    return pending;
 }
 
 function accuracyPercent(accurate: number, inaccurate: number): number {
@@ -103,9 +119,9 @@ function accuracyPercent(accurate: number, inaccurate: number): number {
     return judged > 0 ? Math.round((accurate / judged) * 1000) / 10 : 0;
 }
 
-async function loadAdminReportFeedbackSummary(): Promise<AdminReportFeedbackSummary> {
+async function loadAdminReportFeedbackSummary(days: number): Promise<AdminReportFeedbackSummary> {
     const since = new Date(
-        Date.now() - ADMIN_REPORT_FEEDBACK_DAYS * 24 * 60 * 60 * 1000
+        Date.now() - days * 24 * 60 * 60 * 1000
     );
 
     const [totalsRows, verdictGroups, topInaccurateGroups, recent, trendRows, sourceRows, modelRows, promptRows] =
@@ -147,6 +163,7 @@ async function loadAdminReportFeedbackSummary(): Promise<AdminReportFeedbackSumm
                 select: {
                     id: true,
                     sessionId: true,
+                    userId: true,
                     targetType: true,
                     targetKey: true,
                     verdict: true,
@@ -242,7 +259,7 @@ async function loadAdminReportFeedbackSummary(): Promise<AdminReportFeedbackSumm
     const accuracyRate = accuracyPercent(accurate, inaccurate);
 
     return {
-        days: ADMIN_REPORT_FEEDBACK_DAYS,
+        days,
         total,
         accurate,
         inaccurate,

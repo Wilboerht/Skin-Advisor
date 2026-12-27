@@ -3,6 +3,7 @@ import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { getSessionUser, isSubsiteAccountDisabled } from "@/lib/sso-auth";
 import { accountDisabledResponse } from "@/lib/api-response";
+import { enforceDataConsent } from "@/lib/consent-guard";
 import { normalizeAnalysisResult } from "@/lib/analysis-result";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
@@ -20,7 +21,7 @@ const BodySchema = z.object({
     variant: z.enum(["qr", "noqr"]).optional(),
     gender: z.enum(["male", "female"]).optional(),
     persona: z.string().max(32).optional(),
-    nickname: z.string().trim().min(1).max(40).optional(),
+    nickname: z.string().trim().min(1).max(80).optional(),
 });
 
 /**
@@ -43,6 +44,10 @@ export async function POST(
         if (!user && !isDevMock) {
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return NextResponse.json({ error: "请先登录" }, { status: 401 });
+        }
+        if (user && !isDevMock) {
+            const consentError = await enforceDataConsent(user.id);
+            if (consentError) return consentError;
         }
 
         const ip = getClientIP(request);
@@ -108,7 +113,9 @@ export async function POST(
             ?.slice(0, 2)
             .map((item) => item.title);
 
-        let percentile: number | null = null;
+        let percentile = fallbackPercentileForScore(
+            typeof faceAnalysis?.overallScore === "number" ? faceAnalysis.overallScore : 80
+        );
         let sampleSize = 0;
         if (typeof faceAnalysis?.overallScore === "number") {
             const roundedScore = Math.round(faceAnalysis.overallScore);
@@ -142,8 +149,8 @@ export async function POST(
 
         return new NextResponse(buffer as unknown as BodyInit, {
             headers: {
-                "Content-Type": "image/png",
-                "Content-Disposition": `inline; filename="nihplod-${sessionId}.png"`,
+                "Content-Type": "image/jpeg",
+                "Content-Disposition": `inline; filename="nihplod-${sessionId}.jpg"`,
                 "Cache-Control": "private, no-store",
             },
         });

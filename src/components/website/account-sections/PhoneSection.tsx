@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResendCountdown } from "@/hooks/use-resend-countdown";
 import { useToast } from "@/components/ui/Toast";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { Loader2 } from "lucide-react";
@@ -35,20 +36,11 @@ export function PhoneSection({
     const [newPhone, setNewPhone] = useState("");
     const [currentCode, setCurrentCode] = useState("");
     const [newCode, setNewCode] = useState("");
-    const [countdowns, setCountdowns] = useState({ current: 0, new: 0 });
+    const currentResend = useResendCountdown();
+    const newResend = useResendCountdown();
+    const countdowns = { current: currentResend.countdown, new: newResend.countdown };
     const [sending, setSending] = useState<"current" | "new" | null>(null);
     const [saving, setSaving] = useState(false);
-
-    useEffect(() => {
-        if (countdowns.current <= 0 && countdowns.new <= 0) return;
-        const timer = setTimeout(() => {
-            setCountdowns((current) => ({
-                current: Math.max(0, current.current - 1),
-                new: Math.max(0, current.new - 1),
-            }));
-        }, 1000);
-        return () => clearTimeout(timer);
-    }, [countdowns]);
 
     const request = async (
         input: string,
@@ -62,7 +54,9 @@ export function PhoneSection({
             onSessionExpired();
             return null;
         }
-        return (await res.json().catch(() => null)) as ApiResult;
+        const data = (await res.json().catch(() => null)) as ApiResult;
+        if (!data) throw new Error("服务响应异常");
+        return data;
     };
 
     const sendCode = async (target: "current" | "new") => {
@@ -82,7 +76,7 @@ export function PhoneSection({
             });
             if (!data) return;
             if (data.success) {
-                setCountdowns((current) => ({ ...current, [target]: 60 }));
+                (target === "current" ? currentResend : newResend).start();
                 toast.success("验证码已发送");
             } else {
                 toast.error(data.error?.message || "验证码发送失败");
@@ -189,7 +183,7 @@ export function PhoneSection({
                         disabled={
                             saving ||
                             countdowns.current > 0 ||
-                            sending === "current"
+                            sending !== null
                         }
                         className={ACCOUNT_FORM_CODE_BUTTON_CLASS}
                     >
@@ -226,7 +220,7 @@ export function PhoneSection({
                 <button
                     type="button"
                     onClick={() => void sendCode("new")}
-                    disabled={saving || countdowns.new > 0 || sending === "new"}
+                    disabled={saving || countdowns.new > 0 || sending !== null}
                     className={ACCOUNT_FORM_CODE_BUTTON_CLASS}
                 >
                     {sending === "new" ? (

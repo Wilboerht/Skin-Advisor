@@ -50,6 +50,53 @@ async function mergeUserData(fromUserId: string, toUserId: string): Promise<void
         await tx.reportQualityLog.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
         await tx.testRecord.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
         await tx.pushSubscription.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
+        const notificationTasks = await tx.notificationTask.findMany({ where: { userId: fromUserId } });
+        for (const task of notificationTasks) {
+            const dedupeKey = task.dedupeKey.replaceAll(fromUserId, toUserId);
+            const payload = task.payload && typeof task.payload === "object" && !Array.isArray(task.payload)
+                ? { ...task.payload, userId: toUserId }
+                : task.payload;
+            const existing = await tx.notificationTask.findUnique({ where: { dedupeKey } });
+            if (existing) {
+                await tx.notificationTask.delete({ where: { id: task.id } });
+            } else {
+                await tx.notificationTask.update({
+                    where: { id: task.id },
+                    data: { userId: toUserId, dedupeKey, payload: payload as Prisma.InputJsonValue },
+                });
+            }
+        }
+        const notificationPreferences = await tx.notificationPreference.findMany({ where: { userId: fromUserId } });
+        for (const preference of notificationPreferences) {
+            const existing = await tx.notificationPreference.findUnique({
+                where: { userId_topic: { userId: toUserId, topic: preference.topic } },
+            });
+            if (existing) {
+                await tx.notificationPreference.delete({
+                    where: { userId_topic: { userId: fromUserId, topic: preference.topic } },
+                });
+            } else {
+                await tx.notificationPreference.update({
+                    where: { userId_topic: { userId: fromUserId, topic: preference.topic } },
+                    data: { userId: toUserId },
+                });
+            }
+        }
+        const notificationQuotas = await tx.notificationDailyQuota.findMany({ where: { userId: fromUserId } });
+        for (const quota of notificationQuotas) {
+            await tx.notificationDailyQuota.upsert({
+                where: {
+                    userId_date_topic: { userId: toUserId, date: quota.date, topic: quota.topic },
+                },
+                create: { userId: toUserId, date: quota.date, topic: quota.topic, count: quota.count },
+                update: { count: { increment: quota.count } },
+            });
+            await tx.notificationDailyQuota.delete({
+                where: {
+                    userId_date_topic: { userId: fromUserId, date: quota.date, topic: quota.topic },
+                },
+            });
+        }
         await tx.statusWebhookEvent.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
         await tx.aIUsageLog.updateMany({ where: { userId: fromUserId }, data: { userId: toUserId } });
 
@@ -196,6 +243,8 @@ async function mergeUserData(fromUserId: string, toUserId: string): Promise<void
                 dailyTestLimit: Math.max(to.dailyTestLimit, from.dailyTestLimit),
                 dailyTestLimitCustomized:
                     to.dailyTestLimitCustomized || from.dailyTestLimitCustomized,
+                localDisabled: to.localDisabled || from.localDisabled,
+                mainStatusDisabled: to.mainStatusDisabled || from.mainStatusDisabled,
                 privacyConsentAt: to.privacyConsentAt ?? from.privacyConsentAt,
                 privacyConsentVersion: to.privacyConsentVersion ?? from.privacyConsentVersion,
                 lastStatusEventAt:
@@ -206,6 +255,27 @@ async function mergeUserData(fromUserId: string, toUserId: string): Promise<void
                         : (to.lastStatusEventAt ?? from.lastStatusEventAt),
             },
         });
+
+        // 清理旧账号首登前暂存的待同步手机号（含明文 PII）
+        try {
+            const settingStore = (tx as unknown as {
+                setting?: { deleteMany?: (args: unknown) => Promise<unknown> };
+            }).setting;
+            if (settingStore?.deleteMany) {
+                await settingStore.deleteMany({
+                    where: {
+                        key: {
+                            in: [
+                                `pending_phone_sync:${fromUserId}`,
+                                `consent_sync_pending:${fromUserId}`,
+                            ],
+                        },
+                    },
+                });
+            }
+        } catch {
+            // 清理失败不阻断合并事务
+        }
 
         // 释放旧账号手机号并删除；所有关联已迁移或删除
         await tx.user.update({ where: { id: fromUserId }, data: { phoneNumber: null } });

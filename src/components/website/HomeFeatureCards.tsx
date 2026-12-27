@@ -48,7 +48,7 @@ export function HomeFeatureCards({ onStartTest, onOpenProfile, onOpenAdvisor, is
       className="hero-card-fan relative isolate mx-auto h-[350px] w-full max-w-[380px] shrink-0 select-none sm:h-[410px] sm:max-w-[460px] pc:mx-0 pc:max-w-none"
       aria-label="肌智派服务入口"
     >
-      <div aria-hidden="true" className="absolute left-[15%] top-[8%] h-[78%] w-[70%] rounded-full bg-[#DDE3EA]/55 blur-3xl" />
+      <div aria-hidden="true" className="absolute left-[15%] top-[8%] h-[78%] w-[70%] rounded-full bg-[radial-gradient(closest-side,rgba(221,227,234,0.55),rgba(221,227,234,0))]" />
 
       <button
         type="button"

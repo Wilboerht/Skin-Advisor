@@ -25,6 +25,22 @@ if (!fs.existsSync(STANDALONE)) {
  * @param {string} dest 目标目录
  * @param {Set<string>} exclude 要排除的目录/文件名集合
  */
+
+// Remove stale copied public entries (old hashed font slices / removed images) while keeping uploads intact.
+function pruneStalePublicEntries(src, dest, exclude) {
+  if (!fs.existsSync(dest)) return;
+  for (const entry of fs.readdirSync(dest, { withFileTypes: true })) {
+    if (exclude.has(entry.name)) continue;
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (!fs.existsSync(srcPath)) {
+      fs.rmSync(destPath, { recursive: true, force: true });
+    } else if (entry.isDirectory()) {
+      pruneStalePublicEntries(srcPath, destPath, exclude);
+    }
+  }
+}
+
 function copyDir(src, dest, exclude = new Set()) {
   fs.mkdirSync(dest, { recursive: true });
   const entries = fs.readdirSync(src, { withFileTypes: true });
@@ -49,6 +65,7 @@ const publicSrc = path.join(ROOT, 'public');
 const publicDest = path.join(STANDALONE, 'public');
 if (fs.existsSync(publicSrc)) {
   console.log('📦 复制 public/ → .next/standalone/public/ ...');
+  pruneStalePublicEntries(publicSrc, publicDest, new Set(['uploads']));
   copyDir(publicSrc, publicDest, new Set(['uploads']));
   console.log('   ✅ public/ 复制完成');
 } else {

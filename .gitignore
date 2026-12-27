@@ -65,3 +65,7 @@ next-env.d.ts
 
 # dev server 日志
 /dev-log.txt
+
+# python font tooling
+__pycache__/
+*.pyc

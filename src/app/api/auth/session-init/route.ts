@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { decodeJwt } from "jose";
-import { getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, verifySsoAccessToken, upsertLocalUser, isAccessTokenRevoked, refreshSsoTokensSingleFlight, assertSsoRotationCurrent, clearSsoSessionCookies, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, type RefreshedTokens } from "@/lib/sso-auth";
+import { getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, verifySsoAccessToken, upsertLocalUser, isLocalUserDisabled, isAccessTokenRevoked, refreshSsoTokensSingleFlight, assertSsoRotationCurrent, clearSsoSessionCookies, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, type RefreshedTokens } from "@/lib/sso-auth";
 import { SSO_INSECURE_LOCAL_DEV, getPublicOrigin } from "@/lib/sso-config";
 import { signLocalSession, rotateLocalSession, assertLocalRotationCurrent, applyLocalSessionCookies, AUTH_REFRESH_COOKIE_NAME } from "@/lib/auth";
 import {
@@ -129,6 +129,20 @@ export async function GET(req: NextRequest) {
                 }
             }
 
+            // 本地 refresh token 对应账号被禁用/墓碑：明确告知账号受限，避免反复重试
+            if (localRefreshToken) {
+                try {
+                    const localPayload = decodeJwt(localRefreshToken) as { sub?: unknown };
+                    if (typeof localPayload.sub === "string" && (await isLocalUserDisabled(localPayload.sub))) {
+                        logger.warn("[session-init] Disabled/tombstoned local user attempted session init", {
+                            sub: localPayload.sub,
+                        });
+                        return fail("account_disabled", 403);
+                    }
+                } catch {
+                    // ignore malformed token; fall through to no_session
+                }
+            }
             logger.warn("[session-init] No valid SSO session and local refresh failed");
             return fail("no_session", 401);
         }
@@ -154,6 +168,11 @@ export async function GET(req: NextRequest) {
             profileSyncedAt: userinfo ? new Date() : undefined,
         });
         if (!dbUser) {
+            // 管理端删除墓碑 / 本地禁用：明确返回账号受限，而不是反复重试
+            if (await isLocalUserDisabled(payload.sub)) {
+                logger.warn("[session-init] Disabled/tombstoned user attempted session init", { sub: payload.sub });
+                return fail("account_disabled", 403);
+            }
             logger.error("[session-init] Failed to upsert local user", { sub: payload.sub });
             return fail("db_error", 500);
         }
@@ -161,7 +180,7 @@ export async function GET(req: NextRequest) {
         // 被禁用的用户不签发本地会话
         if (isDisabledUser(dbUser.role)) {
             logger.warn("[session-init] Disabled user attempted session init", { sub: payload.sub });
-            return fail("no_session", 401);
+            return fail("account_disabled", 403);
         }
 
         const response = wantsJson

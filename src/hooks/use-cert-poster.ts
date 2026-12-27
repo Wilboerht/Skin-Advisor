@@ -35,6 +35,7 @@ interface UseCertPosterParams {
 
 async function readPosterError(res: Response): Promise<string> {
     if (res.status === 401) return "登录状态已失效，请重新登录后重试";
+    if (res.status === 403) return "页面状态已失效，请刷新后重试";
     if (res.status === 404) return "报告不存在或已失效，无法生成证书";
     if (res.status === 429) return "操作过于频繁，请稍后再试";
     try {
@@ -93,7 +94,7 @@ export function useCertPoster({ isMock, nickname, sessionId, gender, persona, on
                         variant: "qr",
                         ...(gender ? { gender } : {}),
                         ...(persona ? { persona } : {}),
-                        ...(nickname.trim() ? { nickname: nickname.trim() } : {}),
+                        ...(nickname.trim() ? { nickname: Array.from(nickname.trim()).slice(0, 40).join("") } : {}),
                     }),
                 }
             );
@@ -127,38 +128,22 @@ export function useCertPoster({ isMock, nickname, sessionId, gender, persona, on
         if (!sessionId || !gender) return;
         const timer = window.setTimeout(() => {
             void getPosterBlob().catch(() => {});
-        }, 180);
+        }, 80);
         return () => window.clearTimeout(timer);
     }, [sessionId, gender, getPosterBlob]);
 
-    const triggerDownload = useCallback(async (blob: Blob, filename: string): Promise<boolean> => {
-        const blobUrl = URL.createObjectURL(blob);
-        const file = new File([blob], filename, { type: "image/png" });
-        const isMobile = isMobileDevice(navigator.userAgent, navigator.maxTouchPoints);
-        let canShareFiles = false;
+    const showPosterSaveModal = useCallback(async (blob: Blob, desktop: boolean) => {
+        setPosterSaveIsDesktop(desktop);
+        savedPosterTrackedRef.current = false;
         try {
-            canShareFiles = typeof navigator.share === "function" &&
-                typeof navigator.canShare === "function" &&
-                navigator.canShare({ files: [file] });
+            setSavedPosterUrl(await blobToDataUrl(blob));
         } catch {
-            canShareFiles = false;
+            setSavedPosterUrl(URL.createObjectURL(blob));
         }
+    }, [setSavedPosterUrl]);
 
-        if (isMobile && canShareFiles) {
-            try {
-                await navigator.share({ title: "我的肌智派证书", files: [file] });
-                URL.revokeObjectURL(blobUrl);
-                return true;
-            } catch (err) {
-                const cancelled = typeof err === "object" && err !== null && (err as { name?: unknown }).name === "AbortError";
-                if (cancelled) {
-                    URL.revokeObjectURL(blobUrl);
-                    return false;
-                }
-                console.log("navigator.share failed, fallback to download", err);
-            }
-        }
-
+    const downloadBlob = useCallback((blob: Blob, filename: string) => {
+        const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.download = filename;
         link.href = blobUrl;
@@ -167,7 +152,6 @@ export function useCertPoster({ isMock, nickname, sessionId, gender, persona, on
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
         toast.success("证书已开始下载");
-        return true;
     }, [toast]);
 
     const handleSavePoster = useCallback(async () => {
@@ -178,21 +162,42 @@ export function useCertPoster({ isMock, nickname, sessionId, gender, persona, on
             setPosterError(null);
 
             const blob = await getPosterBlob();
+            const safeName = sanitizeFilename(nickname || "用户");
+            const filename = `${safeName}的肌智派证书.jpg`;
+            const isMobile = isMobileDevice(navigator.userAgent, navigator.maxTouchPoints);
 
-            if (typeof navigator !== "undefined" && isWeChatBrowser(navigator.userAgent)) {
-                setPosterSaveIsDesktop(!isMobileDevice(navigator.userAgent, navigator.maxTouchPoints));
-                savedPosterTrackedRef.current = false;
-                try {
-                    setSavedPosterUrl(await blobToDataUrl(blob));
-                } catch {
-                    setSavedPosterUrl(URL.createObjectURL(blob));
-                }
+            if (isWeChatBrowser(navigator.userAgent)) {
+                await showPosterSaveModal(blob, !isMobile);
                 return;
             }
 
-            const safeName = sanitizeFilename(nickname || "用户");
-            const saved = await triggerDownload(blob, `${safeName}的肌智派证书.png`);
-            if (saved && !isMock) onShared();
+            if (isMobile) {
+                let canShareFiles = false;
+                const file = new File([blob], filename, { type: "image/jpeg" });
+                try {
+                    canShareFiles = typeof navigator.share === "function" &&
+                        typeof navigator.canShare === "function" &&
+                        navigator.canShare({ files: [file] });
+                } catch {
+                    canShareFiles = false;
+                }
+                if (canShareFiles) {
+                    try {
+                        await navigator.share({ title: "我的肌智派证书", files: [file] });
+                        if (!isMock) onShared();
+                        return;
+                    } catch (err) {
+                        const cancelled = typeof err === "object" && err !== null && (err as { name?: unknown }).name === "AbortError";
+                        if (cancelled) return;
+                        console.log("navigator.share failed, fallback to long-press save", err);
+                    }
+                }
+                await showPosterSaveModal(blob, false);
+                return;
+            }
+
+            downloadBlob(blob, filename);
+            if (!isMock) onShared();
         } catch (error) {
             console.error("证书生成失败:", error);
             setPosterError(error instanceof PosterRequestError ? error.message : "证书生成遇到问题，请稍后重试");
@@ -201,12 +206,12 @@ export function useCertPoster({ isMock, nickname, sessionId, gender, persona, on
             setIsGeneratingPoster(false);
         }
     }, [
+        downloadBlob,
         getPosterBlob,
         isMock,
         nickname,
         onShared,
-        setSavedPosterUrl,
-        triggerDownload,
+        showPosterSaveModal,
     ]);
 
     const handleRequestSavePoster = useCallback(() => {

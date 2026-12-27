@@ -243,4 +243,43 @@ describe("buildAdvisorProductContext", () => {
     mocks.getAdvisorAiProductsCached.mockResolvedValue([]);
     expect(await buildAdvisorProductContext({}, null)).toBeNull();
   });
+
+  it("混干/混油推荐理由使用精确肤质键而不是退化为干/油", async () => {
+    mocks.getAdvisorAiProductsCached.mockResolvedValue([
+      product({
+        recommendReasons: {
+          dry: "干皮文案",
+          combination_dry: "混干专属文案",
+          oily: "油皮文案",
+          combination_oily: "混油专属文案",
+        },
+      }),
+    ]);
+    const dryMixed = await buildAdvisorProductContext({ 肤质: "混干性肌肤" }, null);
+    expect(dryMixed?.block).toContain("推荐理由: 混干专属文案");
+    const oilyMixed = await buildAdvisorProductContext({ 肤质: "混油性肌肤" }, null);
+    expect(oilyMixed?.block).toContain("推荐理由: 混油专属文案");
+  });
+
+  it("超出字符预算时截断部分产品而不是整体抛错", async () => {
+    const longText = "成分".repeat(200);
+    mocks.getAdvisorAiProductsCached.mockResolvedValue(
+      Array.from({ length: 80 }, (_, index) =>
+        product({
+          id: `p${index}`,
+          name: `产品${index}`,
+          keyIngredients: [longText],
+          benefits: [longText],
+          description: longText,
+          aiFaqs: [{ question: "问题".repeat(40), answer: longText }],
+        })
+      )
+    );
+    const context = await buildAdvisorProductContext({}, null);
+    expect(context).not.toBeNull();
+    expect(context!.count).toBeGreaterThan(0);
+    expect(context!.count).toBeLessThan(80);
+    expect(context!.truncatedCount).toBe(80 - context!.count);
+    expect(context!.block.length).toBeLessThanOrEqual(61000);
+  });
 });

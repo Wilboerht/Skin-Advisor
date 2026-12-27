@@ -21,7 +21,7 @@ import { normalizeProductPurchaseLinks } from "@/lib/product-links";
 import type { ProductRecommendation } from "./recommendations/types";
 import { calculateScore, isSerumCategory, SERUM_ALLOWED_PERSONAS } from "./recommendations/scoring";
 import { generateSmartReason } from "./recommendations/reasons";
-import { ruleMatches, ruleHasPersonaCondition } from "./recommendations/rules";
+import { resolveMatchingRules } from "./recommendations/rules";
 import { getClusterSocialProof } from "./recommendations/social";
 
 export type { ProductRecommendation } from "./recommendations/types";
@@ -88,58 +88,38 @@ export async function recommendProducts(
             scored = scored.filter(p => !isSerumCategory(p.category));
         }
 
-        // 规则硬命中（pre-scored 路径已由 getCandidateProducts 应用）
-        if (!isPreScored) {
-            try {
-                const activeRules = await prisma.recommendationRule.findMany({
-                    where: { active: true },
-                    orderBy: { priority: 'desc' },
-                    include: { products: { select: { productId: true } } }
-                });
-
-                const forcedProductIds = new Set<string>();
-                let winningPriority = Number.NEGATIVE_INFINITY;
-
-                for (const rule of activeRules) {
-                    if (!ruleMatches(rule.conditions, skinType, concerns, persona)) continue;
-                    if (rule.priority < winningPriority) continue;
-                    if (rule.priority > winningPriority) {
-                        winningPriority = rule.priority;
-                        forcedProductIds.clear();
-                    }
-                    rule.products.forEach(p => forcedProductIds.add(p.productId));
-                }
-
-                if (forcedProductIds.size > 0) {
-                    scored = scored.map(p => {
-                        if (forcedProductIds.has(p.id)) {
-                            return { ...p, rawScore: p.rawScore + 1000 };
-                        }
-                        return p;
-                    });
-                }
-            } catch (ruleErr) {
-                console.warn("RecommendationRule query failed (non-fatal):", ruleErr);
+        // 规则命中解析：候选池（pre-scored 路径）与直接推荐路径共用同一规则裁决。
+        // 同时收集管理端配置的推荐语（message），用于覆盖命中产品的展示理由。
+        let forcedProductIds = new Set<string>();
+        let personaPoolIds = new Set<string>();
+        const ruleMessageByProductId = new Map<string, string>();
+        try {
+            const activeRules = await prisma.recommendationRule.findMany({
+                where: { active: true },
+                orderBy: { priority: 'desc' },
+                include: { products: { select: { productId: true } } }
+            });
+            const resolved = resolveMatchingRules(activeRules, skinType, concerns, persona);
+            forcedProductIds = resolved.forcedProductIds;
+            personaPoolIds = resolved.personaProductIds;
+            for (const [productId, message] of resolved.messageByProductId) {
+                ruleMessageByProductId.set(productId, message);
             }
+        } catch (ruleErr) {
+            console.warn("RecommendationRule query failed (non-fatal):", ruleErr);
+        }
+
+        // 规则硬命中（pre-scored 路径已由 getCandidateProducts 加过分）
+        if (!isPreScored && forcedProductIds.size > 0) {
+            scored = scored.map(p => {
+                if (forcedProductIds.has(p.id)) {
+                    return { ...p, rawScore: p.rawScore + 1000 };
+                }
+                return p;
+            });
         }
 
         scored.sort((a, b) => b.rawScore - a.rawScore);
-
-        // 派系池标记
-        const personaPoolIds = new Set<string>();
-        if (persona) {
-            try {
-                const personaRules = await prisma.recommendationRule.findMany({
-                    where: { active: true },
-                    include: { products: { select: { productId: true } } },
-                });
-                for (const rule of personaRules) {
-                    if (ruleMatches(rule.conditions, skinType, concerns, persona) && ruleHasPersonaCondition(rule.conditions)) {
-                        rule.products.forEach(p => personaPoolIds.add(p.productId));
-                    }
-                }
-            } catch { /* silent */ }
-        }
 
         const top = scored.slice(0, limit);
 
@@ -173,6 +153,12 @@ export async function recommendProducts(
                 }
             } else {
                 reason = "";
+            }
+
+            // 管理端推荐规则配置的推荐语优先展示（仅作用于命中最高优先级规则的产品）
+            const ruleMessage = ruleMessageByProductId.get(p.id);
+            if (ruleMessage) {
+                reason = ruleMessage;
             }
 
             if (!reason) {

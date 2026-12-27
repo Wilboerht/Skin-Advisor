@@ -9,6 +9,8 @@ import {
   parseAdvisorAnalyticsDays,
 } from "@/lib/admin-analytics-window";
 import { getAdminReportFeedbackSummary } from "@/lib/admin-report-feedback";
+import { verifyAdminSession } from "@/lib/admin-auth";
+import { canViewFullPII } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -35,11 +37,13 @@ export default async function ReportQualityPage({
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
 
-  const [summary, feedback, recentFallbacks] = await Promise.all([
+  const [summary, feedback, recentFallbacks, admin] = await Promise.all([
     getAdminReportQualitySummary(days),
-    getAdminReportFeedbackSummary(),
+    getAdminReportFeedbackSummary(days),
     getAdminRecentFallbacks(days, 20),
+    verifyAdminSession(),
   ]);
+  const canViewFeedbackNote = canViewFullPII(admin?.role);
 
   const total = summary.totalReports;
   const fallback = summary.fallback;
@@ -403,7 +407,13 @@ export default async function ReportQualityPage({
                       {row.updatedAt.toLocaleString("zh-CN")}
                     </td>
                     <td className="max-w-[140px] truncate px-4 py-2 font-mono text-[11px] text-muted-foreground">
-                      {row.sessionId}
+                      <Link
+                        href={`/admin/users?userId=${encodeURIComponent(row.userId)}`}
+                        className="text-brand-primary hover:underline"
+                        title="查看用户详情"
+                      >
+                        {row.sessionId}
+                      </Link>
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">
                       {targetTypeLabel(row.targetType)} · {row.targetKey}
@@ -417,9 +427,13 @@ export default async function ReportQualityPage({
                     </td>
                     <td
                       className="max-w-[240px] truncate px-4 py-2 text-muted-foreground"
-                      title={row.note || ""}
+                      title={canViewFeedbackNote ? row.note || "" : ""}
                     >
-                      {row.note || "—"}
+                      {row.note
+                        ? canViewFeedbackNote
+                          ? row.note
+                          : "已填写（仅超级管理员可见）"
+                        : "—"}
                     </td>
                   </tr>
                 ))

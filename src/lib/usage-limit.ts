@@ -54,6 +54,8 @@ export interface ReserveUsageResult {
     alreadyReserved?: boolean;
     /** 游客拒绝时置 true，调用方应返回 401 而非 429 */
     requireLogin?: boolean;
+    /** 管理员显式将每日额度设为 0：按账号受限处理（403 ACCOUNT_DISABLED） */
+    accountDisabled?: boolean;
     /** sessionId 已被其他用户预占：调用方应返回 404/403，避免跨用户冒用 */
     forbidden?: boolean;
     /**
@@ -267,7 +269,10 @@ export async function checkUsageLimit(request: NextRequest): Promise<UsageLimitR
 
     let error: string | undefined;
     if (remaining <= 0) {
-        if (totalRemaining <= 0) {
+        if (quota.dailyLimit === 0) {
+            // 管理员显式把每日额度设为 0：视为账号被限制，而不是“明天自动恢复”
+            error = ACCOUNT_DISABLED_MESSAGE;
+        } else if (totalRemaining <= 0) {
             error = quota.level === 'SILVER' ? SILVER_EXHAUSTED_MESSAGE : REGULAR_EXHAUSTED_MESSAGE;
         } else {
             error = DAILY_EXHAUSTED_MESSAGE;
@@ -280,6 +285,7 @@ export async function checkUsageLimit(request: NextRequest): Promise<UsageLimitR
         dailyLimit: effectiveLimit,
         quotaPeriod: lifetimeBinding ? 'lifetime' : 'day',
         role: 'member',
+        ...(quota.dailyLimit === 0 ? { accountDisabled: true } : {}),
         level: quota.level,
         usage: {
             totalUsed: usedTotal,
@@ -375,7 +381,13 @@ export async function reserveUsage(
                 const usedToday = count;
                 const usedTotal = lifetimeCount;
                 if (quota.dailyLimit != null && usedToday >= quota.dailyLimit) {
-                    return { success: false, error: DAILY_EXHAUSTED_MESSAGE, role: 'member', userId };
+                    return {
+                        success: false,
+                        error: quota.dailyLimit === 0 ? ACCOUNT_DISABLED_MESSAGE : DAILY_EXHAUSTED_MESSAGE,
+                        role: 'member',
+                        userId,
+                        ...(quota.dailyLimit === 0 ? { accountDisabled: true } : {}),
+                    };
                 }
                 if (quota.lifetimeLimit != null && usedTotal >= quota.lifetimeLimit) {
                     const error = quota.level === 'SILVER' ? SILVER_EXHAUSTED_MESSAGE : REGULAR_EXHAUSTED_MESSAGE;

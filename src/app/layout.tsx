@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import Script from "next/script";
 import "./globals.css";
 import { OrganizationSchema, WebApplicationSchema, WebsiteSearchSchema } from "@/components/website/StructuredData";
 import { SITE_URL } from "@/lib/site-url";
@@ -111,10 +110,10 @@ import { FaqModalProvider } from "@/components/website/FaqModalContext";
 import { FaqModalGate } from "@/components/website/FaqModalGate";
 import { FaqUrlDetector } from "@/components/website/FaqUrlDetector";
 import { WebsiteLayoutClient } from "@/components/website/WebsiteLayoutClient";
-import { BottomDock } from "@/components/website/BottomDock";
 import { MotionConfigProvider } from "@/components/MotionConfigProvider";
 import { PcGateContent, PcGuide } from "@/components/website/PcGate";
 import { PC_GATE_BOOTSTRAP_SCRIPT } from "@/lib/pc-gate-script";
+import { DeferredAnalytics } from "@/components/analytics/DeferredAnalytics";
 
 export default function RootLayout({
   children,
@@ -128,28 +127,8 @@ export default function RootLayout({
           <OrganizationSchema />
           <WebApplicationSchema />
           <WebsiteSearchSchema />
-          {process.env.BAIDU_TONGJI_ID && (
-            <Script
-              id="baidu-tongji"
-              strategy="afterInteractive"
-              dangerouslySetInnerHTML={{
-                __html: `var _hmt=_hmt||[];(function(){var hm=document.createElement("script");hm.src="https://hm.baidu.com/hm.js?${process.env.BAIDU_TONGJI_ID}";var s=document.getElementsByTagName("script")[0];s.parentNode.insertBefore(hm,s);})();`,
-              }}
-            />
-          )}
-          {process.env.NEXT_PUBLIC_GA_ID && (
-            <>
-              <Script async src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID}`} strategy="afterInteractive" />
-              <Script
-                id="ga-init"
-                strategy="afterInteractive"
-                dangerouslySetInnerHTML={{
-                  __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${process.env.NEXT_PUBLIC_GA_ID}');`,
-                }}
-              />
-            </>
-          )}
         </head>
+
         <body
           className={`antialiased bg-brand-canvas`}
           suppressHydrationWarning
@@ -188,8 +167,6 @@ export default function RootLayout({
                 <LegalDocModalGate />
                 {/* 常见问题抽屉：顶栏/页脚/报告菜单统一入口，首次打开才加载 */}
                 <FaqModalGate />
-                {/* 全端底部 Dock：置于 <main> 外，避开 main 的 pointer-events hack；组件内按路由自我排除 */}
-                <BottomDock />
                 <PcGuide />
                 </FaqModalProvider>
                 </LegalDocModalProvider>
@@ -197,6 +174,10 @@ export default function RootLayout({
             </UserProvider>
           </ToastProvider>
           </MotionConfigProvider>
+          <DeferredAnalytics
+            gaId={process.env.NEXT_PUBLIC_GA_ID || ""}
+            baiduId={process.env.BAIDU_TONGJI_ID || ""}
+          />
         </body>
       </html>
   );

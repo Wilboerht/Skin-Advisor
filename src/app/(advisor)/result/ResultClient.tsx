@@ -251,19 +251,20 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     const [userNickname, setUserNickname] = useState<string>(() => {
         const stored = initialData?.result?.nickname;
         if (typeof stored === "string" && stored.trim() && stored !== "护肤达人") return stored;
-        return user?.name || "您";
+        return serverUser?.name || user?.name || "您";
     });
 
-    // 昵称兜底同步：UserProvider 异步返回（user 后到达）或报告落库昵称存在时，替换占位"您"
+    // 昵称兜底同步：优先使用 SSR 已确认的登录用户昵称，避免海报预取/展示出现占位"您"
     useEffect(() => {
         setUserNickname((prev) => {
             if (prev !== "您" && prev !== "") return prev;
+            if (serverUser?.name) return serverUser.name;
             if (user?.name) return user.name;
             const stored = result?.nickname;
             if (typeof stored === "string" && stored && stored !== "您" && stored !== "护肤达人") return stored;
             return prev;
         });
-    }, [user, result]);
+    }, [serverUser, user, result]);
     // SSR 安全：历史报告首屏直接从快照/面部分析性别初始化，避免 hydrate 前人物 IP 空白
     const initialSnapshotGender = initialData?.answers?.gender;
     const initialFaceGender = initialData?.faceAnalysis?.gender?.value;
@@ -1168,7 +1169,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     // 入口守卫判定未就绪（SSR 或挂载前）：渲染加载态，避免水合不一致（React #418）
     if (accessDenied === null) {
         return (
-            <FlowChrome>
+            <FlowChrome className="result-system-font-scope">
                 <FlowLoadingScreen label="正在确认访问权限..." />
             </FlowChrome>
         );
@@ -1177,7 +1178,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     // 入口守卫：拒绝访问时显示友好提示，而非静默跳转
     if (accessDenied) {
         return (
-            <FlowChrome>
+            <FlowChrome className="result-system-font-scope">
                 <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
                     <FlowStateContent
                         icon={
@@ -1208,7 +1209,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     const privacyGate = !isHistoricalReport && !isMock && authInitialized && !effectiveUser;
     if (privacyGate) {
         return (
-            <FlowChrome>
+            <FlowChrome className="result-system-font-scope">
                 <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
                     <FlowStateContent
                         icon={
@@ -1289,7 +1290,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         const showNetworkIcon =
             isAiUnavailable || isRateLimited || analysisState.status === "error" && !errorCode;
         return (
-            <FlowChrome>
+            <FlowChrome className="result-system-font-scope">
                 <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
                     <FlowStateContent
                         icon={
@@ -1427,7 +1428,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     // Fallback if truly nothing to show (not loading, no result)
     if (!result && !showLoading) {
         return (
-            <FlowChrome>
+            <FlowChrome className="result-system-font-scope">
                 <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
                     <FlowStateContent
                         icon={
@@ -1524,7 +1525,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     className="pointer-events-none absolute inset-0 z-0 overflow-hidden pc:hidden"
                                 >
                                     <Image
-                                        src="/images/N-mobile.svg"
+                                        src="/images/N-mobile.webp"
                                         alt=""
                                         fill
                                         unoptimized
@@ -1666,7 +1667,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.8, y: 8, pointerEvents: "none" }}
                                 transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
                                 onClick={() => reportLayerRef.current?.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" })}
-                                className="fixed right-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-40 w-11 h-11 inline-flex items-center justify-center rounded-full border border-brand-charcoal/10 bg-card/85 backdrop-blur-md text-[var(--color-brand-charcoal-light)] shadow-[0_6px_20px_rgba(23,62,85,0.14)] hover:bg-[var(--color-brand-charcoal-light)] hover:text-white hover:border-transparent hover:shadow-[0_8px_24px_rgba(23,62,85,0.22)] active:scale-95 transition-[background-color,color,border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                                className="fixed right-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-40 w-11 h-11 inline-flex items-center justify-center rounded-full border border-brand-charcoal/10 bg-card/95 text-[var(--color-brand-charcoal-light)] shadow-[0_6px_20px_rgba(23,62,85,0.14)] hover:bg-[var(--color-brand-charcoal-light)] hover:text-white hover:border-transparent hover:shadow-[0_8px_24px_rgba(23,62,85,0.22)] active:scale-95 transition-[background-color,color,border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                 aria-label="回到顶部"
                             >
                                 <ArrowUp className="w-5 h-5" strokeWidth={2.25} />

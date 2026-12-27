@@ -1,31 +1,64 @@
-/**
- * 内部接口：复测提醒候选名单（供主站官网 cron 调用）
- *
- * GET /api/internal/retest-due
- *   → { users: [{ userId, lastTestAt }] }
- *
- * 口径：以「最后一次已完成的测肤」为锚点，返回 lastTestAt 落在
- * 「今天-30 天（CST 自然日）00:00 ～ 次日 00:00」窗口内的用户
- * （30 天 ≈ 皮肤代谢周期，行业惯例的复测节奏）。
- * 官网 cron 每日调用一次（cronExpressions 每天 10 点），每个用户每个周期
- * 恰好命中一天 → 天然去重，无需发送台账；未订阅（43101）由微信侧过滤。
- *
- * 边界：单次最多返回 MAX_DUE_USERS 条，超出部分记日志（当前规模不会触达；
- * 若触达说明需要改为批量分片发送）。
- */
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { authorizeInternalRequest } from "@/lib/internal-api";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { UserRole } from "@/lib/permissions";
 import { logger } from "@/lib/logger";
+import { startOfTodayShanghai } from "@/lib/time";
+import { RETEST_INTERVAL_DAYS } from "@/lib/retest-policy";
 
-/** 复测提醒锚点：距最后一次测肤完成满 N 天（30 ≈ 皮肤代谢周期） */
-const RETEST_DAYS = 30;
-const MAX_DUE_USERS = 500;
-/** 中国标准时间偏移（无夏令时） */
-const CST_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DAY_MS = 86_400_000;
+const MAX_PAGE_SIZE = 500;
+
+type DueUserRow = { userId: string; lastTestAt: Date };
+type DueCursor = { userId: string; lastTestAt: Date };
+
+function parseLimit(value: string | null): number | null {
+    if (value === null || value === "") return null;
+    const limit = Number(value);
+    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
+        throw new Error(`limit 必须是 1-${MAX_PAGE_SIZE} 的整数`);
+    }
+    return limit;
+}
+
+function parseLookbackDays(value: string | null): number {
+    if (value === null || value === "") return 1;
+    const days = Number(value);
+    if (!Number.isInteger(days) || days < 1 || days > 30) {
+        throw new Error("lookbackDays 必须是 1-30 的整数");
+    }
+    return days;
+}
+
+function encodeCursor(row: DueUserRow): string {
+    return Buffer.from(JSON.stringify({
+        userId: row.userId,
+        lastTestAt: row.lastTestAt.toISOString(),
+    })).toString("base64url");
+}
+
+function parseCursor(value: string | null): DueCursor | null {
+    if (!value) return null;
+    try {
+        const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as {
+            userId?: unknown;
+            lastTestAt?: unknown;
+        };
+        const lastTestAt = new Date(parsed.lastTestAt as string);
+        if (
+            typeof parsed.userId !== "string" ||
+            !parsed.userId ||
+            Number.isNaN(lastTestAt.getTime())
+        ) {
+            throw new Error("invalid cursor");
+        }
+        return { userId: parsed.userId, lastTestAt };
+    } catch {
+        throw new Error("cursor 无效");
+    }
+}
 
 export async function GET(request: NextRequest) {
     const auth = await authorizeInternalRequest(request, {
@@ -37,7 +70,6 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: "Unauthorized" }, { status: auth.status ?? 401 });
     }
 
-    // 系统级接口（非按用户调用）：仅保留宽松的 IP 上限，防密钥泄漏后的批量遍历
     const ip = getClientIP(request);
     const ipLimit = await rateLimit(`internal-retest-due-ip-${ip}`, "default", {
         maxRequests: 30,
@@ -47,17 +79,32 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: "请求过于频繁，请稍后再试" }, { status: 429 });
     }
 
+    let limit: number | null;
+    let cursor: DueCursor | null;
+    let lookbackDays: number;
     try {
-        // CST 自然日窗口 [今天-30 天 00:00, 今天-29 天 00:00)，UTC 毫秒表示
-        const nowCst = new Date(Date.now() + CST_OFFSET_MS);
-        const todayStartUtc =
-            Date.UTC(nowCst.getUTCFullYear(), nowCst.getUTCMonth(), nowCst.getUTCDate()) - CST_OFFSET_MS;
-        const start = new Date(todayStartUtc - RETEST_DAYS * DAY_MS);
-        const end = new Date(start.getTime() + DAY_MS);
+        limit = parseLimit(request.nextUrl.searchParams.get("limit"));
+        cursor = parseCursor(request.nextUrl.searchParams.get("cursor"));
+        lookbackDays = parseLookbackDays(request.nextUrl.searchParams.get("lookbackDays"));
+    } catch (error) {
+        return NextResponse.json({
+            error: error instanceof Error ? error.message : "分页参数无效",
+        }, { status: 400 });
+    }
 
-        // 先取每个用户的“最后一次已完成测肤”，再判断该锚点是否落在 30 天窗口内。
-        // 不能先按窗口过滤再 MAX：30 天前测过、昨天又测的用户会被错误命中。
-        const dueUsers = await prisma.$queryRaw<Array<{ userId: string; lastTestAt: Date }>>`
+    try {
+        const today = startOfTodayShanghai();
+        const start = new Date(today.getTime() - (RETEST_INTERVAL_DAYS + lookbackDays - 1) * DAY_MS);
+        const end = new Date(today.getTime() - (RETEST_INTERVAL_DAYS - 1) * DAY_MS);
+        const cursorCondition = cursor
+            ? Prisma.sql`AND (
+                latest."lastTestAt" < ${cursor.lastTestAt}
+                OR (latest."lastTestAt" = ${cursor.lastTestAt} AND latest."userId" > ${cursor.userId})
+            )`
+            : Prisma.empty;
+        const limitClause = limit === null ? Prisma.empty : Prisma.sql`LIMIT ${limit + 1}`;
+
+        const dueUsers = await prisma.$queryRaw<DueUserRow[]>`
             SELECT latest."userId", latest."lastTestAt"
             FROM (
                 SELECT DISTINCT ON (s."userId")
@@ -72,23 +119,37 @@ export async function GET(request: NextRequest) {
             ) latest
             WHERE latest."lastTestAt" >= ${start}
               AND latest."lastTestAt" < ${end}
-            ORDER BY latest."lastTestAt" DESC
-            LIMIT ${MAX_DUE_USERS + 1}
+              AND NOT EXISTS (
+                  SELECT 1 FROM "NotificationPreference" np
+                  WHERE np."userId" = latest."userId"
+                    AND np."topic" = ${"retest"}
+                    AND np."enabled" = false
+              )
+              ${cursorCondition}
+            ORDER BY latest."lastTestAt" DESC, latest."userId" ASC
+            ${limitClause}
         `;
 
-        if (dueUsers.length > MAX_DUE_USERS) {
-            logger.warn("[internal/retest-due] 命中上限，超出部分本周期不再提醒", {
-                matched: dueUsers.length,
-                max: MAX_DUE_USERS,
-            });
-        }
-
-        const users = dueUsers.slice(0, MAX_DUE_USERS).map((row) => ({
+        const hasMore = limit !== null && dueUsers.length > limit;
+        const rows = limit === null ? dueUsers : dueUsers.slice(0, limit);
+        const lastRow = rows.at(-1);
+        const users = rows.map((row) => ({
             userId: row.userId,
             lastTestAt: new Date(row.lastTestAt).toISOString(),
         }));
 
-        return NextResponse.json({ users });
+        return NextResponse.json(
+            {
+                users,
+                page: {
+                    limit,
+                    lookbackDays,
+                    hasMore,
+                    nextCursor: hasMore && lastRow ? encodeCursor(lastRow) : null,
+                },
+            },
+            { headers: { "Cache-Control": "no-store" } }
+        );
     } catch (error) {
         logger.error("[internal/retest-due] 查询失败", { error: String(error) });
         return NextResponse.json({ error: "Internal error" }, { status: 500 });

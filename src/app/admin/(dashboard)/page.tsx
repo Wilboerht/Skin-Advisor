@@ -56,10 +56,36 @@ export default function AdminDashboardPage() {
             description: `已完成 ${(overview?.completedSessions ?? 0).toLocaleString("zh-CN")}`,
         },
         {
+            label: "已测用户",
+            value: (overview?.testedUsers ?? 0).toLocaleString("zh-CN"),
+            icon: <Users className="h-3.5 w-3.5" />,
+            description: "产生过测肤记录的用户",
+        },
+        {
+            label: "AI 开放产品",
+            value: (overview?.aiProducts ?? 0).toLocaleString("zh-CN"),
+            icon: <Package className="h-3.5 w-3.5" />,
+            description: "已上架且主站开放 AI",
+        },
+        {
             label: "完成率",
             value: `${overview?.completionRate ?? 0}%`,
             icon: <CheckCircle2 className="h-3.5 w-3.5" />,
             description: "累计完成占比",
+        },
+        {
+            label: "产品最近同步",
+            value: overview?.productSyncedAt
+                ? new Date(overview.productSyncedAt).toLocaleString("zh-CN", {
+                      month: "2-digit",
+                      day: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: false,
+                  })
+                : "—",
+            icon: <Package className="h-3.5 w-3.5" />,
+            description: overview?.productSyncedAt ? "主站产品快照同步时间" : "尚无同步记录",
         },
     ];
 
@@ -121,7 +147,7 @@ export default function AdminDashboardPage() {
                     <PanelCard>
                         {loading ? (
                             <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
-                                {Array.from({ length: 4 }).map((_, index) => (
+                                {Array.from({ length: 7 }).map((_, index) => (
                                     <div key={index} className="space-y-2">
                                         <div className="h-3 w-20 animate-pulse rounded bg-brand-charcoal/10" />
                                         <div className="h-6 w-16 animate-pulse rounded bg-brand-charcoal/10" />
@@ -130,7 +156,11 @@ export default function AdminDashboardPage() {
                                 ))}
                             </div>
                         ) : (
-                            <StatStrip items={overviewItems} />
+                            <StatStrip
+                                items={overviewItems}
+                                layout="grid"
+                                className="sm:grid-cols-4"
+                            />
                         )}
                     </PanelCard>
 

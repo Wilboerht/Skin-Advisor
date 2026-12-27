@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { ErrorCode } from "@/lib/error-codes";
 import prisma from "@/lib/prisma";
@@ -13,6 +14,8 @@ import {
     recommendReasonsSchema,
 } from "@/types/product";
 import { deleteUnreferencedProductAssets, productImageRefs } from "@/lib/product-assets";
+import { invalidateAdvisorDashboardStatsCache } from "@/lib/admin-dashboard-stats";
+import { needsRecommendationConfig } from "@/lib/product-readiness";
 import { logger } from "@/lib/logger";
 
 /** 基础字段只能由主站同步，子站管理端一律忽略写入 */
@@ -104,22 +107,29 @@ export const PUT = withAdminAuth(async (
         };
 
         if (!validateStringArray(updateData.keyIngredients)) {
-            return apiError(ErrorCode.VALIDATION_ERROR, `keyIngredients must be an array of strings (max ${MAX_TAG_ARRAY_LENGTH} items, each max ${MAX_TAG_ITEM_LENGTH} chars)`, 400);
+            return apiError(ErrorCode.VALIDATION_ERROR, `核心成分格式不合法（最多 ${MAX_TAG_ARRAY_LENGTH} 项，每项最多 ${MAX_TAG_ITEM_LENGTH} 字）`, 400);
         }
         if (!validateStringArray(updateData.suitableSkinTypes)) {
-            return apiError(ErrorCode.VALIDATION_ERROR, `suitableSkinTypes must be an array of strings (max ${MAX_TAG_ARRAY_LENGTH} items, each max ${MAX_TAG_ITEM_LENGTH} chars)`, 400);
+            return apiError(ErrorCode.VALIDATION_ERROR, `适用肤质格式不合法（最多 ${MAX_TAG_ARRAY_LENGTH} 项，每项最多 ${MAX_TAG_ITEM_LENGTH} 字）`, 400);
         }
         if (!validateStringArray(updateData.benefits)) {
-            return apiError(ErrorCode.VALIDATION_ERROR, `benefits must be an array of strings (max ${MAX_TAG_ARRAY_LENGTH} items, each max ${MAX_TAG_ITEM_LENGTH} chars)`, 400);
+            return apiError(ErrorCode.VALIDATION_ERROR, `主要功效格式不合法（最多 ${MAX_TAG_ARRAY_LENGTH} 项，每项最多 ${MAX_TAG_ITEM_LENGTH} 字）`, 400);
         }
         if (!validateStringArray(updateData.negativeFor)) {
-            return apiError(ErrorCode.VALIDATION_ERROR, `negativeFor must be an array of strings (max ${MAX_TAG_ARRAY_LENGTH} items, each max ${MAX_TAG_ITEM_LENGTH} chars)`, 400);
+            return apiError(ErrorCode.VALIDATION_ERROR, `不适合人群格式不合法（最多 ${MAX_TAG_ARRAY_LENGTH} 项，每项最多 ${MAX_TAG_ITEM_LENGTH} 字）`, 400);
         }
 
         if (updateData.recommendReasons !== undefined && updateData.recommendReasons !== null) {
             const parsedReasons = recommendReasonsSchema.safeParse(updateData.recommendReasons);
             if (!parsedReasons.success) {
-                return apiError(ErrorCode.VALIDATION_ERROR, "Invalid recommendReasons format", 400);
+                const reasonMessage = parsedReasons.error.issues[0]?.message;
+                return apiError(
+                    ErrorCode.VALIDATION_ERROR,
+                    reasonMessage && /[\u4e00-\u9fa5]/.test(reasonMessage)
+                        ? reasonMessage
+                        : "推荐理由格式不正确：请至少为一项肤质填写理由，每项最多 500 字",
+                    400
+                );
             }
         }
 
@@ -140,7 +150,7 @@ export const PUT = withAdminAuth(async (
                         String((item as Record<string, unknown>).answer).length <= 1000
                 );
             if (!valid) {
-                return apiError(ErrorCode.VALIDATION_ERROR, "Invalid aiFaqs format", 400);
+                return apiError(ErrorCode.VALIDATION_ERROR, "AI FAQ 格式不合法：最多 20 条，问题最多 200 字，回答最多 1000 字", 400);
             }
             updateData.aiFaqs = faqs.map((item) => {
                 const record = item as Record<string, unknown>;
@@ -164,11 +174,49 @@ export const PUT = withAdminAuth(async (
             if (!oldProduct) {
                 return { type: "not_found" as const };
             }
+            // 主站已删除的同步产品不允许重新上架（仅可编辑推荐属性或删除本地记录）
+            if (oldProduct.sourceMissingAt && updateData.active === true) {
+                return { type: "source_missing_active" as const };
+            }
+            // 显式上架时必须具备完整推荐属性（核心成分/功效/适用肤质/推荐理由）
+            if (updateData.active === true) {
+                const nextReadiness = {
+                    keyIngredients:
+                        updateData.keyIngredients !== undefined
+                            ? updateData.keyIngredients
+                            : oldProduct.keyIngredients,
+                    benefits:
+                        updateData.benefits !== undefined
+                            ? updateData.benefits
+                            : oldProduct.benefits,
+                    suitableSkinTypes:
+                        updateData.suitableSkinTypes !== undefined
+                            ? updateData.suitableSkinTypes
+                            : oldProduct.suitableSkinTypes,
+                    recommendReasons:
+                        updateData.recommendReasons !== undefined
+                            ? updateData.recommendReasons
+                            : oldProduct.recommendReasons,
+                };
+                if (needsRecommendationConfig(nextReadiness)) {
+                    return { type: "incomplete_active" as const };
+                }
+            }
 
             const product = await tx.product.update({
                 where: { id },
                 data: updateData
             });
+
+            const changes: Record<string, { before: unknown; after: unknown }> = {};
+            for (const field of Object.keys(updateData)) {
+                const before = (oldProduct as unknown as Record<string, unknown>)[field];
+                const after = (product as unknown as Record<string, unknown>)[field];
+                changes[field] = {
+                    before: field === "aiFaqs" || field === "recommendReasons" ? "[json]" : before,
+                    after: field === "aiFaqs" || field === "recommendReasons" ? "[json]" : after,
+                };
+            }
 
             await tx.adminAuditLog.create({
                 data: {
@@ -177,9 +225,10 @@ export const PUT = withAdminAuth(async (
                     resource: "Product",
                     resourceId: id,
                     details: {
-                        oldName: oldProduct.name,
-                        newName: oldProduct.name,
-                        changes: Object.keys(updateData)
+                        productName: oldProduct.name,
+                        newName: product.name,
+                        changedFields: Object.keys(updateData),
+                        changes: changes as unknown as Prisma.InputJsonValue,
                     },
                     ip: clientInfo.ip,
                     userAgent: clientInfo.userAgent,
@@ -190,11 +239,26 @@ export const PUT = withAdminAuth(async (
         });
 
         if (txResult.type === "not_found") {
-            return apiError(ErrorCode.NOT_FOUND, "Product not found", 404);
+            return apiError(ErrorCode.NOT_FOUND, "产品不存在", 404);
+        }
+        if (txResult.type === "source_missing_active") {
+            return apiError(
+                ErrorCode.CONFLICT,
+                "该产品已从主站删除，不允许重新上架；仅可编辑推荐属性或删除本地记录",
+                409
+            );
+        }
+        if (txResult.type === "incomplete_active") {
+            return apiError(
+                ErrorCode.CONFLICT,
+                "上架产品需先补齐核心成分、主要功效、适用肤质与推荐理由，或先保存为下架状态",
+                409
+            );
         }
 
         // 事务提交后立即失效，避免响应前仍读到旧产品列表
         invalidateActiveProductsCache();
+        invalidateAdvisorDashboardStatsCache();
 
         revalidateTag("admin-stats", "max");
         return NextResponse.json(txResult.product);
@@ -240,7 +304,7 @@ export const DELETE = requireRole(AdminRole.SUPER_ADMIN)(async (
                     action: "delete",
                     resource: "Product",
                     resourceId: id,
-                    details: { name: product.name },
+                    details: { productName: product.name },
                     ip: clientInfo.ip,
                     userAgent: clientInfo.userAgent,
                 }
@@ -249,6 +313,7 @@ export const DELETE = requireRole(AdminRole.SUPER_ADMIN)(async (
         });
 
         invalidateActiveProductsCache();
+        invalidateAdvisorDashboardStatsCache();
 
         await deleteUnreferencedProductAssets(
             productImageRefs(deletedProduct.image, deletedProduct.images),
@@ -259,7 +324,7 @@ export const DELETE = requireRole(AdminRole.SUPER_ADMIN)(async (
         return apiSuccess();
     } catch (error: unknown) {
         if (error instanceof Error && error.message === "NOT_FOUND") {
-            return apiError(ErrorCode.NOT_FOUND, "Product not found", 404);
+            return apiError(ErrorCode.NOT_FOUND, "产品不存在", 404);
         }
         if (error instanceof Error && error.message === "SYNCED_PRODUCT") {
             return apiError(

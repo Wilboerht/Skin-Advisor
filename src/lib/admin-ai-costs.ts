@@ -5,6 +5,7 @@ import {
   resolveAdvisorAnalyticsWindow,
   type AdvisorAnalyticsDays,
 } from "@/lib/admin-analytics-window";
+import { bumpSharedCacheVersion, getSharedCacheVersion } from "@/lib/shared-cache";
 
 export interface AdminAICostSummary {
   totalCalls: number;
@@ -75,27 +76,35 @@ export interface AdminAICostSummaryView {
   avgDurationMs: number;
 }
 
-// 成本数据缓存 (30s TTL，减少 DB 压力)
-const costCache = new Map<string, { data: AdminAICostData; at: number }>();
+// 成本数据缓存 (30s TTL，减少 DB 压力；共享版本号使多实例失效一致)
+const COST_CACHE_NAMESPACE = "admin-ai-costs";
+const costCache = new Map<string, { data: AdminAICostData; at: number; version: number }>();
 const COST_CACHE_TTL = 30_000;
 const summaryWindowCache = new Map<
   string,
-  { value: AdminAICostSummaryWindow; expiresAt: number }
+  { value: AdminAICostSummaryWindow; expiresAt: number; version: number }
 >();
 
 /** 测试/后台需要立即刷新时使用 */
 export function invalidateAdminAICostCache(): void {
   costCache.clear();
   summaryWindowCache.clear();
+  void bumpSharedCacheVersion(COST_CACHE_NAMESPACE);
 }
 
 export async function getAdminAICostData(
   period: string,
   provider?: string,
+  options: { fresh?: boolean } = {},
 ): Promise<AdminAICostData> {
   const cacheKey = `${period}:${provider || "all"}`;
+  if (options.fresh) {
+    costCache.delete(cacheKey);
+    void bumpSharedCacheVersion(COST_CACHE_NAMESPACE);
+  }
+  const version = await getSharedCacheVersion(COST_CACHE_NAMESPACE);
   const cached = costCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < COST_CACHE_TTL) {
+  if (cached && Date.now() - cached.at < COST_CACHE_TTL && cached.version === version) {
     return cached.data;
   }
 
@@ -276,7 +285,7 @@ export async function getAdminAICostData(
     })),
   };
 
-  costCache.set(cacheKey, { data, at: Date.now() });
+  costCache.set(cacheKey, { data, at: Date.now(), version });
   if (costCache.size > 20) {
     const oldest = [...costCache.entries()].sort(
       (a, b) => a[1].at - b[1].at,
@@ -317,8 +326,9 @@ export async function getAdminAICostSummaryWindow(
 ): Promise<AdminAICostSummaryWindow> {
   const window = resolveAdvisorAnalyticsWindow(daysInput, offsetDays);
   const cacheKey = `${window.days}:${window.offsetDays}`;
+  const version = await getSharedCacheVersion(COST_CACHE_NAMESPACE);
   const cached = summaryWindowCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  if (cached && cached.expiresAt > Date.now() && cached.version === version) return cached.value;
 
   const where = { createdAt: { gte: window.from, lt: window.to } };
   const [aggregate, failedCalls] = await Promise.all([
@@ -352,6 +362,7 @@ export async function getAdminAICostSummaryWindow(
   summaryWindowCache.set(cacheKey, {
     value,
     expiresAt: Date.now() + COST_CACHE_TTL,
+    version,
   });
   if (summaryWindowCache.size > 20) {
     const oldest = summaryWindowCache.keys().next().value;

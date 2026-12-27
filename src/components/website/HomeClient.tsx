@@ -11,7 +11,13 @@ import { useAuth } from "@/hooks/useAuth";
 
 import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { useFaqModal } from "@/components/website/FaqModalContext";
-import { hasPrivacyConsent, savePrivacyConsent } from "@/lib/consent-storage";
+import {
+  clearConsentReturnTo,
+  consumeConsentReturnTo,
+  hasPrivacyConsent,
+  saveConsentReturnTo,
+  savePrivacyConsent,
+} from "@/lib/consent-storage";
 import { ensureClientConsent, fetchConsentState, recordClientConsent } from "@/lib/consent-client";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
@@ -95,6 +101,8 @@ function StartParamDetector({ onStart, authReady }: { onStart: () => void; authR
     if (typeof window === "undefined" || firedRef.current || !authReady) return;
     if (searchParams.get("start") === "1") {
       firedRef.current = true;
+      // 数据页因同意缺失被 403 跳转而来时携带 return_to：先暂存，同意完成后回跳原页面
+      saveConsentReturnTo(searchParams.get("return_to"));
       router.replace("/", { scroll: false });
       onStart();
     }
@@ -418,6 +426,15 @@ export default function HomeClient() {
 
     setPrivacyConsentPresent(true);
     setShowOnboardingModal(false);
+
+    // 来自数据页同意拦截：完成同意后回到原页面，不强制进入新测肤流程
+    const returnTo = consumeConsentReturnTo();
+    if (returnTo) {
+      setIsLoading(false);
+      window.location.assign(returnTo);
+      return true;
+    }
+
     setIsLoading(true);
 
     // 提交前确保昵称已保存：用户手写优先，登录用户回退到账号昵称
@@ -692,7 +709,7 @@ export default function HomeClient() {
           <div className="relative flex flex-1 overflow-hidden bg-background pc:overflow-x-clip pc:overflow-y-visible">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden pc:hidden">
               <Image
-                src="/images/N-mobile.svg"
+                src="/images/N-mobile.webp"
                 alt=""
                 fill
                 unoptimized
@@ -751,7 +768,7 @@ export default function HomeClient() {
           </div>
 
           <div className="relative z-[80] bg-card">
-            {/* 上下留白对称：与 SiteFooter 一致走 --chrome-edge-gutter（18/32），底部叠加安全区 */}
+            {/* 上下留白对称：与页脚一致走 --chrome-edge-gutter（18/32），底部叠加安全区 */}
             <div className="flex w-full items-center px-6 pt-[var(--chrome-edge-gutter)] pb-[calc(var(--chrome-edge-gutter)+env(safe-area-inset-bottom,0px))] pc:px-10">
               <HomepageFooter onOpenFaq={openFaq} />
             </div>
@@ -812,6 +829,8 @@ export default function HomeClient() {
             setIsLocating(false);
             setShowOnboardingModal(false);
             setIsLoading(false);
+            // 取消同意时清理回跳目标，避免下次正常测肤被旧目标带走
+            clearConsentReturnTo();
           }}
           nickname={nickname}
           setNickname={setNickname}

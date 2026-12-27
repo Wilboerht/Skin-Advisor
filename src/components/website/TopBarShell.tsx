@@ -636,7 +636,6 @@ export function TopBarShell({
                                 className="pointer-events-none absolute inset-x-0 top-0 h-[46%] overflow-hidden pc:hidden"
                                 style={{
                                     opacity: 0.5,
-                                    filter: "blur(5px)",
                                     maskImage:
                                         "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.45) 20%, rgba(0,0,0,0.12) 34%, transparent 52%)",
                                     WebkitMaskImage:
@@ -644,7 +643,7 @@ export function TopBarShell({
                                 }}
                             >
                                 <Image
-                                    src="/images/N-mobile.svg"
+                                    src="/images/N-mobile.webp"
                                     alt=""
                                     fill
                                     unoptimized

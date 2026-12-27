@@ -7,6 +7,7 @@ import { logger } from "@/lib/logger";
 import { consumeOnce, exists } from "@/lib/distributed-state";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { readJsonWithLimit } from "@/lib/http-body";
+import { clearPendingPhone, storePendingPhone } from "@/lib/pending-phone-sync";
 
 /**
  * 主站资料/会员变更 Webhook（服务端到服务端，无浏览器 Cookie）
@@ -32,6 +33,14 @@ import { readJsonWithLimit } from "@/lib/http-body";
 const SSO_ISSUER = SSO_BASE_URL.replace(/\/+$/, "");
 const SSO_CLIENT_ID = process.env.NEXT_PUBLIC_SSO_CLIENT_ID;
 const PROFILE_EVENT_TYPE = "profile_event";
+// 允许的主站事件 audience：除本站 Web 客户端外，小程序直登（wechat-mp-skin）也需同步资料/会员
+const EXTRA_WEBHOOK_AUDIENCES = (process.env.PROFILE_WEBHOOK_ALLOWED_AUDIENCES || "wechat-mp-skin")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+const ALLOWED_WEBHOOK_AUDIENCES = [SSO_CLIENT_ID, ...EXTRA_WEBHOOK_AUDIENCES].filter(
+    (value): value is string => Boolean(value)
+);
 
 // JWKS 首次拉取后由 jose 内部缓存（含自动刷新），无需自行实现缓存。
 // JWKS 拉取是服务器间调用：走内网地址（若配置）；issuer 校验仍用公网地址
@@ -103,8 +112,8 @@ export async function POST(request: NextRequest) {
     try {
         ({ payload } = await jwtVerify(eventToken, jwks, {
             issuer: SSO_ISSUER,
-            audience: SSO_CLIENT_ID,
-            // 主站 event_token exp=5min：maxTokenAge 让 5 分钟窗口真正生效
+            audience: ALLOWED_WEBHOOK_AUDIENCES,
+            // 主站 event_token exp=5min：maxTokenAge 仅 5 分钟窗口真正生效
             //（iat 距今超过窗口即拒绝），clockTolerance 容忍两端时钟偏差
             maxTokenAge: "5m",
             clockTolerance: 60,
@@ -136,10 +145,14 @@ export async function POST(request: NextRequest) {
         return unauthorized("jti 重放", { jti });
     }
     const jtiExpiresAt = (typeof payload.exp === "number" ? payload.exp * 1000 : Date.now()) + 60_000;
-    const eventAt =
-        typeof payload.iat === "number" && Number.isFinite(payload.iat)
-            ? new Date(payload.iat * 1000)
-            : new Date();
+    // 优先使用主站保留的原始事件时间 event_at，其次才回退 iat（重投重新签发 iat 时防止旧事件覆盖新资料）
+    const eventAtSeconds =
+        typeof payload.event_at === "number" && Number.isFinite(payload.event_at)
+            ? payload.event_at
+            : typeof payload.iat === "number" && Number.isFinite(payload.iat)
+              ? payload.iat
+              : Date.now() / 1000;
+    const eventAt = new Date(eventAtSeconds * 1000);
 
     // ---------- 更新本地用户 ----------
     // membershipLevel/totalSpent 来自验签后的 token，是除 userinfo 回源外
@@ -175,6 +188,19 @@ export async function POST(request: NextRequest) {
                     ? profile.birthday
                     : null;
         }
+        // 受信任服务端 webhook 携带的真实手机号（需 scope 含 phone/phone:write）：仅用于账号匹配/安全撤销，不对外展示
+        if (typeof profile.phone === "string" && /^1[3-9]\d{9}$/.test(profile.phone)) {
+            const phoneConflict = await prisma.user.findFirst({
+                where: { phoneNumber: profile.phone, id: { not: userId } },
+                select: { id: true },
+            });
+            if (phoneConflict) {
+                // phoneNumber 唯一约束：已被另一本地账号占用时跳过手机号字段，避免整条资料/会员更新失败并触发主站无意义重投
+                logger.warn("[profile-webhook] 手机号已被其他本地账号占用，跳过手机号同步", { userId });
+            } else {
+                data.phoneNumber = profile.phone;
+            }
+        }
 
         // membership 为可选字段：纯资料变更事件不携带，此时不动会员字段。
         // profileSyncedAt 只表示会员数据回源时间，纯资料事件不能推进它，
@@ -206,8 +232,18 @@ export async function POST(request: NextRequest) {
         });
         await markJtiSeen(jti, jtiExpiresAt);
         if (result.count === 0) {
-            logger.info("[profile-webhook] 本地无此用户或事件已过期，跳过更新", { userId });
+            // 首次小程序登录等场景：webhook 可能早于本地用户创建，暂存真实手机号待首登建号时回填
+            if (typeof data.phoneNumber === "string") {
+                await storePendingPhone(userId, data.phoneNumber);
+            }
+            logger.info("[profile-webhook] 本地无此用户或事件已过期，跳过更新", {
+                userId,
+                storedPendingPhone: typeof data.phoneNumber === "string",
+            });
         } else {
+            if (typeof data.phoneNumber === "string") {
+                await clearPendingPhone(userId);
+            }
             logger.info("[profile-webhook] 用户资料已同步", {
                 userId,
                 hasMembership: Boolean(membership),

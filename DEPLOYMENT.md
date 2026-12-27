@@ -181,7 +181,7 @@ curl -sS -o /dev/null -D - https://smart.nihplod.cn/api/admin/auth/sso/start | g
 
 > 本地开发时，工作区根目录 `.env.production` 不应直接用于生产；生产以服务器上的 `.env.production` 为准。`NEXT_PUBLIC_*` 变量改动后必须重新 build。
 
-### 6.2 Cron：数据清理与管理员状态同步
+### 6.2 Cron：数据清理、通知投递与管理员状态同步
 
 ```bash
 sudo crontab -e
@@ -190,9 +190,12 @@ sudo crontab -e
 */5  * * * * cd /var/www/Skin-Advisor && /usr/local/bin/node scripts/run-cron.js /api/cron/sso-revocation >> /var/log/skin-advisor/cron-sso-revocation.log 2>&1
 */5  * * * * cd /var/www/Skin-Advisor && /usr/local/bin/node scripts/run-cron.js /api/cron/admin-sso-sync >> /var/log/skin-advisor/cron-admin-sso-sync.log 2>&1
 */10 * * * * cd /var/www/Skin-Advisor && /usr/local/bin/node scripts/run-cron.js /api/cron/ai-alerts >> /var/log/skin-advisor/cron-ai-alerts.log 2>&1
+*    * * * * cd /var/www/Skin-Advisor && /usr/bin/flock -n /tmp/skin-notifications.lock /usr/local/bin/node scripts/run-cron.js /api/cron/notifications >> /var/log/skin-advisor/cron-notifications.log 2>&1
 ```
 
 > `/api/cron/*` 只接受 `Authorization: Bearer <CRON_SECRET>`；proxy 会拒绝旧的 `?secret=` 查询参数。`run-cron.js` 已从 `.env.production` 读取 `CRON_SECRET`。
+> `/api/cron/notifications` 负责报告和生命周期通知的失败补偿，每分钟执行；不配置该任务时，即时发送失败后的通知不会自动重试。
+> 同机部署建议在 `.env.production` 设置 `CRON_BASE_URL=http://127.0.0.1:3002`、`CRON_TIMEOUT_MS=100000`，并使用 `flock -n` 防止任务重叠。生命周期模板变量 `MP_SKIN_TEMPLATE_LIFECYCLE_DAY1/DAY3/DAY7`、`MP_SKIN_TEMPLATE_SEASON_CHANGE` 应在**官网主站 `.env`** 中配置，模板需先在微信公众平台创建并让用户订阅。先更新主站，再更新 Skin-Advisor。
 
 验证：
 
@@ -230,6 +233,18 @@ ORDER BY "createdAt";
 3. `pm2 restart skin-advisor`；
 4. 通过 `/admin/emergency-login` 使用应急账号 + TOTP 登录；
 5. 处理完毕立即改回 `false` 并重启。
+
+### 6.5 静态资源、字体与压缩检查
+
+- `public/fonts/source-han-sans-cn-*.woff2` 是微信小程序使用的完整字体，Web 端已切换为 `public/fonts/han-sans/` 下的 unicode-range 分片字体（`npm run fonts:check` 校验完整性）；部署时务必保留整个 `public/`（包含 `han-sans/` 与 `mp-assets/`）。
+- 小程序 CDN 图标位于 `/mp-assets/icons/*`（`public/mp-assets/icons/`），已配置 1 年 immutable 缓存；Web 品牌图片仍在 `/images/*`。
+- Next 已为 `/_next/static/`、`/images/`、`/fonts/`、`/mp-assets/`、`/models/` 输出长期缓存头；Nginx/CDN 不要覆盖 `Cache-Control`，并建议开启 gzip 或 Brotli（确认只有一个 `Content-Encoding`）。
+- 上线后检查：
+  ```bash
+  curl -sI https://smart.nihplod.cn/fonts/han-sans/<hash>.woff2 | grep -iE 'cache-control|content-encoding|content-type'
+  curl -sI https://smart.nihplod.cn/mp-assets/icons/star-gold.png | grep -iE 'cache-control|content-type'
+  ```
+- 首页 HTML 不应再出现 `googletagmanager` 的 `<link rel="preload">`；GA/百度统计由 `DeferredAnalytics` 在空闲或首次交互后注入。
 
 ## 7. 已知风险/回滚
 

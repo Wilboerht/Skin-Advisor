@@ -5,6 +5,7 @@ import { useToast } from "@/components/ui/Toast";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { validatePasswordStrength } from "@/lib/password";
 import { Loader2 } from "lucide-react";
+import { useResendCountdown } from "@/hooks/use-resend-countdown";
 import { Input } from "@/components/ui/Input";
 import {
     ACCOUNT_FORM_CODE_BUTTON_CLASS,
@@ -40,22 +41,13 @@ export function PasswordSection({
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [setCode, setSetCode] = useState("");
-    const [countdown, setCountdown] = useState(0);
+    const { countdown, start: startCountdown } = useResendCountdown();
+    const [codeSending, setCodeSending] = useState(false);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         setMode(hasPassword === false ? "set" : "change");
     }, [hasPassword]);
-
-    useEffect(() => {
-        if (countdown > 0) {
-            const timer = setTimeout(
-                () => setCountdown((value) => value - 1),
-                1000,
-            );
-            return () => clearTimeout(timer);
-        }
-    }, [countdown]);
 
     const request = async (
         input: string,
@@ -69,11 +61,14 @@ export function PasswordSection({
             onSessionExpired();
             return null;
         }
-        return (await res.json().catch(() => null)) as ApiResult;
+        const data = (await res.json().catch(() => null)) as ApiResult;
+        if (!data) throw new Error("服务响应异常");
+        return data;
     };
 
     const handleSendSetCode = async () => {
-        if (countdown > 0 || saving) return;
+        if (countdown > 0 || saving || codeSending) return;
+        setCodeSending(true);
         try {
             const data = await request("/api/user/password/set-code", {
                 method: "POST",
@@ -81,13 +76,15 @@ export function PasswordSection({
             });
             if (!data) return;
             if (data.success) {
-                setCountdown(60);
+                startCountdown();
                 toast.success("验证码已发送");
             } else {
                 toast.error(data.error?.message || "验证码发送失败");
             }
         } catch {
             toast.error("网络异常，验证码发送失败，请稍后再试");
+        } finally {
+            setCodeSending(false);
         }
     };
 
@@ -201,10 +198,12 @@ export function PasswordSection({
                     <button
                         type="button"
                         onClick={() => void handleSendSetCode()}
-                        disabled={saving || countdown > 0}
+                        disabled={saving || codeSending || countdown > 0}
                         className={ACCOUNT_FORM_CODE_BUTTON_CLASS}
                     >
-                        {countdown > 0
+                        {codeSending ? (
+                            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                        ) : countdown > 0
                             ? `${countdown}s 后重发`
                             : "发送验证码"}
                     </button>

@@ -12,6 +12,7 @@ import {
     type ConsentScope,
 } from "@/lib/consent";
 import { CONSENT_COMPATIBLE_VERSIONS, CONSENT_VERSION, isConsentScope } from "@/lib/consent-constants";
+import { syncOrQueueMainConsent } from "@/lib/main-consent-sync";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,20 @@ export async function POST(request: NextRequest) {
 
     try {
         const consent = await recordConsent(user.id, scopes, hashIP(getClientIP(request)));
+        // 法律同意重新授予同步主站（隐私+条款同时同意时）：成功即清理队列；瞬时失败落持久化队列由 cron 重试
+        if (scopes.includes("privacy") && scopes.includes("terms")) {
+            const syncState = await syncOrQueueMainConsent({
+                userId: user.id,
+                action: "grant",
+            });
+            if (syncState === "failed") {
+                return apiError(
+                    ErrorCode.UPSTREAM_ERROR,
+                    "授权已保存，但账号中心同步失败，请重试",
+                    502
+                );
+            }
+        }
         return apiSuccess(consent);
     } catch (error) {
         logger.error("[Consent] Failed to record consent", { error: String(error), userId: user.id });
@@ -92,6 +107,25 @@ export async function DELETE(request: NextRequest) {
 
     try {
         await revokeConsent(user.id, scopes);
+        // 法律同意撤回同步主站（隐私/条款）：主站为统一账号与法律同意证据源，瞬时失败入队由 cron 重试
+        const legalDocs: string[] = [];
+        if (scopes.includes("privacy")) legalDocs.push("PRIVACY");
+        if (scopes.includes("terms")) legalDocs.push("TERMS");
+        if (legalDocs.length > 0) {
+            const document = legalDocs.length > 1 ? "ALL" : legalDocs[0];
+            const syncState = await syncOrQueueMainConsent({
+                userId: user.id,
+                action: "revoke",
+                document,
+            });
+            if (syncState === "failed") {
+                return apiError(
+                    ErrorCode.UPSTREAM_ERROR,
+                    "授权已撤回，但账号中心同步失败，请重试",
+                    502
+                );
+            }
+        }
         return apiSuccess(await getConsentState(user.id));
     } catch (error) {
         logger.error("[Consent] Failed to revoke consent", { error: String(error), userId: user.id });

@@ -65,6 +65,8 @@ export interface SessionUser {
     role: string;
     tokenVersion: number;
     dailyTestLimit?: number | null;
+    /** 管理员是否显式设置过 dailyTestLimit（true=按管理员值覆盖会员额度；false/null=沿用会员默认） */
+    dailyTestLimitCustomized?: boolean | null;
     /** SSO 会员等级（REGULAR 普通/SILVER 银卡/GOLD 金卡/DIAMOND 钻石），null/未知视为普通；历史值 ADVANCED 按金卡兜底 */
     membershipLevel?: string | null;
     /** 主站累计消费金额（元），用于 SILVER 银卡测肤加赠 */
@@ -459,6 +461,7 @@ async function rotateLocalSessionInternal(
                     role: true,
                     tokenVersion: true,
                     dailyTestLimit: true,
+                    dailyTestLimitCustomized: true,
                     membershipLevel: true,
                     totalSpent: true,
                 },
@@ -478,6 +481,7 @@ async function rotateLocalSessionInternal(
                 role: dbUser.role,
                 tokenVersion: dbUser.tokenVersion,
                 dailyTestLimit: dbUser.dailyTestLimit,
+                dailyTestLimitCustomized: dbUser.dailyTestLimitCustomized,
                 membershipLevel: dbUser.membershipLevel,
                 totalSpent: dbUser.totalSpent,
             };
@@ -542,9 +546,12 @@ export async function revokeLocalRefreshToken(token: string): Promise<boolean> {
     }
 }
 
-export async function revokeAllLocalRefreshTokens(userId: string): Promise<number> {
+export async function revokeAllLocalRefreshTokens(
+    userId: string,
+    db: RefreshTokenDb = prisma
+): Promise<number> {
     clearRecentLocalRotationsForUser(userId);
-    const result = await prisma.refreshToken.updateMany({
+    const result = await db.refreshToken.updateMany({
         where: { userId, revokedAt: null },
         data: { revokedAt: new Date() },
     });

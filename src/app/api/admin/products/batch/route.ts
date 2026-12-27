@@ -5,6 +5,8 @@ import { requireRole, getClientInfo } from "@/lib/admin-auth";
 import { AdminRole } from "@/lib/permissions";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { deleteUnreferencedProductAssets, productImageRefs } from "@/lib/product-assets";
+import { invalidateAdvisorDashboardStatsCache } from "@/lib/admin-dashboard-stats";
+import { needsRecommendationConfig } from "@/lib/product-readiness";
 import { logger } from "@/lib/logger";
 
 // POST - Batch operations on products
@@ -73,12 +75,39 @@ export const POST = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (r
 
         await prisma.$transaction(async (tx) => {
             switch (action) {
-                case 'activate':
+                case 'activate': {
+                    // 主站已删除的同步产品不允许重新上架（与单产品 PUT 口径一致）
+                    const productsToActivate = await tx.product.findMany({
+                        where: { id: { in: ids } },
+                        select: {
+                            name: true,
+                            sourceMissingAt: true,
+                            keyIngredients: true,
+                            benefits: true,
+                            suitableSkinTypes: true,
+                            recommendReasons: true,
+                        },
+                    });
+                    const missingProducts = productsToActivate.filter((p) => p.sourceMissingAt !== null);
+                    if (missingProducts.length > 0) {
+                        throw new Error(
+                            `MISSING_PRODUCTS:${missingProducts.map((p) => p.name).join("、")}`
+                        );
+                    }
+                    const incompleteProducts = productsToActivate.filter((p) =>
+                        needsRecommendationConfig(p)
+                    );
+                    if (incompleteProducts.length > 0) {
+                        throw new Error(
+                            `INCOMPLETE_PRODUCTS:${incompleteProducts.map((p) => p.name).join("、")}`
+                        );
+                    }
                     result = await tx.product.updateMany({
                         where: { id: { in: ids } },
                         data: { active: true }
                     });
                     break;
+                }
 
                 case 'deactivate':
                     result = await tx.product.updateMany({
@@ -140,8 +169,9 @@ export const POST = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (r
             });
         });
 
-        // 事务提交后立即失效推荐缓存，资产清理失败不影响缓存一致性
+        // 事务提交后立即失效推荐/统计缓存，资产清理失败不影响缓存一致性
         invalidateActiveProductsCache();
+        invalidateAdvisorDashboardStatsCache();
 
         if (action === 'delete') {
             for (const product of productsToDelete) {
@@ -163,6 +193,24 @@ export const POST = requireRole(AdminRole.SUPER_ADMIN, AdminRole.ADMIN)(async (r
                 {
                     success: false,
                     error: `以下产品由主站同步，请在主站删除或下架：${error.message.slice("SYNCED_PRODUCTS:".length)}`,
+                },
+                { status: 409 }
+            );
+        }
+        if (error instanceof Error && error.message.startsWith("MISSING_PRODUCTS:")) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: `以下产品已从主站删除，不允许重新上架：${error.message.slice("MISSING_PRODUCTS:".length)}`,
+                },
+                { status: 409 }
+            );
+        }
+        if (error instanceof Error && error.message.startsWith("INCOMPLETE_PRODUCTS:")) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: `以下产品推荐属性不完整，请先补全再上架：${error.message.slice("INCOMPLETE_PRODUCTS:".length)}`,
                 },
                 { status: 409 }
             );

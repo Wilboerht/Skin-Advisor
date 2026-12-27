@@ -3,6 +3,7 @@ import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { getSessionUser, isSubsiteAccountDisabled } from "@/lib/sso-auth";
 import { accountDisabledResponse } from "@/lib/api-response";
+import { enforceDataConsent } from "@/lib/consent-guard";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 
 const NOSESSION = "_nosession_";
@@ -25,6 +26,8 @@ export async function POST(request: NextRequest) {
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return NextResponse.json({ error: "请先登录" }, { status: 401 });
         }
+        const consentError = await enforceDataConsent(user.id);
+        if (consentError) return consentError;
 
         // 按用户限流：此接口此前无任何频控，可被脚本无限刷评分
         const limit = await rateLimit(`product-feedback-${user.id}`, "form", {
@@ -140,6 +143,8 @@ export async function GET(request: NextRequest) {
             if (user.id !== userId) {
                 return NextResponse.json({ error: "无权查看他人反馈" }, { status: 403 });
             }
+            const consentError = await enforceDataConsent(user.id);
+            if (consentError) return consentError;
         }
 
         if (productId) {

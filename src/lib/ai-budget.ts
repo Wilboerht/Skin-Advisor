@@ -401,14 +401,19 @@ async function checkUserAILimit(
     userId: string,
     options: { limit?: number; requestType?: AIRequestType; skipAdminOverride?: boolean } = {}
 ): Promise<{ allowed: boolean; reason?: string }> {
-    // 管理员已自定义测肤次数（dailyTestLimit ≠ 系统默认 10）的用户视为受信，
+    // 管理员显式自定义测肤次数（dailyTestLimitCustomized=true）的用户视为受信，
     // 豁免防刷硬限——与 usage-limit.ts getMemberQuota 的管理员覆盖口径一致
     if (!options.skipAdminOverride) {
         const dbUser = await prisma.user.findUnique({
             where: { id: userId },
-            select: { dailyTestLimit: true },
+            select: { dailyTestLimit: true, dailyTestLimitCustomized: true },
         });
-        if (dbUser && typeof dbUser.dailyTestLimit === "number" && dbUser.dailyTestLimit !== 10) {
+        const customized =
+            dbUser?.dailyTestLimitCustomized === true ||
+            (dbUser?.dailyTestLimitCustomized === undefined &&
+                typeof dbUser?.dailyTestLimit === "number" &&
+                dbUser.dailyTestLimit !== 10);
+        if (dbUser && customized) {
             return { allowed: true };
         }
     }
@@ -511,6 +516,8 @@ export interface AIBudgetHealth {
     dailyUsagePercent: number;
     /** 月预算使用百分比 (用 cost 维度) */
     monthlyUsagePercent: number;
+    dailyTokenUsagePercent: number;
+    monthlyTokenUsagePercent: number;
     /** 预算是否已耗尽 */
     exhausted: boolean;
     exhaustedReason: string | null;
@@ -525,6 +532,12 @@ export async function getAIBudgetHealth(): Promise<AIBudgetHealth> {
         : 0;
     const monthlyUsagePercent = budgetConfig.monthlyCostBudget
         ? Math.round((stats.monthlyCost / budgetConfig.monthlyCostBudget) * 10000) / 100
+        : 0;
+    const dailyTokenUsagePercent = budgetConfig.dailyTokenBudget
+        ? Math.round((stats.dailyTokens / budgetConfig.dailyTokenBudget) * 10000) / 100
+        : 0;
+    const monthlyTokenUsagePercent = budgetConfig.monthlyTokenBudget
+        ? Math.round((stats.monthlyTokens / budgetConfig.monthlyTokenBudget) * 10000) / 100
         : 0;
 
     const exhausted =
@@ -559,6 +572,8 @@ export async function getAIBudgetHealth(): Promise<AIBudgetHealth> {
         },
         dailyUsagePercent,
         monthlyUsagePercent,
+        dailyTokenUsagePercent,
+        monthlyTokenUsagePercent,
         exhausted,
         exhaustedReason,
     };

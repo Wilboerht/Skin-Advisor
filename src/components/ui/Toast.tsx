@@ -220,25 +220,24 @@ function ToastContainer() {
                                               transition: { duration: 0.15 },
                                           }
                                 }
-                                role={t.type === "error" ? "alert" : "button"}
-                                tabIndex={0}
-                                aria-label={`${t.message}（点击关闭）`}
-                                onClick={() => removeToast(t.id)}
-                                onKeyDown={(event) => {
-                                    if (event.key === "Enter" || event.key === " ") {
-                                        event.preventDefault();
-                                        removeToast(t.id);
-                                    }
-                                }}
-                                className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-xl border border-border/80 bg-card px-4 py-3 text-sm leading-snug text-foreground shadow-card outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:w-auto"
+                                role={t.type === "error" ? "alert" : undefined}
+                                className="w-full md:w-auto"
                             >
-                                <Icon
-                                    className={`h-4 w-4 shrink-0 ${iconColor[t.type]}`}
-                                    strokeWidth={2}
-                                />
-                                <span className="font-normal tracking-wide">
-                                    {t.message}
-                                </span>
+                                <button
+                                    type="button"
+                                    aria-label={`${t.message}（点击关闭）`}
+                                    onClick={() => removeToast(t.id)}
+                                    className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-xl border border-border/80 bg-card px-4 py-3 text-left text-sm leading-snug text-foreground shadow-card outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:w-auto"
+                                >
+                                    <Icon
+                                        className={`h-4 w-4 shrink-0 ${iconColor[t.type]}`}
+                                        strokeWidth={2}
+                                        aria-hidden="true"
+                                    />
+                                    <span className="font-normal tracking-wide">
+                                        {t.message}
+                                    </span>
+                                </button>
                             </m.div>
                         );
                     })}

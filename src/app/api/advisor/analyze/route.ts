@@ -37,15 +37,13 @@ import type { ReportNarrativeSource } from "@/lib/report/types";
 
 import { checkUsageLimit, markUsageConsumed, renewUsageLease, reserveUsage, rollbackUsage, GUEST_REQUIRE_LOGIN_MESSAGE, type ReserveUsageResult } from "@/lib/usage-limit";
 import { aiLogger, logger } from "@/lib/logger";
-import { createSignedInternalApiHeaders } from "@/lib/internal-api";
+import { enqueueNotificationBatch, processNotificationTasks } from "@/lib/notifications";
+import { buildReportNotificationTasks } from "@/lib/notification-scheduling";
+import { buildPrimaryConcern } from "@/lib/notification-policy";
 import DOMPurify from 'isomorphic-dompurify';
 import { parseUserAgent } from "@/lib/user-agent-parser";
 import { readJsonWithLimit } from "@/lib/http-body";
 import { Prisma } from "@prisma/client";
-
-const WECHAT_TEMPLATE_CIRCUIT_KEY = "official-wechat-template";
-const WECHAT_TEMPLATE_MAX_RETRIES = 3;
-const WECHAT_TEMPLATE_TIMEOUT_MS = 15000;
 
 const REPORT_JOB_TOKEN_HEADER = "x-report-job-token";
 /** 结果页产品推荐上限（按相关度排序，最多展示 6 个；不强制凑数） */
@@ -120,96 +118,6 @@ async function resolvePrivacyConsentFields(
 
 // 服务端最长执行时间：匹配 90s 客户端/服务端超时上限
 export const maxDuration = 90;
-
-/**
- * 调用官网内部 API v1 发送微信模板消息
- *
- * 官网侧按用户身份双通道发送：公众号模板消息（H5 报告链接）+
- * 测肤小程序订阅消息「报告完成通知」（凭 sessionId 跳小程序报告页）。
- * 增强：HMAC-SHA256 签名鉴权 + 熔断 + 指数退避重试 + 超时 + 结构化日志
- */
-async function sendOfficialWechatTemplate(
-  userId: string,
-  score: number,
-  primaryConcern: string,
-  reportUrl: string,
-  sessionId?: string | null
-): Promise<void> {
-  if (!circuitBreaker.allowRequest(WECHAT_TEMPLATE_CIRCUIT_KEY)) {
-    aiLogger.warn("[WechatTemplate] 熔断器开启，跳过官网模板消息推送");
-    return;
-  }
-
-  const officialApiUrl = process.env.OFFICIAL_API_URL || "https://nihplod.cn";
-  const path = "/api/v1/internal/wechat/send-template";
-  const bodyText = JSON.stringify({
-    userId,
-    score,
-    primaryConcern,
-    reportUrl,
-    // 测肤小程序订阅消息的跳转参数（旧官网不识别该字段时自动忽略）
-    ...(sessionId ? { sessionId } : {}),
-  });
-
-  let lastError: unknown;
-
-  for (let attempt = 0; attempt < WECHAT_TEMPLATE_MAX_RETRIES; attempt++) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), WECHAT_TEMPLATE_TIMEOUT_MS);
-
-    try {
-      // 每次重试都重新签名：官网有 nonce 防重放校验，
-      // 复用同一组签名头会导致重试被判 REPLAY_ATTACK（401）
-      const signed = await createSignedInternalApiHeaders("advisor", "POST", path, bodyText);
-      if (!signed) {
-        aiLogger.error("[WechatTemplate] 未配置内部 API 密钥，无法签名请求");
-        circuitBreaker.recordFailure(WECHAT_TEMPLATE_CIRCUIT_KEY);
-        return;
-      }
-
-      const res = await fetch(`${officialApiUrl}${path}`, {
-        method: "POST",
-        headers: signed.headers,
-        body: bodyText,
-        signal: controller.signal,
-      });
-
-      if (res.ok) {
-        circuitBreaker.recordSuccess(WECHAT_TEMPLATE_CIRCUIT_KEY);
-        aiLogger.info("[WechatTemplate] 官网模板消息推送成功", { userId, score });
-        return;
-      }
-
-      const errText = await res.text().catch(() => "");
-      aiLogger.warn("[WechatTemplate] 官网模板消息推送失败", {
-        userId,
-        attempt: attempt + 1,
-        status: res.status,
-        body: errText.slice(0, 200),
-      });
-      lastError = new Error(`HTTP ${res.status}: ${errText.slice(0, 200)}`);
-    } catch (err) {
-      lastError = err;
-      aiLogger.warn("[WechatTemplate] 官网模板消息调用异常", {
-        userId,
-        attempt: attempt + 1,
-        error: String(err),
-      });
-    } finally {
-      clearTimeout(timeoutId);
-    }
-
-    if (attempt < WECHAT_TEMPLATE_MAX_RETRIES - 1) {
-      await new Promise((resolve) => setTimeout(resolve, 500 * Math.pow(2, attempt)));
-    }
-  }
-
-  circuitBreaker.recordFailure(WECHAT_TEMPLATE_CIRCUIT_KEY);
-  aiLogger.error("[WechatTemplate] 官网模板消息推送最终失败", {
-    userId,
-    error: String(lastError),
-  });
-}
 
 /** 清理推荐理由中的英文词汇，确保对用户友好 */
 function sanitizeReason(reason: string): string {
@@ -588,6 +496,31 @@ export async function POST(request: NextRequest) {
             }
         }
 
+        // 6b. 确保 sessionId 存在：若客户端未传，服务端生成一个，防止绕过 reserveUsage
+        effectiveSessionId = sessionId || crypto.randomUUID();
+
+        // 幂等性优先于配额预检：同一 sessionId 已完成分析时直接返回已有结果（防止刷新页面/额度用尽后重试
+        // 被 429 拦截而拿不到已生成报告，也避免重复扣费/重复跑 AI）。免费重试场景不走缓存。
+        if (!isFreeRetryAllowed && effectiveSessionId) {
+            const existingSession = await prisma.advisorSession.findUnique({
+                where: { sessionId: effectiveSessionId },
+                select: { completedAt: true, analysisResult: true, archivedAt: true, userId: true, ip: true }
+            });
+            if (existingSession && isReportCompleted(existingSession.analysisResult)) {
+                // 归属校验：仅会话所有者可读取缓存结果（防止 IDOR 读他人完整报告）：
+                // 游客不能凭 IP 哈希读取属于其他已登录用户的会话。
+                const owned = user?.id
+                    ? existingSession.userId === user.id
+                    : existingSession.userId === null && existingSession.ip === hashIP(ip);
+                if (!owned || existingSession.archivedAt) {
+                    return apiError(ErrorCode.NOT_FOUND, "报告不存在或无权访问", 404);
+                }
+                const cachedResult = existingSession.analysisResult as Record<string, unknown>;
+                if (process.env.NODE_ENV !== "production") console.log(`[analyze] Returning cached result for completed session ${effectiveSessionId}`);
+                return NextResponse.json(cachedResult, { status: 200, headers: rateLimitHeaders });
+            }
+        }
+
         if (!isFreeRetryAllowed) {
             // 清理僵尸会话：超过阈值仍未完成的 analysis（服务器崩溃、网络中断等）
             // 不清除则这些会话的 analysisStartedAt 会持续占用配额。
@@ -611,6 +544,9 @@ export async function POST(request: NextRequest) {
             if (!hasPriorReservation && !isInternalReportJob) {
                 const usageLimit = await checkUsageLimit(request);
                 if (!usageLimit.canTest) {
+                    if (usageLimit.accountDisabled) {
+                        return accountDisabledResponse();
+                    }
                     // 游客测肤需登录：返回 401（非 429），前端据此引导登录
                     if (usageLimit.requireLogin) {
                         return NextResponse.json(
@@ -628,32 +564,7 @@ export async function POST(request: NextRequest) {
             answers.location = `${geoLocation.region || ''} ${geoLocation.city || ''}`.trim();
         }
 
-        // 6b. 原子性预占额度（免费重试不扣费）
-        // 确保 sessionId 存在：若客户端未传，服务端生成一个，防止绕过 reserveUsage
-        effectiveSessionId = sessionId || crypto.randomUUID();
-
-        // 幂等性：同一 sessionId 已完成分析，直接返回已有结果（防止刷新页面重复扣费/重复跑 AI）
-        // 免费重试场景不走缓存，因为需要重新生成分析结果
-        if (!isFreeRetryAllowed && effectiveSessionId) {
-            const existingSession = await prisma.advisorSession.findUnique({
-                where: { sessionId: effectiveSessionId },
-                select: { completedAt: true, analysisResult: true, archivedAt: true, userId: true, ip: true }
-            });
-            if (existingSession && isReportCompleted(existingSession.analysisResult)) {
-                // 归属校验：仅会话所有者可读取缓存结果（防止 IDOR 读他人完整报告）：
-                // 游客不能凭 IP 哈希读取属于其他已登录用户的会话。
-                const owned = user?.id
-                    ? existingSession.userId === user.id
-                    : existingSession.userId === null && existingSession.ip === hashIP(ip);
-                if (!owned || existingSession.archivedAt) {
-                    return apiError(ErrorCode.NOT_FOUND, "报告不存在或无权访问", 404);
-                }
-                const cachedResult = existingSession.analysisResult as Record<string, unknown>;
-                if (process.env.NODE_ENV !== "production") console.log(`[analyze] Returning cached result for completed session ${effectiveSessionId}`);
-                return NextResponse.json(cachedResult, { status: 200, headers: rateLimitHeaders });
-            }
-        }
-
+        // 6c. 原子性预占额度（免费重试不扣费）
         // 报告异步任务（REPORT_ASYNC_ENABLED=true 时启用）：
         // 本请求只做预检并返回 202，真正的生成通过 after() 在本机另起一次正常 analyze 请求，
         // 复用同一套完整流程（不复制生成代码）。__reportJob 防止递归。
@@ -734,6 +645,9 @@ export async function POST(request: NextRequest) {
             } else {
                 const reserved = await reserveUsage(request, effectiveSessionId);
                 if (!reserved.success) {
+                    if (reserved.accountDisabled) {
+                        return accountDisabledResponse();
+                    }
                     // 兜底：checkUsageLimit 预检之后身份状态变化（如登出），游客按 401 处理
                     if (reserved.requireLogin) {
                         return NextResponse.json(
@@ -986,6 +900,9 @@ export async function POST(request: NextRequest) {
                 const reReserved = await reserveUsage(request, effectiveSessionId);
                 if (!reReserved.success) {
                     await clearAnalysisStartedAt(effectiveSessionId);
+                    if (reReserved.accountDisabled) {
+                        return accountDisabledResponse();
+                    }
                     if (reReserved.requireLogin) {
                         return NextResponse.json(
                             { success: false, error: { code: ErrorCode.UNAUTHORIZED, message: reReserved.error }, requireLogin: true },
@@ -1633,9 +1550,35 @@ export async function POST(request: NextRequest) {
                 productSelectionMs: stageTimings.productSelectionMs,
                 safetyMs: stageTimings.safetyMs,
             };
+            const reportNotification = user?.id && typeof finalFaceAnalysis?.overallScore === "number"
+                ? {
+                    userId: user.id,
+                    dedupeKey: `report-ready:${effectiveSessionId}:${user.id}`,
+                    payload: {
+                        userId: user.id,
+                        templateType: "report_ready",
+                        score: Math.round(finalFaceAnalysis.overallScore),
+                        primaryConcern: buildPrimaryConcern(concerns),
+                        reportUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://smart.nihplod.cn"}/reports/${effectiveSessionId}`,
+                        sessionId: effectiveSessionId,
+                    },
+                }
+                : null;
+            const notificationTasks = reportNotification
+                ? buildReportNotificationTasks({
+                    userId: reportNotification.userId,
+                    sessionId: effectiveSessionId,
+                    completedAt,
+                    userName: nickname || user?.name || "用户",
+                    score: reportNotification.payload.score,
+                    primaryConcern: reportNotification.payload.primaryConcern,
+                    reportUrl: reportNotification.payload.reportUrl,
+                    product: finalProducts[0],
+                })
+                : [];
 
             try {
-                // 报告、趋势汇总、质量指标同一事务落库：任一失败整体回滚，
+                // 报告、趋势汇总、质量指标和通知任务同一事务落库：任一失败整体回滚，
                 // 避免“报告成功但趋势/质量缺失”的静默不一致。
                 await withDbRetry(async () => {
                     await prisma.$transaction(async (tx) => {
@@ -1671,6 +1614,7 @@ export async function POST(request: NextRequest) {
                             update: qualityData,
                             create: qualityData,
                         });
+                        await enqueueNotificationBatch(notificationTasks, tx);
                     });
                 });
                 stageTimings.persistMs = Date.now() - persistStartedAt;
@@ -1706,21 +1650,18 @@ export async function POST(request: NextRequest) {
                 }).catch((err) => logger.error("[Diary] 自动生成日记失败:", err));
             }
 
-            // ====== 微信公众号模板消息推送（通过官网内部 API v1） ======
-            if (user?.id && typeof faceAnalysis?.overallScore === "number") {
-                const score = Math.round(faceAnalysis.overallScore);
-                let primaryConcern = "肤色暗沉或不均";
-                if (concerns && concerns.length > 0) {
-                    primaryConcern = concerns.join("、");
-                }
-
-                const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://smart.nihplod.cn";
-                const reportUrl = `${baseUrl}/reports/${effectiveSessionId}`;
-
-                // 异步触发，绝不阻塞前端响应时间
-                sendOfficialWechatTemplate(user.id, score, primaryConcern, reportUrl, effectiveSessionId).catch((err) =>
-                    aiLogger.error("[WechatTemplate] 发送函数未捕获异常", { error: String(err) })
-                );
+            // 报告与通知任务已同事务提交；after 负责即时投递，失败由通知 cron 持久补偿
+            if (reportNotification) {
+                after(async () => {
+                    try {
+                        await processNotificationTasks({ dedupeKey: reportNotification.dedupeKey, limit: 1 });
+                    } catch (error) {
+                        aiLogger.error("[NotificationWorker] 报告通知即时投递异常", {
+                            error: String(error),
+                            sessionId: effectiveSessionId,
+                        });
+                    }
+                });
             }
         }
 

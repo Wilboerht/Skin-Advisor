@@ -12,6 +12,9 @@ export interface DashboardStatsData {
         todaySessions: number;
         todayCompletions: number;
         completionRate: number;
+        testedUsers?: number;
+        aiProducts?: number;
+        productSyncedAt?: string | null;
     };
     skinTypeDistribution: Array<{ name: string; value: number; fill: string }>;
     weeklyGrowth: Array<{ day: string; started: number; completed: number }>;
@@ -29,7 +32,9 @@ export function useDashboardStats() {
         const controller = new AbortController();
         setLoading(true);
         setError(null);
-        adminFetch("/api/admin/stats", { signal: controller.signal })
+        adminFetch(`/api/admin/stats${refreshKey > 0 ? "?refresh=1" : ""}`, {
+            signal: controller.signal,
+        })
             .then((res) => {
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return res.json();

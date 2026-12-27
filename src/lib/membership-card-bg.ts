@@ -3,11 +3,11 @@
  * 积分商城余额卡等场景共用，保证等级视觉一致。
  */
 export const MEMBERSHIP_CARD_BG_IMAGES: Record<string, string> = {
-  REGULAR: "/images/membership-card-regular.png",
-  SILVER: "/images/membership-card-silver.jpg",
-  GOLD: "/images/membership-card-gold.png",
-  ADVANCED: "/images/membership-card-gold.png",
-  DIAMOND: "/images/membership-card-diamond.png",
+  REGULAR: "/images/membership-card-regular.webp",
+  SILVER: "/images/membership-card-silver.webp",
+  GOLD: "/images/membership-card-gold.webp",
+  ADVANCED: "/images/membership-card-gold.webp",
+  DIAMOND: "/images/membership-card-diamond.webp",
 };
 
 export function getMembershipCardBgImage(level?: string | null): string | undefined {

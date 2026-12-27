@@ -305,7 +305,7 @@ export function OnboardingFlowModal({
                     <div id="onboarding-modal-title" className="sr-only">肌肤测试引导</div>
 
                     {/* ---- App Bar / Header ---- */}
-                    <header className="fixed top-0 left-0 right-0 z-[100003] flex items-center justify-between px-6 md:px-12 lg:px-20 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-6 md:pt-[calc(1.75rem+env(safe-area-inset-top,0px))] md:pb-7 bg-brand-canvas/95 backdrop-blur-sm border-b border-brand-charcoal/10">
+                    <header className="fixed top-0 left-0 right-0 z-[100003] flex items-center justify-between px-6 md:px-12 lg:px-20 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-6 md:pt-[calc(1.75rem+env(safe-area-inset-top,0px))] md:pb-7 bg-brand-canvas/95 border-b border-brand-charcoal/10">
                         <div className="flex items-center">
                             <Image
                                 src="/NIHPLOD-logo.svg"

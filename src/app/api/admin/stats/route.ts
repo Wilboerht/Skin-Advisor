@@ -17,7 +17,8 @@ export const GET = withAdminAuth(async (request: NextRequest) => {
     }
 
     try {
-        const data = await getAdvisorDashboardStats();
+        const fresh = request.nextUrl.searchParams.get("refresh") === "1";
+        const data = await getAdvisorDashboardStats({ fresh });
         return NextResponse.json({ success: true, data });
     } catch (error) {
         logger.error("Failed to fetch stats:", error);

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Edit, ImageOff, Search, Star, Trash2 } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
+import { parseAdminErrorResponse } from "@/lib/admin-error";
 import { isSuperAdmin } from "@/lib/permissions";
 import { needsAdvisorAiConfig, needsRecommendationConfig } from "@/lib/product-readiness";
 import { useToast } from "@/components/ui/Toast";
@@ -62,6 +63,26 @@ const SORT_OPTIONS = [
     { value: "name", label: "按名称" },
     { value: "price", label: "按价格" },
 ];
+
+const CONFIG_OPTIONS = [
+    { value: "all", label: "全部配置状态" },
+    { value: "needs_config", label: "待配置推荐属性" },
+    { value: "ai_disabled", label: "主站未开放 AI" },
+    { value: "source_missing", label: "主站已删除" },
+];
+
+function formatSyncTime(value?: string | null): string {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "—";
+    return date.toLocaleString("zh-CN", {
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+    });
+}
 
 function SyncStatusBadge({ product }: { product: Product }) {
     if (!product.sourceProductId) return null;
@@ -124,6 +145,7 @@ export default function ProductsClient({ role }: { role: string }) {
     const search = searchParams.get("search") || "";
     const category = searchParams.get("category") || "";
     const status = searchParams.get("status") || "all";
+    const config = searchParams.get("config") || "all";
     const sort = searchParams.get("sort") || "createdAt";
     const order: "asc" | "desc" = searchParams.get("order") === "asc" ? "asc" : "desc";
 
@@ -142,6 +164,7 @@ export default function ProductsClient({ role }: { role: string }) {
     const [actionLoading, setActionLoading] = useState<string | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
     const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
+    const [batchConfirmAction, setBatchConfirmAction] = useState<string | null>(null);
     const abortRef = useRef<AbortController | null>(null);
 
     const updateParams = useCallback(
@@ -171,6 +194,7 @@ export default function ProductsClient({ role }: { role: string }) {
                 status,
             });
             if (category) params.set("category", category);
+            if (config !== "all") params.set("config", config);
             if (sort) params.set("sort", sort);
             if (order) params.set("order", order);
             const res = await adminFetch(`/api/admin/products?${params}`, {
@@ -192,7 +216,7 @@ export default function ProductsClient({ role }: { role: string }) {
             if (abortRef.current === controller) abortRef.current = null;
             setLoading(false);
         }
-    }, [page, pageSize, search, category, status, sort, order]);
+    }, [page, pageSize, search, category, status, config, sort, order]);
 
     useEffect(() => {
         fetchProducts();
@@ -239,10 +263,17 @@ export default function ProductsClient({ role }: { role: string }) {
                 body: JSON.stringify({ ids: selectedIds, action }),
             });
             if (!res.ok) {
-                const payload = await res.json().catch(() => null);
-                throw new Error(payload?.error || "操作失败");
+                throw new Error(await parseAdminErrorResponse(res, "操作失败"));
             }
-            toast.success(successMessage);
+            const payload = await res.json().catch(() => null) as { affected?: number } | null;
+            const affected = typeof payload?.affected === "number" ? payload.affected : null;
+            if (affected === 0) {
+                toast.warning("未更新任何产品（产品可能已被删除或状态未变化）");
+            } else {
+                toast.success(
+                    affected !== null ? `${successMessage}（已更新 ${affected} 个）` : successMessage,
+                );
+            }
             await fetchProducts();
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "操作失败");
@@ -266,8 +297,7 @@ export default function ProductsClient({ role }: { role: string }) {
                 },
             );
             if (!res.ok) {
-                const payload = await res.json().catch(() => null);
-                throw new Error(payload?.error?.message || payload?.error || "删除失败");
+                throw new Error(await parseAdminErrorResponse(res, "删除失败"));
             }
             toast.success("产品已删除");
             setDeleteTarget(null);
@@ -336,7 +366,7 @@ export default function ProductsClient({ role }: { role: string }) {
                             width={48}
                             height={48}
                             className="h-full w-full object-cover"
-                            unoptimized={product.image.startsWith("/")}
+                            unoptimized
                         />
                     ) : (
                         <div className="flex h-full w-full items-center justify-center text-muted-foreground">
@@ -400,6 +430,19 @@ export default function ProductsClient({ role }: { role: string }) {
                 <Badge variant={product.active ? "success" : "secondary"}>
                     {product.active ? "已上架" : "已下架"}
                 </Badge>
+            ),
+        },
+        {
+            key: "sourceSyncedAt",
+            title: "最近同步",
+            width: "130px",
+            render: (_, product) => (
+                <span
+                    className="whitespace-nowrap text-xs tabular-nums text-muted-foreground"
+                    title={product.sourceSyncedAt ? new Date(product.sourceSyncedAt).toLocaleString("zh-CN") : undefined}
+                >
+                    {product.sourceProductId ? formatSyncTime(product.sourceSyncedAt) : "本地产品"}
+                </span>
             ),
         },
         {
@@ -474,7 +517,7 @@ export default function ProductsClient({ role }: { role: string }) {
                             className="pl-10"
                         />
                     </form>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                         <Select
                             aria-label="按分类筛选"
                             options={[
@@ -500,6 +543,14 @@ export default function ProductsClient({ role }: { role: string }) {
                             }
                         />
                         <Select
+                            aria-label="按配置状态筛选"
+                            options={CONFIG_OPTIONS}
+                            value={config}
+                            onChange={(event) =>
+                                updateParams({ config: event.target.value })
+                            }
+                        />
+                        <Select
                             aria-label="排序字段"
                             options={SORT_OPTIONS}
                             value={sort}
@@ -520,6 +571,31 @@ export default function ProductsClient({ role }: { role: string }) {
                         />
                     </div>
                 </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-3">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+                        <input
+                            type="checkbox"
+                            checked={allSelected}
+                            ref={(el) => {
+                                if (el) el.indeterminate = someSelected;
+                            }}
+                            onChange={() =>
+                                setSelectedIds(
+                                    allSelected
+                                        ? []
+                                        : products.map((product) => product.id),
+                                )
+                            }
+                            className="h-4 w-4 rounded border-border text-brand-primary focus:ring-brand-primary"
+                        />
+                        全选本页
+                    </label>
+                    <span className="text-sm text-muted-foreground">
+                        {loading
+                            ? "加载中..."
+                            : `共 ${pagination?.total ?? 0} 个产品`}
+                    </span>
+                </div>
             </PanelCard>
 
             {selectedIds.length > 0 && (
@@ -530,9 +606,7 @@ export default function ProductsClient({ role }: { role: string }) {
                     <Button
                         size="sm"
                         variant="outline"
-                        onClick={() =>
-                            runBatchAction("activate", "产品已批量上架")
-                        }
+                        onClick={() => setBatchConfirmAction("activate")}
                         loading={actionLoading === "activate"}
                     >
                         批量上架
@@ -540,9 +614,7 @@ export default function ProductsClient({ role }: { role: string }) {
                     <Button
                         size="sm"
                         variant="outline"
-                        onClick={() =>
-                            runBatchAction("deactivate", "产品已批量下架")
-                        }
+                        onClick={() => setBatchConfirmAction("deactivate")}
                         loading={actionLoading === "deactivate"}
                     >
                         批量下架
@@ -550,9 +622,7 @@ export default function ProductsClient({ role }: { role: string }) {
                     <Button
                         size="sm"
                         variant="outline"
-                        onClick={() =>
-                            runBatchAction("feature", "产品已设为精选")
-                        }
+                        onClick={() => setBatchConfirmAction("feature")}
                         loading={actionLoading === "feature"}
                     >
                         设为精选
@@ -560,9 +630,7 @@ export default function ProductsClient({ role }: { role: string }) {
                     <Button
                         size="sm"
                         variant="outline"
-                        onClick={() =>
-                            runBatchAction("unfeature", "产品已取消精选")
-                        }
+                        onClick={() => setBatchConfirmAction("unfeature")}
                         loading={actionLoading === "unfeature"}
                     >
                         取消精选
@@ -608,7 +676,7 @@ export default function ProductsClient({ role }: { role: string }) {
                     <DataTable
                         columns={columns}
                         tableLayout="fixed"
-                        minWidth="1080px"
+                        minWidth="1220px"
                         data={products}
                         loading={loading}
                         rowKey="id"
@@ -623,6 +691,19 @@ export default function ProductsClient({ role }: { role: string }) {
                         mobileCard={(product) => (
                             <div className="space-y-3">
                                 <div className="flex items-start gap-3">
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedIds.includes(product.id)}
+                                        onChange={() =>
+                                            setSelectedIds((current) =>
+                                                current.includes(product.id)
+                                                    ? current.filter((id) => id !== product.id)
+                                                    : [...current, product.id],
+                                            )
+                                        }
+                                        aria-label={`选择 ${product.name}`}
+                                        className="mt-1 h-4 w-4 shrink-0 rounded border-border text-brand-primary focus:ring-brand-primary"
+                                    />
                                     <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-brand-charcoal/[0.04]">
                                         {product.image ? (
                                             <Image
@@ -631,9 +712,7 @@ export default function ProductsClient({ role }: { role: string }) {
                                                 width={48}
                                                 height={48}
                                                 className="h-full w-full object-cover"
-                                                unoptimized={product.image.startsWith(
-                                                    "/",
-                                                )}
+                                                unoptimized
                                             />
                                         ) : (
                                             <div className="flex h-full w-full items-center justify-center text-muted-foreground">
@@ -646,6 +725,11 @@ export default function ProductsClient({ role }: { role: string }) {
                                             {product.name}
                                         </p>
                                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                            {product.sourceProductId && (
+                                                <span className="text-[10px] text-muted-foreground">
+                                                    同步 {formatSyncTime(product.sourceSyncedAt)}
+                                                </span>
+                                            )}
                                             <SyncStatusBadge product={product} />
                                             <AdvisorAiBadge product={product} />
                                             <Badge variant="secondary">
@@ -726,7 +810,7 @@ export default function ProductsClient({ role }: { role: string }) {
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleDelete}
                 title="删除产品"
-                message={`确定要删除「${deleteTarget?.name ?? ""}」吗？此操作不可恢复。`}
+                message={`确定要删除「${deleteTarget?.name ?? ""}」吗？此操作不可恢复，并会同时删除该产品的用户反馈与推荐规则关联。`}
                 confirmText="确认删除"
                 variant="danger"
                 loading={actionLoading === "delete"}
@@ -740,11 +824,57 @@ export default function ProductsClient({ role }: { role: string }) {
                     setBatchDeleteOpen(false);
                 }}
                 title="批量删除产品"
-                message={`确定要删除选中的 ${selectedIds.length} 个产品吗？此操作不可恢复。`}
+                message={`确定要删除选中的 ${selectedIds.length} 个产品吗？此操作不可恢复，并会同时删除这些产品的用户反馈与推荐规则关联。`}
                 confirmText="确认删除"
                 variant="danger"
                 loading={actionLoading === "delete"}
             />
+
+            {(() => {
+                const meta: Record<string, { title: string; message: string; confirmText: string; success: string }> = {
+                    activate: {
+                        title: "批量上架",
+                        message: `确定要上架选中的 ${selectedIds.length} 个产品吗？`,
+                        confirmText: "确认上架",
+                        success: "产品已批量上架",
+                    },
+                    deactivate: {
+                        title: "批量下架",
+                        message: `确定要下架选中的 ${selectedIds.length} 个产品吗？下架后用户端推荐与产品列表将不再展示这些产品。`,
+                        confirmText: "确认下架",
+                        success: "产品已批量下架",
+                    },
+                    feature: {
+                        title: "设为精选",
+                        message: `确定将选中的 ${selectedIds.length} 个产品设为精选吗？`,
+                        confirmText: "确认设为精选",
+                        success: "产品已设为精选",
+                    },
+                    unfeature: {
+                        title: "取消精选",
+                        message: `确定取消选中 ${selectedIds.length} 个产品的精选吗？`,
+                        confirmText: "确认取消精选",
+                        success: "产品已取消精选",
+                    },
+                };
+                const current = batchConfirmAction ? meta[batchConfirmAction] : null;
+                return (
+                    <ConfirmModal
+                        isOpen={Boolean(batchConfirmAction && current)}
+                        onClose={() => setBatchConfirmAction(null)}
+                        onConfirm={async () => {
+                            if (!batchConfirmAction || !current) return;
+                            await runBatchAction(batchConfirmAction, current.success);
+                            setBatchConfirmAction(null);
+                        }}
+                        title={current?.title ?? "批量操作"}
+                        message={current?.message ?? ""}
+                        confirmText={current?.confirmText ?? "确认"}
+                        variant={batchConfirmAction === "deactivate" ? "warning" : "default"}
+                        loading={actionLoading === batchConfirmAction}
+                    />
+                );
+            })()}
         </div>
     );
 }

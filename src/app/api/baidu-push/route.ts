@@ -10,7 +10,7 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 /**
- * GET /api/baidu-push?token=xxx
+ * GET /api/baidu-push（Authorization: Bearer <CRON_SECRET>）
  * 用于百度站长平台设置定时推送任务
  * 每天凌晨自动调用此接口推送全部 URL
  */

@@ -1,126 +1,73 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { logger } from "@/lib/logger";
+import { consumeOnce } from "@/lib/distributed-state";
 
-// 防重放：5 分钟时间窗 + nonce 去重
 const WEBHOOK_TIME_WINDOW_MS = 5 * 60 * 1000;
-const seenNonces = new Set<string>();
-const MAX_NONCES = 10000;
+const NONCE_NAMESPACE = "wechat-webhook-nonce";
 
-/** 仅检查时间窗，不产生副作用 */
 function isTimeInvalid(timestamp: string): boolean {
-    const ts = parseInt(timestamp, 10) * 1000;
-    if (Number.isNaN(ts)) return true;
-    return Math.abs(Date.now() - ts) > WEBHOOK_TIME_WINDOW_MS;
+    const ts = Number(timestamp) * 1000;
+    return !Number.isFinite(ts) || Math.abs(Date.now() - ts) > WEBHOOK_TIME_WINDOW_MS;
 }
 
-/** 仅检查 nonce 是否已见，不记录 */
-function isNonceSeen(nonce: string): boolean {
-    return seenNonces.has(nonce);
-}
-
-/** 验签通过后才记录 nonce。
- * 原实现在校验前就写入 seenNonces，攻击者可用任意伪造 nonce 灌满去重集合，
- * 使合法 nonce 被提前淘汰，从而绕过防重放。 */
-function recordNonce(nonce: string): void {
-    seenNonces.add(nonce);
-    if (seenNonces.size > MAX_NONCES) {
-        const first = seenNonces.values().next().value as string | undefined;
-        if (first) seenNonces.delete(first);
-    }
-}
-
-/** 常量时间比较，避免时序侧信道泄露 signature 前缀信息 */
 function safeEqual(a: string, b: string): boolean {
     const bufA = Buffer.from(a, "utf8");
     const bufB = Buffer.from(b, "utf8");
-    if (bufA.length !== bufB.length) return false;
-    return crypto.timingSafeEqual(bufA, bufB);
+    return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
+
+function expectedSignature(token: string, timestamp: string, nonce: string): string {
+    return crypto.createHash("sha1").update([token, timestamp, nonce].sort().join("")).digest("hex");
+}
+
+function readParams(request: NextRequest) {
+    const searchParams = request.nextUrl.searchParams;
+    return {
+        signature: searchParams.get("signature"),
+        timestamp: searchParams.get("timestamp"),
+        nonce: searchParams.get("nonce"),
+        echostr: searchParams.get("echostr"),
+    };
+}
+
+async function validateWebhook(request: NextRequest): Promise<
+    { ok: true; nonce: string } | { ok: false; response: NextResponse }
+> {
+    const { signature, timestamp, nonce } = readParams(request);
+    const token = process.env.WECHAT_TOKEN;
+    if (!token) {
+        logger.warn("WECHAT_TOKEN is not configured; webhook disabled");
+        return { ok: false, response: new NextResponse("Not found", { status: 404 }) };
+    }
+    if (!signature || !timestamp || !nonce || nonce.length > 128) {
+        return { ok: false, response: new NextResponse("Invalid Request", { status: 400 }) };
+    }
+    if (isTimeInvalid(timestamp)) {
+        return { ok: false, response: new NextResponse("Invalid timestamp", { status: 403 }) };
+    }
+    if (!safeEqual(expectedSignature(token, timestamp, nonce), signature)) {
+        logger.warn("微信 Webhook 验签失败");
+        return { ok: false, response: new NextResponse("Invalid signature", { status: 403 }) };
+    }
+
+    const recorded = await consumeOnce(NONCE_NAMESPACE, nonce, WEBHOOK_TIME_WINDOW_MS);
+    if (!recorded) {
+        return { ok: false, response: new NextResponse("Replayed nonce", { status: 403 }) };
+    }
+    return { ok: true, nonce };
 }
 
 export async function GET(request: NextRequest) {
-    // 从请求 URL 的查询参数中获取微信传入的验证参数
-    const searchParams = request.nextUrl.searchParams;
-    const signature = searchParams.get("signature");
-    const timestamp = searchParams.get("timestamp");
-    const nonce = searchParams.get("nonce");
-    const echostr = searchParams.get("echostr");
-
-    // 这个 TOKEN 必须和微信公众平台后台配置的一致
-    const token = process.env.WECHAT_TOKEN;
-    if (!token) {
-        logger.warn("WECHAT_TOKEN is not configured; webhook disabled");
-        return new NextResponse("Not found", { status: 404 });
-    }
-
-    // 参数校验
-    if (!signature || !timestamp || !nonce) {
-        return new NextResponse("Invalid Request", { status: 400 });
-    }
-
-    // 防重放检查（只读：时间窗 + nonce 是否已见，不写入）
-    if (isTimeInvalid(timestamp) || isNonceSeen(nonce)) {
-        return new NextResponse("Invalid timestamp or replayed nonce", { status: 403 });
-    }
-
-    // 微信官方的验证规则：
-    // 1. 将token、timestamp、nonce三个参数进行字典序排序
-    const arr = [token, timestamp, nonce].sort();
-
-    // 2. 将三个参数字符串拼接成一个字符串进行sha1加密
-    const str = arr.join("");
-    const sha1 = crypto.createHash("sha1").update(str).digest("hex");
-
-    // 3. 开发者获得加密后的字符串可与signature对比，标识该请求来源于微信
-    if (safeEqual(sha1, signature)) {
-        // 验签通过后才记录 nonce，防止伪造请求灌满去重集合
-        recordNonce(nonce);
-        // 验证成功，必须原样返回 echostr
-        if (echostr) {
-            return new NextResponse(echostr);
-        }
-        return new NextResponse("success");
-    } else {
-        // 验证失败
-        logger.error("微信服务器验证失败: signature 不匹配");
-        return new NextResponse("Invalid signature", { status: 403 });
-    }
+    const result = await validateWebhook(request);
+    if (!result.ok) return result.response;
+    const echostr = request.nextUrl.searchParams.get("echostr");
+    return new NextResponse(echostr || "success");
 }
 
-// 接收用户在公众号发的文本消息和事件
+// 当前仅验证公众号渠道存活；关注、取关和模板消息订阅状态由官网主站维护。
 export async function POST(request: NextRequest) {
-    const searchParams = request.nextUrl.searchParams;
-    const signature = searchParams.get("signature");
-    const timestamp = searchParams.get("timestamp");
-    const nonce = searchParams.get("nonce");
-
-    const token = process.env.WECHAT_TOKEN;
-    if (!token) {
-        logger.warn("WECHAT_TOKEN is not configured; webhook disabled");
-        return new NextResponse("Not found", { status: 404 });
-    }
-
-    if (!signature || !timestamp || !nonce) {
-        return new NextResponse("Invalid Request", { status: 400 });
-    }
-
-    // 防重放检查（只读：时间窗 + nonce 是否已见，不写入）
-    if (isTimeInvalid(timestamp) || isNonceSeen(nonce)) {
-        return new NextResponse("Invalid timestamp or replayed nonce", { status: 403 });
-    }
-
-    const arr = [token, timestamp, nonce].sort();
-    const str = arr.join("");
-    const sha1 = crypto.createHash("sha1").update(str).digest("hex");
-
-    if (!safeEqual(sha1, signature)) {
-        logger.error("微信 Webhook POST 验证失败: signature 不匹配");
-        return new NextResponse("Invalid signature", { status: 403 });
-    }
-
-    // 验签通过后才记录 nonce
-    recordNonce(nonce);
-
-    // Signature verified. For now, return success as per WeChat spec.
+    const result = await validateWebhook(request);
+    if (!result.ok) return result.response;
     return new NextResponse("success");
 }

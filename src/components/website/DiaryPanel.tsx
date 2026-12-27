@@ -34,9 +34,13 @@ import { PanelShell } from "@/components/website/user-center/PanelShell";
 import { useAccountBackHandler } from "@/components/website/AccountBackContext";
 import { useToast } from "@/components/ui/Toast";
 import { fetchWithCsrf, fetchWithTimeout } from "@/lib/fetch-client";
-import { localDateStr } from "@/lib/local-date";
+import { localDateStr, shanghaiDateStr } from "@/lib/local-date";
 import { parseClientDate, isAutoDiaryEntry, checkinPointsForStreak } from "@/lib/diary-utils";
-import { hasPrivacyConsent } from "@/lib/consent-storage";
+import {
+    hasPrivacyConsent,
+    isConsentRequiredResponse,
+    redirectToConsentFlow,
+} from "@/lib/consent-storage";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 
 /** 登录状态过期（GET 401）：与网络错误区分，统一走登录引导而非"重试" */
@@ -51,6 +55,10 @@ class AuthExpiredError extends Error {
 async function diaryFetch(input: string, init?: RequestInit): Promise<Response> {
   const res = await fetchWithTimeout(input, init);
   if (res.status === 401) throw new AuthExpiredError();
+  if (await isConsentRequiredResponse(res)) {
+    redirectToConsentFlow();
+    throw new Error("请先重新同意隐私政策与健康信息处理规则");
+  }
   return res;
 }
 
@@ -75,8 +83,12 @@ function fetchWithShortCache(url: string, scope: string): Promise<unknown> {
   const key = `${scope}:${url}`;
   const hit = shortCache.get(key);
   if (hit && Date.now() - hit.ts < SHORT_CACHE_TTL_MS) return hit.promise;
-  const promise = fetchWithTimeout(url).then((res) => {
+  const promise = fetchWithTimeout(url).then(async (res) => {
     if (res.status === 401) throw new AuthExpiredError();
+    if (await isConsentRequiredResponse(res)) {
+      redirectToConsentFlow();
+      throw new Error("请先重新同意隐私政策与健康信息处理规则");
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json() as Promise<unknown>;
   });
@@ -186,7 +198,7 @@ export function DiaryPanel({
   const loadedTestIdsRef = useRef<Set<string>>(new Set());
   // "今天"快照（YYYY-MM-DD）：每次打开弹层时刷新，供时间线/打卡色带统一使用，
   // 避免子组件渲染期调用 new Date()（react-hooks/purity）且跨午夜常驻后口径不刷新
-  const [todayStr, setTodayStr] = useState(() => localDateStr(new Date()));
+    const [todayStr, setTodayStr] = useState(() => shanghaiDateStr(new Date()));
   // 全部记录翻页位置保留
   const [lastHistoryPage, setLastHistoryPage] = useState(1);
   // 删除中条目 id
@@ -439,7 +451,7 @@ export function DiaryPanel({
     setEntriesLoadingMore(false);
     entriesCursorRef.current = null;
     // 每次打开刷新"今天"快照：跨午夜后重开弹层，今日打卡/日历描边等口径保持正确
-    setTodayStr(localDateStr(new Date()));
+        setTodayStr(shanghaiDateStr(new Date()));
     // 切换 tab 回到档案时回到顶部：面板保持挂载（仅隐藏），不同原独立弹层那样每次重挂载复位滚动
     scrollRef.current?.scrollTo({ top: 0 });
     setSummary(null);

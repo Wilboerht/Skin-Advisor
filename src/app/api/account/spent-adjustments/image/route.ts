@@ -58,6 +58,26 @@ export async function GET(req: NextRequest) {
             return bffError("UPSTREAM_ERROR", "图片服务暂时不可用", 502);
         }
 
+        // 官网本地私有存储直接返回 200 image/* 流：流式透传，避免整张图缓存在 BFF 内存
+        const contentType = res.headers.get("content-type") || "";
+        if (res.ok && contentType.toLowerCase().startsWith("image/")) {
+            const upstreamLength = res.headers.get("content-length");
+            const headers: Record<string, string> = {
+                "Content-Type": contentType,
+                "Cache-Control": "no-store, private",
+                "X-Content-Type-Options": "nosniff",
+                ...(upstreamLength ? { "Content-Length": upstreamLength } : {}),
+            };
+            if (res.body) {
+                return new NextResponse(res.body as unknown as BodyInit, { status: 200, headers });
+            }
+            const buffer = await res.arrayBuffer();
+            return new NextResponse(buffer, {
+                status: 200,
+                headers: { ...headers, "Content-Length": String(buffer.byteLength) },
+            });
+        }
+
         const data = await res.json().catch(() => null);
         return NextResponse.json(
             normalizeUpstreamError(data, res.status, {

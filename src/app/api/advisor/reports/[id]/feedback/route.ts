@@ -3,6 +3,7 @@ import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { getSessionUser, isSubsiteAccountDisabled } from "@/lib/sso-auth";
 import { accountDisabledResponse } from "@/lib/api-response";
+import { enforceDataConsent } from "@/lib/consent-guard";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
 
@@ -34,6 +35,8 @@ export async function POST(
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return NextResponse.json({ error: "请先登录" }, { status: 401 });
         }
+        const consentError = await enforceDataConsent(user.id);
+        if (consentError) return consentError;
 
         const ip = getClientIP(request);
         const limit = await rateLimit(`report-feedback-${user.id}-${ip}`, "form", {
@@ -117,7 +120,7 @@ export async function DELETE(
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return NextResponse.json({ error: "请先登录" }, { status: 401 });
         }
-
+        // 撤销自己的报告纠错反馈属于数据删除权，不因撤回同意而阻断
         const ip = getClientIP(request);
         const limit = await rateLimit(`report-feedback-${user.id}-${ip}`, "form", {
             maxRequests: 60,

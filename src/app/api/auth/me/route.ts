@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { verifySsoAccessToken, getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, upsertLocalUser, getLocalSessionDbUser, isAccessTokenRevoked, normalizeSsoAvatarUrl, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, refreshSsoTokensSingleFlight, assertSsoRotationCurrent } from "@/lib/sso-auth";
+import { verifySsoAccessToken, getAccessToken, getIdTokenProfileClaims, fetchSsoUserinfo, upsertLocalUser, getLocalSessionDbUser, isLocalUserDisabled, isAccessTokenRevoked, normalizeSsoAvatarUrl, REFRESH_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE, ID_TOKEN_COOKIE, refreshSsoTokensSingleFlight, assertSsoRotationCurrent } from "@/lib/sso-auth";
 import { rotateLocalSession, assertLocalRotationCurrent, applyLocalSessionCookies, AUTH_REFRESH_COOKIE_NAME } from "@/lib/auth";
+import { verifyRefreshToken } from "@/lib/auth-config";
 import { SSO_INSECURE_LOCAL_DEV } from "@/lib/sso-config";
 import { apiError } from "@/lib/api-response";
 import { ErrorCode } from "@/lib/error-codes";
@@ -67,6 +68,17 @@ export async function GET(req: NextRequest) {
                     applyLocalSessionCookies(response, rotated.issued, !SSO_INSECURE_LOCAL_DEV);
                     return response;
                 }
+                if (localRefreshToken) {
+                    try {
+                        const localPayload = await verifyRefreshToken(localRefreshToken);
+                        const localSub = typeof localPayload?.sub === "string" ? localPayload.sub : null;
+                        if (localSub && (await isLocalUserDisabled(localSub))) {
+                            return NextResponse.json({ user: null, accountDisabled: true });
+                        }
+                    } catch {
+                        // ignore malformed/expired local refresh token
+                    }
+                }
             }
             return NextResponse.json({ user: null });
         }
@@ -87,6 +99,11 @@ export async function GET(req: NextRequest) {
     // 顺带从 id_token 同步 nickname/avatar 到本地（introspect 的 access token 不含这些 claims）
     const profileClaims = await getIdTokenProfileClaims();
     let localUser = await upsertLocalUser(payload, profileClaims ?? undefined);
+    // 管理端删除墓碑等导致无法建档：视为未登录，并标记账号受限
+    if (!localUser) {
+        const accountDisabled = await isLocalUserDisabled(payload.sub);
+        return NextResponse.json({ user: null, ...(accountDisabled ? { accountDisabled: true } : {}) });
+    }
 
     // 本地缺头像/手机号/会员等级时兜底：向主站 userinfo 拉一次并落库（仅缺失时触发，避免每次请求都回源）
     // userinfo 的 phone 是掩码格式（不落库），但弹层展示本来就要打码，可直接用于显示；
@@ -121,9 +138,9 @@ export async function GET(req: NextRequest) {
         }
     }
 
-    // 被禁用的用户视为未登录，前端会引导其退出
+    // 被禁用的用户视为未登录，前端会引导其退出并提示账号受限
     if (localUser && isDisabledUser(localUser.role)) {
-        return NextResponse.json({ user: null });
+        return NextResponse.json({ user: null, accountDisabled: true });
     }
 
     const response = NextResponse.json({

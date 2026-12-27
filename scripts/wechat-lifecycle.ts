@@ -1,23 +1,20 @@
 /**
- * 微信生命周期消息链脚本
- *
- * 通过官网内部 API 向完成测肤的用户发送分阶段消息：
- * - Day 1: 欢迎消息 + 肤质报告摘要链接
- * - Day 3: 推荐产品护肤小贴士（含购买链接）
- * - Day 7: 邀请评价推荐产品
- * - 季节变换: 换季护肤提醒 + 产品推荐
- * - 活动上线: 新活动推送通知
- *
- * 调度方式: 配合 cron 每日执行
- *   - Vercel Cron Jobs: 在 vercel.json 中配置 cron 触发
- *   - 或通过 scripts/run-cron.js 手动执行
- *
- * 使用: npx tsx scripts/wechat-lifecycle.ts [--dry-run] [--stage=day1|day3|day7|season]
+ * 微信生命周期消息：Day 1 / Day 3 / Day 7 / 换季。
+ * 用法：npx tsx scripts/wechat-lifecycle.ts [--dry-run] [--stage=day1|day3|day7|season|all]
  */
 
 import { config } from "dotenv";
-import { PrismaClient } from "@prisma/client";
+import { pathToFileURL } from "url";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { getSeason, getSeasonLabel, type Season } from "../src/lib/weather-context";
+import { startOfTodayShanghai, todayKeyShanghai } from "../src/lib/time";
+import { UserRole } from "../src/lib/permissions";
+import {
+    enqueueNotificationBatch,
+    processNotificationTasks,
+    type EnqueueNotificationInput,
+    type NotificationWorkerStats,
+} from "../src/lib/notifications";
 
 config({ path: ".env.production" });
 config({ path: ".env" });
@@ -34,322 +31,230 @@ const prisma = new PrismaClient({
     adapter: new PrismaPg(new Pool({ connectionString: databaseUrl })),
 });
 
-// ==================== 配置 ====================
-
-const OFFICIAL_API_URL = process.env.OFFICIAL_API_URL || "https://nihplod.cn";
-const INTERNAL_API_KEY = process.env.INTERNAL_API_KEY || "";
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "https://smart.nihplod.cn";
-
+const BASE_URL = (process.env.NEXT_PUBLIC_BASE_URL || "https://smart.nihplod.cn").replace(/\/+$/, "");
 const DRY_RUN = process.argv.includes("--dry-run");
-const STAGE_ARG = process.argv.find((a) => a.startsWith("--stage="));
-const TARGET_STAGE = STAGE_ARG ? STAGE_ARG.split("=")[1] : "all";
+const STAGE_ARG = process.argv.find((arg) => arg.startsWith("--stage="));
+const TARGET_STAGE = STAGE_ARG?.split("=")[1] || "all";
+const DAY_MS = 86_400_000;
+const LOOKBACK_ARG = process.argv.find((arg) => arg.startsWith("--lookback="));
+const LOOKBACK_DAYS = Math.max(1, Math.min(30, Math.floor(Number(LOOKBACK_ARG?.split("=")[1]) || 7)));
+const BATCH_SIZE = 200;
 
-// ==================== 签名辅助 ====================
-
-async function createSignature(path: string, body: string): Promise<{ headers: HeadersInit } | null> {
-    if (!INTERNAL_API_KEY) {
-        console.warn("[Lifecycle] INTERNAL_API_KEY not set, cannot sign requests");
-        return null;
-    }
-
-    const encoder = new TextEncoder();
-    const keyData = encoder.encode(INTERNAL_API_KEY);
-    const key = await crypto.subtle.importKey("raw", keyData, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-    const payload = encoder.encode(`POST\n${path}\n${body}`);
-    const signature = await crypto.subtle.sign("HMAC", key, payload);
-    const sigHex = Array.from(new Uint8Array(signature))
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
-
-    return {
-        headers: {
-            "Content-Type": "application/json",
-            "X-Internal-Signature": sigHex,
-            "X-Internal-Client": "lifecycle-script",
-        },
-    };
-}
-
-// ==================== 内部 API 调用 ====================
-
-async function sendWechatMessage(userId: string, templateData: Record<string, unknown>): Promise<boolean> {
-    const path = "/api/v1/internal/wechat/send-template";
-    const body = JSON.stringify({ userId, ...templateData });
-
-    const signed = await createSignature(path, body);
-    if (!signed) return false;
-
-    try {
-        const res = await fetch(`${OFFICIAL_API_URL}${path}`, {
-            method: "POST",
-            headers: signed.headers,
-            body,
-        });
-        if (res.ok) {
-            console.log(`  ✓ 消息发送成功: userId=${userId}`);
-            return true;
-        }
-        console.warn(`  ✗ 消息发送失败: userId=${userId}, status=${res.status}`);
-        return false;
-    } catch (err) {
-        console.error(`  ✗ 消息发送异常: userId=${userId}`, err);
-        return false;
-    }
-}
-
-// ==================== Day 1 - 欢迎 + 报告摘要 ====================
-
-async function sendDay1Messages() {
-    console.log("\n📅 Day 1: 欢迎消息 + 肤质报告摘要");
-
-    const oneDayAgo = new Date();
-    oneDayAgo.setDate(oneDayAgo.getDate() - 1);
-    oneDayAgo.setHours(0, 0, 0, 0);
-    const oneDayAgoEnd = new Date(oneDayAgo);
-    oneDayAgoEnd.setHours(23, 59, 59, 999);
-
-    // 查找昨天完成测肤的登录用户
-    const sessions = await prisma.advisorSession.findMany({
-        where: {
-            completedAt: { gte: oneDayAgo, lte: oneDayAgoEnd },
-            userId: { not: null },
-        },
-        select: {
-            userId: true,
-            sessionId: true,
-            analysisResult: true,
-            user: { select: { name: true } },
-        },
-        take: 500,
-    });
-
-    console.log(`  找到 ${sessions.length} 个目标用户`);
-
-    for (const session of sessions) {
-        if (!session.userId) continue;
-
-        const reportUrl = `${BASE_URL}/reports/${session.sessionId}`;
-        const result = session.analysisResult as Record<string, unknown> | null;
-        // 综合分实际存放在 faceAnalysis.overallScore；旧实现误读顶层 overallScore，导致消息里永远是“未知”
-        const faceAnalysis = result?.faceAnalysis as { overallScore?: unknown } | undefined;
-        const score = typeof faceAnalysis?.overallScore === "number"
-            ? faceAnalysis.overallScore
-            : undefined;
-
-        if (DRY_RUN) {
-            console.log(`  [DRY RUN] 发送欢迎消息: userId=${session.userId}, score=${score}`);
-            continue;
-        }
-
-        await sendWechatMessage(session.userId, {
-            templateType: "welcome",
-            userName: session.user?.name || "用户",
-            reportUrl,
-            score: score || "未知",
-        });
-    }
-}
-
-// ==================== Day 3 - 护肤小贴士 ====================
-
-async function sendDay3Messages() {
-    console.log("\n📅 Day 3: 推荐产品护肤小贴士");
-
-    const threeDaysAgo = new Date();
-    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
-    threeDaysAgo.setHours(0, 0, 0, 0);
-    const threeDaysAgoEnd = new Date(threeDaysAgo);
-    threeDaysAgoEnd.setHours(23, 59, 59, 999);
-
-    const sessions = await prisma.advisorSession.findMany({
-        where: {
-            completedAt: { gte: threeDaysAgo, lte: threeDaysAgoEnd },
-            userId: { not: null },
-        },
-        select: {
-            userId: true,
-            sessionId: true,
-            analysisResult: true,
-            user: { select: { name: true } },
-        },
-        take: 500,
-    });
-
-    console.log(`  找到 ${sessions.length} 个目标用户`);
-
-    for (const session of sessions) {
-        if (!session.userId) continue;
-
-        const result = session.analysisResult as Record<string, unknown> | null;
-        const products = result && typeof result === "object" && "products" in result
-            ? (result as {
-                products: Array<{
-                    name: string;
-                    affiliateLinks?: Record<string, string>;
-                    purchaseLinks?: Array<{ platformKey?: string; url?: string }>;
-                }>;
-            }).products
-            : [];
-        const firstProduct = products?.[0];
-        const purchaseLinks = Array.isArray(firstProduct?.purchaseLinks)
-            ? firstProduct.purchaseLinks
-            : [];
-        const productUrl =
-            purchaseLinks.find(
-                (link) => link.platformKey === "xiaohongshu" && link.url
-            )?.url ||
-            firstProduct?.affiliateLinks?.xiaohongshu ||
-            "";
-
-        if (DRY_RUN) {
-            console.log(`  [DRY RUN] 发送护肤贴士: userId=${session.userId}, product=${firstProduct?.name || "无"}`);
-            continue;
-        }
-
-        await sendWechatMessage(session.userId, {
-            templateType: "skincare_tip",
-            userName: session.user?.name || "用户",
-            productName: firstProduct?.name || "推荐产品",
-            productUrl,
-        });
-    }
-}
-
-// ==================== Day 7 - 邀请评价 ====================
-
-async function sendDay7Messages() {
-    console.log("\n📅 Day 7: 邀请评价推荐产品");
-
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    sevenDaysAgo.setHours(0, 0, 0, 0);
-    const sevenDaysAgoEnd = new Date(sevenDaysAgo);
-    sevenDaysAgoEnd.setHours(23, 59, 59, 999);
-
-    const sessions = await prisma.advisorSession.findMany({
-        where: {
-            completedAt: { gte: sevenDaysAgo, lte: sevenDaysAgoEnd },
-            userId: { not: null },
-        },
-        select: {
-            userId: true,
-            sessionId: true,
-            user: { select: { name: true } },
-        },
-        take: 500,
-    });
-
-    console.log(`  找到 ${sessions.length} 个目标用户`);
-
-    for (const session of sessions) {
-        if (!session.userId) continue;
-
-        const feedbackUrl = `${BASE_URL}/reports/${session.sessionId}`;
-
-        if (DRY_RUN) {
-            console.log(`  [DRY RUN] 发送评价邀请: userId=${session.userId}`);
-            continue;
-        }
-
-        await sendWechatMessage(session.userId, {
-            templateType: "review_invitation",
-            userName: session.user?.name || "用户",
-            feedbackUrl,
-        });
-    }
-}
-
-// ==================== 季节变换提醒 ====================
+type LifecycleStage = "day1" | "day3" | "day7";
 
 const SEASON_CHANGE_MONTHS: Record<Season, number[]> = {
-    spring: [3],         // 3月初发送春季护肤提醒
-    early_summer: [5],    // 5月初发送初夏护肤提醒
-    midsummer: [7],       // 7月初发送盛夏护肤提醒
-    autumn: [9],          // 9月初发送秋季护肤提醒
-    winter: [11],         // 11月初发送冬季护肤提醒
+    spring: [3],
+    early_summer: [5],
+    midsummer: [7],
+    autumn: [9],
+    winter: [11],
 };
 
-async function sendSeasonChangeMessages() {
-    const currentMonth = new Date().getMonth() + 1;
-    const currentSeason = getSeason(currentMonth);
-    const seasonLabel = getSeasonLabel(currentSeason);
+function completedWindow(daysAgo: number) {
+    const today = startOfTodayShanghai();
+    const start = new Date(today.getTime() - (daysAgo + LOOKBACK_DAYS - 1) * DAY_MS);
+    const end = new Date(today.getTime() - (daysAgo - 1) * DAY_MS);
+    return { start, end };
+}
 
-    // 只在季节变换月发送（该月第一天）
-    const today = new Date().getDate();
-    const changeMonths = SEASON_CHANGE_MONTHS[currentSeason] || [];
-    if (!changeMonths.includes(currentMonth) || today > 3) {
-        console.log(`\n📅 季节提醒: 非发送窗口 (当前: ${currentMonth}月${today}日, ${seasonLabel})`);
-        return;
+type LifecycleSession = {
+    userId: string;
+    sessionId: string;
+    completedAt: Date;
+    analysisResult: unknown;
+    userName: string | null;
+};
+type LifecycleCursor = { userId: string; completedAt: Date };
+
+async function sessionsForStage(stage: LifecycleStage, cursor: LifecycleCursor | null) {
+    const daysAgo = { day1: 1, day3: 3, day7: 7 }[stage];
+    const { start, end } = completedWindow(daysAgo);
+    const cursorCondition = cursor
+        ? Prisma.sql`AND (
+            latest."completedAt" < ${cursor.completedAt}
+            OR (latest."completedAt" = ${cursor.completedAt} AND latest."userId" > ${cursor.userId})
+        )`
+        : Prisma.empty;
+    return prisma.$queryRaw<LifecycleSession[]>`
+        SELECT latest.*
+        FROM (
+            SELECT DISTINCT ON (s."userId")
+                s."userId", s."sessionId", s."completedAt", s."analysisResult", u."name" AS "userName"
+            FROM "AdvisorSession" s
+            JOIN "User" u ON u."id" = s."userId"
+            WHERE s."userId" IS NOT NULL
+              AND s."completedAt" >= ${start}
+              AND s."completedAt" < ${end}
+              AND u."role" <> ${UserRole.DISABLED}
+            ORDER BY s."userId", s."completedAt" DESC
+        ) latest
+        WHERE TRUE ${cursorCondition}
+        ORDER BY latest."completedAt" DESC, latest."userId" ASC
+        LIMIT ${BATCH_SIZE + 1}
+    `;
+}
+
+async function enqueueStage(stage: LifecycleStage): Promise<number> {
+    let total = 0;
+    let cursor: LifecycleCursor | null = null;
+
+    while (true) {
+        const rows = await sessionsForStage(stage, cursor);
+        const sessions = rows.slice(0, BATCH_SIZE);
+        const tasks: EnqueueNotificationInput[] = [];
+
+        for (const session of sessions) {
+            const userId = session.userId;
+            const userName = session.userName || "用户";
+            const result = session.analysisResult as Record<string, unknown> | null;
+            const dedupeKey = `lifecycle:${stage}:${session.sessionId}:${userId}`;
+            let payload: Record<string, unknown>;
+
+            if (stage === "day1") {
+                const faceAnalysis = result?.faceAnalysis as { overallScore?: unknown } | undefined;
+                const score = typeof faceAnalysis?.overallScore === "number"
+                    ? faceAnalysis.overallScore
+                    : "未知";
+                payload = {
+                    templateType: "lifecycle_day1",
+                    userName,
+                    reportUrl: `${BASE_URL}/reports/${session.sessionId}`,
+                    score,
+                };
+            } else if (stage === "day3") {
+                const rawProducts = result?.products;
+                const firstProduct = Array.isArray(rawProducts) ? rawProducts[0] as {
+                    name?: string;
+                } : undefined;
+                payload = {
+                    templateType: "lifecycle_day3",
+                    userName,
+                    productName: firstProduct?.name || "推荐产品",
+                };
+            } else {
+                payload = {
+                    templateType: "lifecycle_day7",
+                    userName,
+                    feedbackUrl: `${BASE_URL}/reports/${session.sessionId}`,
+                };
+            }
+
+            if (DRY_RUN) continue;
+            tasks.push({
+                type: `lifecycle_${stage}`,
+                userId,
+                sessionId: session.sessionId,
+                dedupeKey,
+                payload: { userId, ...payload },
+            });
+        }
+        if (!DRY_RUN) await enqueueNotificationBatch(tasks, prisma);
+        total += sessions.length;
+        if (rows.length <= BATCH_SIZE) break;
+        const last = sessions[sessions.length - 1];
+        cursor = { userId: last.userId, completedAt: last.completedAt };
     }
 
-    console.log(`\n📅 季节变换提醒: ${seasonLabel}`);
+    console.log(`${stage}: 找到 ${total} 个目标用户（回看 ${LOOKBACK_DAYS} 天）`);
+    return total;
+}
 
-    // 查找近30天活跃的登录用户（有完成测肤记录）
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+async function enqueueSeasonMessages(): Promise<number> {
+    const [year, currentMonth, today] = todayKeyShanghai().split("-").map(Number);
+    const currentSeason = getSeason(currentMonth);
+    const seasonLabel = getSeasonLabel(currentSeason);
+    if (!SEASON_CHANGE_MONTHS[currentSeason]?.includes(currentMonth) || today > 3) {
+        console.log(`季节提醒：当前 ${currentMonth} 月 ${today} 日不在发送窗口`);
+        return 0;
+    }
 
     const activeUsers = await prisma.advisorSession.findMany({
         where: {
-            completedAt: { gte: thirtyDaysAgo },
+            completedAt: { gte: new Date(Date.now() - 30 * DAY_MS) },
             userId: { not: null },
+            user: { is: { role: { not: UserRole.DISABLED } } },
         },
         select: { userId: true, user: { select: { name: true } } },
         distinct: ["userId"],
-        take: 500,
+        orderBy: { userId: "asc" },
     });
-
-    console.log(`  找到 ${activeUsers.length} 个活跃用户`);
+    console.log(`${seasonLabel}提醒：找到 ${activeUsers.length} 个目标用户`);
 
     for (const record of activeUsers) {
-        if (!record.userId) continue;
+        if (!record.userId || DRY_RUN) continue;
+        const userId = record.userId;
+        await enqueueNotificationBatch([{
+            type: "season_change",
+            userId,
+            dedupeKey: `season:${year}:${currentSeason}:${userId}`,
+            payload: {
+                userId,
+                templateType: "season_change",
+                userName: record.user?.name || "用户",
+                season: seasonLabel,
+                recommendUrl: `${BASE_URL}/?ref=season_${currentSeason}`,
+            },
+        }], prisma);
+    }
+    return activeUsers.length;
+}
 
-        if (DRY_RUN) {
-            console.log(`  [DRY RUN] 发送${seasonLabel}护肤提醒: userId=${record.userId}`);
-            continue;
-        }
-
-        await sendWechatMessage(record.userId, {
-            templateType: "season_change",
-            userName: record.user?.name || "用户",
-            season: seasonLabel,
-            recommendUrl: `${BASE_URL}/?ref=season_${currentSeason}`,
-        });
+function addStats(total: NotificationWorkerStats, batch: NotificationWorkerStats) {
+    for (const key of Object.keys(total) as Array<keyof NotificationWorkerStats>) {
+        total[key] += batch[key];
     }
 }
 
-// ==================== 主入口 ====================
-
-async function main() {
-    console.log("=== 微信生命周期消息链 ===");
-    console.log(`模式: ${DRY_RUN ? "DRY RUN (预览)" : "正式执行"}`);
-    console.log(`阶段: ${TARGET_STAGE}`);
-    console.log(`API: ${OFFICIAL_API_URL}`);
-
-    if (!INTERNAL_API_KEY) {
-        console.warn("⚠️ INTERNAL_API_KEY 未设置，请求将无法签名");
+async function drainNotifications(): Promise<NotificationWorkerStats> {
+    const total: NotificationWorkerStats = {
+        scanned: 0,
+        claimed: 0,
+        accepted: 0,
+        retrying: 0,
+        dead: 0,
+        cancelled: 0,
+        leaseLost: 0,
+    };
+    while (true) {
+        const batch = await processNotificationTasks({ limit: 50 }, prisma);
+        addStats(total, batch);
+        if (batch.scanned < 50) break;
     }
+    return total;
+}
 
-    try {
-        if (TARGET_STAGE === "all" || TARGET_STAGE === "day1") {
-            await sendDay1Messages();
-        }
-        if (TARGET_STAGE === "all" || TARGET_STAGE === "day3") {
-            await sendDay3Messages();
-        }
-        if (TARGET_STAGE === "all" || TARGET_STAGE === "day7") {
-            await sendDay7Messages();
-        }
-        if (TARGET_STAGE === "all" || TARGET_STAGE === "season") {
-            await sendSeasonChangeMessages();
-        }
+export async function runLifecycle() {
+    if (!["all", "day1", "day3", "day7", "season"].includes(TARGET_STAGE)) {
+        throw new Error(`未知阶段: ${TARGET_STAGE}`);
+    }
+    console.log(`微信生命周期消息 | 模式: ${DRY_RUN ? "DRY RUN" : "正式执行"} | 阶段: ${TARGET_STAGE}`);
 
-        console.log("\n✅ 生命周期消息链执行完成");
-    } catch (error) {
-        console.error("\n❌ 执行失败:", error);
-        process.exit(1);
-    } finally {
-        await prisma.$disconnect();
+    if (TARGET_STAGE === "all" || TARGET_STAGE === "day1") await enqueueStage("day1");
+    if (TARGET_STAGE === "all" || TARGET_STAGE === "day3") await enqueueStage("day3");
+    if (TARGET_STAGE === "all" || TARGET_STAGE === "day7") await enqueueStage("day7");
+    if (TARGET_STAGE === "all" || TARGET_STAGE === "season") await enqueueSeasonMessages();
+
+    if (DRY_RUN) return;
+    const stats = await drainNotifications();
+    console.log(`通知处理完成: ${JSON.stringify(stats)}`);
+    if (stats.dead > 0) {
+        throw new Error(`通知存在永久失败: dead=${stats.dead}`);
+    }
+    if (stats.leaseLost > 0) {
+        console.warn(`${stats.leaseLost} 条任务已由其他 worker 接管`);
+    }
+    if (stats.retrying > 0) {
+        console.warn(`${stats.retrying} 条通知已持久化，等待后台重试`);
     }
 }
 
-main();
+const isEntrypoint = process.argv[1]
+    && pathToFileURL(process.argv[1]).href === import.meta.url;
+if (isEntrypoint) {
+    runLifecycle()
+        .catch((error) => {
+            console.error("生命周期消息执行失败:", error);
+            process.exitCode = 1;
+        })
+        .finally(() => prisma.$disconnect());
+}

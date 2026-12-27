@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { guardInternalUserRequest } from "@/lib/internal-guard";
 import { logger } from "@/lib/logger";
-import { getConsentState, revokeConsent, type ConsentScope } from "@/lib/consent";
+import { getConsentState, recordConsent, revokeConsent, type ConsentScope } from "@/lib/consent";
 import { isConsentScope } from "@/lib/consent-constants";
 
 export const maxDuration = 15;
@@ -39,10 +39,15 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ ok: false, error: "Missing scopes" }, { status: 400 });
     }
 
+    const action = record.action === "grant" ? "grant" : "revoke";
     try {
-        await revokeConsent(userId, scopes);
+        if (action === "grant") {
+            await recordConsent(userId, scopes);
+        } else {
+            await revokeConsent(userId, scopes);
+        }
         const state = await getConsentState(userId);
-        logger.info("[internal/user-data] consent revoked", { userId, scopes });
+        logger.info("[internal/user-data] consent synced", { userId, scopes, action });
         return NextResponse.json({
             ok: true,
             userId,

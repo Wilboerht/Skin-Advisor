@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/modal-styles";
 import { BottomSheetSurface } from "@/components/ui/BottomSheetSurface";
 import { MOBILE_SHEET_DRAG_TRANSITION, MOBILE_SHEET_SPRING, releaseVelocity, type SwipeSample } from "@/lib/sheet-motion";
-import { AccountRootView } from "@/components/website/AccountRootView";
+import { AccountRootView, type ProfileSubView } from "@/components/website/AccountRootView";
 import { PointsMallPanel } from "@/components/website/user-center/PointsMallPanel";
 import { VipPanel } from "@/components/website/user-center/VipPanel";
 
@@ -148,9 +148,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
   const [diaryHistoryView, setDiaryHistoryView] = useState(false);
   const [diaryFeedbackView, setDiaryFeedbackView] = useState(false);
   // 个人信息子视图（受控）：整个个人信息面板淡出切换为地址/手机号/密码独立页
-  const [profileSubView, setProfileSubView] = useState<
-    "main" | "nickname" | "gender" | "birthday" | "address" | "phone" | "password"
-  >("main");
+  const [profileSubView, setProfileSubView] = useState<ProfileSubView>("main");
   // 会员中心子视图标题（等级权益对比 / 录入消费 / 录入历史）
   const [vipSubTitle, setVipSubTitle] = useState<string | null>(null);
   // 积分商城子视图标题（我的兑换记录 / 兑换详情 / 确认兑换）
@@ -382,8 +380,8 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               <m.div
                 className={`absolute inset-0 ${
                   user
-                    ? "bg-[#F4F1E7]/70 backdrop-blur-md md:bg-black/20"
-                    : "bg-[#F4F1E7]/70 backdrop-blur-md sm:bg-[#1F2A33]/45 sm:backdrop-blur-[10px]"
+                    ? "bg-[#F4F1E7]/85 md:bg-black/20"
+                    : "bg-[#F4F1E7]/85 sm:bg-[#1F2A33]/45 sm:backdrop-blur-[10px]"
                 }`}
                 style={{ opacity: scrimOpacity }}
               />
@@ -739,7 +737,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                       {isMobile && (
                         <nav
                           aria-label="用户中心导航"
-                          className="shrink-0 border-t border-border/40 bg-card/95 shadow-[0_-6px_20px_-18px_rgba(23,62,85,0.25)] backdrop-blur-xl md:hidden"
+                          className="shrink-0 border-t border-border/40 bg-card shadow-[0_-6px_20px_-18px_rgba(23,62,85,0.25)] md:hidden"
                           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
                         >
                           <div
@@ -835,7 +833,7 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
                     exit={{ opacity: 0, pointerEvents: "none" }}
                     transition={{ duration: reduceMotion ? 0 : 0.2 }}
                     onClick={() => setShowLogoutConfirm(false)}
-                    className="absolute inset-0 bg-[#F4F1E7]/70 backdrop-blur-md sm:bg-black/20"
+                    className="absolute inset-0 bg-[#F4F1E7]/85 sm:bg-black/20"
                   />
                   <m.div
                     initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}

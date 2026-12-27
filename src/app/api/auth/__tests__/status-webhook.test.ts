@@ -117,12 +117,13 @@ describe("POST /api/auth/status-webhook", () => {
             data: {
                 role: "disabled",
                 previousRole: "user",
+                mainStatusDisabled: true,
                 tokenVersion: { increment: 1 },
                 lastStatusEventAt: expect.any(Date),
             },
         });
         expect(mocks.statusEventCreate).toHaveBeenCalledTimes(1);
-        expect(mocks.revokeAllLocalRefreshTokens).toHaveBeenCalledWith("user_1");
+        expect(mocks.revokeAllLocalRefreshTokens).toHaveBeenCalledWith("user_1", expect.anything());
     });
 
     it("删除（deleted）按禁用处理", async () => {
@@ -164,7 +165,7 @@ describe("POST /api/auth/status-webhook", () => {
         expect(res.status).toBe(200);
         expect(mocks.updateMany).toHaveBeenCalledWith({
             where: expect.objectContaining({ id: "user_1" }),
-            data: { role: "user", previousRole: null, lastStatusEventAt: expect.any(Date) },
+            data: { role: "user", previousRole: null, mainStatusDisabled: false, lastStatusEventAt: expect.any(Date) },
         });
         expect(mocks.revokeAllLocalRefreshTokens).not.toHaveBeenCalled();
     });
@@ -177,7 +178,30 @@ describe("POST /api/auth/status-webhook", () => {
         expect(res.status).toBe(200);
         expect(mocks.updateMany).toHaveBeenCalledWith({
             where: expect.objectContaining({ id: "user_1" }),
-            data: { role: "user", previousRole: null, lastStatusEventAt: expect.any(Date) },
+            data: { role: "user", previousRole: null, mainStatusDisabled: false, lastStatusEventAt: expect.any(Date) },
+        });
+    });
+
+    it("解冻（ACTIVE）不覆盖子站管理员禁用（localDisabled=true 保持禁用）", async () => {
+        mocks.findUnique.mockResolvedValue({
+            id: "user_1",
+            role: "disabled",
+            previousRole: "user",
+            lastStatusEventAt: null,
+            localDisabled: true,
+        });
+        mocks.updateMany.mockResolvedValue({ count: 1 });
+
+        const res = await POST(makeRequest(statusPayload({ new_status: "ACTIVE" })));
+        expect(res.status).toBe(200);
+        expect(mocks.updateMany).toHaveBeenCalledWith({
+            where: expect.objectContaining({ id: "user_1" }),
+            data: {
+                role: "disabled",
+                previousRole: "user",
+                mainStatusDisabled: false,
+                lastStatusEventAt: expect.any(Date),
+            },
         });
     });
 
@@ -188,9 +212,22 @@ describe("POST /api/auth/status-webhook", () => {
         expect(res.status).toBe(200);
         expect(mocks.updateMany).toHaveBeenCalledWith({
             where: expect.objectContaining({ id: "user_1" }),
-            data: { lastStatusEventAt: expect.any(Date) },
+            data: { lastStatusEventAt: expect.any(Date), mainStatusDisabled: true },
         });
-        expect(mocks.revokeAllLocalRefreshTokens).toHaveBeenCalledWith("user_1");
+        expect(mocks.revokeAllLocalRefreshTokens).toHaveBeenCalledWith("user_1", expect.anything());
+    });
+
+    it("撤销失败后同一事件重试会重新执行完整事务", async () => {
+        mocks.findUnique.mockResolvedValue({ id: "user_1", role: "user", previousRole: null, lastStatusEventAt: null });
+        mocks.revokeAllLocalRefreshTokens
+            .mockRejectedValueOnce(new Error("transient database failure"))
+            .mockResolvedValueOnce(2);
+        const payload = statusPayload({ event_id: "event-retry" });
+
+        expect((await POST(makeRequest(payload))).status).toBe(500);
+        expect((await POST(makeRequest(payload))).status).toBe(200);
+        expect(mocks.revokeAllLocalRefreshTokens).toHaveBeenCalledTimes(2);
+        expect(mocks.statusEventCreate).toHaveBeenCalledTimes(2);
     });
 
     it("同一事件重放：事务因事件 ID 冲突回滚后返回成功并撤销 refresh token", async () => {
@@ -204,6 +241,20 @@ describe("POST /api/auth/status-webhook", () => {
         // updateMany 在事务内执行过，但 create 冲突会让事务整体回滚
         expect(mocks.updateMany).toHaveBeenCalled();
         expect(mocks.revokeAllLocalRefreshTokens).toHaveBeenCalledWith("user_1");
+    });
+
+    it("历史禁用事件已提交但撤销未完成时，重试仍会补做撤销", async () => {
+        const eventAt = new Date();
+        mocks.findUnique.mockResolvedValue({
+            id: "user_1",
+            role: "disabled",
+            previousRole: "user",
+            lastStatusEventAt: eventAt,
+        });
+        const res = await POST(makeRequest(statusPayload({ timestamp: eventAt.toISOString() })));
+        expect(res.status).toBe(200);
+        expect(mocks.revokeAllLocalRefreshTokens).toHaveBeenCalledWith("user_1", expect.anything());
+        expect(mocks.updateMany).not.toHaveBeenCalled();
     });
 
     it("旧事件乱序到达时不覆盖新状态", async () => {

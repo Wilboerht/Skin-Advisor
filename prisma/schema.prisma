@@ -89,6 +89,7 @@ model AdvisorSession {
   @@index([archivedAt])          // 归档任务过滤/历史接口排除归档行
   @@index([completedAt, expiresAt]) // data-cleanup：完成时间 + 过期时间组合过滤
   @@index([userId, archivedAt, completedAt]) // 历史列表/趋势：userId + 排除归档 + 完成时间倒序
+  @@index([userId, completedAt])         // 每用户最新测肤与复测候选
   @@index([userId, createdAt])   // 每用户超量报告清理：userId + 创建时间
   @@index([ip, completedAt])     // 懒认领：未归属会话按 IP + 完成时间扫描
   @@index([interactions(ops: JsonbPathOps)], type: Gin)
@@ -232,6 +233,11 @@ model User {
   // Kept as String for broader database compatibility.
   role            String           @default("user")
   previousRole    String?          // 禁用前的角色，用于恢复
+  // 禁用来源拆分为两个独立开关，避免子站管理员禁用与主站封禁互相覆盖：
+  // - localDisabled：子站管理后台/主站控制中台主动禁用
+  // - mainStatusDisabled：主站 status webhook 同步的封禁/注销状态
+  localDisabled       Boolean  @default(false)
+  mainStatusDisabled  Boolean  @default(false)
   tokenVersion    Int              @default(0) // 用于 JWT 撤销：递增后旧 token 失效
   lastStatusEventAt DateTime?      // 主站账号状态事件时间，拒绝旧事件乱序覆盖
   dailyTestLimit  Int              @default(10) // 每日测试次数限制，管理员可调整（系统默认 10 次）
@@ -243,6 +249,9 @@ model User {
   // Relations
   advisorSessions AdvisorSession[]
   pushSubscriptions PushSubscription[]
+  notificationTasks NotificationTask[]
+  notificationPreferences NotificationPreference[]
+  notificationDailyQuotas NotificationDailyQuota[]
   reminderSettings  ReminderSettings?
   testRecords       TestRecord[]
   refreshTokens     RefreshToken[]
@@ -257,6 +266,15 @@ model User {
   // 隐私同意
   privacyConsentAt     DateTime?
   privacyConsentVersion String?
+}
+
+// 管理端删除用户后的墓碑：阻止用户下一次 SSO 访问时被 upsertLocalUser 自动重建为活跃账号
+model UserDeletionTombstone {
+  userId    String   @id
+  deletedAt DateTime @default(now())
+  deletedBy String?
+
+  @@index([deletedAt])
 }
 
 // 隐私/敏感信息授权记录（按 scope + 版本留痕）
@@ -701,4 +719,65 @@ model ProductSyncBatch {
   session ProductSyncSession @relation(fields: [syncId], references: [syncId], onDelete: Cascade)
 
   @@unique([syncId, batchIndex])
+}
+
+
+// 出站通知持久化任务：报告、生命周期消息共用，支持去重、租约和失败补偿
+model NotificationTask {
+  id              String    @id @default(cuid())
+  type            String
+  channel         String    @default("wechat")
+  dedupeKey       String    @unique
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId       String?
+  payload         Json
+  status          String    @default("PENDING") // PENDING | PROCESSING | RETRY | SENT | DEAD
+  attempts        Int       @default(0)
+  nextAttemptAt   DateTime? @default(now())
+  leaseToken      String?
+  leaseExpiresAt  DateTime?
+  lastAttemptAt   DateTime?
+  lastHttpStatus  Int?
+  lastError       String?
+  providerMessageId String?
+  upstreamTaskIds Json?
+  acceptedAt      DateTime?
+  deliveredAt     DateTime?
+  sentAt          DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([status, leaseExpiresAt])
+  @@index([userId, createdAt])
+  @@index([sessionId])
+  @@index([status, updatedAt])
+  @@index([sentAt])
+  @@index([status, acceptedAt])
+}
+
+
+model NotificationPreference {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic     String
+  enabled   Boolean
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, topic])
+}
+
+model NotificationDailyQuota {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  topic     String
+  count     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, date, topic])
+  @@index([date])
 }

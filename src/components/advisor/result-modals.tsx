@@ -160,8 +160,8 @@ export function PosterSaveModal({
             title={isDesktop ? "右键保存测肤证书" : "长按图片保存证书"}
             description={
                 isDesktop
-                    ? "微信内右键点击下方图片，选择「图片另存为」即可保存到电脑"
-                    : "微信内长按下方图片，选择「保存图片」即可存入相册"
+                    ? "右键点击下方图片，选择「图片另存为」即可保存到电脑"
+                    : "长按下方图片，选择「保存图片」即可存入相册"
             }
             size="md"
             footer={

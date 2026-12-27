@@ -39,6 +39,8 @@ export const PUBLIC_PATHS = [
     "/api/auth/backchannel-logout", // 主站 backchannel logout 推送（服务端到服务端，logout_token 验签，无用户会话）
     "/api/auth/send-code",        // 注册/登录/重置 短信验证码
     "/api/auth/reset-password",   // 密码重置执行
+    "/api/account/password-reset/send-code", // 小程序找回密码-发送验证码（公开，IP 限流）
+    "/api/account/password-reset", // 小程序找回密码-重置执行（公开，验证码校验）
     "/api/auth/wechat",           // 微信 OAuth 初始跳转
     "/api/auth/wechat/bind",      // 微信手机号绑定
     "/api/auth/wechat/callback",  // 微信 OAuth 回调

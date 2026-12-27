@@ -7,7 +7,7 @@ import type { QuestionnaireAnswers } from "@/lib/advisor-utils";
 import type { EnvContext } from "@/lib/weather-context";
 import { getActiveProductsCached } from "@/lib/product-cache";
 import { calculateScore, isSerumCategory, SERUM_ALLOWED_PERSONAS } from "./scoring";
-import { ruleMatches, ruleHasPersonaCondition } from "./rules";
+import { resolveMatchingRules } from "./rules";
 import type { ScoredProduct } from "./types";
 
 /**
@@ -78,25 +78,10 @@ export async function getCandidateProducts(
             include: { products: { select: { productId: true } } }
         });
 
-        const forcedProductIds = new Set<string>();
-        const personaProductIds = new Set<string>();
-        let winningPriority = Number.NEGATIVE_INFINITY;
-
-        for (const rule of activeRules) {
-            if (!ruleMatches(rule.conditions, skinType, concerns, persona)) continue;
-            if (rule.priority < winningPriority) continue;
-            if (rule.priority > winningPriority) {
-                winningPriority = rule.priority;
-                forcedProductIds.clear();
-                personaProductIds.clear();
-            }
-            rule.products.forEach(p => {
-                forcedProductIds.add(p.productId);
-                if (ruleHasPersonaCondition(rule.conditions)) {
-                    personaProductIds.add(p.productId);
-                }
-            });
-        }
+        const {
+            forcedProductIds,
+            personaProductIds,
+        } = resolveMatchingRules(activeRules, skinType, concerns, persona);
 
         scored = scored.map(p => {
             if (forcedProductIds.has(p.id)) {

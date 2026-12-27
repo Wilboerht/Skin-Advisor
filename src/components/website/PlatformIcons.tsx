@@ -1,8 +1,35 @@
 "use client";
 
+import { ShoppingBag } from "lucide-react";
 import { WeChatShopIcon } from "@/components/ui/WeChatShopIcon";
 
 export type PlatformIconName = "wechat-shop" | "tmall" | "xiaohongshu" | "douyin";
+
+/** 按平台名称渲染对应品牌图标（兼容微信小店/天猫/小红书/抖音的多种写法） */
+export function PlatformIcon({ platform }: { platform: string }) {
+  const p = platform.trim();
+  if (p.includes("微信小店") || p.toLowerCase().includes("wechat")) {
+    return <>{getPlatformIcon("wechat-shop")}</>;
+  }
+  if (p.includes("天猫") || p.toLowerCase().includes("tmall") || p.toLowerCase().includes("taobao")) {
+    return <>{getPlatformIcon("tmall")}</>;
+  }
+  if (
+    p.includes("小红书") ||
+    p.toLowerCase().includes("xiaohongshu") ||
+    p.toLowerCase().includes("xhs")
+  ) {
+    return <>{getPlatformIcon("xiaohongshu")}</>;
+  }
+  if (
+    p.includes("抖音") ||
+    p.toLowerCase().includes("douyin") ||
+    p.toLowerCase().includes("tiktok")
+  ) {
+    return <>{getPlatformIcon("douyin")}</>;
+  }
+  return <ShoppingBag className="h-4 w-4" />;
+}
 
 /**
  * 根据平台名称返回对应的 SVG 图标组件

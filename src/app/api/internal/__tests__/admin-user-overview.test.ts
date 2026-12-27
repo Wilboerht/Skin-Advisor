@@ -82,7 +82,7 @@ describe("GET /api/internal/admin/user-overview", () => {
             )
         );
         expect(mocks.getOverview).toHaveBeenCalledWith("user-1", {
-            level: undefined,
+            level: "GOLD",
             totalSpent: undefined,
         });
     });

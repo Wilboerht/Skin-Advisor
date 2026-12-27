@@ -14,6 +14,7 @@ vi.mock("@/lib/sso-auth", () => ({
     getSessionUser: mocks.getSessionUser,
     isSubsiteAccountDisabled: mocks.isSubsiteAccountDisabled,
 }));
+vi.mock("@/lib/consent-guard", () => ({ enforceDataConsent: vi.fn().mockResolvedValue(null) }));
 
 vi.mock("@/lib/prisma", () => ({
     default: {

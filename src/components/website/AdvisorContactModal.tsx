@@ -16,11 +16,12 @@ interface AdvisorContactModalProps {
     onOpenMembership?: () => void;
 }
 
-/** 银卡及以上可使用专属护肤顾问 */
+/** 银卡及以上可使用专属护肤顾问（ADVANCED 为历史金卡，等价 GOLD） */
 export const ADVISOR_MEMBER_LEVELS = new Set([
     "SILVER",
     "GOLD",
     "DIAMOND",
+    "ADVANCED",
 ]);
 
 export const LEVEL_LABELS: Record<string, string> = {
@@ -28,6 +29,7 @@ export const LEVEL_LABELS: Record<string, string> = {
     SILVER: "银卡会员",
     GOLD: "金卡会员",
     DIAMOND: "钻石会员",
+    ADVANCED: "金卡会员",
 };
 
 function MemberPill({ label }: { label: string }) {

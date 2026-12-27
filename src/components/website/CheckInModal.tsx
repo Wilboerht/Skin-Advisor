@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarCheck, Check, Coins, Loader2 } from "lucide-react";
 import { fetchWithCsrf, POINTS_CHANGED_EVENT } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
-import { localDateStr } from "@/lib/local-date";
+import { shanghaiDateStr } from "@/lib/local-date";
 import { STATE_META, type DiaryEntry } from "./DiaryTimeline";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { SpecularButton } from "@/components/ui/SpecularButton";
@@ -46,9 +46,9 @@ export function CheckInModal({
     const [saving, setSaving] = useState(false);
     const savingRef = useRef(false);
 
-    const [todayOnOpen, setTodayOnOpen] = useState(() => localDateStr(new Date()));
+    const [todayOnOpen, setTodayOnOpen] = useState(() => shanghaiDateStr(new Date()));
     useEffect(() => {
-        if (isOpen) setTodayOnOpen(localDateStr(new Date()));
+        if (isOpen) setTodayOnOpen(shanghaiDateStr(new Date()));
     }, [isOpen]);
 
     const targetDate = dateStr ?? todayOnOpen;
@@ -90,8 +90,8 @@ export function CheckInModal({
         savingRef.current = true;
         setSaving(true);
         try {
-            const submitDate = dateStr ?? localDateStr(new Date());
-            const submitIsToday = submitDate === localDateStr(new Date());
+            const submitDate = dateStr ?? shanghaiDateStr(new Date());
+            const submitIsToday = submitDate === shanghaiDateStr(new Date());
             const res = await fetchWithCsrf("/api/user/diary", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },

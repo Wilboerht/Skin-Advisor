@@ -12,6 +12,8 @@ import { UserRole, isDisabledUser, isValidUserRole } from "@/lib/permissions";
 
 export interface AdminUserPatch {
     dailyTestLimit?: number;
+    /** 恢复会员默认额度（dailyTestLimit=10, dailyTestLimitCustomized=false） */
+    resetDailyTestLimit?: boolean;
     role?: "user" | "disabled";
 }
 
@@ -50,6 +52,8 @@ interface UserRow {
     previousRole: string | null;
     dailyTestLimit: number;
     dailyTestLimitCustomized: boolean;
+    localDisabled?: boolean;
+    mainStatusDisabled?: boolean;
 }
 
 function toSnapshot(user: Pick<UserRow, "role" | "dailyTestLimit">): AdminUserSnapshot {
@@ -75,6 +79,8 @@ export async function updateAdminUser(input: AdminUserUpdateInput): Promise<Admi
                 previousRole: true,
                 dailyTestLimit: true,
                 dailyTestLimitCustomized: true,
+                localDisabled: true,
+                mainStatusDisabled: true,
             },
         });
         if (!user) return null;
@@ -82,8 +88,15 @@ export async function updateAdminUser(input: AdminUserUpdateInput): Promise<Admi
         const data: Prisma.UserUpdateInput = {};
         let changed = false;
         let roleChanged = false;
+        let shouldCancelNotifications = false;
 
-        if (
+        if (patch.resetDailyTestLimit === true) {
+            if (user.dailyTestLimit !== 10 || user.dailyTestLimitCustomized) {
+                data.dailyTestLimit = 10;
+                data.dailyTestLimitCustomized = false;
+                changed = true;
+            }
+        } else if (
             patch.dailyTestLimit !== undefined &&
             (patch.dailyTestLimit !== user.dailyTestLimit ||
                 !user.dailyTestLimitCustomized)
@@ -93,18 +106,33 @@ export async function updateAdminUser(input: AdminUserUpdateInput): Promise<Admi
             changed = true;
         }
 
-        if (patch.role === "disabled" && !isDisabledUser(user.role)) {
-            data.role = UserRole.DISABLED;
-            data.previousRole = user.role;
-            data.tokenVersion = { increment: 1 };
-            changed = true;
-            roleChanged = true;
-        } else if (patch.role === "user" && isDisabledUser(user.role)) {
-            data.role = resolveRestoredRole(user.previousRole);
-            data.previousRole = null;
-            data.tokenVersion = { increment: 1 };
-            changed = true;
-            roleChanged = true;
+        const localDisabled = user.localDisabled === true;
+        const mainStatusDisabled = user.mainStatusDisabled === true;
+
+        if (patch.role === "disabled") {
+            if (!localDisabled) {
+                data.localDisabled = true;
+                changed = true;
+            }
+            if (!isDisabledUser(user.role)) {
+                data.role = UserRole.DISABLED;
+                data.previousRole = user.role;
+                data.tokenVersion = { increment: 1 };
+                changed = true;
+                roleChanged = true;
+            }
+            shouldCancelNotifications = true;
+        } else if (patch.role === "user" && (isDisabledUser(user.role) || localDisabled)) {
+            if (mainStatusDisabled) {
+                // 主站封禁中：子站/控制中台不能重新启用
+            } else {
+                data.role = resolveRestoredRole(user.previousRole);
+                data.previousRole = null;
+                data.localDisabled = false;
+                data.tokenVersion = { increment: 1 };
+                changed = true;
+                roleChanged = true;
+            }
         }
 
         if (!changed) {
@@ -129,6 +157,19 @@ export async function updateAdminUser(input: AdminUserUpdateInput): Promise<Admi
                 data: { revokedAt: new Date() },
             });
             revokedRefreshTokens = revoked.count;
+        }
+        if (shouldCancelNotifications && tx.notificationTask) {
+            await tx.notificationTask.updateMany({
+                where: { userId, status: { in: ["PENDING", "RETRY"] } },
+                data: {
+                    status: "CANCELLED",
+                    payload: {},
+                    nextAttemptAt: null,
+                    leaseToken: null,
+                    leaseExpiresAt: null,
+                    lastError: "管理员已禁用账号",
+                },
+            });
         }
 
         return {

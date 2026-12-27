@@ -201,6 +201,10 @@ function HealthPanel({
   const activeCircuits = health.circuits.filter(
     (item) => item.failureCount > 0 || item.state !== "closed",
   );
+  const queueStats = (health as AIHealthData & {
+    queues?: Record<string, { queueLength?: number; runningCount?: number }>;
+    cacheMode?: string;
+  }).queues;
 
   return (
     <PanelCard
@@ -264,6 +268,24 @@ function HealthPanel({
               })}
             </div>
           )}
+          {(queueStats || (health as AIHealthData & { cacheMode?: string }).cacheMode) && (
+            <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+              {queueStats && (
+                <p>
+                  队列：{Object.entries(queueStats)
+                    .map(([key, value]) =>
+                      `${key} 等待 ${value.queueLength ?? 0}/执行 ${value.runningCount ?? 0}`,
+                    )
+                    .join("，")}
+                </p>
+              )}
+              {(health as AIHealthData & { cacheMode?: string }).cacheMode && (
+                <p>
+                  共享缓存：{(health as AIHealthData & { cacheMode?: string }).cacheMode}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </PanelCard>
@@ -307,12 +329,20 @@ export default function AdminAICostsPage() {
     }
   }, []);
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (fresh = false) => {
     setLoading(true);
     setError("");
     try {
-      const res = await adminFetch(`/api/admin/ai-costs?period=${period}`);
-      if (!res.ok) throw new Error("成本数据加载失败");
+      const res = await adminFetch(
+        `/api/admin/ai-costs?period=${period}${fresh ? "&refresh=1" : ""}`,
+      );
+      if (!res.ok) {
+        const payload = await res.json().catch(() => null) as { error?: string | { message?: string } } | null;
+        const message = typeof payload?.error === "string"
+          ? payload.error
+          : payload?.error?.message || "成本数据加载失败";
+        throw new Error(message);
+      }
       setData(await res.json());
     } catch (e) {
       setError(e instanceof Error ? e.message : "成本数据加载失败");
@@ -330,7 +360,7 @@ export default function AdminAICostsPage() {
   }, [fetchHealth]);
 
   const refresh = () => {
-    fetchData();
+    fetchData(true);
     fetchHealth();
   };
 
@@ -467,6 +497,8 @@ export default function AdminAICostsPage() {
         }
       />
 
+      <HealthPanel health={health} loading={healthLoading} />
+
       {error ? (
         <PanelCard>
           <Empty
@@ -474,7 +506,7 @@ export default function AdminAICostsPage() {
             title="成本数据加载失败"
             description={error}
             action={
-              <Button variant="outline" size="sm" onClick={fetchData}>
+              <Button variant="outline" size="sm" onClick={() => fetchData(true)}>
                 重试
               </Button>
             }
@@ -482,8 +514,6 @@ export default function AdminAICostsPage() {
         </PanelCard>
       ) : (
         <>
-          <HealthPanel health={health} loading={healthLoading} />
-
           <PanelCard>
             {loading ? (
               <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">

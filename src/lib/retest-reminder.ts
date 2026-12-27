@@ -3,6 +3,8 @@
  * 纯函数，便于单测；不依赖服务端。
  */
 
+import { RETEST_INTERVAL_DAYS } from "@/lib/retest-policy";
+
 export interface RetestReminderInput {
     /** 本次测肤完成时间（ISO） */
     analyzedAt?: string | null;
@@ -42,34 +44,66 @@ function escapeIcs(text: string): string {
         .replace(/\r?\n/g, "\\n");
 }
 
+function foldIcsLine(line: string): string[] {
+    const encoder = new TextEncoder();
+    const lines: string[] = [];
+    let current = "";
+    let bytes = 0;
+    for (const char of line) {
+        const charBytes = encoder.encode(char).length;
+        if (current && bytes + charBytes > 75) {
+            lines.push(current);
+            current = " ";
+            bytes = 1;
+        }
+        current += char;
+        bytes += charBytes;
+    }
+    lines.push(current);
+    return lines;
+}
+
 export function buildRetestReminderIcs(input: RetestReminderInput = {}): string {
     const base = input.analyzedAt ? new Date(input.analyzedAt) : new Date();
     const validBase = Number.isNaN(base.getTime()) ? new Date() : base;
-    const days = Number.isFinite(input.days) && (input.days as number) > 0 ? Math.round(input.days as number) : 28;
+    const days = Number.isFinite(input.days) && (input.days as number) > 0
+        ? Math.round(input.days as number)
+        : RETEST_INTERVAL_DAYS;
     const start = new Date(validBase.getTime() + days * 24 * 60 * 60 * 1000);
     const { y, m, d } = shanghaiDateParts(start);
     const dtStart = `${y}${pad(m)}${pad(d)}T100000`;
     const dtEnd = `${y}${pad(m)}${pad(d)}T103000`;
     const focus = (input.focus ?? []).filter(Boolean).slice(0, 3);
     const description = [
-        "肌智派建议：同一光线、素颜拍摄，4 周后复测对比更可靠。",
+        `肌智派建议：同一光线、素颜拍摄，${days} 天后复测对比更可靠。`,
         focus.length > 0 ? `复测重点：${focus.join("、")}。` : "",
         "本提醒由 AI 测肤报告生成，仅供日常护理参考，不构成医疗诊断。",
     ].filter(Boolean).join("\n");
 
     const uid = `retest-${(input.sessionId || "report").replace(/[^a-zA-Z0-9-]/g, "")}@smart.nihplod.cn`;
 
-    return [
+    const lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//NIHPLOD//Skin Retest//CN",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
+        "BEGIN:VTIMEZONE",
+        "TZID:Asia/Shanghai",
+        "BEGIN:STANDARD",
+        "DTSTART:19700101T000000",
+        "TZOFFSETFROM:+0800",
+        "TZOFFSETTO:+0800",
+        "TZNAME:CST",
+        "END:STANDARD",
+        "END:VTIMEZONE",
         "BEGIN:VEVENT",
         `UID:${uid}`,
         `DTSTAMP:${toUtcStamp(new Date())}`,
         `DTSTART;TZID=Asia/Shanghai:${dtStart}`,
         `DTEND;TZID=Asia/Shanghai:${dtEnd}`,
+        "SEQUENCE:0",
+        "STATUS:CONFIRMED",
         "SUMMARY:肌智派复测提醒",
         `DESCRIPTION:${escapeIcs(description)}`,
         "BEGIN:VALARM",
@@ -79,5 +113,6 @@ export function buildRetestReminderIcs(input: RetestReminderInput = {}): string 
         "END:VALARM",
         "END:VEVENT",
         "END:VCALENDAR",
-    ].join("\r\n");
+    ];
+    return `${lines.flatMap(foldIcsLine).join("\r\n")}\r\n`;
 }

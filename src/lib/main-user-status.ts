@@ -25,7 +25,21 @@ interface CacheEntry {
 }
 
 const cache = new Map<string, CacheEntry>();
+const MAX_CACHE_ENTRIES = 5000;
 let warnedMissingKey = false;
+
+function enforceCacheCapacity(): void {
+    if (cache.size <= MAX_CACHE_ENTRIES) return;
+    const now = Date.now();
+    for (const [key, entry] of cache) {
+        if (entry.expiresAt <= now) cache.delete(key);
+    }
+    while (cache.size > MAX_CACHE_ENTRIES) {
+        const oldest = cache.keys().next().value;
+        if (oldest === undefined) break;
+        cache.delete(oldest);
+    }
+}
 
 function isMainUserStatus(value: unknown): value is MainUserStatus {
     return (
@@ -56,6 +70,7 @@ function writeCache(userId: string, status: MainUserStatus | null, ttlMs: number
         expiresAt: Date.now() + ttlMs,
         failed,
     });
+    enforceCacheCapacity();
 }
 
 /**

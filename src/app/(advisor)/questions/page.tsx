@@ -1187,7 +1187,7 @@ export default function QuestionsPage() {
                         animate={{ opacity: 1 }}
                         exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, pointerEvents: "none" }}
                         transition={{ duration: reduceMotion ? 0 : 0.2 }}
-                        className="fixed inset-0 z-[var(--z-loading)] flex flex-col items-center justify-center gap-4 bg-background/90 backdrop-blur-sm"
+                        className="fixed inset-0 z-[var(--z-loading)] flex flex-col items-center justify-center gap-4 bg-background/95"
                     >
                         <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-foreground" />
                         <p className="text-sm font-light tracking-wide text-muted-foreground">
@@ -1213,8 +1213,9 @@ export default function QuestionsPage() {
                 }
                 size="sm"
                 dismissible={!isSubmitting}
-                bodyClassName="px-6 pb-6 pt-3.5"
-                footerClassName="grid grid-cols-2 gap-2.5"
+                headerClassName="border-b-0 pb-1 pt-5"
+                bodyClassName="px-6 pb-4 pt-1.5"
+                footerClassName="grid grid-cols-2 gap-3 border-t-0 px-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-2"
                 footer={
                     <>
                         <DialogActionButton variant="secondary" onClick={() => navPush("/")}>
@@ -1226,7 +1227,7 @@ export default function QuestionsPage() {
                     </>
                 }
             >
-                <p className="text-sm font-light leading-[1.8] text-brand-ink-soft">
+                <p className="text-[13.5px] leading-[1.75] text-brand-charcoal-light">
                     您的进度已自动保存，下次返回可直接从此处继续。
                 </p>
             </ResponsiveDialog>
@@ -1247,8 +1248,9 @@ export default function QuestionsPage() {
                 }
                 size="sm"
                 dismissible={!isSubmitting}
-                bodyClassName="px-6 pb-6 pt-3.5"
-                footerClassName="grid grid-cols-2 gap-2.5"
+                headerClassName="border-b-0 pb-1 pt-5"
+                bodyClassName="px-6 pb-4 pt-1.5"
+                footerClassName="grid grid-cols-2 gap-3 border-t-0 px-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-2"
                 footer={
                     <>
                         <DialogActionButton
@@ -1270,8 +1272,8 @@ export default function QuestionsPage() {
                     </>
                 }
             >
-                <p className="text-sm font-light leading-[1.8] text-brand-ink-soft">
-                    您完成得很快，建议再核对关键题；确认无误也可以直接提交。
+                <p className="text-[13.5px] leading-[1.75] text-brand-charcoal-light">
+                    检测到您作答速度较快，建议返回核对关键题；确认无误后可直接提交。
                 </p>
             </ResponsiveDialog>
         </>

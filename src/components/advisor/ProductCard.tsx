@@ -10,7 +10,7 @@ import {
     normalizeProductPurchaseLinks,
     type ProductPurchaseLink,
 } from "@/lib/product-links";
-import { PlatformIcon } from "./PlatformIcon";
+import { PlatformIcon } from "@/components/website/PlatformIcons";
 import { cn, formatPrice } from "@/lib/utils";
 import { htmlToPlainText } from "@/lib/html-sanitize";
 
@@ -380,7 +380,7 @@ function DefaultProductCard({
             initial={reduceMotion ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05, duration: reduceMotion ? 0 : 0.3 }}
-            className="group relative cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-card/10 backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:border-white/20 hover:shadow-card"
+            className="group relative cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-card/10 transition-[border-color,box-shadow] duration-300 hover:border-white/20 hover:shadow-card"
             onClick={handleCardClick}
         >
             {/* 图片区域 */}
@@ -433,7 +433,7 @@ function DefaultProductCard({
 
                         {/* 多平台选择下拉 */}
                         {showPlatforms && allLinks.length > 1 && (
-                            <div className="absolute bottom-full right-0 z-20 mb-1 min-w-[120px] rounded-lg border border-white/10 bg-card/10 py-1 shadow-card backdrop-blur-sm">
+                            <div className="absolute bottom-full right-0 z-20 mb-1 min-w-[120px] rounded-lg border border-white/10 bg-card/10 py-1 shadow-card">
                                 {allLinks.map(link => (
                                     <button
                                         key={link.platformKey}
@@ -482,7 +482,7 @@ function ProductImage({
         product.image.startsWith('/') || product.image.startsWith('https://')
     );
 
-    if (imageError) {
+    if (!product.image || imageError) {
         return (
             <div className={cn(
                 "flex h-full w-full flex-col items-center justify-center",
@@ -532,12 +532,12 @@ function HorizontalProductCard({
             initial={reduceMotion ? false : { opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.3 }}
-            className="group flex cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-card/10 backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:border-white/20 hover:shadow-card"
+            className="group flex cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-card/10 transition-[border-color,box-shadow] duration-300 hover:border-white/20 hover:shadow-card"
             onClick={() => onProductClick?.(product.id)}
         >
             {/* 图片 */}
             <div className="relative h-32 w-32 flex-shrink-0 overflow-hidden bg-card/5">
-                {!imageError ? (
+                {product.image && !imageError ? (
                     <Image
                         src={product.image}
                         alt={product.name}

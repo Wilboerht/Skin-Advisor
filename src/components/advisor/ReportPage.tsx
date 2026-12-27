@@ -146,7 +146,6 @@ export default function ReportPage({
             analyzedAt: result.analyzedAt,
             sessionId,
             focus: retestFocus,
-            days: 28,
         });
         const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
         const url = URL.createObjectURL(blob);

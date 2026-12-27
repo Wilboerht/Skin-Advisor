@@ -20,6 +20,7 @@ vi.mock("@/lib/sso-auth", () => ({
     getAccessToken: mocks.getAccessToken,
     refreshSessionFromCookie: mocks.refreshSessionFromCookie,
     ssoVerifier: { verify: mocks.verify },
+    mpVerifier: { verify: vi.fn().mockResolvedValue(null) },
     hasSsoSessionCookies: mocks.hasSsoSessionCookies,
 }));
 

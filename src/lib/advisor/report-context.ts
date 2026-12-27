@@ -40,21 +40,15 @@ export async function loadAdvisorReport(
     createdAt: true,
     completedAt: true,
   };
-  const requested = requestedId
-    ? await prisma.advisorSession.findFirst({
-        where: { ...freshWhere, sessionId: requestedId },
-        select,
-      })
-    : null;
-  const session =
-    requested ??
-    (await prisma.advisorSession.findFirst({
-      where: freshWhere,
-      orderBy: { completedAt: "desc" },
-      select,
-    }));
-
-  if (session?.analysisResult) {
+  type SessionRow = {
+    sessionId: string;
+    analysisResult: unknown;
+    answers: unknown;
+    createdAt: Date;
+    completedAt: Date | null;
+  };
+  const buildFresh = (session: SessionRow): AdvisorReportContext | null => {
+    if (!session.analysisResult) return null;
     const reportDate = session.completedAt ?? session.createdAt;
     const summary = extractReportSummary(
       session.analysisResult,
@@ -63,14 +57,45 @@ export async function loadAdvisorReport(
       null,
       { includeSensitiveQuestionnaire: true }
     );
-    if (summary.found) {
+    if (!summary.found) return null;
+    return {
+      summary: { ...summary, createdAt: reportDate.toISOString() },
+      expired: false,
+      ageDays: reportAgeDays(reportDate, now),
+    };
+  };
+
+  // 显式指定 reportSessionId 时必须严格使用该报告：过期/归档/不可用时提示重新测肤，
+  // 不得静默回退到“最近一份有效报告”，避免用户选中旧报告却拿到另一份报告上下文。
+  if (requestedId) {
+    const requested = await prisma.advisorSession.findFirst({
+      where: { ...freshWhere, sessionId: requestedId },
+      select,
+    });
+    const fresh = requested ? buildFresh(requested) : null;
+    if (fresh) return fresh;
+    const anyRequested = await prisma.advisorSession.findFirst({
+      where: { userId, sessionId: requestedId },
+      select: { createdAt: true, completedAt: true },
+    });
+    if (anyRequested) {
+      const reportDate = anyRequested.completedAt ?? anyRequested.createdAt;
       return {
-        summary: { ...summary, createdAt: reportDate.toISOString() },
-        expired: false,
+        summary: null,
+        expired: true,
         ageDays: reportAgeDays(reportDate, now),
       };
     }
+    return { summary: null, expired: true, ageDays: null };
   }
+
+  const session = await prisma.advisorSession.findFirst({
+    where: freshWhere,
+    orderBy: { completedAt: "desc" },
+    select,
+  });
+  const fresh = session ? buildFresh(session) : null;
+  if (fresh) return fresh;
 
   const latest = await prisma.advisorSession.findFirst({
     where: { userId, completedAt: { not: null }, archivedAt: null },

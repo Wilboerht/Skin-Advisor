@@ -232,7 +232,7 @@ describe("product sync helpers", () => {
             ],
             warnings
         );
-        expect(links.map((link) => link.platformKey)).toEqual(["tmall", "douyin"]);
+        expect(links.map((link) => link.platformKey)).toEqual(["tmall", "wechat-shop", "douyin"]);
         expect(warnings.some((warning) => warning.code === "UNSUPPORTED_PURCHASE_PLATFORM")).toBe(true);
         expect(warnings.some((warning) => warning.code === "DUPLICATE_PURCHASE_PLATFORM")).toBe(true);
         expect(warnings.some((warning) => warning.code === "WECHAT_SHOP_WITHOUT_SHORT_LINK")).toBe(true);

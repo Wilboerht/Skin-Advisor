@@ -105,16 +105,24 @@ export async function POST(req: NextRequest) {
         : createHash("sha256").update(rawBody).digest("hex");
 
     try {
+        let revokedRefreshTokens: number | null = null;
         const outcome = await prisma.$transaction(async (tx) => {
             const user = await tx.user.findUnique({
                 where: { id: userId },
-                select: { id: true, role: true, previousRole: true, lastStatusEventAt: true },
+                select: { id: true, role: true, previousRole: true, lastStatusEventAt: true, localDisabled: true },
             });
             if (!user) {
                 logger.info("[status-webhook] 本地无此用户，跳过", { userId, newStatus });
                 return "missing" as const;
             }
             if (user.lastStatusEventAt && user.lastStatusEventAt >= eventAt) {
+                if (
+                    isDisable &&
+                    isDisabledUser(user.role) &&
+                    user.lastStatusEventAt.getTime() === eventAt.getTime()
+                ) {
+                    await revokeAllLocalRefreshTokens(userId, tx);
+                }
                 logger.info("[status-webhook] 忽略重复或过期事件", { userId, newStatus, eventAt });
                 return "stale" as const;
             }
@@ -132,13 +140,17 @@ export async function POST(req: NextRequest) {
                 const applied = isDisabledUser(user.role)
                     ? await tx.user.updateMany({
                           where: { id: userId, ...freshEvent },
-                          data: { lastStatusEventAt: eventAt },
+                          data: {
+                              lastStatusEventAt: eventAt,
+                              mainStatusDisabled: true,
+                          },
                       })
                     : await tx.user.updateMany({
                           where: { id: userId, ...freshEvent },
                           data: {
                               role: UserRole.DISABLED,
                               previousRole: user.role,
+                              mainStatusDisabled: true,
                               tokenVersion: { increment: 1 },
                               lastStatusEventAt: eventAt,
                           },
@@ -147,19 +159,39 @@ export async function POST(req: NextRequest) {
                 await tx.statusWebhookEvent.create({
                     data: { id: eventId, userId, eventAt, newStatus },
                 });
+                // 账号被主站封禁后，取消尚未发送的通知任务
+                if (tx.notificationTask) {
+                    await tx.notificationTask.updateMany({
+                        where: { userId, status: { in: ["PENDING", "RETRY"] } },
+                        data: {
+                            status: "CANCELLED",
+                            payload: {},
+                            nextAttemptAt: null,
+                            leaseToken: null,
+                            leaseExpiresAt: null,
+                            lastError: "主站账号状态异常，已停止发送",
+                        },
+                    });
+                }
+                revokedRefreshTokens = await revokeAllLocalRefreshTokens(userId, tx);
                 return "disabled" as const;
             }
 
-            const restoredRole = isDisabledUser(user.role)
-                ? user.previousRole && isValidUserRole(user.previousRole) && !isDisabledUser(user.previousRole)
-                    ? user.previousRole
-                    : UserRole.USER
-                : user.role;
+            // 主站恢复为 ACTIVE：只解除主站封禁；若子站管理员仍禁用（localDisabled），保持禁用
+            const locallyDisabled = user.localDisabled === true;
+            const restoredRole = locallyDisabled
+                ? UserRole.DISABLED
+                : isDisabledUser(user.role)
+                    ? user.previousRole && isValidUserRole(user.previousRole) && !isDisabledUser(user.previousRole)
+                        ? user.previousRole
+                        : UserRole.USER
+                    : user.role;
             const applied = await tx.user.updateMany({
                 where: { id: userId, ...freshEvent },
                 data: {
                     role: restoredRole,
-                    previousRole: null,
+                    previousRole: locallyDisabled ? user.previousRole : null,
+                    mainStatusDisabled: false,
                     lastStatusEventAt: eventAt,
                 },
             });
@@ -171,8 +203,7 @@ export async function POST(req: NextRequest) {
         });
 
         if (isDisable && outcome === "disabled") {
-            const revoked = await revokeAllLocalRefreshTokens(userId);
-            logger.info("[status-webhook] 用户已本地禁用", { userId, newStatus, revokedRefreshTokens: revoked });
+            logger.info("[status-webhook] 用户已本地禁用", { userId, newStatus, revokedRefreshTokens });
         } else if (outcome === "restored") {
             logger.info("[status-webhook] 用户状态已同步", { userId, newStatus });
         }

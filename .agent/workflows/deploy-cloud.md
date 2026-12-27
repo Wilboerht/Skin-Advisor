@@ -118,6 +118,21 @@ server {
         proxy_cache_bypass $http_upgrade;
     }
 
+    # 压缩与缓存校验：
+    # - 静态资源由 Next 设置 Cache-Control（/_next/static、/images、/fonts、/models、/mp-assets 均为 immutable 1 年）；
+    #   反向代理/CDN 不要覆盖这些响应头，并建议开启 gzip 或 Brotli 模块（避免重复压缩，确认只有一个 Content-Encoding）。
+    # - 若使用 Brotli 模块，可把下方 gzip_* 换成 brotli on / brotli_comp_level 5 / brotli_types ...。
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json application/xml image/svg+xml application/manifest+json;
+
+    # 上线后验证示例：
+    # curl -sI https://smart.nihplod.cn/fonts/han-sans/<hash>.woff2 | egrep -i 'cache-control|content-encoding|content-type'
+    # curl -sI https://smart.nihplod.cn/mp-assets/icons/star-gold.png | egrep -i 'cache-control|content-type'
+
     # 人脸/游客上传禁止走公网文件服务，避免生物特征照片被直接访问和 CDN 缓存
     location /uploads/guest/ {
         return 404;
@@ -159,6 +174,9 @@ crontab -e
 
 # AI 预算/熔断/孤儿预占告警（每 10 分钟）
 */10 * * * * cd /path/to/your/project && /usr/bin/node scripts/run-cron.js /api/cron/ai-alerts >> /var/log/skin-advisor/cron-ai-alerts.log 2>&1
+
+# 报告与生命周期通知补偿（每分钟）
+* * * * * cd /path/to/your/project && /usr/bin/flock -n /tmp/skin-notifications.lock /usr/local/bin/node scripts/run-cron.js /api/cron/notifications >> /var/log/skin-advisor/cron-notifications.log 2>&1
 ```
 
 > Cron 端点只接受 `Authorization: Bearer <CRON_SECRET>`（proxy 层强制），不要再使用旧的 `?secret=` 查询参数；`scripts/run-cron.js` 会自动从 `.env.production` 读取 `CRON_SECRET`。

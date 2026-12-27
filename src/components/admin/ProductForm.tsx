@@ -1,6 +1,7 @@
 "use client";
 
 import { adminFetch } from "@/lib/admin-fetch";
+import { parseAdminErrorResponse } from "@/lib/admin-error";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { X, Check } from "lucide-react";
@@ -18,6 +19,7 @@ import {
     MAX_ORIGIN_LENGTH,
     MAX_CAPACITY_LENGTH,
     MAX_TAG_ITEM_LENGTH,
+    MAX_TAG_ARRAY_LENGTH,
 } from "@/types/product";
 import { normalizeProductPurchaseLinks } from "@/lib/product-links";
 
@@ -40,25 +42,34 @@ function TagInput({
     placeholder?: string;
 }) {
     const [input, setInput] = useState("");
+    const [limitError, setLimitError] = useState(false);
+    const atLimit = values.length >= MAX_TAG_ARRAY_LENGTH;
     const addTag = () => {
         const trimmed = input.trim();
         if (!trimmed) return;
-        if (trimmed.length > MAX_TAG_ITEM_LENGTH) {
+        if (atLimit) {
+            setLimitError(true);
             return;
         }
         if (!values.includes(trimmed)) {
             onChange([...values, trimmed]);
         }
+        setLimitError(false);
         setInput("");
     };
-    const removeTag = (i: number) =>
+    const removeTag = (i: number) => {
+        setLimitError(false);
         onChange(values.filter((_, idx) => idx !== i));
+    };
 
     return (
         <div>
             <label className="block text-sm font-medium text-foreground/75 mb-2">
                 {label}
                 {required && <span className="text-brand-danger-strong ml-1">*</span>}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    {values.length}/{MAX_TAG_ARRAY_LENGTH}
+                </span>
             </label>
             <div className="flex flex-wrap gap-2 min-h-[42px] p-2 rounded-lg border border-border/80 bg-card focus-within:border-brand-primary focus-within:ring-1 focus-within:ring-brand-primary/20 transition-all">
                 {values.map((tag, i) => (
@@ -82,7 +93,12 @@ function TagInput({
                         type="text"
                         value={input}
                         maxLength={MAX_TAG_ITEM_LENGTH}
-                        onChange={(e) => setInput(e.target.value)}
+                        disabled={atLimit}
+                        onChange={(e) => {
+                            setInput(e.target.value);
+                            setLimitError(false);
+                        }}
+                        onBlur={addTag}
                         onKeyDown={(e) => {
                             if (e.key === "Enter") {
                                 e.preventDefault();
@@ -92,11 +108,17 @@ function TagInput({
                                 addTag();
                             }
                         }}
-                        className="w-full text-sm text-foreground placeholder:text-muted-foreground outline-none bg-transparent py-1"
-                        placeholder={values.length === 0 ? placeholder : ""}
+                        className="w-full text-sm text-foreground placeholder:text-muted-foreground outline-none bg-transparent py-1 disabled:cursor-not-allowed"
+                        placeholder={
+                            atLimit
+                                ? `已达 ${MAX_TAG_ARRAY_LENGTH} 项上限`
+                                : values.length === 0
+                                  ? placeholder
+                                  : ""
+                        }
                         aria-invalid={!!error}
                     />
-                    {input.trim() && (
+                    {input.trim() && !atLimit && (
                         <button
                             type="button"
                             onClick={addTag}
@@ -107,6 +129,9 @@ function TagInput({
                     )}
                 </div>
             </div>
+            {limitError && (
+                <p className="text-xs text-brand-danger-strong mt-1">最多添加 {MAX_TAG_ARRAY_LENGTH} 项</p>
+            )}
             {error && <p className="text-xs text-brand-danger-strong mt-1">{error}</p>}
         </div>
     );
@@ -118,19 +143,22 @@ function Toggle({
     checked,
     onChange,
     tooltip,
+    disabled = false,
 }: {
     label: string;
     checked: boolean;
     onChange: (v: boolean) => void;
     tooltip?: string;
+    disabled?: boolean;
 }) {
     return (
-        <div className="flex items-center gap-3 group">
+        <div className={cn("flex items-center gap-3 group", disabled && "opacity-60")}>
             <button
                 type="button"
                 role="switch"
                 aria-checked={checked}
-                onClick={() => onChange(!checked)}
+                disabled={disabled}
+                onClick={() => !disabled && onChange(!checked)}
                 onKeyDown={(e) => {
                     if (e.key === " " || e.key === "Spacebar") {
                         e.preventDefault();
@@ -202,8 +230,11 @@ export default function ProductForm({
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState<FormErrors>({});
     const isMissing = Boolean(initialData.sourceMissingAt);
+    const mainAdminBase = (
+        process.env.NEXT_PUBLIC_MAIN_ADMIN_URL || "https://nihplod.cn/admin"
+    ).replace(/\/+$/, "");
     const mainEditUrl = initialData.sourceProductId
-        ? `https://nihplod.cn/admin/products/${initialData.sourceProductId}/edit`
+        ? `${mainAdminBase}/products/${initialData.sourceProductId}/edit`
         : null;
     const syncedAtLabel = initialData.sourceSyncedAt
         ? new Date(initialData.sourceSyncedAt).toLocaleString("zh-CN", {
@@ -216,7 +247,10 @@ export default function ProductForm({
           })
         : null;
 
-    const [active, setActive] = useState(initialData.active ?? true);
+    // 主站已删除的产品强制停用，避免重新上架已被删除的同步产品
+    const [active, setActive] = useState(
+        isMissing ? false : (initialData.active ?? true),
+    );
     const [featured, setFeatured] = useState(initialData.featured ?? false);
 
     const images = initialData.images?.length
@@ -270,12 +304,41 @@ export default function ProductForm({
         });
     };
 
+    const hasNonEmptyReason = (entry: unknown): boolean => {
+        if (typeof entry === "string") return entry.trim().length > 0;
+        if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+            return Object.values(entry as Record<string, unknown>).some(
+                (value) => typeof value === "string" && value.trim().length > 0,
+            );
+        }
+        return false;
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (saving) return;
         const newErrors: FormErrors = {};
-        if (!keyIngredients.length) newErrors.keyIngredients = "请填写核心成分";
-        if (!benefits.length) newErrors.benefits = "请填写主要功效";
+        // 仅上架状态强制要求推荐属性齐全；下架状态允许保存未完成草稿，避免无法快速下架历史不完整产品
+        const willBeActive = !isMissing && active;
+        if (willBeActive) {
+            if (!keyIngredients.length) newErrors.keyIngredients = "请填写核心成分";
+            if (!benefits.length) newErrors.benefits = "请填写主要功效";
+            if (!suitableSkinTypes.length) {
+                newErrors.suitableSkinTypes = "请至少选择一个适用肤质";
+            }
+            if (!Object.values(recommendReasons).some(hasNonEmptyReason)) {
+                newErrors.recommendReasons = "请至少配置一个肤质的推荐理由";
+            } else {
+                const invalidSkinType = SKIN_TYPE_OPTIONS.find(
+                    (opt) =>
+                        recommendReasons[opt.value] !== undefined &&
+                        !hasNonEmptyReason(recommendReasons[opt.value]),
+                );
+                if (invalidSkinType) {
+                    newErrors.recommendReasons = `请为「${invalidSkinType.label}」填写至少一个理由，或清空该项`;
+                }
+            }
+        }
         setErrors(newErrors);
         if (Object.keys(newErrors).length > 0) {
             const firstErr = document.querySelector("[aria-invalid='true']");
@@ -283,8 +346,23 @@ export default function ProductForm({
                 behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
                 block: "center",
             });
-            toast.error("请补齐推荐属性");
+            toast.error("上架前请补齐推荐属性");
             return;
+        }
+
+        const cleanedRecommendReasons: Record<string, string | Record<string, string>> = {};
+        for (const [skinType, entry] of Object.entries(recommendReasons)) {
+            if (typeof entry === "string") {
+                if (entry.trim()) cleanedRecommendReasons[skinType] = entry.trim();
+                continue;
+            }
+            if (entry && typeof entry === "object") {
+                const cleaned: Record<string, string> = {};
+                for (const [key, value] of Object.entries(entry)) {
+                    if (typeof value === "string" && value.trim()) cleaned[key] = value.trim();
+                }
+                if (Object.keys(cleaned).length > 0) cleanedRecommendReasons[skinType] = cleaned;
+            }
         }
 
         setSaving(true);
@@ -297,15 +375,15 @@ export default function ProductForm({
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        active,
+                        active: isMissing ? false : active,
                         featured,
                         keyIngredients,
                         benefits,
                         negativeFor,
                         suitableSkinTypes,
                         recommendReasons:
-                            Object.keys(recommendReasons).length > 0
-                                ? recommendReasons
+                            Object.keys(cleanedRecommendReasons).length > 0
+                                ? cleanedRecommendReasons
                                 : null,
                         aiFaqs:
                             aiFaqs.length > 0
@@ -318,14 +396,7 @@ export default function ProductForm({
                 },
             );
             if (!res.ok) {
-                let message = "保存失败";
-                try {
-                    const data = await res.json();
-                    message = data.error || message;
-                } catch {
-                    // ignore parse error
-                }
-                throw new Error(message);
+                throw new Error(await parseAdminErrorResponse(res, "保存失败"));
             }
             toast.success("产品推荐属性已更新");
             if (onSuccess) {
@@ -344,7 +415,7 @@ export default function ProductForm({
 
     // ===== 未保存更改检测 =====
     const [initialSnapshot] = useState(() => ({
-        active: initialData.active ?? true,
+        active: initialData.sourceMissingAt ? false : (initialData.active ?? true),
         featured: initialData.featured ?? false,
         keyIngredients: [...(initialData.keyIngredients || [])],
         benefits: [...(initialData.benefits || [])],
@@ -516,8 +587,14 @@ export default function ProductForm({
                             <div className="flex items-center gap-6 h-[46px]">
                                 <Toggle
                                     label="上架状态"
-                                    checked={active}
+                                    checked={isMissing ? false : active}
                                     onChange={setActive}
+                                    disabled={isMissing}
+                                    tooltip={
+                                        isMissing
+                                            ? "主站已删除该产品，子站不可重新上架；仅可编辑推荐属性或删除本地记录"
+                                            : undefined
+                                    }
                                 />
                                 <Toggle
                                     label="精选置顶"
@@ -613,7 +690,7 @@ export default function ProductForm({
                             成分与功效
                         </h2>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            由子站维护核心成分、功效与不适用人群
+                            由子站维护核心成分、功效与不适用人群；推荐打分按标签精确匹配，建议使用常见功效词（如 保湿、控油、提亮、舒缓、修护、抗老、淡斑、祛痘、补水）
                         </p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -659,10 +736,17 @@ export default function ProductForm({
                         </p>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-foreground/75 mb-3">
+                        <label className="block text-sm font-medium text-foreground/75 mb-1">
                             适用肤质
+                            <span className="text-brand-danger-strong ml-1">*</span>
                         </label>
-                        <div className="flex flex-wrap gap-2">
+                        <p className="mb-3 text-xs text-muted-foreground">
+                            至少选择一个适用肤质；未选择的肤质在算法打分中不会获得肤质匹配加权。
+                        </p>
+                        <div
+                            className="flex flex-wrap gap-2"
+                            aria-invalid={Boolean(errors.suitableSkinTypes) && !suitableSkinTypes.length}
+                        >
                             {SKIN_TYPE_OPTIONS.map((opt) => {
                                 const selected = suitableSkinTypes.includes(
                                     opt.value,
@@ -672,6 +756,7 @@ export default function ProductForm({
                                         key={opt.value}
                                         type="button"
                                         onClick={() => {
+                                            clearError("suitableSkinTypes");
                                             setSuitableSkinTypes((prev) =>
                                                 prev.includes(opt.value)
                                                     ? prev.filter(
@@ -698,6 +783,9 @@ export default function ProductForm({
                                 );
                             })}
                         </div>
+                        {errors.suitableSkinTypes && (
+                            <p className="mt-2 text-xs text-brand-danger-strong">{errors.suitableSkinTypes}</p>
+                        )}
                     </div>
 
                     <div className="mt-6">
@@ -750,15 +838,18 @@ export default function ProductForm({
                             推荐理由
                         </h2>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            为不同肤质配置推荐文案
+                            为不同肤质配置推荐文案（至少配置一项，否则产品仍会被标记为待配置）
                         </p>
                     </div>
                     <label className="block text-sm font-medium text-foreground/75 mb-3">
                         肤质推荐理由
                         <span className="text-xs text-muted-foreground font-normal ml-2">
-                            为不同肤质配置推荐文案，支持按季节精细化配置
+                            为不同肤质配置推荐文案，支持按季节精细化配置（报告按当前季节取值，AI 顾问优先使用默认文案）
                         </span>
                     </label>
+                    {errors.recommendReasons && (
+                        <p className="mb-2 text-xs text-brand-danger-strong">{errors.recommendReasons}</p>
+                    )}
                     <div className="space-y-3">
                         {SKIN_TYPE_OPTIONS.map((opt) => {
                             const entry = recommendReasons[opt.value];
@@ -825,7 +916,9 @@ export default function ProductForm({
                                                 rows={2}
                                                 value={defaultText}
                                                 maxLength={500}
+                                                aria-invalid={Boolean(errors.recommendReasons)}
                                                 onChange={(e) => {
+                                                    clearError("recommendReasons");
                                                     const val = e.target.value;
                                                     if (isExpanded) {
                                                         updateEntry({
@@ -911,6 +1004,7 @@ export default function ProductForm({
                                                                 onChange={(
                                                                     e,
                                                                 ) => {
+                                                                    clearError("recommendReasons");
                                                                     updateEntry(
                                                                         {
                                                                             ...seasonObj,
@@ -943,11 +1037,13 @@ export default function ProductForm({
                                 护肤顾问 AI FAQ
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                仅在产品开放给 AI 且上架时注入顾问上下文；最多 20 条。
+                                仅在产品开放给 AI 且上架时注入顾问上下文；最多 20 条，AI 上下文字符预算有限，<strong className="font-medium text-foreground/80">仅按顺序注入前 3 条</strong>，请把最关键的问题放在前面（当前 {aiFaqs.length}/20）。
                             </p>
                         </div>
                         <button
                             type="button"
+                            disabled={aiFaqs.length >= 20}
+                            title={aiFaqs.length >= 20 ? "最多添加 20 条 FAQ" : undefined}
                             onClick={() =>
                                 setAiFaqs((prev) =>
                                     prev.length >= 20
@@ -955,7 +1051,7 @@ export default function ProductForm({
                                         : [...prev, { question: "", answer: "" }],
                                 )
                             }
-                            className="shrink-0 rounded-lg border border-border/80 px-3 py-1.5 text-xs font-medium text-foreground/75 hover:bg-brand-charcoal/[0.03]"
+                            className="shrink-0 rounded-lg border border-border/80 px-3 py-1.5 text-xs font-medium text-foreground/75 hover:bg-brand-charcoal/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             + 添加 FAQ
                         </button>
@@ -974,18 +1070,55 @@ export default function ProductForm({
                                     <div className="mb-2 flex items-center justify-between">
                                         <span className="text-xs font-medium text-muted-foreground">
                                             FAQ {index + 1}
+                                            {index < 3 && (
+                                                <span className="ml-1 text-[10px] text-brand-success">进入 AI 上下文</span>
+                                            )}
                                         </span>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setAiFaqs((prev) =>
-                                                    prev.filter((_, i) => i !== index),
-                                                )
-                                            }
-                                            className="text-xs text-brand-danger-strong hover:underline"
-                                        >
-                                            删除
-                                        </button>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                disabled={index === 0}
+                                                onClick={() =>
+                                                    setAiFaqs((prev) => {
+                                                        if (index === 0) return prev;
+                                                        const next = [...prev];
+                                                        [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                                                        return next;
+                                                    })
+                                                }
+                                                className="text-xs text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                                aria-label={`上移 FAQ ${index + 1}`}
+                                            >
+                                                上移
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={index >= aiFaqs.length - 1}
+                                                onClick={() =>
+                                                    setAiFaqs((prev) => {
+                                                        if (index >= prev.length - 1) return prev;
+                                                        const next = [...prev];
+                                                        [next[index + 1], next[index]] = [next[index], next[index + 1]];
+                                                        return next;
+                                                    })
+                                                }
+                                                className="text-xs text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                                aria-label={`下移 FAQ ${index + 1}`}
+                                            >
+                                                下移
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setAiFaqs((prev) =>
+                                                        prev.filter((_, i) => i !== index),
+                                                    )
+                                                }
+                                                className="text-xs text-brand-danger-strong hover:underline"
+                                            >
+                                                删除
+                                            </button>
+                                        </div>
                                     </div>
                                     <input
                                         type="text"
@@ -1038,6 +1171,7 @@ export default function ProductForm({
                     type="button"
                     variant="outline"
                     onClick={() => (onCancel ? onCancel() : router.back())}
+                    disabled={saving}
                 >
                     取消
                 </Button>

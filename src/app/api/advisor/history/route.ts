@@ -4,6 +4,7 @@ import { accountDisabledResponse } from "@/lib/api-response";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { lazyClaimGuestSessions } from "@/lib/guest-session-claim";
 import { getTestHistory } from "@/lib/test-history";
+import { enforceDataConsent } from "@/lib/consent-guard";
 import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
@@ -12,6 +13,8 @@ export async function GET(req: NextRequest) {
         if (await isSubsiteAccountDisabled(req)) return accountDisabledResponse();
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const consentError = await enforceDataConsent(user.id);
+    if (consentError) return consentError;
 
     // 速率限制
     const ip = getClientIP(req);

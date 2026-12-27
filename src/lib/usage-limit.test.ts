@@ -60,6 +60,35 @@ describe("getMemberQuota", () => {
         expect(q.lifetimeLimit).toBeNull();
     });
 
+    it("dailyTestLimitCustomized=false 时忽略历史残留的 dailyTestLimit 值", () => {
+        const q20 = getMemberQuota({
+            membershipLevel: "REGULAR",
+            dailyTestLimit: 20,
+            dailyTestLimitCustomized: false,
+            totalSpent: 0,
+        });
+        expect(q20).toMatchObject({ level: "REGULAR", dailyLimit: null, lifetimeLimit: 10 });
+
+        const q0 = getMemberQuota({
+            membershipLevel: "GOLD",
+            dailyTestLimit: 0,
+            dailyTestLimitCustomized: false,
+            totalSpent: 0,
+        });
+        expect(q0).toMatchObject({ level: "GOLD", dailyLimit: 10, lifetimeLimit: null });
+    });
+
+    it("管理员显式设置 0 且 customized=true 时每日上限为 0", () => {
+        const q = getMemberQuota({
+            membershipLevel: "GOLD",
+            dailyTestLimit: 0,
+            dailyTestLimitCustomized: true,
+            totalSpent: 0,
+        });
+        expect(q.dailyLimit).toBe(0);
+        expect(q.lifetimeLimit).toBeNull();
+    });
+
     it("金卡无管理员覆盖：每日 10 次、总量不限", () => {
         const q = getMemberQuota({ membershipLevel: "GOLD", dailyTestLimit: 10, totalSpent: 0 });
         expect(q).toMatchObject({ dailyLimit: 10, lifetimeLimit: null, unlimited: true });

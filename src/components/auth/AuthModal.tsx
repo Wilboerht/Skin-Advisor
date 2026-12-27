@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useAuthModal } from "./AuthModalContext";
+import { useResendCountdown } from "@/hooks/use-resend-countdown";
 import { useToast } from "@/components/ui/Toast";
 import { Eye, EyeOff } from "lucide-react";
 import { validatePasswordStrength, PASSWORD_MIN_LENGTH } from "@/lib/password";
@@ -35,7 +36,7 @@ export function AuthModal() {
     const [regCode, setRegCode] = useState("");
     const [regPassword, setRegPassword] = useState("");
     const [regCodeSending, setRegCodeSending] = useState(false);
-    const [regCountdown, setRegCountdown] = useState(0);
+    const { countdown: regCountdown, start: startRegCountdown, reset: resetRegCountdown } = useResendCountdown();
     const [showPassword, setShowPassword] = useState(false);
     const [mobileAgreed, setMobileAgreed] = useState(false);
 
@@ -46,11 +47,11 @@ export function AuthModal() {
             setRegCode("");
             setRegPassword("");
             setRegCodeSending(false);
-            setRegCountdown(0);
+            resetRegCountdown();
             setShowPassword(false);
             setMobileAgreed(false);
         }
-    }, [isOpen]);
+    }, [isOpen, resetRegCountdown]);
 
     useEffect(() => {
         if (view === "wechat_bind") {
@@ -60,17 +61,6 @@ export function AuthModal() {
             setMobileAgreed(false);
         }
     }, [view]);
-
-    useEffect(() => {
-        let timer: NodeJS.Timeout;
-        if (regCountdown > 0) {
-            timer = setTimeout(
-                () => setRegCountdown((previous) => previous - 1),
-                1000,
-            );
-        }
-        return () => clearTimeout(timer);
-    }, [regCountdown]);
 
     const handleCancelWechatBind = () => {
         toast.info("已退出微信登录，您可以使用手机号登录。");
@@ -150,13 +140,15 @@ export function AuthModal() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ phone: regPhone, type: "register" }),
             });
-            const data = await res.json();
-            if (!res.ok)
+            const data = await res.json().catch(() => null);
+            if (!res.ok || data?.success !== true)
                 throw new Error(
-                    data.error?.message || data.error || "验证码发送未成功",
+                    data?.error?.message ||
+                    (typeof data?.error === "string" ? data.error : null) ||
+                    "验证码发送未成功",
                 );
             toast.success("验证码已发送");
-            setRegCountdown(60);
+            startRegCountdown();
         } catch (error) {
             console.error(
                 "[SendRegCode]",

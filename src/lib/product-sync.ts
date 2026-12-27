@@ -15,6 +15,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { invalidateActiveProductsCache } from "@/lib/product-cache";
+import { invalidateAdvisorDashboardStatsCache } from "@/lib/admin-dashboard-stats";
 import { logger } from "@/lib/logger";
 import { buildAffiliateLinks, type ProductPurchaseLink } from "@/lib/product-links";
 import {
@@ -128,7 +129,8 @@ const snapshotProductSchema = z.object({
     name: z.string().trim().min(1),
     category: z.string().trim().min(1),
     price: z.union([z.string(), z.number()]),
-    description: z.string().default(""),
+    // 可选：用于区分“字段缺省（旧快照，保留子站旧值）”与“明确清空为空串”
+    description: z.string().optional(),
     ingredients: z.string().nullable().optional(),
     published: z.boolean(),
     advisorAiEnabled: z.boolean().optional(),
@@ -303,13 +305,13 @@ export function sanitizeProductPurchaseLinks(
             continue;
         }
         if (platformKey === "wechat-shop" && !shortLink) {
+            // 与主站一致：允许仅 URL 的微信小店链接（H5 可打开；小程序端会按短链可用性自行降级）
             warn(
                 warnings,
                 "WECHAT_SHOP_WITHOUT_SHORT_LINK",
-                "微信小店缺少小程序短链，已跳过",
+                "微信小店缺少小程序短链，已保留 URL（小程序端将提示前往网页购买）",
                 item
             );
-            continue;
         }
         result.push({
             platformKey,
@@ -574,7 +576,8 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
                 const name = item.name.trim().slice(0, MAX_NAME_LENGTH);
                 const category = item.category.trim().slice(0, MAX_CATEGORY_LENGTH);
                 const price = normalizeProductPrice(item.price);
-                const description = item.description
+                const hasDescriptionField = item.description !== undefined;
+                const description = (item.description ?? "")
                     .trim()
                     .slice(0, MAX_DESCRIPTION_LENGTH);
                 const capacity = trimOrNull(item.capacity, MAX_CAPACITY_LENGTH);
@@ -658,6 +661,11 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
                             update.active = false;
                             changedFields.push("active");
                         }
+                        // 下架产品同步关闭顾问 AI 门控镜像，避免已下架产品仍被推荐
+                        if (existing.advisorAiEnabled) {
+                            update.advisorAiEnabled = false;
+                            changedFields.push("advisorAiEnabled");
+                        }
                         if (existing.sourceProductId !== item.sourceProductId) {
                             update.sourceProductId = item.sourceProductId;
                         }
@@ -691,13 +699,9 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
                         changedFields.push(field);
                     };
 
-                    if (dryRun && !jsonEqual(existing.benefits, benefits)) {
-                        warn(
-                            warnings,
-                            "BENEFITS_DIFFER",
-                            "主站与子站主要功效不一致（当前保留子站值，确认后可决定是否同步）",
-                            itemRef
-                        );
+                    // 主要功效与主站同源同步（主站明确传入时覆盖，旧快照缺省字段保留子站值）
+                    if (item.benefits !== undefined && !jsonEqual(existing.benefits, benefits)) {
+                        set("benefits", benefits as unknown as Prisma.InputJsonValue);
                     }
 
                     // 主站 AI 开关：只读镜像，旧主站未传时保留现有值
@@ -711,13 +715,14 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
                     if (existing.name !== name) set("name", name);
                     if (existing.category !== category) set("category", category);
                     if (existing.price !== price) set("price", price);
-                    if (description && existing.description !== description) {
-                        set("description", description);
-                    } else if (!description) {
+                    if (hasDescriptionField) {
+                        // 明确传空串时清空旧描述，避免主站清空后子站仍展示过期文案
+                        if (existing.description !== description) set("description", description);
+                    } else {
                         warn(
                             warnings,
                             "EMPTY_DESCRIPTION",
-                            "主站产品描述为空，已保留子站原描述",
+                            "快照未携带产品描述，已保留子站原描述",
                             itemRef
                         );
                     }
@@ -739,11 +744,21 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
                             set("images", images as unknown as Prisma.InputJsonValue);
                             set("image", images[0]);
                         }
+                    } else if (Array.isArray(item.images) && item.images.length === 0) {
+                        // 主站明确清空图片：同步清空子站旧图（避免历史图片继续展示）
+                        if (!jsonEqual(existing.images, []) || existing.image !== "") {
+                            set("images", [] as unknown as Prisma.InputJsonValue);
+                            set("image", "");
+                        }
+                        // 无图产品在子站保持上架会出现空图卡片，同步停用等待运营补图/主站补图
+                        if (existing.active) {
+                            set("active", false);
+                        }
                     } else {
                         warn(
                             warnings,
                             "NO_IMAGES",
-                            "主站产品没有可用图片，已保留子站原图片",
+                            "快照未携带可用图片，已保留子站原图片",
                             itemRef
                         );
                     }
@@ -976,8 +991,11 @@ export async function syncProductsFromMain(input: unknown): Promise<ProductSyncO
             return summary;
         }, { timeout: 120_000, maxWait: 10_000 });
 
-        // 同步提交后让推荐缓存立即失效（dryRun 未写库，不需要）
-        if (!dryRun) invalidateActiveProductsCache();
+        // 同步提交后让推荐/统计缓存立即失效（dryRun 未写库，不需要）
+        if (!dryRun) {
+            invalidateActiveProductsCache();
+            invalidateAdvisorDashboardStatsCache();
+        }
 
         logger.info("[ProductSync] completed", {
             trigger: summary.trigger,

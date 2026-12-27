@@ -60,7 +60,15 @@ export async function POST(request: NextRequest) {
     const userId = guard.userId;
     // 兼容 SSO 前的本地历史账号：主站 userId 与 Skin User.id 不一致时，
     // 允许同时按受信任手机号定位并清理历史行。
-    const phone = (request.nextUrl.searchParams.get("phone") || "").trim();
+    // 手机号优先从签名 body 读取（避免出现在 URL/代理日志）；保留旧 query 兼容回退。
+    let bodyPhone = "";
+    try {
+        const parsedBody = JSON.parse(rawBody || "{}") as { phone?: unknown };
+        if (typeof parsedBody?.phone === "string") bodyPhone = parsedBody.phone;
+    } catch {
+        bodyPhone = "";
+    }
+    const phone = (bodyPhone || request.nextUrl.searchParams.get("phone") || "").trim();
     if (phone.length > 32) {
         return NextResponse.json({ ok: false, error: "Invalid phone" }, { status: 400 });
     }

@@ -229,14 +229,26 @@ export const seasonReasonsSchema = z.object({
     { message: '至少填写一个季节/default的推荐理由' }
 ).optional();
 
-/** 单肤质推荐理由：兼容旧格式（字符串）和新格式（季节对象） */
+/** 单肤质推荐理由：兼容旧格式（字符串）和新格式（季节对象），不允许空白字符串 */
 const skinTypeReasonSchema = z.union([
-    z.string().max(500),
+    z.string().trim().min(1, { message: "推荐理由不能为空" }).max(500, { message: "推荐理由最多 500 字" }),
     seasonReasonsSchema,
 ]);
 
 export const recommendReasonsSchema = z
     .record(z.string(), skinTypeReasonSchema)
+    .refine(
+        (record) => Object.values(record).some((entry) => {
+            if (typeof entry === "string") return entry.trim().length > 0;
+            if (entry && typeof entry === "object") {
+                return Object.values(entry).some(
+                    (season) => typeof season === "string" && season.trim().length > 0
+                );
+            }
+            return false;
+        }),
+        { message: "至少配置一个肤质的推荐理由" }
+    )
     .nullable()
     .default(null);
 

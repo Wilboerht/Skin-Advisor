@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResendCountdown } from "@/hooks/use-resend-countdown";
 import { CheckCircle, Eye, EyeOff, LockKeyhole, Phone } from "lucide-react";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
@@ -46,19 +47,10 @@ export function ForgotPasswordForm({
     const [showPassword, setShowPassword] = useState(false);
     const [codeSent, setCodeSent] = useState(false);
     const [sending, setSending] = useState(false);
-    const [countdown, setCountdown] = useState(0);
+    const { countdown, start: startCountdown } = useResendCountdown();
     const [submitting, setSubmitting] = useState(false);
     const [succeeded, setSucceeded] = useState(false);
     const [error, setError] = useState("");
-
-    useEffect(() => {
-        if (countdown <= 0) return;
-        const timer = setTimeout(
-            () => setCountdown((value) => Math.max(0, value - 1)),
-            1000,
-        );
-        return () => clearTimeout(timer);
-    }, [countdown]);
 
     const sendCode = async () => {
         if (!PHONE_RE.test(phone)) {
@@ -74,9 +66,11 @@ export function ForgotPasswordForm({
                 body: JSON.stringify({ phone, type: "reset" }),
             });
             const data = await res.json().catch(() => null);
-            if (!res.ok) throw new Error(readError(data, "验证码发送未成功"));
+            if (!res.ok || data?.success !== true) {
+                throw new Error(readError(data, "验证码发送未成功"));
+            }
             setCodeSent(true);
-            setCountdown(60);
+            startCountdown();
             toast.success("验证码已发送");
         } catch (e) {
             const message =

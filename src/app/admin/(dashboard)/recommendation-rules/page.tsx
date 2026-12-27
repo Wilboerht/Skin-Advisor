@@ -1,12 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlaskConical, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
+import { extractAdminErrorMessage, parseAdminErrorResponse } from "@/lib/admin-error";
 import { cn } from "@/lib/utils";
 import { isSuperAdmin } from "@/lib/permissions";
 import { needsRecommendationConfig } from "@/lib/product-readiness";
+import { ruleMatches, resolveMatchingRules } from "@/lib/recommendations/rules";
 import { SKIN_TYPE_OPTIONS } from "@/types/product";
+import {
+    RECOMMENDATION_CONCERNS,
+    RECOMMENDATION_CONCERN_KEYS,
+    RECOMMENDATION_PERSONAS,
+    RECOMMENDATION_PERSONA_KEYS,
+} from "@/lib/recommendation-constants";
 import { useToast } from "@/components/ui/Toast";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -48,56 +56,9 @@ interface RecommendationRule {
     createdAt: string;
 }
 
-const CONCERNS = [
-    "acne",
-    "wrinkles",
-    "spots",
-    "sensitivity",
-    "roughness",
-    "dullness",
-    "dark_circles",
-    "dryness",
-    "oil_control",
-    "anti_aging",
-    "waterOil",
-    "hydration",
-    "pores",
-    "redness",
-    "firmness",
-];
-
-const CONCERN_LABELS: Record<string, string> = {
-    acne: "痘痘/粉刺",
-    wrinkles: "细纹/皱纹",
-    oil_control: "控油",
-    pores: "毛孔",
-    spots: "色斑",
-    dullness: "暗沉",
-    sensitivity: "敏感",
-    redness: "泛红",
-    firmness: "紧致",
-    hydration: "补水",
-    roughness: "粗糙",
-    dark_circles: "黑眼圈",
-    dryness: "干燥",
-    anti_aging: "抗老",
-    waterOil: "水油平衡",
-};
-
 function concernLabel(value: string) {
-    return CONCERN_LABELS[value] ?? value;
+    return RECOMMENDATION_CONCERNS.find((item) => item.value === value)?.label ?? value;
 }
-
-const PERSONAS = [
-    { value: "sensitive", label: "敏感型" },
-    { value: "minimalist", label: "极简型" },
-    { value: "luxury", label: "奢华型" },
-    { value: "ageless", label: "抗老型" },
-    { value: "desert", label: "沙漠型" },
-    { value: "oily", label: "油性型" },
-    { value: "combination", label: "混合型" },
-    { value: "guardian", label: "守护型" },
-];
 
 function conditionBadges(rule: RecommendationRule) {
     const conditions = rule.conditions as {
@@ -130,19 +91,28 @@ function conditionBadges(rule: RecommendationRule) {
         items.push({
             key: `persona-${value}`,
             label:
-                PERSONAS.find((option) => option.value === value)?.label ??
-                value,
+                RECOMMENDATION_PERSONAS.find((option) => option.value === value)
+                    ?.label ?? value,
             variant: "warning",
         }),
     );
     return items;
 }
 
+const VALID_SKIN_TYPE_KEYS = new Set<string>(SKIN_TYPE_OPTIONS.map((item) => item.value));
+const VALID_CONCERN_KEYS = new Set<string>(RECOMMENDATION_CONCERN_KEYS);
+const VALID_PERSONA_KEYS = new Set<string>(RECOMMENDATION_PERSONA_KEYS);
+const PRODUCT_PAGE_SIZE = 50;
+
 export default function RecommendationRulesPage() {
     const toast = useToast();
     const [rules, setRules] = useState<RecommendationRule[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
-    const [productsTruncated, setProductsTruncated] = useState(false);
+    const [productsLoading, setProductsLoading] = useState(false);
+    const [productsHasMore, setProductsHasMore] = useState(false);
+    const [productsLoadError, setProductsLoadError] = useState("");
+    const [productPage, setProductPage] = useState(1);
+    const [productReloadKey, setProductReloadKey] = useState(0);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
     const [role, setRole] = useState("");
@@ -169,27 +139,31 @@ export default function RecommendationRulesPage() {
     const [selectedConcerns, setSelectedConcerns] = useState<string[]>([]);
     const [selectedPersonas, setSelectedPersonas] = useState<string[]>([]);
     const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+    const [selectedProducts, setSelectedProducts] = useState<Map<string, Product>>(
+        new Map(),
+    );
+    // ===== 规则预览（试算）=====
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [previewSkinType, setPreviewSkinType] = useState<string>(
+        SKIN_TYPE_OPTIONS[0].value,
+    );
+    const [previewConcerns, setPreviewConcerns] = useState<string[]>([]);
+    const [previewPersona, setPreviewPersona] = useState<string>("");
+    const [previewProductNames, setPreviewProductNames] = useState<Map<string, string>>(
+        new Map(),
+    );
 
     const fetchRules = useCallback(async () => {
         const res = await adminFetch("/api/admin/recommendation-rules");
-        if (!res.ok) throw new Error("加载推荐规则失败");
+        if (!res.ok) throw new Error(await parseAdminErrorResponse(res, "加载推荐规则失败"));
         setRules(await res.json());
-    }, []);
-
-    const fetchProducts = useCallback(async () => {
-        const res = await adminFetch("/api/admin/products?limit=500");
-        if (!res.ok) throw new Error("加载产品失败");
-        const data = await res.json();
-        const list = data.products || [];
-        setProducts(list);
-        setProductsTruncated(list.length >= 500);
     }, []);
 
     const loadData = useCallback(async () => {
         setLoading(true);
         setLoadError("");
         try {
-            await Promise.all([fetchRules(), fetchProducts()]);
+            await fetchRules();
         } catch (error) {
             setLoadError(
                 error instanceof Error ? error.message : "加载失败",
@@ -197,7 +171,7 @@ export default function RecommendationRulesPage() {
         } finally {
             setLoading(false);
         }
-    }, [fetchRules, fetchProducts]);
+    }, [fetchRules]);
 
     useEffect(() => {
         loadData();
@@ -209,6 +183,78 @@ export default function RecommendationRulesPage() {
             .catch(() => {});
     }, [loadData]);
 
+    // 产品选择器：服务端搜索 + 分页（避免一次性只加载前 500 个导致无法选择新产品）
+    useEffect(() => {
+        if (!showModal) return;
+        const controller = new AbortController();
+        const timer = setTimeout(async () => {
+            setProductsLoading(true);
+            setProductsLoadError("");
+            try {
+                const params = new URLSearchParams({
+                    limit: String(PRODUCT_PAGE_SIZE),
+                    page: String(productPage),
+                });
+                const keyword = productSearch.trim();
+                if (keyword) params.set("search", keyword);
+                const res = await adminFetch(`/api/admin/products?${params}`, {
+                    signal: controller.signal,
+                });
+                if (!res.ok) {
+                    throw new Error(await parseAdminErrorResponse(res, "加载产品失败"));
+                }
+                const data = await res.json();
+                const list: Product[] = Array.isArray(data.products) ? data.products : [];
+                setProducts((prev) => {
+                    if (productPage === 1) return list;
+                    const existing = new Set(prev.map((item) => item.id));
+                    return [...prev, ...list.filter((item) => !existing.has(item.id))];
+                });
+                setProductsHasMore(
+                    typeof data.pagination?.page === "number" &&
+                    typeof data.pagination?.totalPages === "number"
+                        ? data.pagination.page < data.pagination.totalPages
+                        : false,
+                );
+            } catch (error) {
+                if (error instanceof Error && error.name === "AbortError") return;
+                setProductsLoadError(
+                    error instanceof Error ? error.message : "加载产品失败",
+                );
+            } finally {
+                if (!controller.signal.aborted) setProductsLoading(false);
+            }
+        }, productPage === 1 ? 300 : 0);
+        return () => {
+            controller.abort();
+            clearTimeout(timer);
+        };
+    }, [showModal, productSearch, productPage, productReloadKey]);
+
+    const fetchSelectedProducts = useCallback(async (ids: string[]) => {
+        if (ids.length === 0) return;
+        try {
+            const chunks: string[][] = [];
+            for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
+            const fetched: Product[] = [];
+            for (const chunk of chunks) {
+                const res = await adminFetch(
+                    `/api/admin/products?ids=${encodeURIComponent(chunk.join(","))}`,
+                );
+                if (!res.ok) throw new Error("加载已选产品失败");
+                const data = await res.json();
+                if (Array.isArray(data.products)) fetched.push(...data.products);
+            }
+            setSelectedProducts((prev) => {
+                const next = new Map(prev);
+                for (const product of fetched) next.set(product.id, product);
+                return next;
+            });
+        } catch {
+            // 回显失败时仍按 ID 展示，允许取消勾选
+        }
+    }, []);
+
     const resetForm = () => {
         setFormName("");
         setFormPriority(0);
@@ -218,9 +264,14 @@ export default function RecommendationRulesPage() {
         setSelectedConcerns([]);
         setSelectedPersonas([]);
         setSelectedProductIds([]);
+        setSelectedProducts(new Map());
         setProductSearch("");
         setProductCategory("all");
         setOnlyNeedsConfig(false);
+        setProductPage(1);
+        setProducts([]);
+        setProductsHasMore(false);
+        setProductsLoadError("");
         setEditingRule(null);
     };
 
@@ -286,9 +337,16 @@ export default function RecommendationRulesPage() {
             concern?: string[];
             persona?: string[];
         };
-        const skinTypes = conditions.skinType || [];
-        const concerns = conditions.concern || [];
-        const personas = conditions.persona || [];
+        // 过滤历史遗留的无效条件 key，避免编辑保存时被服务端拒绝
+        const skinTypes = (conditions.skinType || []).filter((value) =>
+            VALID_SKIN_TYPE_KEYS.has(value),
+        );
+        const concerns = (conditions.concern || []).filter((value) =>
+            VALID_CONCERN_KEYS.has(value),
+        );
+        const personas = (conditions.persona || []).filter((value) =>
+            VALID_PERSONA_KEYS.has(value),
+        );
         const productIds = rule.productIds || [];
         setEditingRule(rule);
         setFormName(rule.name);
@@ -299,8 +357,13 @@ export default function RecommendationRulesPage() {
         setSelectedConcerns(concerns);
         setSelectedPersonas(personas);
         setSelectedProductIds(productIds);
+        setSelectedProducts(new Map());
         setProductSearch("");
         setProductCategory("all");
+        setOnlyNeedsConfig(false);
+        setProductPage(1);
+        setProducts([]);
+        void fetchSelectedProducts(productIds);
         snapshotForm({
             name: rule.name,
             priority: rule.priority,
@@ -326,6 +389,36 @@ export default function RecommendationRulesPage() {
         );
     };
 
+    const toggleProductSelection = (product: Product) => {
+        if (
+            !selectedProductIds.includes(product.id) &&
+            selectedProductIds.length >= 200
+        ) {
+            toast.error("最多关联 200 个产品");
+            return;
+        }
+        setSelectedProductIds((current) =>
+            current.includes(product.id)
+                ? current.filter((id) => id !== product.id)
+                : [...current, product.id],
+        );
+        setSelectedProducts((prev) => {
+            const next = new Map(prev);
+            if (next.has(product.id)) next.delete(product.id);
+            else next.set(product.id, product);
+            return next;
+        });
+    };
+
+    const removeSelectedProduct = (productId: string) => {
+        setSelectedProductIds((current) => current.filter((id) => id !== productId));
+        setSelectedProducts((prev) => {
+            const next = new Map(prev);
+            next.delete(productId);
+            return next;
+        });
+    };
+
     const handleSubmit = async (event: React.FormEvent) => {
         event.preventDefault();
         if (!formName.trim()) {
@@ -346,7 +439,9 @@ export default function RecommendationRulesPage() {
         try {
             const body = {
                 name: formName.trim(),
-                priority: Number(formPriority),
+                priority: Number.isFinite(Number(formPriority))
+                    ? Math.trunc(Number(formPriority))
+                    : 0,
                 conditions: {
                     ...(selectedSkinTypes.length > 0 && {
                         skinType: selectedSkinTypes,
@@ -358,7 +453,8 @@ export default function RecommendationRulesPage() {
                         persona: selectedPersonas,
                     }),
                 },
-                message: formMessage.trim() || undefined,
+                // 空字符串传 null，允许清空已有推荐语
+                message: formMessage.trim() ? formMessage.trim() : null,
                 active: formActive,
                 productIds: selectedProductIds,
             };
@@ -372,7 +468,7 @@ export default function RecommendationRulesPage() {
             });
             if (!res.ok) {
                 const payload = await res.json().catch(() => null);
-                throw new Error(payload?.error || "保存失败");
+                throw new Error(extractAdminErrorMessage(payload, "保存失败"));
             }
             saved = true;
             closeModal();
@@ -410,10 +506,12 @@ export default function RecommendationRulesPage() {
                     body: JSON.stringify({ active: !rule.active }),
                 },
             );
-            if (!res.ok) throw new Error("状态更新失败");
-        } catch {
+            if (!res.ok) {
+                throw new Error(await parseAdminErrorResponse(res, "状态更新失败"));
+            }
+        } catch (error) {
             setRules(previous);
-            toast.error("状态更新失败，请稍后重试");
+            toast.error(error instanceof Error ? error.message : "状态更新失败，请稍后重试");
         } finally {
             setPendingToggleId(null);
         }
@@ -428,17 +526,78 @@ export default function RecommendationRulesPage() {
                     method: "DELETE",
                 },
             );
-            if (!res.ok) throw new Error("删除失败");
+            if (!res.ok) {
+                throw new Error(await parseAdminErrorResponse(res, "删除失败"));
+            }
             setRules((current) =>
                 current.filter((item) => item.id !== deleteTarget.id),
             );
             toast.success("规则已删除");
-        } catch {
-            toast.error("删除失败，请稍后重试");
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "删除失败，请稍后重试");
         } finally {
             setDeleteTarget(null);
         }
     };
+
+    const preview = useMemo(() => {
+        const activeRules = rules.filter((rule) => rule.active);
+        const matchedRules = activeRules
+            .filter((rule) =>
+                ruleMatches(
+                    rule.conditions,
+                    previewSkinType,
+                    previewConcerns,
+                    previewPersona || undefined,
+                ),
+            )
+            .sort((a, b) => b.priority - a.priority);
+        const winningPriority =
+            matchedRules.length > 0 ? matchedRules[0].priority : null;
+        const winningRules =
+            winningPriority === null
+                ? []
+                : matchedRules.filter((rule) => rule.priority === winningPriority);
+        const resolved = resolveMatchingRules(
+            activeRules.map((rule) => ({
+                priority: rule.priority,
+                conditions: rule.conditions,
+                message: rule.message,
+                products: (rule.productIds || []).map((productId) => ({ productId })),
+            })),
+            previewSkinType,
+            previewConcerns,
+            previewPersona || undefined,
+        );
+        return {
+            matchedRules,
+            winningPriority,
+            winningRules,
+            forcedProductIds: [...resolved.forcedProductIds],
+            messageByProductId: resolved.messageByProductId,
+        };
+    }, [rules, previewSkinType, previewConcerns, previewPersona]);
+
+    const previewForcedKey = preview.forcedProductIds.join(",");
+    useEffect(() => {
+        if (!previewOpen || !previewForcedKey) return;
+        const controller = new AbortController();
+        const ids = previewForcedKey.split(",").filter(Boolean);
+        if (ids.length === 0) return;
+        adminFetch(`/api/admin/products?ids=${encodeURIComponent(ids.join(","))}`, {
+            signal: controller.signal,
+        })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data: { products?: Array<{ id: string; name: string }> } | null) => {
+                const map = new Map<string, string>();
+                for (const product of data?.products || []) {
+                    map.set(product.id, product.name);
+                }
+                setPreviewProductNames(map);
+            })
+            .catch(() => {});
+        return () => controller.abort();
+    }, [previewOpen, previewForcedKey]);
 
     const productCategories = Array.from(
         new Set(products.map((product) => product.category).filter(Boolean)),
@@ -452,12 +611,9 @@ export default function RecommendationRulesPage() {
             return false;
         }
         if (
-            normalizedProductSearch &&
-            !product.name.toLowerCase().includes(normalizedProductSearch)
+            onlyNeedsConfig &&
+            !needsRecommendationConfig(product)
         ) {
-            return false;
-        }
-        if (onlyNeedsConfig && !needsRecommendationConfig(product)) {
             return false;
         }
         return true;
@@ -575,13 +731,28 @@ export default function RecommendationRulesPage() {
                 title="推荐规则"
                 description="配置肤质、诉求与人群标签对应的产品推荐优先级"
                 actions={
-                    <Button
-                        size="sm"
-                        leftIcon={<Plus className="h-4 w-4" />}
-                        onClick={openCreate}
-                    >
-                        新建规则
-                    </Button>
+                    <>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            leftIcon={<FlaskConical className="h-4 w-4" />}
+                            onClick={() => {
+                                setPreviewConcerns([]);
+                                setPreviewPersona("");
+                                setPreviewProductNames(new Map());
+                                setPreviewOpen(true);
+                            }}
+                        >
+                            规则预览
+                        </Button>
+                        <Button
+                            size="sm"
+                            leftIcon={<Plus className="h-4 w-4" />}
+                            onClick={openCreate}
+                        >
+                            新建规则
+                        </Button>
+                    </>
                 }
             />
 
@@ -599,12 +770,6 @@ export default function RecommendationRulesPage() {
                     >
                         重试
                     </Button>
-                </div>
-            )}
-
-            {productsTruncated && (
-                <div className="rounded-xl border border-brand-warning/30 bg-brand-warning/10 px-4 py-3 text-sm text-brand-bronze-dark">
-                    可选产品已达到 500 个上限，更多产品暂时无法在规则中选择。
                 </div>
             )}
 
@@ -706,6 +871,11 @@ export default function RecommendationRulesPage() {
                         />
                     </div>
 
+                    <p className="rounded-lg border border-border/80 bg-brand-charcoal/[0.02] px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                        匹配规则：同一分类内为「任一满足」，不同分类之间需「同时满足」；
+                        多条规则命中时只有最高优先级的规则生效（同优先级合并），更低优先级规则会被忽略。
+                    </p>
+
                     <div>
                         <p className="mb-2 text-sm font-medium text-foreground/80">
                             肤质
@@ -740,25 +910,25 @@ export default function RecommendationRulesPage() {
                             主要诉求
                         </p>
                         <div className="flex flex-wrap gap-2">
-                            {CONCERNS.map((concern) => (
+                            {RECOMMENDATION_CONCERNS.map((concern) => (
                                 <Button
-                                    key={concern}
+                                    key={concern.value}
                                     type="button"
                                     size="sm"
                                     variant={
-                                        selectedConcerns.includes(concern)
+                                        selectedConcerns.includes(concern.value)
                                             ? "primary"
                                             : "outline"
                                     }
                                     onClick={() =>
                                         toggleSelection(
-                                            concern,
+                                            concern.value,
                                             selectedConcerns,
                                             setSelectedConcerns,
                                         )
                                     }
                                 >
-                                    {concernLabel(concern)}
+                                    {concern.label}
                                 </Button>
                             ))}
                         </div>
@@ -769,7 +939,7 @@ export default function RecommendationRulesPage() {
                             人群标签
                         </p>
                         <div className="flex flex-wrap gap-2">
-                            {PERSONAS.map((persona) => (
+                            {RECOMMENDATION_PERSONAS.map((persona) => (
                                 <Button
                                     key={persona.value}
                                     type="button"
@@ -797,7 +967,7 @@ export default function RecommendationRulesPage() {
                         label="推荐语"
                         value={formMessage}
                         onChange={(event) => setFormMessage(event.target.value)}
-                        placeholder="向用户展示的推荐说明"
+                        placeholder="向用户展示的推荐说明；命中该规则的产品会优先使用此文案，留空则使用产品推荐理由/算法模板"
                         rows={3}
                     />
 
@@ -813,9 +983,39 @@ export default function RecommendationRulesPage() {
                                     onChange={(event) => setOnlyNeedsConfig(event.target.checked)}
                                     className="h-3.5 w-3.5 rounded border-border text-brand-primary focus:ring-brand-primary"
                                 />
-                                只看待配置推荐属性
+                                仅看当前列表中等配置的产品
                             </label>
                         </div>
+                        {selectedProductIds.length > 0 && (
+                            <div className="mb-2 rounded-lg border border-border/80 bg-brand-charcoal/[0.02] p-2">
+                                <p className="mb-1.5 text-xs text-muted-foreground">
+                                    已选择 {selectedProductIds.length} 个产品（可直接移除）
+                                </p>
+                                <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                                    {selectedProductIds.map((id) => {
+                                        const product = selectedProducts.get(id);
+                                        return (
+                                            <span
+                                                key={id}
+                                                className="inline-flex max-w-full items-center gap-1 rounded-md bg-card px-2 py-1 text-xs text-foreground"
+                                            >
+                                                <span className="truncate" title={product?.name || id}>
+                                                    {product?.name || `产品 ${id.slice(0, 8)}`}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeSelectedProduct(id)}
+                                                    className="text-muted-foreground hover:text-brand-danger-strong"
+                                                    aria-label={`移除 ${product?.name || id}`}
+                                                >
+                                                    ×
+                                                </button>
+                                            </span>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
                         <div className="mb-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem]">
                             <div className="relative">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -823,9 +1023,10 @@ export default function RecommendationRulesPage() {
                                     aria-label="搜索产品名称"
                                     placeholder="搜索产品名称"
                                     value={productSearch}
-                                    onChange={(event) =>
-                                        setProductSearch(event.target.value)
-                                    }
+                                    onChange={(event) => {
+                                        setProductSearch(event.target.value);
+                                        setProductPage(1);
+                                    }}
                                     className="pl-9"
                                 />
                             </div>
@@ -845,13 +1046,32 @@ export default function RecommendationRulesPage() {
                             />
                         </div>
                         <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-border/80 p-2">
-                            {products.length === 0 ? (
+                            {productsLoadError ? (
+                                <div className="flex items-center justify-between gap-2 px-2 py-1 text-xs text-brand-danger-strong">
+                                    <span>{productsLoadError}</span>
+                                    <button
+                                        type="button"
+                                        className="underline"
+                                        onClick={() => {
+                                            setProductPage(1);
+                                            setProductReloadKey((key) => key + 1);
+                                        }}
+                                    >
+                                        重试
+                                    </button>
+                                </div>
+                            ) : productsLoading && products.length === 0 ? (
+                                <p className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    正在加载产品...
+                                </p>
+                            ) : products.length === 0 ? (
                                 <p className="px-2 py-1 text-xs text-muted-foreground">
-                                    暂无产品
+                                    {productSearch.trim() ? "没有匹配的产品" : "暂无产品"}
                                 </p>
                             ) : filteredProducts.length === 0 ? (
                                 <p className="px-2 py-1 text-xs text-muted-foreground">
-                                    没有匹配的产品
+                                    当前筛选下没有匹配的产品
                                 </p>
                             ) : (
                                 filteredProducts.map((product) => (
@@ -864,13 +1084,7 @@ export default function RecommendationRulesPage() {
                                             checked={selectedProductIds.includes(
                                                 product.id,
                                             )}
-                                            onChange={() =>
-                                                toggleSelection(
-                                                    product.id,
-                                                    selectedProductIds,
-                                                    setSelectedProductIds,
-                                                )
-                                            }
+                                            onChange={() => toggleProductSelection(product)}
                                             className="h-4 w-4 rounded border-border text-brand-primary focus:ring-brand-primary"
                                         />
                                         <span className="min-w-0 flex-1 truncate text-foreground">
@@ -895,13 +1109,25 @@ export default function RecommendationRulesPage() {
                                 ))
                             )}
                         </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            已选择 {selectedProductIds.length} 个产品
-                            {(normalizedProductSearch ||
-                                productCategory !== "all" ||
-                                onlyNeedsConfig) &&
-                                ` · 当前筛选 ${filteredProducts.length} 个`}
-                        </p>
+                        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                            <span>
+                                已选择 {selectedProductIds.length} 个产品
+                                {(normalizedProductSearch ||
+                                    productCategory !== "all" ||
+                                    onlyNeedsConfig) &&
+                                    ` · 当前筛选 ${filteredProducts.length} 个`}
+                            </span>
+                            {productsHasMore && (
+                                <button
+                                    type="button"
+                                    className="font-medium text-brand-primary hover:underline disabled:opacity-50"
+                                    disabled={productsLoading}
+                                    onClick={() => setProductPage((page) => page + 1)}
+                                >
+                                    {productsLoading ? "加载中..." : "加载更多产品"}
+                                </button>
+                            )}
+                        </div>
                     </div>
 
                     <Switch
@@ -947,6 +1173,149 @@ export default function RecommendationRulesPage() {
                 cancelText="继续编辑"
                 variant="warning"
             />
+
+            <AdminModal
+                isOpen={previewOpen}
+                onClose={() => setPreviewOpen(false)}
+                title="规则命中预览"
+                titleId="recommendation-rule-preview-title"
+                subtitle="模拟一个用户画像，查看会命中哪些启用规则及强制产品（仅预览规则命中关系）"
+                maxWidth="lg"
+            >
+                <div className="space-y-4">
+                    <div>
+                        <p className="mb-2 text-sm font-medium text-foreground/80">肤质（单选）</p>
+                        <div className="flex flex-wrap gap-2">
+                            {SKIN_TYPE_OPTIONS.map((option) => (
+                                <Button
+                                    key={option.value}
+                                    type="button"
+                                    size="sm"
+                                    variant={previewSkinType === option.value ? "primary" : "outline"}
+                                    onClick={() => setPreviewSkinType(option.value)}
+                                >
+                                    {option.label}
+                                </Button>
+                            ))}
+                        </div>
+                    </div>
+                    <div>
+                        <p className="mb-2 text-sm font-medium text-foreground/80">主要诉求（可多选）</p>
+                        <div className="flex flex-wrap gap-2">
+                            {RECOMMENDATION_CONCERNS.map((concern) => (
+                                <Button
+                                    key={concern.value}
+                                    type="button"
+                                    size="sm"
+                                    variant={previewConcerns.includes(concern.value) ? "primary" : "outline"}
+                                    onClick={() =>
+                                        toggleSelection(
+                                            concern.value,
+                                            previewConcerns,
+                                            setPreviewConcerns,
+                                        )
+                                    }
+                                >
+                                    {concern.label}
+                                </Button>
+                            ))}
+                        </div>
+                    </div>
+                    <div>
+                        <p className="mb-2 text-sm font-medium text-foreground/80">人群标签（可选）</p>
+                        <div className="flex flex-wrap gap-2">
+                            {RECOMMENDATION_PERSONAS.map((persona) => (
+                                <Button
+                                    key={persona.value}
+                                    type="button"
+                                    size="sm"
+                                    variant={previewPersona === persona.value ? "primary" : "outline"}
+                                    onClick={() =>
+                                        setPreviewPersona((current) =>
+                                            current === persona.value ? "" : persona.value,
+                                        )
+                                    }
+                                >
+                                    {persona.label}
+                                </Button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="rounded-xl border border-border/80 bg-brand-charcoal/[0.02] p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-sm font-medium text-foreground">预览结果</p>
+                            {preview.winningPriority !== null && (
+                                <Badge variant="primary">最高优先级 {preview.winningPriority}</Badge>
+                            )}
+                        </div>
+                        {preview.matchedRules.length === 0 ? (
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                未命中任何启用规则，将回退到算法评分推荐。
+                            </p>
+                        ) : (
+                            <div className="mt-3 space-y-3">
+                                <div className="space-y-1.5">
+                                    {preview.matchedRules.map((rule) => {
+                                        const winning = preview.winningRules.some(
+                                            (item) => item.id === rule.id,
+                                        );
+                                        return (
+                                            <div
+                                                key={rule.id}
+                                                className={cn(
+                                                    "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs",
+                                                    winning
+                                                        ? "border-brand-primary/30 bg-brand-primary/[0.05]"
+                                                        : "border-border/80 bg-card opacity-70",
+                                                )}
+                                            >
+                                                <div className="min-w-0">
+                                                    <span className="font-medium text-foreground">
+                                                        {rule.name}
+                                                    </span>
+                                                    <span className="ml-2 text-muted-foreground">
+                                                        优先级 {rule.priority} · {rule.productIds.length} 个产品
+                                                    </span>
+                                                </div>
+                                                <Badge variant={winning ? "primary" : "secondary"} size="sm">
+                                                    {winning ? "生效" : "被更高优先级覆盖"}
+                                                </Badge>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                <div>
+                                    <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+                                        生效规则强制产品（{preview.forcedProductIds.length}）
+                                    </p>
+                                    {preview.forcedProductIds.length === 0 ? (
+                                        <p className="text-xs text-muted-foreground">未关联产品</p>
+                                    ) : (
+                                        <ul className="space-y-1 rounded-lg border border-border/80 bg-card p-2 text-xs">
+                                            {preview.forcedProductIds.map((id) => (
+                                                <li key={id} className="flex flex-wrap items-center justify-between gap-2">
+                                                    <span className="truncate text-foreground">
+                                                        {previewProductNames.get(id) || `产品 ${id.slice(0, 8)}`}
+                                                    </span>
+                                                    {preview.messageByProductId.get(id) && (
+                                                        <span className="max-w-full truncate text-muted-foreground" title={preview.messageByProductId.get(id)}>
+                                                            推荐语：{preview.messageByProductId.get(id)}
+                                                        </span>
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                    <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                                        注：C 端实际推荐仍会过滤未上架/已删除产品并执行孕期/过敏/精华品类限制，同优先级规则合并生效。
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </AdminModal>
         </div>
     );
 }

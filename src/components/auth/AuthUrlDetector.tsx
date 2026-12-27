@@ -16,6 +16,7 @@ import { isSafeInternalPath } from "@/lib/url-utils";
  */
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
     no_session: "登录状态创建失败，请重试",
+    account_disabled: "账号已被限制使用测肤功能，请联系客服",
     rate_limited: "操作过于频繁，请稍后再试",
     db_error: "登录状态创建失败，请重试",
     session_sign_failed: "登录状态创建失败，请重试",
@@ -136,8 +137,16 @@ export function AuthUrlDetector() {
         if (wechatAuth === "error") {
             const message = searchParams.get("message");
             const code = searchParams.get("code");
-            const displayMessage = message
-                ? decodeURIComponent(message)
+            let decodedMessage = message;
+            if (message) {
+                try {
+                    decodedMessage = decodeURIComponent(message);
+                } catch {
+                    decodedMessage = "微信授权未成功，请稍后重试";
+                }
+            }
+            const displayMessage = decodedMessage
+                ? decodedMessage
                 : code === "WECHAT_DENIED"
                 ? "您取消了微信授权"
                 : "微信授权未成功，请稍后重试";

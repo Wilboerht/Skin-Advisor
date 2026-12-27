@@ -20,6 +20,22 @@ describe("needsRecommendationConfig", () => {
         expect(needsRecommendationConfig({ ...ready, recommendReasons: null })).toBe(true);
         expect(needsRecommendationConfig({ ...ready, recommendReasons: {} })).toBe(true);
     });
+
+    it("空白推荐理由（字符串或季节对象）不视为已配置", () => {
+        expect(needsRecommendationConfig({ ...ready, recommendReasons: { oily: "   " } })).toBe(true);
+        expect(
+            needsRecommendationConfig({
+                ...ready,
+                recommendReasons: { oily: { default: " ", winter: "" } },
+            })
+        ).toBe(true);
+        expect(
+            needsRecommendationConfig({
+                ...ready,
+                recommendReasons: { oily: { default: "", winter: "冬季控油" } },
+            })
+        ).toBe(false);
+    });
 });
 
 describe("needsAdvisorAiConfig", () => {

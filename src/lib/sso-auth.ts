@@ -29,6 +29,7 @@ import type { SessionUser } from "@/lib/auth";
 import { revokeSsoToken } from "@/lib/sso-revocation";
 import { decodeSharedSecret, encodeSharedSecret } from "@/lib/shared-crypto";
 import { isBackchannelRevoked } from "@/lib/backchannel-revocation-state";
+import { clearPendingPhone, getPendingPhone } from "@/lib/pending-phone-sync";
 import {
     poisonVersionedValue,
     readVersionedValue,
@@ -584,7 +585,16 @@ export async function isLocalUserDisabled(userId: string): Promise<boolean> {
             where: { id: userId },
             select: { role: true },
         });
-        return !!user && isDisabledUser(user.role);
+        if (user && isDisabledUser(user.role)) return true;
+        // 管理端删除后的墓碑：即使本地 User 行已被清理，也视为不可用，阻止自动重建复活
+        if (prisma.userDeletionTombstone) {
+            const tombstone = await prisma.userDeletionTombstone.findUnique({
+                where: { userId },
+                select: { userId: true },
+            });
+            if (tombstone) return true;
+        }
+        return false;
     } catch {
         // 状态查询失败不升级为 403，保持原接口的错误语义
         return false;
@@ -598,6 +608,15 @@ export async function upsertLocalUser(
 ) {
     if (!payload.sub) return null;
 
+    // 管理端删除墓碑：删除后不允许通过 SSO 自动重建本地账号
+    if (prisma.userDeletionTombstone) {
+        const tombstone = await prisma.userDeletionTombstone.findUnique({
+            where: { userId: payload.sub },
+            select: { userId: true },
+        });
+        if (tombstone) return null;
+    }
+
     // 昵称只取 profile.nickname（id_token/userinfo），绝不回退手机号：
     // getSessionUser 等高频繁调用不携带 profile，一旦回退手机会把已存昵称覆盖成手机号
     const nickname = profile?.nickname?.trim() || undefined;
@@ -605,7 +624,15 @@ export async function upsertLocalUser(
     // 掩码值一律不落库——落库后会被当真实手机号查询主站积分等内部接口（zod 校验必 400）
     const claimsPhone = profile?.phone && !profile.phone.includes("*") ? profile.phone : undefined;
     const tokenPhone = payload.phone && !payload.phone.includes("*") ? payload.phone : undefined;
-    const phone = tokenPhone || claimsPhone || undefined;
+    // 首登前 profile webhook 暂存的真实手机号（仅当本次 userinfo/token 未提供真实号时回填）
+    const pendingPhone = tokenPhone || claimsPhone ? null : await getPendingPhone(payload.sub);
+    const phone = tokenPhone || claimsPhone || pendingPhone || undefined;
+    const finalize = async <T>(value: T): Promise<T> => {
+        // 只要本次 upsert 成功落库了任一手机号（来自 token/userinfo/pending），就清理暂存 key，
+        // 避免旧 pending 手机号残留到后续同步覆盖/误用。
+        if (phone) await clearPendingPhone(payload.sub);
+        return value;
+    };
     // 头像三态：undefined=本次未携带（不动）；null/空串=主站明确清除（回写 null）
     const avatarProvided = profile?.avatar !== undefined;
     const avatarUrl = normalizeSsoAvatarUrl(profile?.avatar);
@@ -648,6 +675,7 @@ export async function upsertLocalUser(
         profileSyncedAt: true,
         role: true,
         dailyTestLimit: true,
+        dailyTestLimitCustomized: true,
         tokenVersion: true,
     } as const;
 
@@ -669,7 +697,7 @@ export async function upsertLocalUser(
     };
 
     try {
-        return await prisma.user.upsert({
+        return await finalize(await prisma.user.upsert({
             where: { id: payload.sub },
             update: updateData,
             create: {
@@ -690,7 +718,7 @@ export async function upsertLocalUser(
                 tokenVersion: 0,
             },
             select,
-        });
+        }));
     } catch (err) {
         // P2002 唯一键冲突：并发首登或手机号已被其他本地账号占用
         if ((err as { code?: string })?.code === "P2002") {
@@ -701,16 +729,16 @@ export async function upsertLocalUser(
                     // eslint-disable-next-line @typescript-eslint/no-unused-vars
                     const { phoneNumber: _phone, ...withoutPhone } = updateData;
                     try {
-                        return await prisma.user.update({
+                        return await finalize(await prisma.user.update({
                             where: { id: payload.sub },
                             data: withoutPhone,
                             select,
-                        });
+                        }));
                     } catch {
-                        return existing;
+                        return await finalize(existing);
                     }
                 }
-                return existing;
+                return await finalize(existing);
             }
 
             // 目标账号不存在但手机号被旧账号占用：创建不含手机号的目标账号，
@@ -736,11 +764,11 @@ export async function upsertLocalUser(
                     },
                 });
                 await mergeUserByPhone(payload.sub, phone);
-                return await prisma.user.update({
+                return await finalize(await prisma.user.update({
                     where: { id: payload.sub },
                     data: updateData,
                     select,
-                });
+                }));
             }
         }
         throw err;
@@ -777,6 +805,7 @@ export async function getLocalSessionDbUser() {
                 gender: true,
                 role: true,
                 dailyTestLimit: true,
+                dailyTestLimitCustomized: true,
                 tokenVersion: true,
             },
         });
@@ -830,6 +859,7 @@ async function getLocalSessionDbUserFromRefreshToken() {
                 gender: true,
                 role: true,
                 dailyTestLimit: true,
+                dailyTestLimitCustomized: true,
                 tokenVersion: true,
             },
         });
@@ -949,6 +979,7 @@ async function sessionUserFromVerifiedPayload(
         role: dbUser.role,
         tokenVersion: dbUser.tokenVersion,
         dailyTestLimit: dbUser.dailyTestLimit,
+        dailyTestLimitCustomized: dbUser.dailyTestLimitCustomized,
         membershipLevel: dbUser.membershipLevel,
         totalSpent: dbUser.totalSpent,
         totalSpentKnown: Boolean(dbUser.profileSyncedAt) || dbUser.totalSpent > 0,
@@ -996,6 +1027,7 @@ export async function getSessionUser(req?: NextRequest): Promise<SessionUser | n
             role: localUser.role,
             tokenVersion: localUser.tokenVersion,
             dailyTestLimit: localUser.dailyTestLimit,
+            dailyTestLimitCustomized: localUser.dailyTestLimitCustomized,
             membershipLevel: localUser.membershipLevel,
             totalSpent: localUser.totalSpent,
             totalSpentKnown: Boolean(localUser.profileSyncedAt) || localUser.totalSpent > 0,

@@ -147,6 +147,12 @@ const nextConfig: NextConfig = {
       // 注意：Next 的 headers source 使用 path-to-regexp，括号分组不会匹配子路径；
       // 必须分别为 /images、/fonts、/models 使用 :path*，否则 /images/a.png 拿不到缓存头。
       {
+        source: "/mp-assets/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
         source: "/images/:path*",
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },

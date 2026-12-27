@@ -1953,7 +1953,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
           <div className="relative h-full w-full">
             <m.img
               src={capturedImages.front || capturedImages.chin || ""}
-              className="h-full w-full object-cover blur-2xl opacity-50 scale-110"
+              className="h-full w-full object-cover opacity-45 scale-110"
             />
             {!submitError && (
               <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
@@ -1969,7 +1969,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
 
         {/* 调试信息面板 */}
         {DEBUG && debugInfo && (
-          <div className="absolute top-20 left-4 z-50 bg-black/70 backdrop-blur-sm text-white text-[10px] font-mono p-3 rounded-lg border border-white/20 space-y-1 max-w-[220px]">
+          <div className="absolute top-20 left-4 z-50 bg-black/80 text-white text-[10px] font-mono p-3 rounded-lg border border-white/20 space-y-1 max-w-[220px]">
             <div className="text-brand-gold font-bold mb-1">DEBUG</div>
             <div>步骤: {debugInfo.currentStep}</div>
             <div>姿态: {debugInfo.headPose} {debugInfo.isPoseCorrect ? '✅' : '❌'}</div>
@@ -2129,7 +2129,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
             <div
               role="status"
               aria-live="polite"
-              className="pointer-events-auto mb-3 flex max-w-[320px] items-center gap-2 rounded-[18px] border border-white/15 bg-black/55 px-3.5 py-2.5 text-left backdrop-blur-md"
+              className="pointer-events-auto mb-3 flex max-w-[320px] items-center gap-2 rounded-[18px] border border-white/15 bg-black/75 px-3.5 py-2.5 text-left"
             >
               <AlertCircle className="h-4 w-4 shrink-0 text-yellow-300" aria-hidden="true" />
               <p className="flex-1 text-[12px] leading-relaxed text-white/80">
@@ -2155,7 +2155,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
               <button
                 type="button"
                 onClick={() => takePhotoAuto("manual")}
-                className="px-6 py-2 min-h-[44px] rounded-full border border-white/30 text-white text-sm hover:bg-card/10 transition-colors backdrop-blur-sm touch-manipulation"
+                className="px-6 py-2 min-h-[44px] rounded-full border border-white/30 bg-black/20 text-white text-sm hover:bg-card/10 transition-colors touch-manipulation"
               >
                 {manualHint}
               </button>
@@ -2227,7 +2227,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
                 if (onRequestExit) onRequestExit();
                 else router.push("/questions?edit=true");
               }}
-              className="px-8 py-3 bg-card/10 border border-white/20 text-white rounded-full text-sm font-medium hover:bg-card/20 backdrop-blur-sm transition-colors"
+              className="px-8 py-3 bg-black/25 border border-white/20 text-white rounded-full text-sm font-medium hover:bg-card/20 transition-colors"
             >
               返回修改问卷
             </button>
@@ -2260,7 +2260,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
             }}
             aria-label={isMuted ? "取消静音" : "静音"}
             aria-pressed={isMuted}
-            className="p-2.5 rounded-full bg-black/20 border border-white/10 text-white hover:bg-black/40 backdrop-blur-md transition-all"
+            className="p-2.5 rounded-full bg-black/35 border border-white/10 text-white hover:bg-black/50 transition-all"
           >
             {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
           </button>
@@ -2270,7 +2270,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
               onClick={toggleCamera}
               disabled={isSwitchingCamera || isInCooldown || showSuccessForStep !== null}
               className={cn(
-                "p-2.5 rounded-full bg-black/20 border border-white/10 text-white backdrop-blur-md transition-all",
+                "p-2.5 rounded-full bg-black/35 border border-white/10 text-white transition-all",
                 isSwitchingCamera || isInCooldown || showSuccessForStep !== null
                   ? "opacity-50 cursor-not-allowed"
                   : "hover:bg-black/40"

@@ -116,7 +116,32 @@ describe("buildReportView", () => {
         expect(view.products[0].name).toBe("测试精华");
         expect(view.safety?.actives).toEqual(["烟酰胺"]);
         expect(view.next.retestFocus).toHaveLength(2);
+        // v2 有 consultantReport.overview，与 H5 isV2Report 一致不算旧版
+        expect(view.legacy).toBe(false);
+        expect(view.legacyDetails).toBeUndefined();
+    });
+
+    it("v1 报告：无 consultantReport 时为旧版，并返回旧版详情与 expiresAt", () => {
+        const view = buildReportView({
+            result: makeResult({
+                reportVersion: 1,
+                consultantReport: undefined,
+                analysis: {
+                    summary: "旧版摘要",
+                    details: ["旧版分析详情一", "旧版分析详情二"],
+                    lifestyleTips: ["生活建议一"],
+                },
+            }),
+            faceAnalysis: makeFaceAnalysis(),
+            sessionId: "sess-legacy",
+            expiresAt: "2027-01-01T00:00:00.000Z",
+        });
         expect(view.legacy).toBe(true);
+        expect(view.legacyDetails).toEqual({
+            details: ["旧版分析详情一", "旧版分析详情二"],
+            lifestyleTips: ["生活建议一"],
+        });
+        expect(view.meta.expiresAt).toBe("2027-01-01T00:00:00.000Z");
     });
 
     it("v3 报告：优先使用 reportV3 的 findings / routine / products", () => {

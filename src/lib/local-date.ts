@@ -7,3 +7,9 @@
 export function localDateStr(d: Date): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+/** 业务日（Asia/Shanghai）→ YYYY-MM-DD；打卡资格/补卡/复测与子站服务端口径一致 */
+export function shanghaiDateStr(d: Date): string {
+    const shifted = new Date(d.getTime() + 8 * 60 * 60 * 1000);
+    return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}-${String(shifted.getUTCDate()).padStart(2, "0")}`;
+}

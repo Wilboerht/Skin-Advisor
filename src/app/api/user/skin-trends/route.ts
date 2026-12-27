@@ -4,6 +4,7 @@ import { getSessionUser, isSubsiteAccountDisabled } from "@/lib/sso-auth";
 import { accountDisabledResponse } from "@/lib/api-response";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { getSkinTrends } from "@/lib/skin-trends";
+import { enforceDataConsent } from "@/lib/consent-guard";
 import { logger } from "@/lib/logger";
 
 // GET: 返回最近测肤的评分趋势；有效样本不足 2 次时 data=null（前端走解锁引导）。
@@ -15,6 +16,8 @@ export async function GET(request: NextRequest) {
             if (await isSubsiteAccountDisabled(request)) return accountDisabledResponse();
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
+        const consentError = await enforceDataConsent(user.id);
+        if (consentError) return consentError;
 
         // 速率限制
         const ip = getClientIP(request);
