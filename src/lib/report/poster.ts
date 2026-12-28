@@ -99,6 +99,8 @@ interface PosterTextSpec {
     kind: PosterTextKind;
     /** 旋转角度（sharp 约定：负值为逆时针）；围绕文字外接框中心旋转并保持中心位置不变 */
     rotation?: number;
+    /** 旋转后按实际墨迹左边界对齐到指定 x（用于对齐模板中已烘焙的倾斜静态文案） */
+    alignLeft?: number;
 }
 
 interface RenderedTextLayer {
@@ -119,6 +121,21 @@ async function applyOpacity(pngBuffer: Buffer, opacity: number): Promise<Buffer>
     return sharp(data, {
         raw: { width: info.width, height: info.height, channels: 4 },
     }).png().toBuffer();
+}
+
+async function alphaInkBounds(pngBuffer: Buffer): Promise<{ minX: number; minY: number }> {
+    const { data, info } = await sharp(pngBuffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    let minX = info.width;
+    let minY = info.height;
+    for (let y = 0; y < info.height; y += 1) {
+        for (let x = 0; x < info.width; x += 1) {
+            if (data[(y * info.width + x) * 4 + 3] > 16) {
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+            }
+        }
+    }
+    return { minX, minY };
 }
 
 async function renderTextLayer(spec: PosterTextSpec): Promise<RenderedTextLayer> {
@@ -143,7 +160,7 @@ async function renderTextLayer(spec: PosterTextSpec): Promise<RenderedTextLayer>
     const input = await applyOpacity(data, spec.opacity ?? 1);
     const left = spec.anchor === "middle"
         ? Math.round(spec.x - info.width / 2)
-        : Math.round(spec.x + Math.max(1, spec.size * 0.035));
+        : Math.round(spec.x);
 
     // sharp/Pango 输出的文字图片会裁剪到字形墨迹范围，这里按字形基线校准回 SVG 基线坐标。
     const isDashOnly = spec.kind === "digits" && spec.text.trim() === "—";
@@ -165,6 +182,14 @@ async function renderTextLayer(spec: PosterTextSpec): Promise<RenderedTextLayer>
         .toBuffer({ resolveWithObject: true });
     const centerX = left + info.width / 2;
     const centerY = top + info.height / 2;
+    if (typeof spec.alignLeft === "number") {
+        const ink = await alphaInkBounds(rotatedBuffer);
+        return {
+            input: rotatedBuffer,
+            left: Math.round(spec.alignLeft - ink.minX),
+            top: Math.round(centerY - rotatedInfo.height / 2),
+        };
+    }
     return {
         input: rotatedBuffer,
         left: Math.round(centerX - rotatedInfo.width / 2),
@@ -179,7 +204,7 @@ function buildTextSpecs(input: ReportPosterInput): PosterTextSpec[] {
     const nickname = rawNickname
         ? `用户${fitNickname(rawNickname, 7)}的肌智派系是`
         : "用户的肌智派系是";
-    specs.push({ text: nickname, x: 88, baselineY: 322, size: 36, kind: "cjk" });
+    specs.push({ text: nickname, x: 85, baselineY: 322, size: 36, kind: "cjk" });
 
     const advice = (input.advice ?? [])
         .map((item) => (typeof item === "string" ? item.trim() : ""))
@@ -189,7 +214,7 @@ function buildTextSpecs(input: ReportPosterInput): PosterTextSpec[] {
     adviceLines.forEach((line, index) => {
         specs.push({
             text: fitText(line, 20),
-            x: 90,
+            x: 106,
             baselineY: 668 + index * 40,
             size: 24,
             opacity: 0.82,
@@ -202,12 +227,12 @@ function buildTextSpecs(input: ReportPosterInput): PosterTextSpec[] {
         : "—";
     specs.push({
         text: scoreText,
-        x: 282,
+        x: 189,
         baselineY: 1305,
-        size: 154,
-        anchor: "middle",
+        size: scoreText.length >= 3 ? 136 : 154,
         kind: "digits",
         rotation: CERT_CLIPBOARD_ROTATION_DEG,
+        alignLeft: 189,
     });
 
     if (typeof input.percentile === "number" && Number.isFinite(input.percentile)) {
