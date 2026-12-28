@@ -55,7 +55,10 @@ export function ReportHeader({
 }: ReportHeaderProps) {
     const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
     const listRef = useRef<HTMLDivElement | null>(null);
+    const stickyRef = useRef<HTMLDivElement | null>(null);
     const hasCenteredRef = useRef(false);
+    // 吸顶后切换为更紧凑的悬浮状态：减少占屏并加轻微层次，避免滚动内容与页签混在一起
+    const [isStuck, setIsStuck] = useState(false);
     // 横向溢出时的左右渐变遮罩：让用户知道两侧还有可滑动内容
     const [scrollFade, setScrollFade] = useState({ left: false, right: false });
     const skinStateLabel = skinStateValue ? SKIN_STATE_LABELS[skinStateValue] : null;
@@ -101,6 +104,46 @@ export function ReportHeader({
             window.removeEventListener("resize", updateScrollFade);
         };
     }, [tabs, updateScrollFade]);
+
+    // 检测页签栏是否已吸附在滚动容器顶部（含滚动容器的顶栏 padding 偏移）
+    useEffect(() => {
+        const stickyEl = stickyRef.current;
+        if (!stickyEl) return;
+        let scrollParent: HTMLElement | null = stickyEl.parentElement;
+        while (scrollParent) {
+            const overflowY = window.getComputedStyle(scrollParent).overflowY;
+            if (/(auto|scroll)/.test(overflowY)) break;
+            scrollParent = scrollParent.parentElement;
+        }
+        let frame = 0;
+        const measure = () => {
+            frame = 0;
+            const stickTop = scrollParent
+                ? scrollParent.getBoundingClientRect().top + (parseFloat(window.getComputedStyle(scrollParent).paddingTop) || 0)
+                : 0;
+            setIsStuck(stickyEl.getBoundingClientRect().top <= stickTop + 0.5);
+        };
+        const schedule = () => {
+            if (frame) return;
+            frame = window.requestAnimationFrame(measure);
+        };
+        measure();
+        if (scrollParent) {
+            scrollParent.addEventListener("scroll", schedule, { passive: true });
+        } else {
+            window.addEventListener("scroll", schedule, { passive: true });
+        }
+        window.addEventListener("resize", schedule);
+        return () => {
+            if (frame) window.cancelAnimationFrame(frame);
+            if (scrollParent) {
+                scrollParent.removeEventListener("scroll", schedule);
+            } else {
+                window.removeEventListener("scroll", schedule);
+            }
+            window.removeEventListener("resize", schedule);
+        };
+    }, []);
 
     // 切换标签时把当前项滚动到可见区域中间：首次即时定位，之后平滑滚动（尊重减少动态效果）
     useEffect(() => {
@@ -188,9 +231,24 @@ export function ReportHeader({
             </div>
 
             {/* pageLayer 的 padding-top 已包含顶栏高度 + 安全区；滚动容器内的 sticky 偏移以 padding 内侧为基准，top-0 即正好贴在固定顶栏下缘（若再叠加顶栏高度会下移一整条顶栏） */}
-            <div className="sticky top-0 z-30 mt-2 w-full bg-brand-canvas py-2 md:mt-12">
+            <div
+                ref={stickyRef}
+                className={cn(
+                    "sticky top-0 z-30 mt-2 w-full py-2 transition-[padding,background-color,box-shadow] duration-200 motion-reduce:transition-none md:mt-12",
+                    isStuck
+                        ? "bg-brand-canvas/92 py-1.5 shadow-[0_10px_22px_-20px_rgba(23,62,85,0.5)] backdrop-blur-md"
+                        : "bg-brand-canvas",
+                )}
+            >
                 <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-10">
-                    <div className="w-full rounded-full border border-brand-border/50 bg-card p-1.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)] md:px-2">
+                    <div
+                        className={cn(
+                            "w-full rounded-full border border-brand-border/50 bg-card transition-[padding,box-shadow] duration-200 motion-reduce:transition-none md:px-2",
+                            isStuck
+                                ? "p-1 shadow-[0_2px_8px_-4px_rgba(23,62,85,0.16)]"
+                                : "p-1.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)]",
+                        )}
+                    >
                         <div
                             ref={listRef}
                             role="tablist"
@@ -231,7 +289,8 @@ export function ReportHeader({
                                             moveTab(event.key === "ArrowRight" ? 1 : -1);
                                         }}
                                         className={cn(
-                                            "inline-flex h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-full font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:h-10 md:flex-1 md:px-4 md:text-[14px]",
+                                            "inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-full font-medium transition-[color,background-color,height] duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:flex-1 md:px-4 md:text-[14px]",
+                                            isStuck ? "h-10 md:h-9" : "h-11 md:h-10",
                                             fitTabs
                                                 ? "min-w-0 px-1.5 text-[12.5px] sm:text-[13px]"
                                                 : "shrink-0 px-4 text-[13px]",
