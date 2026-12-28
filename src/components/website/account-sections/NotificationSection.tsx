@@ -5,7 +5,6 @@ import { BellRing, Loader2 } from "lucide-react";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import {
-    ACCOUNT_FORM_HINT_CLASS,
     ACCOUNT_FORM_PRIMARY_BUTTON_CLASS,
     ACCOUNT_FORM_SECONDARY_BUTTON_CLASS,
 } from "@/components/website/account-styles";
@@ -40,6 +39,21 @@ const DESCRIPTIONS: Record<Topic, string> = {
     season_change: "接收换季护肤与活动推荐，默认关闭。",
     retest: "建议复测周期到达时，提醒你关注肌肤变化。",
 };
+
+const TOPIC_GROUPS: Array<{ key: string; title: string; hint: string; topics: Topic[] }> = [
+    {
+        key: "service",
+        title: "服务与提醒",
+        hint: "默认开启",
+        topics: ["report_ready", "lifecycle_day1", "lifecycle_day7", "retest"],
+    },
+    {
+        key: "marketing",
+        title: "产品与活动",
+        hint: "默认关闭",
+        topics: ["lifecycle_day3", "season_change"],
+    },
+];
 
 export function NotificationSection({ onSessionExpired, onCancel }: NotificationSectionProps) {
     const toast = useToast();
@@ -79,6 +93,23 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
         void load();
     }, [load]);
 
+    useEffect(() => {
+        if (!dirty) return;
+        const handler = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = "";
+        };
+        window.addEventListener("beforeunload", handler);
+        return () => window.removeEventListener("beforeunload", handler);
+    }, [dirty]);
+
+    const togglePreference = (topic: Topic, enabled: boolean) => {
+        setDirty(true);
+        setPreferences((current) =>
+            current.map((item) => (item.topic === topic ? { ...item, enabled } : item))
+        );
+    };
+
     const save = async () => {
         if (saving || !dirty) return;
         setSaving(true);
@@ -112,96 +143,157 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
         }
     };
 
+    const availablePreferences = preferences.filter((item) => item.available !== false);
+    const unavailablePreferences = preferences.filter((item) => item.available === false);
+    const groupedTopicSet = new Set(TOPIC_GROUPS.flatMap((group) => group.topics));
+    const groupedPreferences = TOPIC_GROUPS.map((group) => ({
+        ...group,
+        items: group.topics
+            .map((topic) => availablePreferences.find((item) => item.topic === topic))
+            .filter((item): item is Preference => Boolean(item)),
+    })).filter((group) => group.items.length > 0);
+    const otherAvailable = availablePreferences.filter((item) => !groupedTopicSet.has(item.topic));
+    if (otherAvailable.length > 0) {
+        groupedPreferences.push({
+            key: "other",
+            title: "其他通知",
+            hint: "",
+            topics: [],
+            items: otherAvailable,
+        });
+    }
+
     return (
-        <div className="max-w-xl space-y-4">
-            <div className="flex items-start gap-3">
-                <BellRing className="mt-0.5 size-5 shrink-0 text-brand-bronze-dark" aria-hidden="true" />
-                <p className={ACCOUNT_FORM_HINT_CLASS}>
-                    服务类通知默认开启，营销推荐默认关闭。关闭后，已排队但尚未发送的同类消息也会停止。
+        <div className="-mx-6 -mt-5 md:mx-0 md:mt-0 md:max-w-xl">
+            {/* 全宽说明带：移动端贴边，桌面端保持卡片 */}
+            <div className="flex items-start gap-3 border-y border-brand-border/45 bg-brand-surface-warm/65 px-6 py-4 md:rounded-2xl md:border md:px-4 md:py-3.5">
+                <BellRing
+                    className="mt-0.5 size-[18px] shrink-0 text-brand-bronze-dark"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                />
+                <p className="text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
+                    <span className="font-normal text-brand-charcoal">
+                        服务类通知默认开启，营销推荐默认关闭。
+                    </span>
+                    关闭后，已排队但尚未发送的同类消息也会停止。
                 </p>
             </div>
+
             {loading ? (
-                <div className="flex items-center gap-2 py-6 text-sm text-brand-ink-soft" role="status">
+                <div
+                    role="status"
+                    className="flex items-center justify-center gap-2 border-b border-brand-border/45 bg-white/35 px-6 py-10 text-[13px] font-light text-brand-ink-soft"
+                >
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                    正在加载通知偏好
+                    正在加载通知偏好…
                 </div>
             ) : loadError && preferences.length === 0 ? (
-                <div className="rounded-2xl border border-brand-border/60 bg-card px-4 py-6 text-center" role="alert">
-                    <p className="text-sm text-brand-ink-soft">通知偏好加载失败</p>
+                <div
+                    role="alert"
+                    className="flex flex-col items-center gap-3 border-b border-brand-border/45 bg-white/35 px-6 py-8 text-center"
+                >
+                    <p className="text-[13px] font-light text-brand-ink-soft">通知偏好加载失败</p>
                     <button
                         type="button"
                         onClick={() => void load()}
-                        className="mt-3 rounded-full border border-brand-border px-4 py-2 text-sm text-brand-charcoal"
+                        className={ACCOUNT_FORM_SECONDARY_BUTTON_CLASS}
                     >
                         重新加载
                     </button>
                 </div>
             ) : (
-                <div className="space-y-2">
-                    {preferences.map((preference) => {
-                        const unavailable = preference.available === false;
-                        return (
-                        <label
-                            key={preference.topic}
-                            className={`flex items-center justify-between gap-4 rounded-2xl border border-brand-border/60 bg-card px-4 py-3 ${
-                                unavailable ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-                            }`}
+                <>
+                    <div className="space-y-5 py-4">
+                        {groupedPreferences.map((group) => (
+                            <section key={group.key} aria-label={group.title}>
+                                <div className="flex items-center justify-between gap-3 px-6 pb-2 md:px-0">
+                                    <h3 className="text-[12px] font-normal tracking-[0.04em] text-brand-ink-soft">
+                                        {group.title}
+                                    </h3>
+                                    <span className="text-[11px] font-light text-brand-ink-soft/75">
+                                        {group.hint}
+                                    </span>
+                                </div>
+                                <div className="divide-y divide-brand-border/45 border-y border-brand-border/45 bg-white/45 md:overflow-hidden md:rounded-2xl md:border">
+                                    {group.items.map((preference) => (
+                                        <button
+                                            key={preference.topic}
+                                            type="button"
+                                            role="switch"
+                                            aria-checked={preference.enabled}
+                                            aria-label={preference.label}
+                                            disabled={saving}
+                                            onClick={() =>
+                                                togglePreference(preference.topic, !preference.enabled)
+                                            }
+                                            className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-3.5 text-left transition-colors hover:bg-brand-surface-warm/30 active:bg-brand-surface-warm/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/20 disabled:cursor-wait disabled:opacity-60 md:px-4"
+                                        >
+                                            <span className="min-w-0">
+                                                <span className="block text-[14px] font-normal leading-[1.5] text-brand-charcoal">
+                                                    {preference.label}
+                                                </span>
+                                                <span className="mt-1 block text-[12px] font-light leading-[1.7] text-brand-ink-soft">
+                                                    {DESCRIPTIONS[preference.topic]}
+                                                </span>
+                                            </span>
+                                            <span
+                                                aria-hidden="true"
+                                                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 motion-reduce:transition-none ${
+                                                    preference.enabled
+                                                        ? "border-brand-charcoal bg-brand-charcoal"
+                                                        : "border-brand-border bg-brand-surface-warm/70"
+                                                }`}
+                                            >
+                                                <span
+                                                    className={`absolute left-[2px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_2px_rgba(23,62,85,0.18)] transition-transform duration-200 motion-reduce:transition-none ${
+                                                        preference.enabled
+                                                            ? "translate-x-[22px]"
+                                                            : "translate-x-0"
+                                                    }`}
+                                                />
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </section>
+                        ))}
+
+                        {unavailablePreferences.length > 0 && (
+                            <p className="px-6 text-[12px] font-light leading-[1.8] text-brand-ink-soft/85 md:px-0">
+                                <span className="text-brand-charcoal-light">暂未开通：</span>
+                                {unavailablePreferences.map((item) => item.label).join("、")}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="sticky bottom-0 z-10 flex items-center gap-3 border-t border-brand-border/45 bg-card/95 px-6 py-3 backdrop-blur-sm md:static md:rounded-2xl md:border md:border-brand-border/50 md:px-4">
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            disabled={saving}
+                            className={ACCOUNT_FORM_SECONDARY_BUTTON_CLASS}
                         >
-                            <span className="min-w-0">
-                                <span className="block text-sm font-medium text-brand-charcoal">
-                                    {preference.label}
-                                    {unavailable && (
-                                        <span className="ml-2 rounded-full bg-brand-surface-warm px-2 py-0.5 text-[11px] text-brand-ink-soft">
-                                            暂未开通
-                                        </span>
-                                    )}
-                                </span>
-                                <span className="mt-1 block text-xs leading-relaxed text-brand-ink-soft">
-                                    {unavailable
-                                        ? (preference.unavailableReason || "该通知渠道暂未开通")
-                                        : DESCRIPTIONS[preference.topic]}
-                                </span>
-                            </span>
-                            <input
-                                type="checkbox"
-                                role="switch"
-                                checked={unavailable ? false : preference.enabled}
-                                disabled={saving || unavailable}
-                                onChange={(event) => {
-                                    if (unavailable) return;
-                                    const enabled = event.target.checked;
-                                    setDirty(true);
-                                    setPreferences((current) => current.map((item) => (
-                                        item.topic === preference.topic ? { ...item, enabled } : item
-                                    )));
-                                }}
-                                aria-label={preference.label}
-                                className="size-5 shrink-0 accent-brand-primary disabled:cursor-not-allowed"
-                            />
-                        </label>
-                        );
-                    })}
-                </div>
+                            返回
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => void save()}
+                            disabled={loading || saving || !dirty || preferences.length === 0}
+                            aria-busy={saving || undefined}
+                            className={ACCOUNT_FORM_PRIMARY_BUTTON_CLASS}
+                        >
+                            {saving && (
+                                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                            )}
+                            {saving ? "保存中..." : dirty ? "保存偏好" : "已保存"}
+                        </button>
+                        <span className="sr-only" role="status" aria-live="polite">
+                            {dirty ? "有未保存的更改" : "所有更改已保存"}
+                        </span>
+                    </div>
+                </>
             )}
-            <div className="flex items-center gap-3 pt-2">
-                <button
-                    type="button"
-                    onClick={onCancel}
-                    disabled={saving}
-                    className={ACCOUNT_FORM_SECONDARY_BUTTON_CLASS}
-                >
-                    返回
-                </button>
-                <button
-                    type="button"
-                    onClick={() => void save()}
-                    disabled={loading || saving || !dirty || preferences.length === 0}
-                    className={ACCOUNT_FORM_PRIMARY_BUTTON_CLASS}
-                >
-                    {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                    {saving ? "保存中..." : "保存偏好"}
-                </button>
-            </div>
         </div>
     );
 }

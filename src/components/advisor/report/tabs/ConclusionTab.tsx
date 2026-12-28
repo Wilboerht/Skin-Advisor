@@ -34,35 +34,43 @@ export function ConclusionTab({
         .join("、") || undefined;
 
     return (
-        <div className="space-y-8 md:space-y-12">
-            <ReportSummary
-                result={result}
-                sessionId={sessionId}
-                onProductClick={onProductClick}
-                onViewAllProducts={onViewAllProducts}
-            />
+        // 手机端先展示评分/肤质 KPI，再展示长文结论，避免首屏看不到综合评分；
+        // 桌面端保持「结论摘要 → KPI → 趋势对比」的阅读顺序。
+        <div className="flex flex-col gap-6 md:block md:space-y-12">
+            <div className="order-2 md:order-none">
+                <ReportSummary
+                    result={result}
+                    sessionId={sessionId}
+                    onProductClick={onProductClick}
+                    onViewAllProducts={onViewAllProducts}
+                />
+            </div>
 
-            <ResultCards
-                score={faceAnalysis?.overallScore ?? undefined}
-                skinAge={result.skinProfile.skinAge ?? faceAnalysis?.skinAge?.estimated}
-                skinAgeRange={faceAnalysis?.skinAge?.range}
-                skinAgeFactors={faceAnalysis?.skinAge?.factors}
-                skinTypeLabel={result.skinProfile.typeLabel}
-                concernsLabel={concernsLabel}
-                nickname={result.nickname || "用户"}
-                dataSource={result.dataSource}
-            />
+            <div className="order-1 md:order-none">
+                <ResultCards
+                    score={faceAnalysis?.overallScore ?? undefined}
+                    skinAge={result.skinProfile.skinAge ?? faceAnalysis?.skinAge?.estimated}
+                    skinAgeRange={faceAnalysis?.skinAge?.range}
+                    skinAgeFactors={faceAnalysis?.skinAge?.factors}
+                    skinTypeLabel={result.skinProfile.typeLabel}
+                    concernsLabel={concernsLabel}
+                    nickname={result.nickname || "用户"}
+                    dataSource={result.dataSource}
+                />
+            </div>
 
             {previousSummary && (
-                <ComparisonCard
-                    prev={previousSummary}
-                    score={faceAnalysis?.overallScore ?? undefined}
-                    skinAge={result.skinProfile.skinAge}
-                    persona={result.persona}
-                    dimensions={faceAnalysis?.dimensions}
-                    at={result.analyzedAt}
-                    onOpenDiary={onOpenDiary}
-                />
+                <div className="order-3 md:order-none">
+                    <ComparisonCard
+                        prev={previousSummary}
+                        score={faceAnalysis?.overallScore ?? undefined}
+                        skinAge={result.skinProfile.skinAge}
+                        persona={result.persona}
+                        dimensions={faceAnalysis?.dimensions}
+                        at={result.analyzedAt}
+                        onOpenDiary={onOpenDiary}
+                    />
+                </div>
             )}
         </div>
     );

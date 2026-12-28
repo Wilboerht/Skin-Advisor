@@ -30,7 +30,7 @@ function PlanLines({ text }: { text: string }) {
     return (
         <div className="space-y-2">
             {splitConsultantSentences(stripConsultantStepLabels(text)).map((line, index) => (
-                <p key={index} className="flex gap-2 text-[13px] leading-[1.8] text-brand-charcoal">
+                <p key={index} className="flex gap-2 text-[13.5px] leading-[1.8] text-brand-charcoal">
                     <span aria-hidden="true" className="mt-[0.7em] h-1 w-1 shrink-0 rounded-full bg-brand-bronze/70" />
                     <span>{line}</span>
                 </p>
@@ -95,9 +95,9 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
     };
 
     return (
-        <div className="mx-auto w-full max-w-[1060px] space-y-8 md:space-y-10">
+        <div className="mx-auto w-full max-w-[1060px] space-y-6 md:space-y-10">
             {issues.length > 0 && (
-                <section aria-label="问题诊断列表" className="space-y-3">
+                <section aria-label="问题诊断列表" className="space-y-2.5 md:space-y-3">
                     {issues.map((issue, issueIndex) => {
                         const isExpanded = expandedIndex === issueIndex;
                         const bodyId = `diagnosis-issue-${issueIndex}`;
@@ -125,7 +125,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                     {severityLabel}
                                                 </span>
                                             </span>
-                                            <span className="mt-1.5 block text-[18px] font-medium leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[20px]">
+                                            <span className="mt-1.5 block text-[16px] font-medium leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[20px]">
                                                 {issue.title}
                                             </span>
                                         </span>
@@ -155,9 +155,9 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                             transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                                             className="overflow-hidden"
                                         >
-                                            <div className="space-y-5 border-t border-brand-charcoal/[0.06] px-4 pb-4 pt-4 md:px-5">
+                                            <div className="space-y-4 border-t border-brand-charcoal/[0.06] px-4 pb-4 pt-4 md:space-y-5 md:px-5">
                                                 <div>
-                                                    <p className="text-[13px] leading-[1.8] text-brand-charcoal">
+                                                    <p className="text-[13.5px] leading-[1.8] text-brand-charcoal">
                                                         {stripConsultantStepLabels(issue.observation)}
                                                     </p>
                                                     <EvidencePills issue={issue} dimensions={faceAnalysis?.dimensions} />
@@ -168,13 +168,13 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                         <HelpCircle className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                                                         为什么会出现这个问题
                                                     </h4>
-                                                    <p className="mt-2.5 text-[13px] leading-[1.8] text-brand-charcoal">
+                                                    <p className="mt-2.5 text-[13.5px] leading-[1.8] text-brand-charcoal">
                                                         {stripConsultantStepLabels(issue.directCauses)}
                                                     </p>
                                                     {issue.indirectCauses?.trim() && (
                                                         <div className="mt-3.5 border-t border-brand-charcoal/[0.06] pt-3.5">
                                                             <p className="text-[12px] font-medium leading-[1.5] tracking-[0.02em] text-brand-ink-soft">间接诱因 · 生活习惯</p>
-                                                            <p className="mt-1 text-[13px] leading-[1.8] text-brand-charcoal-light">
+                                                            <p className="mt-1 text-[13.5px] leading-[1.8] text-brand-charcoal-light">
                                                                 {stripConsultantStepLabels(issue.indirectCauses)}
                                                             </p>
                                                         </div>
@@ -203,7 +203,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                 </section>
 
                                                 {issue.medicalBoundary?.trim() && (
-                                                    <p className="flex items-start gap-2 text-[12px] font-light leading-[1.75] text-brand-ink-soft">
+                                                    <p className="flex items-start gap-2 text-[12.5px] leading-[1.75] text-brand-ink-soft">
                                                         <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
                                                         <span>
                                                             <span className="font-medium">就医边界 · </span>
@@ -222,23 +222,23 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
             )}
 
             {issues.length === 0 && (
-                <div className="flex flex-col items-center rounded-[24px] bg-brand-surface-warm/65 px-5 py-8 text-center">
+                <div className="flex flex-col items-center rounded-[24px] bg-brand-surface-warm/65 px-4 py-7 text-center">
                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-selected text-brand-bronze-dark">
                         <HeartHandshake className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
                     </span>
-                    <p className="mt-3 text-[15px] font-medium leading-[1.5] text-brand-primary">本次未发现需要重点关注的问题</p>
-                    <p className="mt-1 text-[13px] leading-[1.85] text-brand-ink-soft">继续保持规律作息与基础防晒保湿即可。</p>
+                    <p className="mt-3 text-[16px] font-medium leading-[1.5] text-brand-primary">本次未发现需要重点关注的问题</p>
+                    <p className="mt-1 text-[13.5px] leading-[1.8] text-brand-ink-soft">继续保持规律作息与基础防晒保湿即可。</p>
                 </div>
             )}
 
             {(strengths.length > 0 || fallbackStrength) && (
                 <section
                     aria-labelledby="diagnosis-strengths-title"
-                    className="rounded-[24px] border border-brand-success/25 bg-brand-success/[0.08] p-5 md:p-6"
+                    className="rounded-[24px] border border-brand-success/25 bg-brand-success/[0.08] p-4 md:p-6"
                 >
                     <h3
                         id="diagnosis-strengths-title"
-                        className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-success"
+                        className="flex items-center gap-2 text-[16px] font-medium leading-[1.5] text-brand-success"
                     >
                         <HeartHandshake className="h-4 w-4 text-brand-success" strokeWidth={1.7} aria-hidden="true" />
                         你的优势
@@ -246,13 +246,13 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                     <ul className="mt-3 space-y-2.5">
                         {strengths.length > 0 ? (
                             strengths.map((strength, index) => (
-                                <li key={index} className="flex gap-2 text-[13px] leading-[1.85] text-brand-charcoal">
+                                <li key={index} className="flex gap-2 text-[13.5px] leading-[1.8] text-brand-charcoal">
                                     <span aria-hidden="true" className="mt-[0.7em] h-1 w-1 shrink-0 rounded-full bg-brand-success/70" />
                                     <span>{strength}</span>
                                 </li>
                             ))
                         ) : (
-                            <li className="flex gap-2 text-[13px] leading-[1.85] text-brand-charcoal">
+                            <li className="flex gap-2 text-[13.5px] leading-[1.8] text-brand-charcoal">
                                 <span aria-hidden="true" className="mt-[0.7em] h-1 w-1 shrink-0 rounded-full bg-brand-success/70" />
                                 <span>
                                     <span className="font-medium">{fallbackStrength!.title}。</span>

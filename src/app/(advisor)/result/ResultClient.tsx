@@ -1659,9 +1659,9 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 {/* 带妆拍摄提示条：固定兜底，不依赖 AI 是否在正文写入"仅供参考" */}
                                 {isMakeupCapture && (
                                     <div className="w-full bg-brand-warning/10 border-b border-brand-warning/30 relative z-10">
-                                        <div className="max-w-[1200px] mx-auto px-4 py-2.5 flex items-start gap-2 md:px-10">
+                                        <div className="max-w-[1200px] mx-auto px-4 py-3 flex items-start gap-2 md:px-10">
                                             <Info className="w-4 h-4 text-brand-warning shrink-0 mt-0.5" strokeWidth={2} />
-                                            <p className="text-[12px] sm:text-[13px] leading-relaxed text-brand-bronze-dark">
+                                            <p className="text-[13px] leading-[1.7] text-brand-bronze-dark">
                                                 本次为带妆拍摄，色斑、泛红、肤色类结论仅供参考；如需更准确的判断，建议素颜自然光下复测。
                                             </p>
                                         </div>
@@ -1671,11 +1671,11 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 {/* Validation Warning Banner */}
                                 {faceAnalysis?.validation && !faceAnalysis.validation.isValid && !dismissValidationWarning && (
                                     <div className="w-full bg-brand-danger/10 border-b border-brand-danger/30 relative z-10">
-                                        <div className="max-w-[1200px] mx-auto px-4 py-3 pr-10 flex items-start gap-3 md:px-10 md:pr-12">
+                                        <div className="max-w-[1200px] mx-auto px-4 py-3 pr-12 flex items-start gap-3 md:px-10 md:pr-14">
                                             <AlertCircle className="w-5 h-5 text-brand-danger shrink-0 mt-0.5" />
                                             <div className="flex-1">
-                                                <h4 className="text-sm font-semibold text-brand-danger-strong mb-0.5">照片质量提示</h4>
-                                                <p className="text-sm text-brand-danger-strong leading-relaxed">
+                                                <h4 className="text-[14px] font-semibold text-brand-danger-strong mb-1">照片质量提示</h4>
+                                                <p className="text-[13px] text-brand-danger-strong leading-[1.75]">
                                                     {faceAnalysis.validation.message}
                                                 </p>
                                             </div>
@@ -1684,7 +1684,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                                     setDismissValidationWarning(true);
                                                     try { sessionStorage.setItem('advisor_dismiss_validation', 'true'); } catch { /* ignore */ }
                                                 }}
-                                                className="absolute right-4 top-3 p-1 rounded-full hover:bg-brand-danger/15 text-brand-danger transition-colors"
+                                                className="absolute right-1 top-1.5 flex h-11 w-11 items-center justify-center rounded-full hover:bg-brand-danger/15 text-brand-danger transition-colors"
                                                 aria-label="关闭提示"
                                             >
                                                 <X className="w-4 h-4" />

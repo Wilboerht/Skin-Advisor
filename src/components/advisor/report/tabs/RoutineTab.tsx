@@ -35,7 +35,7 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                     {step.text}
                 </p>
                 {step.productName && (
-                    <p className="mt-1.5 flex items-start gap-1.5 text-[12.5px] font-normal leading-[1.6] text-brand-charcoal-light">
+                    <p className="mt-1.5 flex items-start gap-1.5 text-[13px] font-normal leading-[1.65] text-brand-charcoal-light">
                         <Sparkles
                             className={cn(
                                 "mt-[3px] h-3 w-3 shrink-0",
@@ -52,10 +52,10 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                         "mt-2 rounded-[14px] px-3 py-2.5",
                         isNight ? "bg-white/50" : "bg-card/55",
                     )}>
-                        <p className="text-[11.5px] font-medium tracking-[0.04em] text-brand-ink-soft/85">使用方法</p>
+                        <p className="text-[12px] font-medium tracking-[0.04em] text-brand-ink-soft/85">使用方法</p>
                         <p
                             className={cn(
-                                "mt-1 whitespace-pre-line text-[12.5px] leading-[1.75] text-brand-ink-soft",
+                                "mt-1 whitespace-pre-line text-[13px] leading-[1.75] text-brand-ink-soft",
                                 usageIsLong && !usageExpanded && "line-clamp-2",
                             )}
                         >
@@ -67,7 +67,7 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                                 onClick={() => setUsageExpanded((prev) => !prev)}
                                 aria-expanded={usageExpanded}
                                 className={cn(
-                                    "mt-1.5 inline-flex cursor-pointer items-center gap-0.5 text-[11.5px] font-medium transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                                    "mt-1 inline-flex min-h-9 cursor-pointer items-center gap-0.5 text-[12px] font-medium transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                                     isNight ? "text-[#6F5E96]" : "text-brand-bronze-dark",
                                 )}
                             >
@@ -91,7 +91,7 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
 
 function StepList({ steps, tone }: { steps: RoutineStep[]; tone: StepTone }) {
     if (steps.length === 0) {
-        return <p className="text-[13px] leading-[1.85] text-brand-ink-soft">暂无步骤</p>;
+        return <p className="text-[13.5px] leading-[1.8] text-brand-ink-soft">暂无步骤</p>;
     }
     return (
         <ol className="space-y-4">
@@ -116,19 +116,19 @@ export function RoutineTab({
 
     return (
         <div className="mx-auto w-full max-w-[1040px]">
-            <div className="mb-4 flex items-start gap-2.5 rounded-[16px] bg-brand-surface-warm/45 px-3.5 py-2.5 md:mb-6">
+            <div className="mb-4 flex items-start gap-2.5 rounded-[16px] bg-brand-surface-warm/45 px-4 py-3 md:mb-6">
                 <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card/75 text-brand-bronze-dark/80">
                     <Info className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
                 </span>
-                <p className="min-w-0 text-[12.5px] font-light leading-[1.75] tracking-[0.01em] text-brand-ink-soft">
+                <p className="min-w-0 text-[13px] leading-[1.75] tracking-[0.01em] text-brand-ink-soft">
                     根据你的肤质派系与推荐产品定制；问题卡中的护理方案是针对性补充，
                     <span className="font-medium text-brand-charcoal-light">实际执行顺序以这里为准</span>。
                 </p>
             </div>
-            <div className="space-y-8 md:space-y-10">
+            <div className="space-y-6 md:space-y-10">
             {plan ? (
                 <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-                    <section className="rounded-[24px] border border-brand-charcoal/[0.04] bg-[linear-gradient(160deg,#FBF5EA_0%,#F6F0E7_58%,#F1EBE1_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1px_2px_rgba(23,62,85,0.04)]">
+                    <section className="rounded-[24px] border border-brand-charcoal/[0.04] bg-[linear-gradient(160deg,#FBF5EA_0%,#F6F0E7_58%,#F1EBE1_100%)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1px_2px_rgba(23,62,85,0.04)] md:p-5">
                         <div className="mb-4 flex items-center justify-between gap-2 border-b border-brand-charcoal/[0.06] pb-3.5">
                             <p className="flex items-center gap-2 text-[16px] font-semibold leading-[1.5] text-brand-primary">
                                 <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-card/80 text-brand-bronze-dark">
@@ -145,7 +145,7 @@ export function RoutineTab({
                         </div>
                         <StepList steps={plan.morning} tone="morning" />
                     </section>
-                    <section className="rounded-[24px] border border-[#8B7BB0]/15 bg-[linear-gradient(160deg,#F8F4FD_0%,#F2ECFA_58%,#ECE4F6_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(70,52,110,0.05)]">
+                    <section className="rounded-[24px] border border-[#8B7BB0]/15 bg-[linear-gradient(160deg,#F8F4FD_0%,#F2ECFA_58%,#ECE4F6_100%)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(70,52,110,0.05)] md:p-5">
                         <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#8B7BB0]/15 pb-3.5">
                             <p className="flex items-center gap-2 text-[16px] font-semibold leading-[1.5] text-brand-primary">
                                 <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-white/75 text-[#6F5E96]">
@@ -166,9 +166,9 @@ export function RoutineTab({
             ) : (
                 <div className="space-y-3">
                     {fallbackPlans.map((issue, index) => (
-                        <div key={`${issue.title}-${index}`} className="rounded-[24px] bg-brand-surface-warm/65 p-5 md:p-6">
-                            <p className="text-[14px] font-medium leading-[1.6] text-brand-charcoal">{issue.title}</p>
-                            <p className="mt-2 text-[13px] leading-[1.85] text-brand-charcoal-light">{issue.skincarePlan}</p>
+                        <div key={`${issue.title}-${index}`} className="rounded-[24px] bg-brand-surface-warm/65 p-4 md:p-6">
+                            <p className="text-[15px] font-medium leading-[1.6] text-brand-charcoal">{issue.title}</p>
+                            <p className="mt-2 text-[13.5px] leading-[1.8] text-brand-charcoal-light">{issue.skincarePlan}</p>
                         </div>
                     ))}
                 </div>
@@ -179,7 +179,7 @@ export function RoutineTab({
                     {routineNote && (
                         <div className="flex items-start gap-2">
                             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark" strokeWidth={1.8} aria-hidden="true" />
-                            <p className="text-[13px] leading-[1.85] text-brand-charcoal">
+                            <p className="text-[13.5px] leading-[1.8] text-brand-charcoal">
                                 <span className="font-medium">本次为你微调：</span>
                                 {routineNote}
                             </p>
@@ -208,7 +208,7 @@ export function RoutineTab({
                                             />
                                             {item.label}
                                         </dt>
-                                        <dd className="mt-1 pl-5 text-[13px] leading-[1.85] text-brand-charcoal-light">{item.value}</dd>
+                                        <dd className="mt-1 pl-5 text-[13.5px] leading-[1.8] text-brand-charcoal-light">{item.value}</dd>
                                     </div>
                                 );
                             })}

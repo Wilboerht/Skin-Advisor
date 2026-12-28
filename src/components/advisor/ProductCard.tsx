@@ -258,7 +258,7 @@ function ReportProductCard({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05, duration: reduceMotion ? 0 : 0.3 }}
             onClick={openDetail}
-            className="flex h-full min-w-0 cursor-pointer flex-col rounded-[24px] border border-brand-border/70 bg-brand-surface-warm/65 p-4 transition-colors active:bg-brand-surface-warm sm:active:bg-transparent md:p-5"
+            className="flex h-full min-w-0 cursor-pointer flex-col rounded-[20px] border border-brand-border/70 bg-brand-surface-warm/65 p-3.5 transition-colors active:bg-brand-surface-warm sm:active:bg-transparent md:rounded-[24px] md:p-5"
         >
             <button
                 type="button"
@@ -266,7 +266,7 @@ function ReportProductCard({
                     e.stopPropagation();
                     openDetail();
                 }}
-                className="group relative aspect-square w-full shrink-0 cursor-pointer overflow-hidden rounded-[18px] border border-white/70 bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:rounded-[20px]"
+                className="group relative aspect-[4/3] w-full shrink-0 cursor-pointer overflow-hidden rounded-[16px] border border-white/70 bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:aspect-square md:rounded-[20px]"
                 aria-label={`查看${product.name}详情`}
             >
                 <ProductImage
@@ -280,7 +280,7 @@ function ReportProductCard({
                 />
             </button>
 
-            <div className="mt-4 flex min-w-0 flex-1 flex-col">
+            <div className="mt-3.5 flex min-w-0 flex-1 flex-col md:mt-4">
                 <h4 className="line-clamp-2 text-[16px] font-semibold leading-[1.45] text-brand-primary md:text-[17px] pc:text-[18px]">
                     {product.name}
                 </h4>
@@ -292,7 +292,7 @@ function ReportProductCard({
                     </span>
                 )}
 
-                <p className="mt-1.5 line-clamp-3 text-[12.5px] leading-[1.8] text-brand-ink-soft md:line-clamp-4 md:text-[13px]">
+                <p className="mt-1.5 line-clamp-3 text-[13px] leading-[1.75] text-brand-ink-soft md:line-clamp-4 md:text-[13px]">
                     {product.reason}
                 </p>
 
@@ -306,7 +306,7 @@ function ReportProductCard({
                             e.stopPropagation();
                             openDetail();
                         }}
-                        className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full bg-brand-selected px-4 text-[13px] font-medium text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full bg-brand-selected px-4 text-[13px] font-medium text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         查看详情
                         <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />

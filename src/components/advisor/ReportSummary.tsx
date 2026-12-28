@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronRight, ImageOff, ListChecks, Sparkles, Target } from "lucide-react";
+import { ChevronDown, ChevronRight, ImageOff, ListChecks, Sparkles, Target } from "lucide-react";
 import { LoadingImage } from "@/components/ui/LoadingImage";
 import type { ComprehensiveResult } from "@/lib/analysis-result";
 import type { ConsultantIssue } from "@/lib/advisor-utils";
@@ -54,6 +54,49 @@ const SEVERITY_LABELS: Record<ConsultantIssue["severity"], string> = {
     moderate: "中度",
     severe: "重点",
 };
+
+function ExpandableText({
+    text,
+    className,
+    collapsedClassName,
+    threshold = 90,
+}: {
+    text: string;
+    className: string;
+    collapsedClassName: string;
+    threshold?: number;
+}) {
+    const [expanded, setExpanded] = useState(false);
+    const collapsible = text.length > threshold;
+    return (
+        <div>
+            <p
+                className={`${className} ${
+                    collapsible && !expanded ? collapsedClassName : ""
+                }`}
+            >
+                {text}
+            </p>
+            {collapsible && (
+                <button
+                    type="button"
+                    onClick={() => setExpanded((value) => !value)}
+                    aria-expanded={expanded}
+                    className="mt-1 inline-flex min-h-9 cursor-pointer items-center gap-0.5 text-[12.5px] font-medium text-brand-bronze-dark transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                >
+                    {expanded ? "收起" : "展开全文"}
+                    <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none ${
+                            expanded ? "rotate-180" : ""
+                        }`}
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                    />
+                </button>
+            )}
+        </div>
+    );
+}
 
 function firstSentence(text?: string): string {
     if (!text) return "";
@@ -142,21 +185,25 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
 
     return (
         <section aria-label="报告结论摘要">
-            <div className="grid gap-3 md:grid-cols-[1.08fr_1fr_0.92fr]">
-                <div className="flex flex-col rounded-[24px] bg-[#EFEAE2] p-5 md:min-h-[260px] md:p-8">
-                    <p className="flex items-center gap-2.5 text-[16px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
+            <div className="grid gap-2.5 md:grid-cols-[1.08fr_1fr_0.92fr] md:gap-3">
+                <div className="flex flex-col rounded-[22px] bg-[#EFEAE2] p-4 md:min-h-[260px] md:rounded-[24px] md:p-8">
+                    <p className="flex items-center gap-2.5 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-card/75 text-brand-azure">
                             <Sparkles className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         </span>
                         整体底子
                     </p>
-                    <p className="mt-3.5 text-[13px] leading-[1.85] text-brand-charcoal line-clamp-7 md:mt-4 md:text-[14px]">
-                        {overview}
-                    </p>
+                    <div className="mt-3 md:mt-4">
+                        <ExpandableText
+                            text={overview}
+                            className="text-[13.5px] leading-[1.8] text-brand-charcoal md:text-[14px]"
+                            collapsedClassName="line-clamp-7"
+                        />
+                    </div>
                 </div>
 
-                <div className="flex flex-col rounded-[24px] bg-[#F5EFE5] p-5 md:min-h-[260px] md:p-8">
-                    <p className="flex items-center gap-2.5 text-[16px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
+                <div className="flex flex-col rounded-[22px] bg-[#F5EFE5] p-4 md:min-h-[260px] md:rounded-[24px] md:p-8">
+                    <p className="flex items-center gap-2.5 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-card/75 text-brand-warning">
                             <Target className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         </span>
@@ -164,7 +211,7 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
                     </p>
                     {topIssue ? (
                         <>
-                            <p className="mt-3.5 flex flex-wrap items-center gap-2 text-[14px] font-medium leading-[1.6] text-brand-charcoal md:mt-4">
+                            <p className="mt-3 flex flex-wrap items-center gap-2 text-[13.5px] font-medium leading-[1.6] text-brand-charcoal md:mt-4 md:text-[14px]">
                                 {topIssue.title}
                                 <span
                                     className={cn(
@@ -175,29 +222,37 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
                                     {SEVERITY_LABELS[topIssue.severity]}
                                 </span>
                             </p>
-                            <p className="mt-2 text-[13px] leading-[1.85] text-brand-ink-soft line-clamp-5 md:mt-2.5">
-                                {firstSentence(topIssue.observation)}
-                            </p>
+                            <div className="mt-2 md:mt-2.5">
+                                <ExpandableText
+                                    text={firstSentence(topIssue.observation)}
+                                    className="text-[13.5px] leading-[1.8] text-brand-ink-soft"
+                                    collapsedClassName="line-clamp-5"
+                                />
+                            </div>
                         </>
                     ) : (
-                        <p className="mt-3.5 text-[13px] leading-[1.85] text-brand-ink-soft md:mt-4">
+                        <p className="mt-3 text-[13.5px] leading-[1.8] text-brand-ink-soft md:mt-4">
                             本次未发现需要重点关注的问题，保持基础护理即可。
                         </p>
                     )}
                 </div>
 
-                <div className="flex flex-col rounded-[24px] bg-[#E6DBCB] p-5 md:min-h-[260px] md:p-8">
-                    <p className="flex items-center gap-2.5 text-[16px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
+                <div className="flex flex-col rounded-[22px] bg-[#E6DBCB] p-4 md:min-h-[260px] md:rounded-[24px] md:p-8">
+                    <p className="flex items-center gap-2.5 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-card/75 text-brand-bronze-dark">
                             <ListChecks className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         </span>
                         接下来先做
                     </p>
-                    <p className="mt-3.5 text-[13px] leading-[1.85] text-brand-charcoal line-clamp-7 md:mt-4 md:text-[14px]">
-                        {nextStep}
-                    </p>
+                    <div className="mt-3 md:mt-4">
+                        <ExpandableText
+                            text={nextStep}
+                            className="text-[13.5px] leading-[1.8] text-brand-charcoal md:text-[14px]"
+                            collapsedClassName="line-clamp-7"
+                        />
+                    </div>
                     {nextStepProducts.length > 0 && (
-                        <div className="mt-4 grid grid-cols-3 gap-2.5 md:mt-5">
+                        <div className="mt-3.5 grid grid-cols-3 gap-2 md:mt-5 md:gap-2.5">
                             {nextStepProducts.map((product) => (
                                 <SummaryProductThumb
                                     key={product.id}
@@ -211,7 +266,7 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
                         <button
                             type="button"
                             onClick={onViewAllProducts}
-                            className="mt-3 inline-flex w-fit cursor-pointer items-center gap-0.5 self-end rounded-sm text-[12px] font-medium text-brand-bronze-dark transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                            className="mt-2 inline-flex min-h-11 w-fit cursor-pointer items-center gap-0.5 self-end rounded-sm px-1 text-[12.5px] font-medium text-brand-bronze-dark transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                         >
                             {nextStepProducts.length > 0
                                 ? `查看全部 ${totalProducts} 款产品`

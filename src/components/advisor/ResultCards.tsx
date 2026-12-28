@@ -74,7 +74,7 @@ export default function ResultCards({
     return (
         <section className="grid items-center gap-6 lg:grid-cols-[0.9fr_1.8fr] lg:gap-14" aria-label={`${nickname || '用户'}的肤质检测结果`}>
             <div className="max-w-none md:max-w-[280px]">
-                <p className="text-[13px] leading-[1.85] text-brand-charcoal md:text-[14px]">
+                <p className="text-[13.5px] leading-[1.8] text-brand-charcoal md:text-[14px]">
                     {isQuestionnaireOnly
                         ? '基于您的问卷回答，为您梳理肤质类型、关注方向与护理重点。'
                         : '基于面部影像十维检测与您的问卷数据，全方位解析您的肌肤状态。'}
@@ -84,10 +84,10 @@ export default function ResultCards({
                 </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="flex flex-col rounded-[24px] bg-[#F4EFE7] p-5 md:min-h-[160px]">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+                <div className="flex flex-col rounded-[22px] bg-[#F4EFE7] p-4 md:min-h-[160px] md:rounded-[24px] md:p-5">
                     <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">综合评分</p>
-                    <div className="mt-4 flex h-8 items-baseline gap-1 md:mt-6">
+                    <div className="mt-3.5 flex h-8 items-baseline gap-1 md:mt-6">
                         <span className="text-[28px] font-semibold leading-none tabular-nums text-brand-charcoal">
                             {score === undefined ? '—' : <AnimatedNumber value={score} />}
                         </span>
@@ -103,10 +103,10 @@ export default function ResultCards({
                     )}
                 </div>
 
-                <div className="flex flex-col rounded-[24px] bg-[#F4EFE7] p-5 md:min-h-[160px]">
+                <div className="flex flex-col rounded-[22px] bg-[#F4EFE7] p-4 md:min-h-[160px] md:rounded-[24px] md:p-5">
                     <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肌肤年龄</p>
                     <div
-                        className="mt-4 flex h-8 items-baseline gap-1 md:mt-6"
+                        className="mt-3.5 flex h-8 items-baseline gap-1 md:mt-6"
                         title={skinAgeFactors && skinAgeFactors.length > 0 ? `依据：${skinAgeFactors.slice(0, 2).join('、')}` : undefined}
                     >
                         {skinAge !== undefined && (
@@ -132,9 +132,9 @@ export default function ResultCards({
                     )}
                 </div>
 
-                <div className="flex min-h-[120px] flex-col rounded-[24px] bg-[#EAE0D4] p-5 md:min-h-[160px]">
+                <div className="flex min-h-[112px] flex-col rounded-[22px] bg-[#EAE0D4] p-4 md:min-h-[160px] md:rounded-[24px] md:p-5">
                     <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肤质类型</p>
-                    <p className="mt-4 text-[16px] font-semibold leading-[1.45] text-brand-charcoal line-clamp-3 md:mt-6 md:text-[18px]">
+                    <p className="mt-3.5 text-[16px] font-semibold leading-[1.45] text-brand-charcoal line-clamp-3 md:mt-6 md:text-[18px]">
                         {skinTypeLabel ? (
                             skinTypeLabel.includes(" · ") ? (
                                 skinTypeLabel.split(" · ").map((part, index, parts) => (
@@ -151,9 +151,9 @@ export default function ResultCards({
                     </p>
                 </div>
 
-                <div className="flex min-h-[120px] flex-col rounded-[24px] bg-[#E6DBCB] p-5 md:min-h-[160px]">
+                <div className="flex min-h-[112px] flex-col rounded-[22px] bg-[#E6DBCB] p-4 md:min-h-[160px] md:rounded-[24px] md:p-5">
                     <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">主要关注</p>
-                    <p className="mt-4 text-balance text-[16px] font-semibold leading-[1.45] text-brand-charcoal line-clamp-3 md:mt-6 md:text-[18px]">
+                    <p className="mt-3.5 text-balance text-[16px] font-semibold leading-[1.45] text-brand-charcoal line-clamp-3 md:mt-6 md:text-[18px]">
                         {concernsLabel || '暂无重点'}
                     </p>
                 </div>

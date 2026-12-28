@@ -19,12 +19,12 @@ export const REPORT_CARD_SHADOW_CLASS =
  */
 export function ReportPanel({ id, title, children, className }: ReportPanelProps) {
     const isDense = id === "evidence" || id === "routine";
-    const outerSpacing = isDense ? "mt-6 md:mt-10" : "mt-6 md:mt-16";
+    const outerSpacing = isDense ? "mt-5 md:mt-10" : "mt-5 md:mt-16";
     const contentPadding = id === "routine"
         ? "pt-5 md:pt-8 lg:pt-10"
         : id === "evidence"
-            ? "pt-6 md:pt-10 lg:pt-12"
-            : "pt-6 md:pt-20 lg:pt-24";
+            ? "pt-5 md:pt-10 lg:pt-12"
+            : "pt-5 md:pt-20 lg:pt-24";
 
     return (
         <div
@@ -34,7 +34,7 @@ export function ReportPanel({ id, title, children, className }: ReportPanelProps
             className={cn("relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-10", outerSpacing, className)}
         >
             <div className={cn(
-                "relative rounded-[28px] border border-brand-border/45 bg-brand-dialog px-5 pb-7 md:rounded-[48px] md:px-12 md:pb-14 lg:px-12 lg:pb-16",
+                "relative rounded-[24px] border border-brand-border/45 bg-brand-dialog px-4 pb-6 md:rounded-[48px] md:px-12 md:pb-14 lg:px-12 lg:pb-16",
                 REPORT_CARD_SHADOW_CLASS,
                 contentPadding,
             )}>

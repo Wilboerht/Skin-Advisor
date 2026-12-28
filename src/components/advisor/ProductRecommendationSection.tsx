@@ -138,7 +138,7 @@ export function ProductRecommendationSection({
                         >
                             为你甄选的护理组合
                         </h3>
-                        <p className="mt-1.5 text-[12px] font-light leading-[1.7] text-brand-ink-soft">方案中的每一步护理，都为你对应好了具体选择</p>
+                        <p className="mt-1.5 text-[13px] leading-[1.7] text-brand-ink-soft">方案中的每一步护理，都为你对应好了具体选择</p>
                     </div>
                     {!isLoading && processedProducts.length > 0 && (
                         <span className="shrink-0 pb-0.5 text-[12px] font-light tabular-nums text-brand-ink-soft/80">

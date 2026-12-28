@@ -141,11 +141,11 @@ function DimensionDetail({ row }: { row: DimensionRow }) {
         && (typeof row.blackheads === "number" || typeof row.pimples === "number");
     return (
         <div className="text-left">
-            <p className="text-[13px] leading-[1.85] text-brand-charcoal-light">
+            <p className="text-[13.5px] leading-[1.8] text-brand-charcoal-light">
                 {row.details}
             </p>
             {hasSubScores && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-light text-brand-ink-soft">
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-brand-ink-soft">
                     {typeof row.blackheads === "number" && (
                         <span>
                             黑头/闭口控制{" "}
@@ -377,7 +377,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
     const conditions = faceAnalysis?.skinConditions ?? [];
 
     return (
-        <div className="mx-auto w-full max-w-[1060px] space-y-8 md:space-y-12">
+        <div className="mx-auto w-full max-w-[1060px] space-y-6 md:space-y-12">
             <section aria-labelledby="dimension-overview-title">
                 <h3 id="dimension-overview-title" className="text-center text-[18px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]">
                     十维数据总览
@@ -399,7 +399,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                             </div>
 
                             <div>
-                            <div className="relative mx-auto h-[300px] w-full max-w-[420px] md:h-[350px]" role="img" aria-label="十维肌肤评分雷达图">
+                            <div className="relative mx-auto h-[260px] w-full max-w-[420px] md:h-[350px]" role="img" aria-label="十维肌肤评分雷达图">
                                 {mounted ? (
                                     <ResponsiveContainer width="100%" height="100%">
                                         <RadarChart
@@ -433,7 +433,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                     </ResponsiveContainer>
                                 ) : null}
                             </div>
-                            <p className="mt-1 text-center text-[11px] leading-[1.6] text-brand-ink-soft md:hidden">
+                            <p className="mt-1 text-center text-[12px] leading-[1.6] text-brand-ink-soft md:hidden">
                                 点击图中圆点查看维度解读
                             </p>
                             </div>
@@ -498,9 +498,9 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                             aria-controls={isOpen ? detailId : undefined}
                                             className="flex min-h-[48px] w-full cursor-pointer select-none items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-brand-surface-warm/60 active:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-bronze/35"
                                         >
-                                            <span className="min-w-0 truncate text-[13px] text-brand-charcoal">{row.label}</span>
+                                            <span className="min-w-0 truncate text-[13.5px] text-brand-charcoal">{row.label}</span>
                                             <span className="flex shrink-0 items-center gap-2">
-                                                <span className="text-[14px] font-semibold tabular-nums text-brand-charcoal">
+                                                <span className="text-[15px] font-semibold tabular-nums text-brand-charcoal">
                                                     {typeof row.score === "number" ? row.score : "—"}
                                                 </span>
                                                 {band && (
@@ -559,7 +559,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
 
             {regionScores.length > 0 && (
                 <section aria-labelledby="region-score-title">
-                    <h3 id="region-score-title" className="text-[15px] font-medium leading-[1.5] text-brand-primary">区域评分</h3>
+                    <h3 id="region-score-title" className="text-[16px] font-medium leading-[1.5] text-brand-primary">区域评分</h3>
                     <div className="mt-3 rounded-[24px] bg-[#EFEAE2] px-4 py-2 md:px-6 md:py-4">
                         <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2 sm:gap-y-2 lg:grid-cols-3">
                             {regionScores.map((item) => {
@@ -591,20 +591,20 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
 
             {conditions.length > 0 && (
                 <section aria-labelledby="visible-conditions-title">
-                    <h3 id="visible-conditions-title" className="text-[15px] font-medium leading-[1.5] text-brand-primary">可见皮肤表现</h3>
+                    <h3 id="visible-conditions-title" className="text-[16px] font-medium leading-[1.5] text-brand-primary">可见皮肤表现</h3>
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
                         {conditions.map((condition, index) => {
                             const severity = CONDITION_SEVERITY[condition.severity] ?? CONDITION_SEVERITY.mild;
                             return (
-                                <div key={`${condition.condition}-${index}`} className="rounded-[24px] bg-[#F1EEE9] px-5 py-4 md:px-6 md:py-5">
+                                <div key={`${condition.condition}-${index}`} className="rounded-[22px] bg-[#F1EEE9] px-4 py-4 md:rounded-[24px] md:px-6 md:py-5">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <p className="text-[14px] font-medium leading-[1.6] text-brand-charcoal">{condition.condition}</p>
+                                        <p className="text-[15px] font-medium leading-[1.6] text-brand-charcoal">{condition.condition}</p>
                                         <span className={cn("ml-auto rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none", severity.className)}>
                                             {severity.label}
                                         </span>
                                     </div>
                                     {condition.description && (
-                                        <p className="mt-2 text-[13px] leading-[1.85] text-brand-charcoal-light">{condition.description}</p>
+                                        <p className="mt-2 text-[13.5px] leading-[1.8] text-brand-charcoal-light">{condition.description}</p>
                                     )}
                                 </div>
                             );
@@ -615,7 +615,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
 
             {zoneEntries.length > 0 && (
                 <section aria-labelledby="zone-map-title">
-                    <h3 id="zone-map-title" className="text-[15px] font-medium leading-[1.5] text-brand-primary">区域皮肤地图</h3>
+                    <h3 id="zone-map-title" className="text-[16px] font-medium leading-[1.5] text-brand-primary">区域皮肤地图</h3>
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
                         {zoneEntries.map(({ key, label, data, attentionCount }) => (
                             <article key={key} className="rounded-[24px] bg-[#F4EFE7] p-4 md:p-5">
@@ -623,7 +623,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                     <div className="min-w-0">
                                         <h4 className="text-[15px] font-medium leading-[1.5] text-brand-primary">{label}</h4>
                                         {data.condition?.trim() && (
-                                            <p className="mt-1.5 text-[13px] leading-[1.85] text-brand-charcoal-light">
+                                            <p className="mt-1.5 text-[13.5px] leading-[1.8] text-brand-charcoal-light">
                                                 {data.condition}
                                             </p>
                                         )}
@@ -664,7 +664,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                 {data.advice?.trim() && (
                                     <div className="mt-4 border-t border-brand-charcoal/[0.07] pt-3">
                                         <p className="text-[12px] font-medium leading-[1.5] text-brand-bronze-dark">护理建议</p>
-                                        <p className="mt-1 text-[13px] leading-[1.85] text-brand-charcoal">{data.advice}</p>
+                                        <p className="mt-1 text-[13.5px] leading-[1.8] text-brand-charcoal">{data.advice}</p>
                                     </div>
                                 )}
                             </article>

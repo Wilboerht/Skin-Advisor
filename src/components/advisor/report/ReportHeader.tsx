@@ -132,7 +132,7 @@ export function ReportHeader({
                     <button
                         type="button"
                         onClick={onBackToCertificate}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-sm text-sm font-normal text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:absolute md:left-10 md:top-[54px]"
+                        className="-ml-1 inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm px-1 text-sm font-normal text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:absolute md:left-10 md:top-[54px]"
                     >
                         <ChevronLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                         返回测肤证书
@@ -146,6 +146,22 @@ export function ReportHeader({
                             <CalendarDays className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
                             {date}
                         </time>
+                    )}
+                </div>
+
+                {/* 手机端补充报告依据：肤质状态 / 数据来源 / 有效维度覆盖率 */}
+                <div className="mt-1 flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12px] font-light leading-[1.7] text-brand-ink-soft md:hidden">
+                    {skinStateLabel && (
+                        <span className="inline-flex h-[22px] items-center rounded-full bg-brand-selected px-2.5 text-[11px] font-medium leading-none text-brand-charcoal">
+                            {skinStateLabel}
+                        </span>
+                    )}
+                    <span className="whitespace-nowrap">{sourceLabel}</span>
+                    {coverage && (
+                        <>
+                            <span aria-hidden="true" className="text-brand-border">·</span>
+                            <span className="whitespace-nowrap">{coverage}</span>
+                        </>
                     )}
                 </div>
 
@@ -183,8 +199,8 @@ export function ReportHeader({
                 </div>
             </div>
 
-            {/* pageLayer 的顶部 padding 已预留固定顶栏高度，sticky top-0 即贴顶栏下缘 */}
-            <div className="sticky top-0 z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
+            {/* pageLayer 的 padding-top 只决定初始内容位置；sticky 需显式让出固定顶栏与安全区，否则滚动后会滑到顶栏下方被遮挡 */}
+            <div className="sticky top-[calc(var(--result-topbar-h,64px)_+_env(safe-area-inset-top,0px))] z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
                 <div className="mx-auto w-full max-w-[1200px]">
                     <div className="w-full rounded-full border border-brand-border/50 bg-card p-1.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)] md:px-2">
                         <div
@@ -214,7 +230,7 @@ export function ReportHeader({
                                             moveTab(event.key === "ArrowRight" ? 1 : -1);
                                         }}
                                         className={cn(
-                                            "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:h-10 md:flex-1 md:px-4 md:text-[14px]",
+                                            "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:h-10 md:flex-1 md:px-4 md:text-[14px]",
                                             selected
                                                 ? "bg-brand-selected text-brand-charcoal"
                                                 : "text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal",
