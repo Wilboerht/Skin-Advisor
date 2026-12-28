@@ -6,6 +6,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { AdvisorQr } from "@/components/website/AdvisorQr";
+import { REPORT_CARD_SHADOW_CLASS } from "./report/ReportPanel";
 import {
     ADVISOR_MEMBER_LEVELS,
     LEVEL_LABELS,
@@ -158,10 +159,11 @@ export function AdvisorServiceSection({
                             )}
                         </div>
                         {embedded ? (
-                            <div className="w-full max-w-[260px] shrink-0 rounded-[24px] border border-brand-border/60 bg-card p-3 md:w-[300px] md:p-3.5">
+                            <div className={cn("w-[264px] max-w-full shrink-0 rounded-[24px] border border-brand-border/50 bg-card p-3.5", REPORT_CARD_SHADOW_CLASS)}>
                                 <AdvisorQr
                                     variant={hasAccess ? "placeholder" : "locked"}
                                     caption=""
+                                    size={234}
                                 />
                             </div>
                         ) : (
