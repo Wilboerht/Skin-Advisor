@@ -1009,9 +1009,9 @@ export function DiaryPanel({
           测肤记录
         </h3>
         {testsLoaded && tests.length > 0 && (
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             {testsTotal > 0 && (
-              <span className="text-[11.5px] font-light tabular-nums text-brand-ink-soft/75">
+              <span className="text-[11px] font-light tabular-nums tracking-[0.02em] text-brand-ink-soft/70">
                 共 {testsTotal} 次
               </span>
             )}

@@ -276,13 +276,13 @@ export function DiaryTimeline({
               </div>
 
               {/* 右侧事件列：测肤记录用卡片承载；混合时间线保持细竖线串联 */}
-              <div
-                className={
-                  testsOnly
-                    ? "relative min-w-0 flex-1 space-y-2.5 pb-5"
-                    : "relative flex-1 border-l border-brand-charcoal/[0.14] pl-5 pb-6 space-y-4"
-                }
-              >
+                <div
+                  className={
+                    testsOnly
+                      ? "relative min-w-0 flex-1 space-y-2 pb-4"
+                      : "relative flex-1 border-l border-brand-charcoal/[0.14] pl-5 pb-6 space-y-4"
+                  }
+                >
                 {/* 今日打卡引导：今天没有任何事件时展示完整引导盒；有测肤等事件但无日记时补一条打卡入口 */}
                 {!testsOnly && isToday && !visibleEvents.some((e) => e.kind === "diary") && (
                   visibleEvents.length === 0 ? (
@@ -511,47 +511,46 @@ export function DiaryTimeline({
                       <Link
                         key={`t-${ev.test.sessionId}-${i}`}
                         href={`/reports/${ev.test.sessionId}?skipCover=1`}
-                        className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-[20px] bg-brand-surface-warm/65 px-4 py-3.5 transition-colors hover:bg-brand-surface-warm"
+                        className={`group flex items-center gap-3 rounded-[18px] px-3.5 py-3 transition-[background-color,transform] duration-200 active:scale-[0.995] ${
+                          isToday
+                            ? "bg-brand-surface-warm/80 hover:bg-brand-surface-warm"
+                            : "bg-brand-surface-warm/55 hover:bg-brand-surface-warm/80"
+                        }`}
                       >
                         <span
-                          aria-hidden="true"
-                          className="absolute inset-y-3.5 left-0 w-[3px] rounded-r-full"
-                          style={{ backgroundColor: accent ?? "var(--color-brand-border)" }}
-                        />
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${accent ? "" : scoreTone}`}
-                            style={
-                              accent
-                                ? {
-                                    backgroundColor: `color-mix(in srgb, ${accent} 20%, #FBF8F1)`,
-                                    color: `color-mix(in srgb, ${accent} 34%, #173E55)`,
-                                  }
-                                : undefined
-                            }
-                          >
-                            <ScanFace className="h-4 w-4" strokeWidth={1.7} />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13px] font-normal leading-[1.45] text-brand-charcoal">
-                              {skinType || "肌肤分析"}
-                            </p>
-                            <p className="mt-0.5 text-[11.5px] font-light tabular-nums text-brand-ink-soft">
-                              {testTime}
-                            </p>
-                          </div>
-                          {hasScore && (
-                            <p className="flex shrink-0 items-baseline gap-0.5">
-                              <span className="text-[22px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
-                                {score}
-                              </span>
-                              <span className="text-[11px] font-light text-brand-ink-soft">分</span>
-                            </p>
-                          )}
-                          <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
-                            <ChevronRight className="size-3.5" strokeWidth={1.8} />
-                          </span>
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] ${accent ? "" : scoreTone}`}
+                          style={
+                            accent
+                              ? {
+                                  backgroundColor: `color-mix(in srgb, ${accent} 18%, #FBF8F1)`,
+                                  color: `color-mix(in srgb, ${accent} 34%, #173E55)`,
+                                }
+                              : undefined
+                          }
+                        >
+                          <ScanFace className="h-4 w-4" strokeWidth={1.7} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[14px] font-normal leading-[1.35] text-brand-charcoal">
+                            {skinType || "肌肤分析"}
+                          </p>
+                          <p className="mt-1 text-[11.5px] font-light tabular-nums leading-none text-brand-ink-soft/80">
+                            {testTime}
+                          </p>
                         </div>
+                        {hasScore && (
+                          <p className="flex shrink-0 items-baseline gap-0.5">
+                            <span className="text-[23px] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                              {score}
+                            </span>
+                            <span className="text-[11px] font-light text-brand-ink-soft">分</span>
+                          </p>
+                        )}
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-brand-ink-soft/45 transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:text-brand-charcoal/70"
+                          strokeWidth={1.7}
+                        />
                       </Link>
                     );
                   }

@@ -16,6 +16,8 @@ import sharp from "sharp";
 const CERT_WIDTH = 1440;
 const CERT_HEIGHT = 1920;
 const TEXT_COLOR = "#173E55";
+/** 与证书模板中写字板及辅助文案（综合评分 / SKIN SCORE / 击败了全国 / 的用户）保持一致的逆时针倾斜角 */
+const CERT_CLIPBOARD_ROTATION_DEG = -6.5;
 const POSTER_FONT_DIR = path.join("public", "fonts", "poster");
 const REGULAR_FONT_FILE = "SourceHanSansCN-Regular.otf";
 const BOLD_DIGITS_FONT_FILE = "SourceHanSansCN-Bold-Digits.otf";
@@ -95,6 +97,8 @@ interface PosterTextSpec {
     anchor?: "start" | "middle";
     opacity?: number;
     kind: PosterTextKind;
+    /** 旋转角度（sharp 约定：负值为逆时针）；围绕文字外接框中心旋转并保持中心位置不变 */
+    rotation?: number;
 }
 
 interface RenderedTextLayer {
@@ -150,7 +154,22 @@ async function renderTextLayer(spec: PosterTextSpec): Promise<RenderedTextLayer>
         : Math.round(spec.size * 0.875);
     const top = Math.round(spec.baselineY - baselineOffset);
 
-    return { input, left, top };
+    const rotation = spec.rotation ?? 0;
+    if (rotation === 0) {
+        return { input, left, top };
+    }
+
+    const { data: rotatedBuffer, info: rotatedInfo } = await sharp(input)
+        .rotate(rotation, { background: { r: 0, g: 0, b: 0, alpha: 0 } })
+        .png()
+        .toBuffer({ resolveWithObject: true });
+    const centerX = left + info.width / 2;
+    const centerY = top + info.height / 2;
+    return {
+        input: rotatedBuffer,
+        left: Math.round(centerX - rotatedInfo.width / 2),
+        top: Math.round(centerY - rotatedInfo.height / 2),
+    };
 }
 
 function buildTextSpecs(input: ReportPosterInput): PosterTextSpec[] {
@@ -181,7 +200,15 @@ function buildTextSpecs(input: ReportPosterInput): PosterTextSpec[] {
     const scoreText = typeof input.score === "number" && Number.isFinite(input.score)
         ? String(Math.round(input.score))
         : "—";
-    specs.push({ text: scoreText, x: 282, baselineY: 1305, size: 154, anchor: "middle", kind: "digits" });
+    specs.push({
+        text: scoreText,
+        x: 282,
+        baselineY: 1305,
+        size: 154,
+        anchor: "middle",
+        kind: "digits",
+        rotation: CERT_CLIPBOARD_ROTATION_DEG,
+    });
 
     if (typeof input.percentile === "number" && Number.isFinite(input.percentile)) {
         const percentile = Math.round(input.percentile);
@@ -192,9 +219,18 @@ function buildTextSpecs(input: ReportPosterInput): PosterTextSpec[] {
             size: percentile >= 100 ? 66 : 78,
             anchor: "middle",
             kind: "digits",
+            rotation: CERT_CLIPBOARD_ROTATION_DEG,
         });
     } else {
-        specs.push({ text: "—", x: 557, baselineY: 1170, size: 78, anchor: "middle", kind: "digits" });
+        specs.push({
+            text: "—",
+            x: 557,
+            baselineY: 1170,
+            size: 78,
+            anchor: "middle",
+            kind: "digits",
+            rotation: CERT_CLIPBOARD_ROTATION_DEG,
+        });
     }
 
     return specs;
