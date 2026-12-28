@@ -24,10 +24,10 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
         <li className="flex gap-3">
             <span
                 className={cn(
-                    "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-white/80 text-[12px] font-semibold tabular-nums",
+                    "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold tabular-nums",
                     isNight
-                        ? "border-brand-azure/25 text-brand-ink-soft"
-                        : "border-brand-bronze/20 text-brand-bronze-dark",
+                        ? "bg-brand-azure/10 text-brand-ink-soft"
+                        : "bg-brand-surface-warm/75 text-brand-bronze-dark",
                 )}
             >
                 {index + 1}
@@ -119,11 +119,9 @@ export function RoutineTab({
 
     return (
         <div className="mx-auto w-full max-w-[1040px]">
-            <div className="mb-6 flex items-start gap-2.5 rounded-[16px] border border-brand-border/45 bg-brand-surface-warm/45 px-4 py-3">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card/80 text-brand-bronze-dark/85">
-                    <Info className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
-                </span>
-                <p className="min-w-0 text-[13px] leading-[1.75] tracking-[0.01em] text-brand-ink-soft">
+            <div className="mb-5 flex items-start gap-2 px-1">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
+                <p className="min-w-0 text-[12.5px] leading-[1.7] tracking-[0.01em] text-brand-ink-soft">
                     根据你的肤质派系与推荐产品定制；问题卡中的护理方案是针对性补充，
                     <span className="font-medium text-brand-charcoal-light">实际执行顺序以这里为准</span>。
                 </p>
@@ -131,32 +129,30 @@ export function RoutineTab({
             <div className="space-y-6 md:space-y-8">
             {plan ? (
                 <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-                    <section className="rounded-[22px] border border-brand-bronze/15 bg-brand-surface-warm/60 p-4 md:rounded-[24px] md:p-5">
-                        <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-bronze/15 pb-3.5">
-                            <p className="flex items-center gap-2.5 text-[16px] font-semibold leading-[1.5] text-brand-primary">
-                                <span className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-brand-bronze/15 bg-white/75 text-brand-bronze-dark">
+                    <section className="rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5">
+                        <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-border/45 pb-3">
+                            <p className="flex items-center gap-2 text-[15px] font-semibold leading-[1.5] text-brand-primary md:text-[16px]">
+                                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-brand-surface-warm/75 text-brand-bronze-dark">
                                     <Sun className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                                 </span>
                                 晨间
                             </p>
-                            <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-white/80 bg-white/60 px-2.5 text-[12px] text-brand-ink-soft">
-                                <span className="font-semibold tabular-nums text-brand-charcoal">{plan.morning.length}</span>
-                                步
+                            <span className="shrink-0 text-[12px] text-brand-ink-soft">
+                                <span className="font-semibold tabular-nums text-brand-charcoal">{plan.morning.length}</span> 步
                             </span>
                         </div>
                         <StepList steps={plan.morning} tone="morning" />
                     </section>
-                    <section className="rounded-[22px] border border-brand-azure/15 bg-brand-azure/[0.055] p-4 md:rounded-[24px] md:p-5">
-                        <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-azure/15 pb-3.5">
-                            <p className="flex items-center gap-2.5 text-[16px] font-semibold leading-[1.5] text-brand-primary">
-                                <span className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-brand-azure/15 bg-white/75 text-brand-azure">
+                    <section className="rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5">
+                        <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-border/45 pb-3">
+                            <p className="flex items-center gap-2 text-[15px] font-semibold leading-[1.5] text-brand-primary md:text-[16px]">
+                                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-brand-azure/10 text-brand-azure">
                                     <Moon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                                 </span>
                                 夜间
                             </p>
-                            <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-white/80 bg-white/60 px-2.5 text-[12px] text-brand-ink-soft">
-                                <span className="font-semibold tabular-nums text-brand-charcoal">{plan.night.length}</span>
-                                步
+                            <span className="shrink-0 text-[12px] text-brand-ink-soft">
+                                <span className="font-semibold tabular-nums text-brand-charcoal">{plan.night.length}</span> 步
                             </span>
                         </div>
                         <StepList steps={plan.night} tone="night" />
@@ -165,7 +161,7 @@ export function RoutineTab({
             ) : (
                 <div className="space-y-3">
                     {fallbackPlans.map((issue, index) => (
-                        <div key={`${issue.title}-${index}`} className="rounded-[22px] border border-brand-border/45 bg-brand-surface-warm/55 p-4 md:rounded-[24px] md:p-6">
+                        <div key={`${issue.title}-${index}`} className="rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-6">
                             <p className="text-[15px] font-medium leading-[1.6] text-brand-charcoal">{issue.title}</p>
                             <p className="mt-2 text-[13.5px] leading-[1.8] text-brand-charcoal-light">{issue.skincarePlan}</p>
                         </div>
@@ -174,7 +170,7 @@ export function RoutineTab({
             )}
 
             {(routineNote || formulaItems.length > 0) && (
-                <section className="rounded-[20px] border border-brand-border/45 bg-brand-surface-warm/40 p-4 md:rounded-[24px] md:p-5">
+                <section className="rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5">
                     {routineNote && (
                         <div className="flex items-start gap-2.5">
                             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark" strokeWidth={1.8} aria-hidden="true" />

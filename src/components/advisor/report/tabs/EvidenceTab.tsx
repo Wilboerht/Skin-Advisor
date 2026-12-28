@@ -393,7 +393,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
     return (
         <div className="mx-auto w-full max-w-[1060px] space-y-6 md:space-y-12">
             <section aria-labelledby="dimension-overview-title">
-                <h3 id="dimension-overview-title" className="text-center text-[18px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]">
+                <h3 id="dimension-overview-title" className="text-left text-[16px] font-medium leading-[1.5] text-brand-primary md:text-center md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">
                     十维数据总览
                 </h3>
                 {faceAnalysis?.dimensions ? (
@@ -492,7 +492,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                             )}
                         </AnimatePresence>
 
-                        <div className="mt-4 overflow-hidden rounded-[24px] bg-[#F4EFE7] md:hidden">
+                        <div className="mt-4 overflow-hidden rounded-[20px] border border-brand-border/50 bg-card md:hidden">
                             {dimensionRows.map((row) => {
                                 const band = getScoreBand(row.score);
                                 const isOpen = expandedKey === row.key;
@@ -503,7 +503,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                         id={`dimension-mobile-row-${row.key}`}
                                         className={cn(
                                             "scroll-mt-28 border-b border-brand-border/45 transition-colors duration-200 last:border-b-0 motion-reduce:transition-none",
-                                            isOpen && "bg-[#EFE8DD]",
+                                            isOpen && "bg-brand-surface-warm/60",
                                         )}
                                     >
                                         <button
@@ -575,7 +575,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
             {regionScores.length > 0 && (
                 <section aria-labelledby="region-score-title">
                     <h3 id="region-score-title" className="text-[16px] font-medium leading-[1.5] text-brand-primary">区域评分</h3>
-                    <div className="mt-3 rounded-[24px] bg-[#EFEAE2] px-4 py-2 md:px-6 md:py-4">
+                    <div className="mt-3 rounded-[20px] border border-brand-border/50 bg-card px-4 py-2 md:rounded-[24px] md:border-0 md:bg-[#EFEAE2] md:px-6 md:py-4">
                         <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2 sm:gap-y-2 lg:grid-cols-3">
                             {regionScores.map((item) => {
                                 const band = getScoreBand(item.score ?? undefined);
@@ -611,7 +611,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                         {conditions.map((condition, index) => {
                             const severity = CONDITION_SEVERITY[condition.severity] ?? CONDITION_SEVERITY.mild;
                             return (
-                                <div key={`${condition.condition}-${index}`} className="rounded-[22px] bg-[#F1EEE9] px-4 py-4 md:rounded-[24px] md:px-6 md:py-5">
+                                <div key={`${condition.condition}-${index}`} className="rounded-[20px] border border-brand-border/45 bg-card px-4 py-4 md:rounded-[24px] md:border-0 md:bg-[#F1EEE9] md:px-6 md:py-5">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <p className="text-[15px] font-medium leading-[1.6] text-brand-charcoal">{condition.condition}</p>
                                         <span className={cn("ml-auto rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none", severity.className)}>
@@ -633,7 +633,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                     <h3 id="zone-map-title" className="text-[16px] font-medium leading-[1.5] text-brand-primary">区域皮肤地图</h3>
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
                         {zoneEntries.map(({ key, label, data, attentionCount }) => (
-                            <article key={key} className="rounded-[24px] bg-[#F4EFE7] p-4 md:p-5">
+                            <article key={key} className="rounded-[20px] border border-brand-border/45 bg-card p-4 md:rounded-[24px] md:border-0 md:bg-[#F4EFE7] md:p-5">
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <h4 className="text-[15px] font-medium leading-[1.5] text-brand-primary">{label}</h4>
@@ -658,7 +658,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                                 "flex items-baseline justify-between gap-2 rounded-[14px] px-3 py-2.5",
                                                 tile.attention
                                                     ? "bg-brand-warning/10 ring-1 ring-inset ring-brand-warning/25"
-                                                    : "bg-brand-header/80",
+                                                    : "bg-brand-surface-warm/55",
                                             )}
                                         >
                                             <span className={cn(

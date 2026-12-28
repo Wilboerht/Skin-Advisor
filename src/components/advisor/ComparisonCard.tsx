@@ -31,12 +31,6 @@ interface TrendMetric {
     textValue?: string | null;
 }
 
-const TREND_CARD_TONES = [
-    "bg-[#F7F2EA]",
-    "bg-[#F2ECE2]",
-    "bg-[#ECE4D7]",
-] as const;
-
 function formatDate(iso?: string | null): string | null {
     if (!iso) return null;
     const d = new Date(iso);
@@ -61,7 +55,7 @@ function DeltaFigure({ previous, current, unit, goodWhenNegative = false }: {
     goodWhenNegative?: boolean;
 }) {
     const chipClass =
-        "inline-flex h-7 min-w-[56px] shrink-0 items-center justify-center gap-0.5 rounded-full bg-card/80 px-2.5 text-[12px] font-medium leading-none tabular-nums";
+        "inline-flex min-w-[56px] shrink-0 items-center justify-end gap-0.5 text-[12px] font-medium leading-none tabular-nums";
     if (typeof previous !== "number" || typeof current !== "number") {
         return <span className={cn(chipClass, "text-brand-ink-soft/70")}>—</span>;
     }
@@ -187,25 +181,20 @@ export default function ComparisonCard({
             </p>
 
             <div className="mt-3.5 grid gap-2.5 sm:grid-cols-3 md:gap-4">
-                {metrics.map((metric, index) => {
+                {metrics.map((metric) => {
                     const Icon = metric.icon;
                     return (
                         <div
                             key={metric.label}
-                            className={cn(
-                                "flex flex-col rounded-[24px] p-4 md:p-5",
-                                TREND_CARD_TONES[index % TREND_CARD_TONES.length],
-                            )}
+                            className="flex flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5"
                         >
                             <div className="flex items-center justify-between gap-3">
-                                <div className="flex min-w-0 items-center gap-2">
-                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-card/75 text-brand-bronze-dark">
-                                        <Icon className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
-                                    </span>
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                    <Icon className="h-4 w-4 shrink-0 text-brand-bronze-dark/85" strokeWidth={1.7} aria-hidden="true" />
                                     <p className="truncate text-[14px] font-medium leading-[1.5] text-brand-charcoal">{metric.label}</p>
                                 </div>
                                 {metric.textValue != null ? (
-                                    <span className="inline-flex h-7 max-w-[52%] shrink-0 items-center truncate rounded-full bg-card/80 px-3 text-[12px] font-medium leading-none text-brand-charcoal">
+                                    <span className="inline-flex h-7 max-w-[52%] shrink-0 items-center truncate text-[12px] font-medium leading-none text-brand-charcoal">
                                         {metric.textValue}
                                     </span>
                                 ) : (

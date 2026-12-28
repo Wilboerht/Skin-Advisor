@@ -18,20 +18,13 @@ export const REPORT_CARD_SHADOW_CLASS =
  * 报告内容面板：设计稿的“文件夹页签 + 大圆角浅色卡片”。
  */
 export function ReportPanel({ id, title, children, className }: ReportPanelProps) {
-    const isConclusion = id === "conclusion";
     const isDense = id === "evidence" || id === "routine";
-    const outerSpacing = isConclusion
-        ? "mt-4 md:mt-16"
-        : isDense
-            ? "mt-5 md:mt-10"
-            : "mt-5 md:mt-16";
-    const contentPadding = isConclusion
-        ? "pt-0 md:pt-20 lg:pt-24"
-        : id === "routine"
-            ? "pt-5 md:pt-8 lg:pt-10"
-            : id === "evidence"
-                ? "pt-5 md:pt-10 lg:pt-12"
-                : "pt-5 md:pt-20 lg:pt-24";
+    const outerSpacing = isDense ? "mt-4 md:mt-10" : "mt-4 md:mt-16";
+    const contentPadding = id === "routine"
+        ? "pt-0 md:pt-8 lg:pt-10"
+        : id === "evidence"
+            ? "pt-0 md:pt-10 lg:pt-12"
+            : "pt-0 md:pt-20 lg:pt-24";
 
     return (
         <div
@@ -39,8 +32,8 @@ export function ReportPanel({ id, title, children, className }: ReportPanelProps
         >
             <div className={cn(
                 "relative rounded-[24px] border border-brand-border/45 bg-brand-dialog px-4 pb-6 md:rounded-[48px] md:px-12 md:pb-14 lg:px-12 lg:pb-16",
-                // 结论页手机端去掉外层“文件夹面板”，让评分卡/结论卡直接落在画布上，避免卡片套卡片并释放左右宽度
-                isConclusion && "max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none",
+                // 手机端全部页签去掉外层“文件夹面板”，内容卡片直接落在画布上，避免卡片套卡片和重复边框
+                "max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none",
                 REPORT_CARD_SHADOW_CLASS,
                 contentPadding,
             )}>

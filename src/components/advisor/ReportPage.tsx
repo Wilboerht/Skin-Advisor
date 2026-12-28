@@ -289,7 +289,7 @@ export default function ReportPage({
 
             {/* 整份报告准确度反馈只在「结论与评分」页展示，避免在其他分区重复出现 */}
             {activeTab === "conclusion" && (
-                <div className="mt-6 w-full bg-[#E9EEF4]">
+                <div className="mt-6 w-full bg-brand-canvas">
                     <div className="mx-auto flex min-h-[52px] w-full max-w-[1200px] items-center px-4 py-3 sm:px-6 md:px-10">
                         <ReportFeedback sessionId={sessionId} compact />
                     </div>
