@@ -175,26 +175,28 @@ export function ReportHeader({
     return (
         <>
             <div className="relative mx-auto flex w-full max-w-[1200px] flex-col items-center px-4 pt-4 sm:px-6 md:px-10 md:pt-14">
-                <div className="flex w-full items-center justify-between gap-3">
-                    <button
-                        type="button"
-                        onClick={onBackToCertificate}
-                        className="-ml-1 inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm px-1 text-sm font-normal text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:absolute md:left-10 md:top-[54px]"
-                    >
-                        <ChevronLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
-                        返回测肤证书
-                    </button>
-                    {date && (
-                        <time
-                            dateTime={analyzedAt ?? undefined}
-                            aria-label={`测肤日期 ${date}`}
-                            className="inline-flex shrink-0 items-center gap-1 text-[12px] font-light leading-none tabular-nums tracking-[0.02em] text-brand-ink-soft md:hidden"
+                {activeTab === "conclusion" && (
+                    <div className="flex w-full items-center justify-between gap-3">
+                        <button
+                            type="button"
+                            onClick={onBackToCertificate}
+                            className="-ml-1 inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm px-1 text-sm font-normal text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:absolute md:left-10 md:top-[54px]"
                         >
-                            <CalendarDays className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
-                            {date}
-                        </time>
-                    )}
-                </div>
+                            <ChevronLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                            返回测肤证书
+                        </button>
+                        {date && (
+                            <time
+                                dateTime={analyzedAt ?? undefined}
+                                aria-label={`测肤日期 ${date}`}
+                                className="inline-flex shrink-0 items-center gap-1 text-[12px] font-light leading-none tabular-nums tracking-[0.02em] text-brand-ink-soft md:hidden"
+                            >
+                                <CalendarDays className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                                {date}
+                            </time>
+                        )}
+                    </div>
+                )}
 
                 <div className="mt-0 hidden w-full flex-col items-center md:mt-0 md:flex">
                     <h1 className="flex flex-wrap items-center justify-center text-center text-[18px] font-medium leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[20px]">
@@ -234,19 +236,17 @@ export function ReportHeader({
             <div
                 ref={stickyRef}
                 className={cn(
-                    "sticky top-0 z-30 mt-2 w-full py-2 transition-[padding,background-color,box-shadow] duration-200 motion-reduce:transition-none md:mt-12",
+                    "relative sticky top-0 z-30 mt-2 w-full py-2 transition-[padding,background-color] duration-200 motion-reduce:transition-none md:mt-12",
                     isStuck
-                        ? "bg-brand-canvas/92 py-1.5 shadow-[0_10px_22px_-20px_rgba(23,62,85,0.5)] backdrop-blur-md"
+                        ? "bg-brand-canvas/95 py-1.5 backdrop-blur-md after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-brand-border/45"
                         : "bg-brand-canvas",
                 )}
             >
                 <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-10">
                     <div
                         className={cn(
-                            "w-full rounded-full border border-brand-border/50 bg-card transition-[padding,box-shadow] duration-200 motion-reduce:transition-none md:px-2",
-                            isStuck
-                                ? "p-1 shadow-[0_2px_8px_-4px_rgba(23,62,85,0.16)]"
-                                : "p-1.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)]",
+                            "w-full rounded-full border border-brand-border/50 bg-card transition-[padding] duration-200 motion-reduce:transition-none md:px-2",
+                            isStuck ? "p-1" : "p-1.5",
                         )}
                     >
                         <div
@@ -289,14 +289,14 @@ export function ReportHeader({
                                             moveTab(event.key === "ArrowRight" ? 1 : -1);
                                         }}
                                         className={cn(
-                                            "inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-full font-medium transition-[color,background-color,height] duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:flex-1 md:px-4 md:text-[14px]",
+                                            "inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-full font-normal transition-[color,background-color,height] duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:flex-1 md:px-4 md:text-[14px]",
                                             isStuck ? "h-10 md:h-9" : "h-11 md:h-10",
                                             fitTabs
                                                 ? "min-w-0 px-1.5 text-[12.5px] sm:text-[13px]"
                                                 : "shrink-0 px-4 text-[13px]",
                                             selected
-                                                ? "bg-brand-selected text-brand-charcoal shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_2px_rgba(23,62,85,0.08)]"
-                                                : "text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal",
+                                                ? "bg-brand-selected font-medium text-brand-charcoal"
+                                                : "text-brand-ink-soft hover:bg-brand-surface-warm/60 hover:text-brand-charcoal",
                                         )}
                                     >
                                         <span className="md:hidden">{tab.shortLabel ?? tab.label}</span>

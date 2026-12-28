@@ -18,23 +18,28 @@ export const REPORT_CARD_SHADOW_CLASS =
  * 报告内容面板：设计稿的“文件夹页签 + 大圆角浅色卡片”。
  */
 export function ReportPanel({ id, title, children, className }: ReportPanelProps) {
-    const isDense = id === "evidence" || id === "routine";
+    // 检测数据页所有断点都直接铺在画布上，内容宽度与上方页签栏完全对齐
+    if (id === "evidence") {
+        return (
+            <div className={cn("relative mx-auto mt-4 w-full max-w-[1200px] px-4 sm:px-6 md:mt-6 md:px-10", className)}>
+                {children}
+            </div>
+        );
+    }
+
+    const isDense = id === "routine";
     const outerSpacing = isDense ? "mt-4 md:mt-10" : "mt-4 md:mt-16";
     const contentPadding = id === "routine"
         ? "pt-0 md:pt-8 lg:pt-10"
-        : id === "evidence"
-            ? "pt-0 md:pt-10 lg:pt-12"
-            : "pt-0 md:pt-20 lg:pt-24";
+        : "pt-0 md:pt-20 lg:pt-24";
 
     return (
         <div
             className={cn("relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-10", outerSpacing, className)}
         >
             <div className={cn(
-                "relative rounded-[24px] border border-brand-border/45 bg-brand-dialog px-4 pb-6 md:rounded-[48px] md:px-12 md:pb-14 lg:px-12 lg:pb-16",
-                // 手机端全部页签去掉外层“文件夹面板”，内容卡片直接落在画布上，避免卡片套卡片和重复边框
-                "max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none",
-                REPORT_CARD_SHADOW_CLASS,
+                // 手机端不使用外层文件夹面板，也不添加任何基础内边距，内容宽度与页签栏完全一致
+                "relative md:rounded-[48px] md:border md:border-brand-border/45 md:bg-brand-dialog md:px-12 md:pb-14 md:shadow-[0_1px_2px_rgba(23,62,85,0.04),0_12px_28px_-24px_rgba(23,62,85,0.28)] lg:px-12 lg:pb-16",
                 contentPadding,
             )}>
                 <div className="absolute left-10 top-0 hidden -translate-y-1/2 rounded-t-[20px] bg-brand-dialog px-9 py-3.5 text-[22px] font-semibold tracking-[0.02em] text-brand-primary md:block">
