@@ -103,7 +103,7 @@ function ExpandableText({
                     type="button"
                     onClick={() => setExpanded((value) => !value)}
                     aria-expanded={expanded}
-                    className="mt-1 inline-flex min-h-10 cursor-pointer items-center gap-0.5 text-[12.5px] font-medium text-brand-bronze-dark transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                    className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-0.5 text-[12.5px] font-medium text-brand-bronze-dark transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                 >
                     {expanded ? "收起" : "展开全文"}
                     <ChevronDown

@@ -95,7 +95,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
     };
 
     return (
-        <div className="mx-auto w-full max-w-[1060px] space-y-6 md:space-y-10">
+        <div className="w-full space-y-6 md:space-y-10">
             {issues.length > 0 && (
                 <section
                     aria-label="问题诊断列表"

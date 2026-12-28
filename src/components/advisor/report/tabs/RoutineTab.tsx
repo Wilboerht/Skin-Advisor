@@ -66,7 +66,7 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                                 onClick={() => setUsageExpanded((prev) => !prev)}
                                 aria-expanded={usageExpanded}
                                 className={cn(
-                                    "mt-1 inline-flex min-h-10 cursor-pointer items-center gap-0.5 text-[12px] font-medium transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                                    "mt-1 inline-flex min-h-11 cursor-pointer items-center gap-0.5 text-[12px] font-medium transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                                     isNight ? "text-brand-ink-soft" : "text-brand-bronze-dark",
                                 )}
                             >
@@ -118,8 +118,8 @@ export function RoutineTab({
     ].filter((item): item is { label: string; value: string } => item !== null);
 
     return (
-        <div className="mx-auto w-full max-w-[1040px]">
-            <div className="mb-5 flex items-start gap-2 px-1">
+        <div className="w-full">
+            <div className="mb-5 flex items-start gap-2">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
                 <p className="min-w-0 text-[12.5px] leading-[1.7] tracking-[0.01em] text-brand-ink-soft">
                     根据你的肤质派系与推荐产品定制；问题卡中的护理方案是针对性补充，

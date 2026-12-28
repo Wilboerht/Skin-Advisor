@@ -258,7 +258,7 @@ function ReportProductCard({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05, duration: reduceMotion ? 0 : 0.3 }}
             onClick={openDetail}
-            className="flex h-full min-w-0 cursor-pointer flex-col rounded-[20px] border border-brand-border/50 bg-card p-3.5 transition-colors active:bg-brand-surface-warm sm:active:bg-transparent md:rounded-[24px] md:bg-brand-surface-warm/65 md:p-5"
+            className="flex h-full min-w-0 cursor-pointer flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 transition-colors active:bg-brand-surface-warm sm:active:bg-transparent md:rounded-[24px] md:bg-brand-surface-warm/65 md:p-5"
         >
             <button
                 type="button"

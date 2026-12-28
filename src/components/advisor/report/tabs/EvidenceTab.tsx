@@ -391,7 +391,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
     const conditions = faceAnalysis?.skinConditions ?? [];
 
     return (
-        <div className="mx-auto w-full max-w-[1060px] space-y-6 md:space-y-12">
+        <div className="w-full space-y-6 md:space-y-12">
             <section aria-labelledby="dimension-overview-title">
                 <h3 id="dimension-overview-title" className="text-left text-[16px] font-medium leading-[1.5] text-brand-primary md:text-center md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">
                     十维数据总览

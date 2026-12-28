@@ -106,7 +106,7 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                             </span>
                         )}
                     </div>
-                    <div className="flex items-center gap-0.5 rounded-full bg-card/55 p-1">
+                    <div className="flex items-center gap-0.5 rounded-full bg-brand-selected/50 p-1">
                         {([
                             { value: "accurate", label: "准确" },
                             { value: "inaccurate", label: "不准确" },
@@ -120,10 +120,10 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                                     disabled={pending !== null}
                                     onClick={() => submit(option.value)}
                                     aria-pressed={selected}
-                                    className={`inline-flex h-8 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[12.5px] leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:cursor-wait disabled:opacity-60 ${
+                                    className={`inline-flex h-10 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[12.5px] leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:cursor-wait disabled:opacity-60 ${
                                         selected
-                                            ? "bg-card font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.06)]"
-                                            : "font-normal text-muted-foreground hover:bg-card/60 hover:text-brand-charcoal"
+                                            ? "bg-card font-medium text-brand-charcoal"
+                                            : "font-normal text-brand-ink-soft hover:bg-card/60 hover:text-brand-charcoal"
                                     }`}
                                 >
                                     {pending === option.value && <Spinner size="xs" />}
