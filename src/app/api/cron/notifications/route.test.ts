@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { GET } from "./route";
 import { processNotificationTasks, getNotificationBacklogStats } from "@/lib/notifications";
 import { sendAlert } from "@/lib/alerting";
+import { scheduleSeasonChangeCampaign } from "@/lib/season-change";
 
 vi.mock("@/lib/notifications", () => ({
     processNotificationTasks: vi.fn(),
@@ -10,6 +11,7 @@ vi.mock("@/lib/notifications", () => ({
 }));
 vi.mock("@/lib/alerting", () => ({ sendAlert: vi.fn() }));
 vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn() } }));
+vi.mock("@/lib/season-change", () => ({ scheduleSeasonChangeCampaign: vi.fn() }));
 vi.mock("@/lib/notification-reconciliation", () => ({
     reconcileWithErrorLogging: vi.fn().mockResolvedValue({
         checked: 0,
@@ -24,6 +26,7 @@ vi.mock("@/lib/notification-reconciliation", () => ({
 const worker = vi.mocked(processNotificationTasks);
 const backlog = vi.mocked(getNotificationBacklogStats);
 const alert = vi.mocked(sendAlert);
+const seasonChange = vi.mocked(scheduleSeasonChangeCampaign);
 const stats = { scanned: 1, claimed: 1, accepted: 1, retrying: 0, dead: 0, cancelled: 0, leaseLost: 0 };
 
 function request(secret = "cron-secret") {
@@ -48,6 +51,7 @@ beforeEach(() => {
         oldestDeadAt: null,
     });
     alert.mockResolvedValue({ status: "sent", httpStatus: 200 });
+    seasonChange.mockResolvedValue({ scheduled: 0, candidates: 0, skippedReason: "outside_send_hour" });
 });
 
 afterEach(() => {
@@ -63,7 +67,10 @@ describe("notification cron", () => {
     it("返回真实投递统计", async () => {
         const response = await GET(request());
         expect(response.status).toBe(200);
-        expect((await response.json()).stats).toEqual(stats);
+        const body = await response.json();
+        expect(body.stats).toEqual(stats);
+        expect(body.seasonChange).toEqual({ scheduled: 0, candidates: 0, skippedReason: "outside_send_hour" });
+        expect(seasonChange).toHaveBeenCalledTimes(1);
         expect(alert).not.toHaveBeenCalled();
     });
 

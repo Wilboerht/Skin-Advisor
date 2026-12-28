@@ -4,6 +4,7 @@ import { getNotificationBacklogStats, processNotificationTasks } from "@/lib/not
 import { sendAlert } from "@/lib/alerting";
 import { logger } from "@/lib/logger";
 import { reconcileWithErrorLogging } from "@/lib/notification-reconciliation";
+import { scheduleSeasonChangeCampaign } from "@/lib/season-change";
 
 export const maxDuration = 90;
 let hadDeadTasks = false;
@@ -25,6 +26,13 @@ export async function GET(request: NextRequest) {
 
     try {
         const reconciliation = await reconcileWithErrorLogging({ limit: 100 });
+        let seasonChange: Awaited<ReturnType<typeof scheduleSeasonChangeCampaign>>;
+        try {
+            seasonChange = await scheduleSeasonChangeCampaign();
+        } catch (error) {
+            logger.error("[Cron] season change scheduling failed", { error: String(error) });
+            seasonChange = { scheduled: 0, candidates: 0, skippedReason: "error" };
+        }
         const [stats, backlog] = await Promise.all([
             processNotificationTasks({ limit: 20, concurrency: 5 }),
             getNotificationBacklogStats(),
@@ -55,6 +63,7 @@ export async function GET(request: NextRequest) {
             stats,
             backlog,
             reconciliation,
+            seasonChange,
             alertDelivery,
             timestamp: new Date().toISOString(),
         });
