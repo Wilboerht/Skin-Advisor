@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
 import { ChevronRight, ImageOff, ListChecks, Sparkles, Target } from "lucide-react";
+import { LoadingImage } from "@/components/ui/LoadingImage";
 import type { ComprehensiveResult } from "@/lib/analysis-result";
 import type { ConsultantIssue } from "@/lib/advisor-utils";
 import { SEVERITY_BADGE_STYLES } from "@/lib/severity-badge";
@@ -34,13 +34,14 @@ function SummaryProductThumb({ product, onOpen }: { product: ProductCardData; on
                     <ImageOff className="h-5 w-5" aria-hidden="true" />
                 </span>
             ) : (
-                <Image
+                <LoadingImage
                     src={product.image}
                     alt=""
                     fill
                     sizes="(max-width: 768px) 30vw, 160px"
                     unoptimized={product.image.startsWith("/") || product.image.startsWith("https://")}
                     className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    spinnerSize="sm"
                     onError={() => setImageError(true)}
                 />
             )}

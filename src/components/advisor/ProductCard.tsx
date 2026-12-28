@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import Image from "next/image";
 import { m } from "framer-motion";
+import { LoadingImage } from "@/components/ui/LoadingImage";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { ChevronRight, ExternalLink, ShoppingCart, ImageOff } from "lucide-react";
 import { AffiliateLinks, openAffiliateLink } from "@/lib/affiliate-links";
@@ -498,7 +498,7 @@ function ProductImage({
 
     return (
         <div className="relative h-full w-full overflow-hidden rounded-[12px] lg:rounded-[16px]">
-            <Image
+            <LoadingImage
                 src={product.image}
                 alt={product.name}
                 fill
@@ -506,6 +506,8 @@ function ProductImage({
                 sizes={sizes}
                 unoptimized={isUnoptimized}
                 priority={priority}
+                skeletonClassName={compact ? undefined : "bg-white/10 animate-pulse motion-reduce:animate-none"}
+                spinnerClassName={compact ? undefined : "text-white/60"}
                 onError={onImageError}
             />
         </div>
@@ -538,13 +540,15 @@ function HorizontalProductCard({
             {/* 图片 */}
             <div className="relative h-32 w-32 flex-shrink-0 overflow-hidden bg-card/5">
                 {product.image && !imageError ? (
-                    <Image
+                    <LoadingImage
                         src={product.image}
                         alt={product.name}
                         fill
                         className="object-cover"
                         sizes="128px"
                         unoptimized={isLocalImage}
+                        skeletonClassName="bg-white/10 animate-pulse motion-reduce:animate-none"
+                        spinnerClassName="text-white/60"
                         onError={() => setImageError(true)}
                     />
                 ) : (

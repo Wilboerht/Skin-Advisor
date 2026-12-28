@@ -9,7 +9,7 @@ import { useModalBackClose } from "@/hooks/use-modal-back-close";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { sanitizeHtml } from "@/lib/html-sanitize";
-import Image from "next/image";
+import { LoadingImage } from "@/components/ui/LoadingImage";
 import { m, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, ShoppingBag, X } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
@@ -200,7 +200,7 @@ export function ProductDrawer({
                         transition={{ duration: reduceMotion ? 0 : 0.2 }}
                         className="absolute inset-0"
                       >
-                        <Image
+                        <LoadingImage
                           src={product.images[currentImageIndex].url}
                           alt={product.images[currentImageIndex].alt || product.name}
                           fill
@@ -212,6 +212,7 @@ export function ProductDrawer({
                             product.images[currentImageIndex].url.startsWith("/") ||
                             product.images[currentImageIndex].url.startsWith("https://")
                           }
+                          spinnerSize="lg"
                           onError={() => setImageError(true)}
                         />
                       </m.div>

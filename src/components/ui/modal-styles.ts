@@ -42,3 +42,15 @@ export const MODAL_BODY_TEXT_CLASS =
     "text-[14px] leading-[1.9] text-brand-charcoal-light";
 export const MODAL_META_TEXT_CLASS =
     "text-[12px] leading-[1.7] text-muted-foreground";
+
+/**
+ * 问卷页 / 扫脸页二次确认底部抽屉统一排版：
+ * - 头尾去掉分割线，标题与正文紧凑衔接
+ * - 底部按钮栏预留 iOS 安全区，避免被浏览器底栏遮挡
+ */
+export const FLOW_CONFIRM_SHEET_HEADER_CLASS = "border-b-0 pb-1 pt-5";
+export const FLOW_CONFIRM_SHEET_BODY_CLASS = "px-6 pb-4 pt-1.5";
+export const FLOW_CONFIRM_SHEET_FOOTER_CLASS =
+    "grid grid-cols-2 gap-3 border-t-0 px-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-2";
+export const FLOW_CONFIRM_SHEET_TEXT_CLASS =
+    "text-[13.5px] leading-[1.75] text-brand-charcoal-light";

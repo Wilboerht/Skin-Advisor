@@ -6,6 +6,7 @@ import { fetchWithCsrf } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { FeedbackReasonDialog } from "./FeedbackReasonDialog";
+import { Spinner } from "@/components/ui/Spinner";
 
 interface ReportFeedbackProps {
     sessionId?: string;
@@ -119,13 +120,14 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                                     disabled={pending !== null}
                                     onClick={() => submit(option.value)}
                                     aria-pressed={selected}
-                                    className={`inline-flex h-7 cursor-pointer items-center whitespace-nowrap rounded-full px-2.5 text-xs leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:opacity-50 ${
+                                    className={`inline-flex h-7 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:cursor-wait disabled:opacity-60 ${
                                         selected
                                             ? "bg-card font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.06)]"
                                             : "font-normal text-muted-foreground hover:bg-card/60 hover:text-brand-charcoal"
                                     }`}
                                 >
-                                    {option.label}
+                                    {pending === option.value && <Spinner size="xs" />}
+                                    {pending === option.value ? "提交中" : option.label}
                                 </button>
                             );
                         })}
@@ -167,7 +169,7 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                                 : `${idleButton} hover:border-[var(--color-brand-success)]/40 hover:text-[var(--color-brand-success)]`
                         }`}
                     >
-                        <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                        {pending === "accurate" ? <Spinner size="xs" /> : <Check className="h-3.5 w-3.5" strokeWidth={2} />}
                         {pending === "accurate" ? "提交中…" : "准确"}
                     </button>
                     <button
@@ -181,7 +183,7 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                                 : `${idleButton} hover:border-[var(--color-brand-danger)]/40 hover:text-[var(--color-brand-danger)]`
                         }`}
                     >
-                        <X className="h-3.5 w-3.5" strokeWidth={2} />
+                        {pending === "inaccurate" ? <Spinner size="xs" /> : <X className="h-3.5 w-3.5" strokeWidth={2} />}
                         {pending === "inaccurate" ? "提交中…" : "不准确"}
                     </button>
                     <button
@@ -195,7 +197,7 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                                 : `${idleButton} hover:border-[var(--color-brand-ink-soft)]/40 hover:text-[var(--color-brand-ink-soft)]`
                         }`}
                     >
-                        <CircleHelp className="h-3.5 w-3.5" strokeWidth={2} />
+                        {pending === "unsure" ? <Spinner size="xs" /> : <CircleHelp className="h-3.5 w-3.5" strokeWidth={2} />}
                         {pending === "unsure" ? "提交中…" : "不确定"}
                     </button>
                 </div>

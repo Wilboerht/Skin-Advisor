@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { ArrowRight } from "lucide-react";
+import { LoadingImage } from "@/components/ui/LoadingImage";
 import type { SkinTypeData } from "@/lib/result-content";
 import { SkinTypeModal } from "@/components/website/SkinTypeModal";
 import {
@@ -68,12 +68,13 @@ export function SkinTypesMobileList({
                     className="absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20"
                     style={{ backgroundColor: accent, ...frame.haloStyle }}
                   />
-                  <Image
+                  <LoadingImage
                     src={`/images/character/${type.ipKey}/${type.ipKey}_female.webp`}
                     alt=""
                     width={180}
                     height={240}
                     sizes="64px"
+                    spinnerSize="xs"
                     className="absolute h-auto max-w-none object-contain pointer-events-none"
                     style={frame.imageStyle}
                   />

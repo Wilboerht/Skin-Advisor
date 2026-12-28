@@ -319,6 +319,7 @@ export function HomeMobileHero({ onStartTest, onOpenProfile, onOpenAdvisor, isSt
             alt="肌智派"
             width={256}
             height={156}
+            priority
             className="mt-2 h-16 w-auto self-start object-contain"
           />
           <div className="flex flex-wrap items-center gap-2">

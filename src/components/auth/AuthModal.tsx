@@ -264,8 +264,8 @@ export function AuthModal() {
                                         type="button"
                                         variant="outline"
                                         onClick={handleSendRegCode}
+                                        loading={regCodeSending}
                                         disabled={
-                                            regCodeSending ||
                                             regCountdown > 0 ||
                                             !regPhone
                                         }
@@ -273,7 +273,9 @@ export function AuthModal() {
                                     >
                                         {regCountdown > 0
                                             ? `${regCountdown}s`
-                                            : "获取"}
+                                            : regCodeSending
+                                              ? "发送中"
+                                              : "获取"}
                                     </Button>
                                 </div>
 

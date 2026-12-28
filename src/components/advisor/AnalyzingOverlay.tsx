@@ -1,8 +1,8 @@
 "use client";
 
 import { createElement, memo, useCallback, useEffect, useState } from "react";
-import Image from "next/image";
 import { AnimatePresence, m } from "framer-motion";
+import { LoadingImage } from "@/components/ui/LoadingImage";
 import { ChevronRight, Clock } from "lucide-react";
 import { FlowChrome } from "@/components/advisor/FlowChrome";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -438,7 +438,7 @@ const PersonaFigure = memo(function PersonaFigure({
                     background: `radial-gradient(circle, color-mix(in srgb, ${accent} 22%, transparent) 0%, transparent 68%)`,
                 }}
             />
-            <Image
+            <LoadingImage
                 src={`/images/character/${persona.key}/${persona.key}_${gender}.webp`}
                 alt=""
                 width={Math.round(frame.aspect * 1000)}
@@ -446,6 +446,8 @@ const PersonaFigure = memo(function PersonaFigure({
                 unoptimized
                 priority={priority}
                 sizes="(min-width: 768px) 176px, 40vw"
+                spinnerSize="sm"
+                skeletonClassName="bg-transparent"
                 className="pointer-events-none absolute max-w-none select-none drop-shadow-[0_12px_22px_rgba(0,38,62,0.08)]"
                 style={frame.imageStyle}
             />

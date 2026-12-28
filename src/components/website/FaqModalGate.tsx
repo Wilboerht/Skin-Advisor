@@ -3,11 +3,12 @@
 import dynamic from "next/dynamic";
 import { useFaqModal } from "@/components/website/FaqModalContext";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
+import { ModalLoadingOverlay } from "@/components/ui/Spinner";
 
 // 常见问题抽屉延迟到首次打开才加载
 const FaqModal = dynamic(
   () => import("@/components/website/FaqModal").then((mod) => mod.FaqModal),
-  { ssr: false },
+  { ssr: false, loading: () => <ModalLoadingOverlay label="正在打开常见问题..." /> },
 );
 
 /**

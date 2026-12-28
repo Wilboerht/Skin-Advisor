@@ -7,9 +7,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
 import type { AccountTab } from "@/components/website/AccountModal";
+import { ModalLoadingOverlay } from "@/components/ui/Spinner";
 
 // 账户弹层懒加载：只有点自己的头像才需要——结果页首屏包体优化（AccountModal 内含会员/商城与上传逻辑）
-const AccountModal = dynamic(() => import("@/components/website/AccountModal").then((mod) => mod.AccountModal), { ssr: false });
+const AccountModal = dynamic(() => import("@/components/website/AccountModal").then((mod) => mod.AccountModal), {
+  ssr: false,
+  loading: () => <ModalLoadingOverlay label="正在打开账户..." />,
+});
 
 interface UserBadgeProps {
   /** 小屏顶栏用紧凑形态（隐藏昵称，避免与居中 logo 拥挤） */

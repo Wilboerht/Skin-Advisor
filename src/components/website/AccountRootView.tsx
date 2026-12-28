@@ -1,9 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Camera, ChevronLeft, ChevronRight, Loader2, Lock, LogOut } from "lucide-react";
+import { LoadingImage } from "@/components/ui/LoadingImage";
+import { Spinner } from "@/components/ui/Spinner";
 import { useAuth } from "@/hooks/useAuth";
 import { useAccountBackHandler } from "@/components/website/AccountBackContext";
 import { useToast } from "@/components/ui/Toast";
@@ -179,6 +180,7 @@ export function AccountRootView({
   const [phoneOverride, setPhoneOverride] = useState<string | null>(null);
   // 收货地址数量（行内展示 已设置/未设置；地址子视图增删改后回报）
   const [addressCount, setAddressCount] = useState<number | null>(null);
+  const [addressCountLoading, setAddressCountLoading] = useState(true);
   // 子视图返回：头部返回键 / 系统返回手势 / 桌面返回按钮共用
   const handleSubViewBack = useCallback(() => {
     changeSubView("main");
@@ -227,7 +229,7 @@ export function AccountRootView({
     const seq = ++profileSeqRef.current;
     if (!options?.silent) {
       setProfileLoading(true);
-      setProfileError(false);
+      // 不清 profileError：重试期间保留错误条并通过按钮 loading 反馈，成功后再清除
     }
     try {
       const res = await fetch("/api/account/profile", { cache: "no-store" });
@@ -317,6 +319,7 @@ export function AccountRootView({
   useEffect(() => {
     let cancelled = false;
     setAddressCount(null);
+    setAddressCountLoading(true);
     fetch("/api/account/addresses", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -324,7 +327,10 @@ export function AccountRootView({
         const list = (data as { data?: { addresses?: unknown[] } } | null)?.data?.addresses;
         if (Array.isArray(list)) setAddressCount(list.length);
       })
-      .catch(() => { /* 静默：行内显示 —，展开区自带错误态与重试 */ });
+      .catch(() => { /* 静默：行内显示 —，展开区自带错误态与重试 */ })
+      .finally(() => {
+        if (!cancelled) setAddressCountLoading(false);
+      });
     return () => { cancelled = true; };
   }, [user.id]);
 
@@ -447,7 +453,10 @@ export function AccountRootView({
     }
   };
   // 手机号：换绑后的本地覆盖优先；否则 BFF 打码返回；回退会话字段时同样打码（会话里的 phoneNumber 是完整号码）
-  const phoneLabel = phoneOverride || maskPhoneForDisplay(profile?.phone || user.phone) || "未绑定";
+  const phoneLabel =
+    phoneOverride ||
+    maskPhoneForDisplay(profile?.phone || user.phone) ||
+    (profileLoading ? "加载中..." : "未绑定");
   const officialCacheAvailable = Boolean(profile?.officialSyncedAt);
   const officialFieldsKnown = officialStatus === "ok" || officialCacheAvailable;
   const officialFieldsLoading =
@@ -486,7 +495,13 @@ export function AccountRootView({
               ? officialUnavailableText
               : "暂不可用";
   // 收货地址：挂载时轻量拉一次数量（地址簿很小）；展开区增删改后会回报最新数量
-  const addressLabel = addressCount === null ? "—" : addressCount > 0 ? "已设置" : "未设置";
+  const addressLabel = addressCountLoading
+    ? "加载中..."
+    : addressCount === null
+      ? "—"
+      : addressCount > 0
+        ? "已设置"
+        : "未设置";
 
   const subViewTitle =
     subView === "address"
@@ -554,9 +569,12 @@ export function AccountRootView({
             <button
               type="button"
               onClick={() => void loadProfile()}
-              className="shrink-0 h-7 px-3 rounded-full border border-brand-warning/30 bg-card/70 text-[12px] hover:bg-card transition-colors cursor-pointer"
+              disabled={profileLoading}
+              aria-busy={profileLoading || undefined}
+              className="inline-flex shrink-0 items-center gap-1 h-7 px-3 rounded-full border border-brand-warning/30 bg-card/70 text-[12px] hover:bg-card transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-60"
             >
-              重试
+              {profileLoading && <Spinner size="xs" className="text-brand-bronze-dark/70" />}
+              {profileLoading ? "重试中..." : "重试"}
             </button>
           </div>
         )}
@@ -575,7 +593,7 @@ export function AccountRootView({
             </button>
           </div>
         )}
-        {!sessionExpired && !profileError && officialStatus === "unavailable" && !officialLoading && (
+        {!sessionExpired && !profileError && officialStatus === "unavailable" && (
           <div
             role="status"
             className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-brand-border/70 bg-brand-surface-warm/60 px-4 py-3 text-[12px] text-brand-ink-soft"
@@ -588,9 +606,11 @@ export function AccountRootView({
             <button
               type="button"
               onClick={() => void loadOfficialProfile()}
-              className="shrink-0 h-7 px-3 rounded-full border border-brand-border/70 bg-card/70 text-[12px] text-brand-charcoal hover:bg-card transition-colors cursor-pointer"
+              disabled={officialLoading}
+              className="inline-flex shrink-0 items-center gap-1 h-7 px-3 rounded-full border border-brand-border/70 bg-card/70 text-[12px] text-brand-charcoal hover:bg-card transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-60"
             >
-              重试
+              {officialLoading && <Spinner size="xs" className="text-brand-bronze-dark/70" />}
+              {officialLoading ? "重试中..." : "重试"}
             </button>
           </div>
         )}
@@ -642,7 +662,10 @@ export function AccountRootView({
             {subView === "address" && (
               <AddressSection
                 onSessionExpired={handleSessionExpired}
-                onCountChange={setAddressCount}
+                onCountChange={(count) => {
+                  setAddressCount(count);
+                  setAddressCountLoading(false);
+                }}
               />
             )}
             {subView === "phone" && (
@@ -687,11 +710,13 @@ export function AccountRootView({
             >
               <span className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#F4EBDF_0%,#E9DDCB_100%)]">
                 {hasCustomAvatar ? (
-                  <Image
+                  <LoadingImage
                     src={avatarSrc}
                     alt=""
                     fill
                     unoptimized
+                    skeletonClassName="bg-transparent"
+                    spinnerClassName="text-brand-bronze-dark/70"
                     onError={() => setAvatarLoadError(true)}
                     className="object-cover"
                   />
@@ -741,7 +766,12 @@ export function AccountRootView({
             </div>
             <p className="mt-1.5 text-[12px] font-light tracking-[0.01em] text-brand-ink-soft">
               注册时长
-              <span className="ml-1.5 font-normal text-brand-charcoal">{durationLabel}</span>
+              <span className="ml-1.5 inline-flex items-center gap-1 font-normal text-brand-charcoal">
+                {durationLabel === "加载中..." && (
+                  <Spinner size="xs" className="text-brand-bronze-dark/70" />
+                )}
+                {durationLabel}
+              </span>
             </p>
           </div>
         </div>
@@ -810,7 +840,12 @@ export function AccountRootView({
                   {birthdayLocked && (
                     <Lock className="h-3.5 w-3.5 shrink-0 text-brand-ink-soft/70" strokeWidth={1.6} />
                   )}
-                  <p className="truncate text-[14px] font-medium text-brand-charcoal">{birthdayDisplay}</p>
+                  <p className="inline-flex items-center gap-1 truncate text-[14px] font-medium text-brand-charcoal">
+                    {birthdayDisplay === "加载中..." && (
+                      <Spinner size="xs" className="text-brand-bronze-dark/70" />
+                    )}
+                    {birthdayDisplay}
+                  </p>
                 </div>
               </div>
               <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
@@ -839,7 +874,12 @@ export function AccountRootView({
                   <p className="text-left text-[13.5px] font-light tracking-[0.02em] text-brand-ink-soft">绑定手机号</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-[14px] font-medium text-brand-charcoal">{phoneLabel}</p>
+                  <p className="inline-flex items-center gap-1 truncate text-[14px] font-medium text-brand-charcoal">
+                    {phoneLabel === "加载中..." && (
+                      <Spinner size="xs" className="text-brand-bronze-dark/70" />
+                    )}
+                    {phoneLabel}
+                  </p>
                 </div>
               </div>
               <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
@@ -860,7 +900,12 @@ export function AccountRootView({
                   <p className="text-left text-[13.5px] font-light tracking-[0.02em] text-brand-ink-soft">密码</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-[14px] font-medium text-brand-charcoal">{passwordLabel}</p>
+                  <p className="inline-flex items-center gap-1 truncate text-[14px] font-medium text-brand-charcoal">
+                    {passwordLabel === "加载中..." && (
+                      <Spinner size="xs" className="text-brand-bronze-dark/70" />
+                    )}
+                    {passwordLabel}
+                  </p>
                 </div>
               </div>
               <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
@@ -916,7 +961,12 @@ export function AccountRootView({
                   <p className="text-left text-[13.5px] font-light tracking-[0.02em] text-brand-ink-soft">收货地址</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-[14px] font-medium text-brand-charcoal">{addressLabel}</p>
+                  <p className="inline-flex items-center gap-1 truncate text-[14px] font-medium text-brand-charcoal">
+                    {addressCountLoading && (
+                      <Spinner size="xs" className="text-brand-bronze-dark/70" />
+                    )}
+                    {addressLabel}
+                  </p>
                 </div>
               </div>
               <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">

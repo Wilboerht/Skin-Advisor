@@ -39,6 +39,8 @@ import { MEMBERSHIP_CARD_BG_IMAGES, getMembershipCardBgImage, getMembershipCardB
 import { PanelShell } from "@/components/website/user-center/PanelShell";
 import { AddressSection } from "@/components/website/account-sections/AddressSection";
 import { POINTS_CHANGED_EVENT, SESSION_EXPIRED_EVENT, fetchWithCsrf } from "@/lib/fetch-client";
+import { ModalLoadingOverlay, Spinner } from "@/components/ui/Spinner";
+import { LoadingImg, useBackgroundImageLoad } from "@/components/ui/LoadingImage";
 
 /** 与官网 api-client 同语义的轻量封装：非 2xx / success=false 抛错（message 取服务端文案） */
 function buildUrl(path: string, params?: Record<string, string | number | undefined>): string {
@@ -115,7 +117,15 @@ function deferInEffect(fn: () => unknown): void {
 // 产品详情抽屉体积较大（图片轮播/富文本/购买链接），仅在用户点击礼品时按需加载
 const ProductDrawer = dynamic(
   () => import("@/components/website/ProductDrawer").then((m) => m.ProductDrawer),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <ModalLoadingOverlay
+        label="正在加载礼品详情..."
+        zIndexClassName="z-[var(--z-modal-nested)]"
+      />
+    ),
+  }
 );
 
 interface GiftItem {
@@ -339,7 +349,7 @@ function computeExpiringSoon(data: PointsData): { points: number; date: number }
   return points > 0 && earliest !== null ? { points, date: earliest } : null;
 }
 
-/** 礼品缩略图：有图显示图片，缺图或加载失败时回退为暖色礼盒占位 */
+/** 礼品缩略图：有图显示图片（加载中显示骨架+转圈），缺图或加载失败时回退为暖色礼盒占位 */
 function GiftThumb({
   src,
   alt,
@@ -349,25 +359,21 @@ function GiftThumb({
   alt: string;
   className: string;
 }) {
-  const [failed, setFailed] = useState(false);
-
-  if (!src || failed) {
-    return (
-      <span
-        aria-hidden="true"
-        className={`flex items-center justify-center bg-brand-surface-warm/80 text-brand-ink-soft/50 ${className}`}
-      >
-        <Gift className="h-5 w-5" strokeWidth={1.6} />
-      </span>
-    );
-  }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
+    <LoadingImg
       src={src}
       alt={alt}
-      onError={() => setFailed(true)}
-      className={`object-cover ${className}`}
+      wrapperClassName={className}
+      className="object-cover"
+      spinnerSize="sm"
+      fallback={
+        <span
+          aria-hidden="true"
+          className={`flex items-center justify-center bg-brand-surface-warm/80 text-brand-ink-soft/50 ${className}`}
+        >
+          <Gift className="h-5 w-5" strokeWidth={1.6} />
+        </span>
+      }
     />
   );
 }
@@ -403,6 +409,7 @@ export function PointsMallPanel({
   const [giftsExpanded, setGiftsExpanded] = useState(false);
   const [pointsData, setPointsData] = useState<PointsData | null>(null);
   const [pointsError, setPointsError] = useState(false);
+  const [pointsLoading, setPointsLoading] = useState(true);
   // 即将过期积分（加载时计算，避免渲染期调用 Date.now 触发 react-hooks/purity）
   const [expiringSoon, setExpiringSoon] = useState<{ points: number; date: number } | null>(null);
   const [showLedger, setShowLedger] = useState(false);
@@ -417,6 +424,7 @@ export function PointsMallPanel({
   const [redemptionsError, setRedemptionsError] = useState(false);
   const [redemptionTotal, setRedemptionTotal] = useState(0);
   const [loadingMoreRedemptions, setLoadingMoreRedemptions] = useState(false);
+  const [loadMoreRedemptionsError, setLoadMoreRedemptionsError] = useState(false);
   const [hasMoreRedemptions, setHasMoreRedemptions] = useState(false);
   const [confirmGift, setConfirmGift] = useState<GiftItem | null>(null);
   /** 当前打开详情抽屉的礼品（null 表示关闭） */
@@ -474,7 +482,9 @@ export function PointsMallPanel({
   const scrollRef = useRef<HTMLDivElement>(null);
   const { error: showError } = useToast();
 
-  const loadGiftsData = useCallback(async () => {
+  const loadGiftsData = useCallback(async (options?: { silent?: boolean }) => {
+    const silent = Boolean(options?.silent);
+    if (!silent) setGiftsLoading(true);
     try {
       const res = await fetchWithCsrf("/api/account/points/gifts");
       const data = await res.json();
@@ -484,12 +494,14 @@ export function PointsMallPanel({
     } catch {
       // 加载失败静默（面板展示失败态，可刷新重试）
     } finally {
-      setGiftsLoading(false);
+      if (!silent) setGiftsLoading(false);
     }
   }, []);
 
-  const loadPointsData = useCallback(async () => {
+  const loadPointsData = useCallback(async (options?: { silent?: boolean }) => {
+    const silent = Boolean(options?.silent);
     setPointsError(false);
+    if (!silent) setPointsLoading(true);
     try {
       const res = await fetchWithCsrf("/api/account/points/overview");
       const data = await res.json();
@@ -503,6 +515,8 @@ export function PointsMallPanel({
     } catch {
       // 失败态由 UI 呈现（可重试）
       setPointsError(true);
+    } finally {
+      if (!silent) setPointsLoading(false);
     }
   }, []);
 
@@ -510,6 +524,7 @@ export function PointsMallPanel({
   const loadRedemptions = useCallback(async () => {
     setRedemptionsLoading(true);
     setRedemptionsError(false);
+    setLoadMoreRedemptionsError(false);
     try {
       const data = await apiGet<{ redemptions: RedemptionRecord[]; hasMore: boolean; total: number }>(
         "/api/account/points/redemptions",
@@ -530,6 +545,7 @@ export function PointsMallPanel({
   const loadMoreRedemptions = useCallback(async () => {
     if (loadingMoreRedemptions || !hasMoreRedemptions) return;
     setLoadingMoreRedemptions(true);
+    setLoadMoreRedemptionsError(false);
     try {
       const data = await apiGet<{ redemptions: RedemptionRecord[]; hasMore: boolean }>(
         "/api/account/points/redemptions",
@@ -538,7 +554,8 @@ export function PointsMallPanel({
       setRedemptions((prev) => [...prev, ...data.redemptions]);
       setHasMoreRedemptions(data.hasMore);
     } catch {
-      // 静默失败，滚动可重试
+      // 滚动触发的加载失败不弹 toast（避免反复滚动刷屏），按钮区展示失败态可重试
+      setLoadMoreRedemptionsError(true);
     } finally {
       setLoadingMoreRedemptions(false);
     }
@@ -674,8 +691,8 @@ export function PointsMallPanel({
       setRedeemRequestId(null);
       // 成功提示：5 秒后自动消失
       setRedeemSuccess(true);
-      await loadPointsData();
-      await loadGiftsData();
+      await loadPointsData({ silent: true });
+      await loadGiftsData({ silent: true });
 
       // 刷新兑换记录并直接打开本次新建的记录详情
       let latestRedemptions: RedemptionRecord[] = [];
@@ -752,8 +769,8 @@ export function PointsMallPanel({
     const onPointsChanged = () => {
       // 余额同时出现在积分明细与礼品快照（available/affordable）中，两者都刷新，
       // 否则打卡到账后大号余额和"可兑换"状态仍是旧值。
-      void loadPointsData();
-      void loadGiftsData();
+      void loadPointsData({ silent: true });
+      void loadGiftsData({ silent: true });
     };
     window.addEventListener(POINTS_CHANGED_EVENT, onPointsChanged);
     return () => window.removeEventListener(POINTS_CHANGED_EVENT, onPointsChanged);
@@ -844,6 +861,7 @@ export function PointsMallPanel({
   const balanceBgImage =
     getMembershipCardBgImage(giftsData?.membershipLevel) ??
     MEMBERSHIP_CARD_BG_IMAGES.REGULAR;
+  const balanceBgLoaded = useBackgroundImageLoad(balanceBgImage);
   const balanceTierBorderClass = getMembershipCardBorderClass(giftsData?.membershipLevel);
 
   return (
@@ -896,9 +914,15 @@ export function PointsMallPanel({
         <div className={`group relative isolate overflow-hidden rounded-[24px] border bg-brand-surface-warm/55 p-4 ${balanceTierBorderClass}`}>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 bg-cover bg-center opacity-80 transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+            className={`pointer-events-none absolute inset-0 -z-10 bg-cover bg-center transition-[opacity,transform] duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none ${balanceBgLoaded ? "opacity-80" : "opacity-0"}`}
             style={{ backgroundImage: `url(${balanceBgImage})` }}
           />
+          {!balanceBgLoaded && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10 animate-pulse bg-brand-surface-warm/60 motion-reduce:animate-none"
+            />
+          )}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-[#FBF8F1]/85 via-[#FBF8F1]/50 to-[#FBF8F1]/15"
@@ -912,9 +936,15 @@ export function PointsMallPanel({
                 <p className="text-[12px] font-light tracking-[0.03em] text-brand-ink-soft">
                   积分余额
                 </p>
-                <p className="mt-1.5 flex items-baseline gap-1.5">
-                  <span className="text-[clamp(23px,6.5vw,28px)] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
-                    {giftsData ? giftsData.available.toLocaleString() : "—"}
+                <p className="mt-1.5 flex items-center gap-1.5">
+                  <span className="inline-flex h-[28px] items-center text-[clamp(23px,6.5vw,28px)] font-medium leading-none tabular-nums tracking-[-0.01em] text-brand-charcoal">
+                    {giftsData ? (
+                      giftsData.available.toLocaleString()
+                    ) : giftsLoading ? (
+                      <Spinner size="md" className="text-brand-bronze-dark/60" />
+                    ) : (
+                      "—"
+                    )}
                   </span>
                   <span className="shrink-0 whitespace-nowrap text-[12px] font-light text-brand-ink-soft">
                     积分
@@ -965,14 +995,16 @@ export function PointsMallPanel({
                       <button
                         type="button"
                         onClick={() => void loadPointsData()}
-                        className="inline-flex h-7 cursor-pointer items-center rounded-full border border-brand-border/70 bg-card/70 px-3 text-[11.5px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm"
+                        disabled={pointsLoading}
+                        className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-card/70 px-3 text-[11.5px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm disabled:cursor-wait disabled:opacity-60"
                       >
-                        重试
+                        {pointsLoading && <Spinner size="xs" />}
+                        {pointsLoading ? "重试中..." : "重试"}
                       </button>
                     </div>
                   ) : !pointsData ? (
                     <div className="flex min-h-[80px] items-center justify-center gap-2 text-[12px] font-light text-brand-ink-soft">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> 明细加载中...
+                      <Spinner size="sm" /> 明细加载中...
                     </div>
                   ) : pointsData.recent.length === 0 ? (
                     <div className="flex flex-col items-center gap-1.5 py-5 text-center">
@@ -1030,7 +1062,7 @@ export function PointsMallPanel({
 
           {giftsLoading ? (
             <div className="flex min-h-[160px] items-center justify-center rounded-[24px] bg-brand-surface-warm/60">
-              <Loader2 className="h-5 w-5 animate-spin text-brand-bronze-dark/70" />
+              <Spinner size="lg" className="h-5 w-5 text-brand-bronze-dark/70" label="礼品加载中" />
             </div>
           ) : !giftsData ? (
             <div className="flex min-h-[150px] flex-col items-center justify-center gap-3 rounded-[24px] bg-brand-surface-warm/60 text-[12.5px] font-light text-brand-ink-soft">
@@ -1162,7 +1194,7 @@ export function PointsMallPanel({
           <div className="rounded-[24px] bg-brand-surface-warm/65 p-4">
             {redemptionsLoading && redemptions.length === 0 ? (
               <div className="flex min-h-[88px] items-center justify-center gap-2 text-[12px] font-light text-brand-ink-soft">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> 记录加载中...
+                <Spinner size="sm" /> 记录加载中...
               </div>
             ) : redemptionsError && redemptions.length === 0 ? (
               <div className="flex min-h-[88px] flex-col items-center justify-center gap-2.5 text-[12px] font-light text-brand-ink-soft">
@@ -1450,7 +1482,7 @@ export function PointsMallPanel({
                         onClick={() => void loadMoreRedemptions()}
                         className="mt-3 inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-full border border-brand-border/70 bg-card/60 text-[12.5px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm"
                       >
-                        加载更多
+                        {loadMoreRedemptionsError ? "加载失败，点击重试" : "加载更多"}
                       </button>
                     )}
                     {loadingMoreRedemptions && (

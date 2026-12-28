@@ -1,19 +1,24 @@
 /**
- * 服务端证书海报合成（sharp + SVG 文字叠加）。
+ * 服务端证书海报合成（sharp + 内置思源字体文字叠加）
  *
- * 固定使用 8 派系 × 2 性别的新版插画背景，动态叠加昵称、分数、百分位与护肤建议；
- * 二维码、派系名等静态元素已包含在背景模板中。
+ * 固定使用 8 派系 × 2 性别的新版插画背景（背景中的静态文案已烘焙在模板内），
+ * 动态叠加昵称、分数、百分位与派系护肤建议。
  *
- * 注意：Alpine 运行镜像需要中文字体（Dockerfile 已安装 font-noto-cjk）。
+ * 关键点：动态中文不再依赖宿主机的系统字体/fontconfig 回退，而是通过 sharp
+ * 的 text 输入 + fontfile 直接加载随应用部署的完整思源黑体 OTF，避免精简
+ * Linux 镜像/PM2 主机缺少中文字体时把动态文案渲染成 Pango 十六进制豆腐块。
  */
 
+import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 
 const CERT_WIDTH = 1440;
 const CERT_HEIGHT = 1920;
 const TEXT_COLOR = "#173E55";
-const FONT_FAMILY = "NIHPLOD Han Sans, Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif";
+const POSTER_FONT_DIR = path.join("public", "fonts", "poster");
+const REGULAR_FONT_FILE = "SourceHanSansCN-Regular.otf";
+const BOLD_DIGITS_FONT_FILE = "SourceHanSansCN-Bold-Digits.otf";
 const POSTER_CACHE_TTL_MS = 5 * 60 * 1000;
 const POSTER_CACHE_LIMIT = 8;
 const posterCache = new Map<string, { buffer: Buffer; expiresAt: number }>();
@@ -50,16 +55,8 @@ function escapeXml(value: string): string {
 
 function fitText(value: string, maxChars: number): string {
     const trimmed = value.trim();
-    return trimmed.length > maxChars ? `${trimmed.slice(0, maxChars - 1)}…` : trimmed;
-}
-
-function text(x: number, y: number, value: string, options: {
-    size: number;
-    weight?: number;
-    anchor?: "start" | "middle" | "end";
-    opacity?: number;
-}): string {
-    return `<text x="${x}" y="${y}" font-family="${FONT_FAMILY}" font-size="${options.size}" font-weight="${options.weight ?? 400}" text-anchor="${options.anchor ?? "start"}" fill="${TEXT_COLOR}" opacity="${options.opacity ?? 1}">${escapeXml(value)}</text>`;
+    const chars = Array.from(trimmed);
+    return chars.length > maxChars ? `${chars.slice(0, maxChars - 1).join("")}…` : trimmed;
 }
 
 function fitNickname(value: string, maxChars: number): string {
@@ -67,35 +64,8 @@ function fitNickname(value: string, maxChars: number): string {
     return chars.length > maxChars ? `${chars.slice(0, maxChars - 1).join("")}…` : chars.join("");
 }
 
-function buildOverlaySvg(input: ReportPosterInput): string {
-    const parts: string[] = [];
-
-    const rawNickname = input.nickname?.trim();
-    const nickname = rawNickname
-        ? `用户${fitNickname(rawNickname, 7)}的肌智派系是`
-        : "用户的肌智派系是";
-    parts.push(text(88, 322, nickname, { size: 36 }));
-
-    const advice = (input.advice ?? []).filter((item) => typeof item === "string" && item.trim()).slice(0, 2);
-    const adviceLines = advice.length > 0 ? advice : ["请结合完整报告查看护肤建议"];
-    adviceLines.forEach((line, index) => {
-        parts.push(text(90, 668 + index * 40, fitText(line, 20), { size: 24, opacity: 0.82 }));
-    });
-
-    const scoreText = typeof input.score === "number" && Number.isFinite(input.score)
-        ? String(Math.round(input.score))
-        : "—";
-    parts.push(text(282, 1305, scoreText, { size: 154, weight: 700, anchor: "middle" }));
-
-    if (typeof input.percentile === "number" && Number.isFinite(input.percentile)) {
-        const percentile = Math.round(input.percentile);
-        const fontSize = percentile >= 100 ? 66 : 78;
-        parts.push(text(557, 1170, `${percentile}%`, { size: fontSize, weight: 700, anchor: "middle" }));
-    } else {
-        parts.push(text(557, 1170, "—", { size: 78, weight: 700, anchor: "middle" }));
-    }
-
-    return `<svg width="${CERT_WIDTH}" height="${CERT_HEIGHT}" viewBox="0 0 ${CERT_WIDTH} ${CERT_HEIGHT}" xmlns="http://www.w3.org/2000/svg">${parts.join("")}</svg>`;
+function fontPath(filename: string): string {
+    return path.join(process.cwd(), POSTER_FONT_DIR, filename);
 }
 
 function backgroundPath(persona: string, gender: string): string {
@@ -115,6 +85,121 @@ function posterCacheKey(input: ReportPosterInput): string {
     });
 }
 
+type PosterTextKind = "cjk" | "digits";
+
+interface PosterTextSpec {
+    text: string;
+    x: number;
+    baselineY: number;
+    size: number;
+    anchor?: "start" | "middle";
+    opacity?: number;
+    kind: PosterTextKind;
+}
+
+interface RenderedTextLayer {
+    input: Buffer;
+    left: number;
+    top: number;
+}
+
+async function applyOpacity(pngBuffer: Buffer, opacity: number): Promise<Buffer> {
+    if (opacity >= 1) return pngBuffer;
+    const { data, info } = await sharp(pngBuffer)
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+    for (let i = 3; i < data.length; i += 4) {
+        data[i] = Math.round(data[i] * opacity);
+    }
+    return sharp(data, {
+        raw: { width: info.width, height: info.height, channels: 4 },
+    }).png().toBuffer();
+}
+
+async function renderTextLayer(spec: PosterTextSpec): Promise<RenderedTextLayer> {
+    const fontfile = fontPath(spec.kind === "digits" ? BOLD_DIGITS_FONT_FILE : REGULAR_FONT_FILE);
+    if (!fs.existsSync(fontfile)) {
+        throw new Error(`poster font missing: ${fontfile}`);
+    }
+
+    const markup = `<span foreground="${TEXT_COLOR}">${escapeXml(spec.text)}</span>`;
+    const { data, info } = await sharp({
+        text: {
+            text: markup,
+            font: `NIHPLOD Poster ${spec.size}px`,
+            fontfile,
+            rgba: true,
+            dpi: 72,
+        },
+    })
+        .png()
+        .toBuffer({ resolveWithObject: true });
+
+    const input = await applyOpacity(data, spec.opacity ?? 1);
+    const left = spec.anchor === "middle"
+        ? Math.round(spec.x - info.width / 2)
+        : Math.round(spec.x + Math.max(1, spec.size * 0.035));
+
+    // sharp/Pango 输出的文字图片会裁剪到字形墨迹范围，这里按字形基线校准回 SVG 基线坐标。
+    const isDashOnly = spec.kind === "digits" && spec.text.trim() === "—";
+    const baselineOffset = spec.kind === "digits"
+        ? (isDashOnly
+            ? Math.round(spec.size * 0.334)
+            : Math.max(0, info.height - Math.max(1, Math.round(spec.size * 0.015))))
+        : Math.round(spec.size * 0.875);
+    const top = Math.round(spec.baselineY - baselineOffset);
+
+    return { input, left, top };
+}
+
+function buildTextSpecs(input: ReportPosterInput): PosterTextSpec[] {
+    const specs: PosterTextSpec[] = [];
+
+    const rawNickname = input.nickname?.trim();
+    const nickname = rawNickname
+        ? `用户${fitNickname(rawNickname, 7)}的肌智派系是`
+        : "用户的肌智派系是";
+    specs.push({ text: nickname, x: 88, baselineY: 322, size: 36, kind: "cjk" });
+
+    const advice = (input.advice ?? [])
+        .map((item) => (typeof item === "string" ? item.trim() : ""))
+        .filter(Boolean)
+        .slice(0, 2);
+    const adviceLines = advice.length > 0 ? advice : ["请结合完整报告查看护肤建议"];
+    adviceLines.forEach((line, index) => {
+        specs.push({
+            text: fitText(line, 20),
+            x: 90,
+            baselineY: 668 + index * 40,
+            size: 24,
+            opacity: 0.82,
+            kind: "cjk",
+        });
+    });
+
+    const scoreText = typeof input.score === "number" && Number.isFinite(input.score)
+        ? String(Math.round(input.score))
+        : "—";
+    specs.push({ text: scoreText, x: 282, baselineY: 1305, size: 154, anchor: "middle", kind: "digits" });
+
+    if (typeof input.percentile === "number" && Number.isFinite(input.percentile)) {
+        const percentile = Math.round(input.percentile);
+        specs.push({
+            text: `${percentile}%`,
+            x: 557,
+            baselineY: 1170,
+            size: percentile >= 100 ? 66 : 78,
+            anchor: "middle",
+            kind: "digits",
+        });
+    } else {
+        specs.push({ text: "—", x: 557, baselineY: 1170, size: 78, anchor: "middle", kind: "digits" });
+    }
+
+    return specs;
+}
+
 export async function renderReportPoster(input: ReportPosterInput): Promise<Buffer> {
     const key = posterCacheKey(input);
     const now = Date.now();
@@ -132,10 +217,10 @@ export async function renderReportPoster(input: ReportPosterInput): Promise<Buff
     if (pending) return pending;
 
     const task = (async () => {
-        const svg = Buffer.from(buildOverlaySvg(input));
+        const layers = await Promise.all(buildTextSpecs(input).map(renderTextLayer));
         const buffer = await sharp(backgroundPath(input.persona, input.gender))
             .resize(CERT_WIDTH, CERT_HEIGHT, { fit: "fill" })
-            .composite([{ input: svg }])
+            .composite(layers)
             .jpeg({ quality: 95, chromaSubsampling: "4:4:4" })
             .toBuffer();
 

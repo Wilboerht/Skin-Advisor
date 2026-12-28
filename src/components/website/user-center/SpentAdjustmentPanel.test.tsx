@@ -250,4 +250,44 @@ describe("SpentAdjustmentPanel 表单", () => {
         expect(container.textContent).toContain("已入账 ¥1,000");
         expect(container.textContent).toContain("驳回原因：凭证模糊，请重新上传");
     });
+
+    it("录入历史加载失败后点击重新加载，立即进入加载态", async () => {
+        fetchMock.mockRejectedValueOnce(new Error("network"));
+        container = document.createElement("div");
+        document.body.appendChild(container);
+        root = createRoot(container);
+        onViewChange = vi.fn<(view: SpentPanelView) => void>();
+        onRequestLogin = vi.fn<() => void>();
+        await act(async () => {
+            root.render(
+                <SpentAdjustmentPanel
+                    view="history"
+                    onViewChange={onViewChange}
+                    onRequestLogin={onRequestLogin}
+                />
+            );
+        });
+
+        expect(container.textContent).toContain("加载申请记录失败");
+
+        let resolveFetch: ((response: Response) => void) | null = null;
+        const pending = new Promise<Response>((resolve) => {
+            resolveFetch = resolve;
+        });
+        fetchMock.mockReturnValueOnce(pending);
+
+        await click(buttonByText("重新加载"));
+
+        // 点击后错误条立即收起并出现转圈，而不是停留错误态无反馈
+        expect(container.textContent).not.toContain("加载申请记录失败");
+        expect(container.querySelector(".animate-spin")).not.toBeNull();
+
+        await act(async () => {
+            resolveFetch?.(jsonResponse(emptyApplications));
+            await pending;
+        });
+
+        expect(container.querySelector(".animate-spin")).toBeNull();
+        expect(container.textContent).toContain("暂无录入记录");
+    });
 });

@@ -25,8 +25,12 @@ import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { DialogActionButton } from "@/components/ui/DialogActionButton";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
 import { useNavPush } from "@/hooks/use-nav-push";
+import { ModalLoadingOverlay } from "@/components/ui/Spinner";
 import dynamic from "next/dynamic";
-const OnboardingFlowModal = dynamic(() => import("@/components/advisor/OnboardingFlowModal").then((mod) => mod.OnboardingFlowModal), { ssr: false });
+const OnboardingFlowModal = dynamic(() => import("@/components/advisor/OnboardingFlowModal").then((mod) => mod.OnboardingFlowModal), {
+  ssr: false,
+  loading: () => <ModalLoadingOverlay label="正在准备测肤引导..." />,
+});
 import { HomepageFooter } from "@/components/website/HomepageFooter";
 import { HomeFeatureCards } from "@/components/website/HomeFeatureCards";
 import { HomeMobileHero } from "@/components/website/HomeMobileHero";
@@ -35,10 +39,22 @@ import { HeroDoodles } from "@/components/website/HeroDoodles";
 import { SiteHeader } from "@/components/website/SiteHeader";
 import type { AccountTab } from "@/components/website/AccountModal";
 import { normalizeAccountTab } from "@/lib/account-tab";
-const GiftModal = dynamic(() => import("@/components/website/GiftModal").then((mod) => mod.GiftModal), { ssr: false });
-const AccountModal = dynamic(() => import("@/components/website/AccountModal").then((mod) => mod.AccountModal), { ssr: false });
-const AdvisorContactModal = dynamic(() => import("@/components/website/AdvisorContactModal").then((mod) => mod.AdvisorContactModal), { ssr: false });
-const SkinTypesModal = dynamic(() => import("@/components/website/SkinTypesModal").then((mod) => mod.SkinTypesModal), { ssr: false });
+const GiftModal = dynamic(() => import("@/components/website/GiftModal").then((mod) => mod.GiftModal), {
+  ssr: false,
+  loading: () => <ModalLoadingOverlay label="正在打开活动..." />,
+});
+const AccountModal = dynamic(() => import("@/components/website/AccountModal").then((mod) => mod.AccountModal), {
+  ssr: false,
+  loading: () => <ModalLoadingOverlay label="正在打开账户..." />,
+});
+const AdvisorContactModal = dynamic(() => import("@/components/website/AdvisorContactModal").then((mod) => mod.AdvisorContactModal), {
+  ssr: false,
+  loading: () => <ModalLoadingOverlay label="正在打开专属顾问..." />,
+});
+const SkinTypesModal = dynamic(() => import("@/components/website/SkinTypesModal").then((mod) => mod.SkinTypesModal), {
+  ssr: false,
+  loading: () => <ModalLoadingOverlay label="正在加载派系介绍..." />,
+});
 
 // Safe storage helper to prevent QuotaExceededError or Privacy Mode crashes
 const safeStorage = {
@@ -415,6 +431,11 @@ export default function HomeClient() {
 
     if (user?.id) {
       const recorded = await recordClientConsent();
+      // 等待期间用户已关闭弹层（取消）：静默结束流程，不继续跳转也不误报失败
+      if (startCancelledRef.current) {
+        setIsLoading(false);
+        return true;
+      }
       if (!recorded || recorded.missing.length > 0) {
         setIsLoading(false);
         return false;
@@ -713,6 +734,7 @@ export default function HomeClient() {
                 alt=""
                 fill
                 unoptimized
+                priority
                 sizes="100vw"
                 className="object-cover object-center"
               />

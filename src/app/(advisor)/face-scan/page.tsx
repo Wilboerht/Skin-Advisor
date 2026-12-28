@@ -15,8 +15,15 @@ import { ensureClientConsent } from "@/lib/consent-client";
 import { useAuth } from "@/hooks/useAuth";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
-import { useNavPush } from "@/hooks/use-nav-push";
+import { usePendingNavigation } from "@/hooks/use-pending-navigation";
 import { DialogActionButton } from "@/components/ui/DialogActionButton";
+import {
+    FLOW_CONFIRM_SHEET_BODY_CLASS,
+    FLOW_CONFIRM_SHEET_FOOTER_CLASS,
+    FLOW_CONFIRM_SHEET_HEADER_CLASS,
+    FLOW_CONFIRM_SHEET_TEXT_CLASS,
+} from "@/components/ui/modal-styles";
+import { RoutePendingOverlay } from "@/components/ui/Spinner";
 import { useFaceModels } from "@/hooks/use-face-models";
 import { scheduleFaceModelPreload } from "@/lib/face-models";
 import { isSkinStateValue, type SkinStateValue } from "@/lib/skin-state";
@@ -27,7 +34,7 @@ export default function FaceScanPage() {
     const isDev = process.env.NODE_ENV !== "production";
     const resultUrl = isDev ? "/result?status=analyzing\u0026mock=true" : "/result?status=analyzing";
     // 预取首页、问卷页、结果页路由，避免扫脸完成后冷导航出现通用 loading
-    const { push: navPush } = useNavPush(["/", "/questions?edit=true", resultUrl]);
+    const { navigate, isPending, isPendingKey } = usePendingNavigation(["/", "/questions?edit=true", resultUrl]);
     const toast = useToast();
     const reduceMotion = usePrefersReducedMotion();
     const { trackFaceScanStart, trackFaceScanComplete } = useAdvisorAnalytics();
@@ -37,6 +44,7 @@ export default function FaceScanPage() {
     const [hasStarted, setHasStarted] = useState(false);
     const [entryReady, setEntryReady] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isLeaving, setIsLeaving] = useState(false);
     const [showExitConfirm, setShowExitConfirm] = useState(false);
     const [storageError, setStorageError] = useState(false);
     // 退出确认框的目标：返回首页 or 返回问卷；避免顶部“返回”静默丢弃已拍照
@@ -208,6 +216,23 @@ export default function FaceScanPage() {
         }
     };
 
+    /** 清空本地缓存照片后跳转；清理/跳转期间按钮保持 loading，避免重复点击 */
+    const handleConfirmLeave = async (key: string, target: string) => {
+        if (isLeaving || isPending) return;
+        setIsLeaving(true);
+        try {
+            // 仅清除人脸照片缓存，保留问卷答案和进度供用户返回修改
+            const { advisorStorage } = await import("@/lib/advisor-storage");
+            await advisorStorage.clearFaceImages();
+            navigate(key, target);
+        } catch (err) {
+            console.error("[FaceScan] clearFaceImages failed:", err);
+            navigate(key, target);
+        } finally {
+            setIsLeaving(false);
+        }
+    };
+
     if (!entryReady) {
         return (
             <FlowChrome>
@@ -225,21 +250,21 @@ export default function FaceScanPage() {
                 back={{
                     label: "返回问卷",
                     onClick: () => {
-                        if (isSubmitting) return;
+                        if (isSubmitting || isLeaving || isPending) return;
                         if (hasStarted) {
                             setExitTarget("/questions?edit=true");
                             setShowExitConfirm(true);
                         } else {
-                            navPush("/questions?edit=true");
+                            navigate("back", "/questions?edit=true");
                         }
                     },
                 }}
                 onExit={() => {
-                    if (isSubmitting) return;
+                    if (isSubmitting || isLeaving) return;
                     setExitTarget("/");
                     setShowExitConfirm(true);
                 }}
-                exitDisabled={isSubmitting}
+                exitDisabled={isSubmitting || isLeaving || isPending}
                 showFooter={true}
             >
                 {!hasStarted ? (
@@ -299,28 +324,29 @@ export default function FaceScanPage() {
                 }
                 size="sm"
                 dismissible={!isSubmitting}
-                bodyClassName="px-6 pb-6 pt-3.5"
-                footerClassName="grid grid-cols-2 gap-2.5"
+                headerClassName={FLOW_CONFIRM_SHEET_HEADER_CLASS}
+                bodyClassName={FLOW_CONFIRM_SHEET_BODY_CLASS}
+                footerClassName={FLOW_CONFIRM_SHEET_FOOTER_CLASS}
                 footer={
                     <>
                         <DialogActionButton
                             variant="secondary"
-                            onClick={async () => {
-                                // 仅清除人脸照片缓存，保留问卷答案和进度供用户返回修改
-                                const { advisorStorage } = await import("@/lib/advisor-storage");
-                                await advisorStorage.clearFaceImages();
-                                navPush(exitTarget);
-                            }}
+                            loading={isLeaving || isPendingKey("exit")}
+                            disabled={isPending}
+                            onClick={() => void handleConfirmLeave("exit", exitTarget)}
                         >
                             {exitTarget === "/questions?edit=true" ? "离开并返回问卷" : "退出并返回首页"}
                         </DialogActionButton>
-                        <DialogActionButton onClick={() => setShowExitConfirm(false)}>
+                        <DialogActionButton
+                            onClick={() => setShowExitConfirm(false)}
+                            disabled={isLeaving}
+                        >
                             继续测试
                         </DialogActionButton>
                     </>
                 }
             >
-                <p className="text-sm font-light leading-[1.8] text-brand-ink-soft">
+                <p className={FLOW_CONFIRM_SHEET_TEXT_CLASS}>
                     退出后将清除已拍摄的照片，下次进入需重新拍摄；问卷答案会保留。
                 </p>
             </ResponsiveDialog>
@@ -346,18 +372,16 @@ export default function FaceScanPage() {
                 }
                 size="sm"
                 dismissible={!isSubmitting}
-                bodyClassName="px-6 pb-6 pt-3.5"
-                footerClassName="grid grid-cols-2 gap-2.5"
+                headerClassName={FLOW_CONFIRM_SHEET_HEADER_CLASS}
+                bodyClassName={FLOW_CONFIRM_SHEET_BODY_CLASS}
+                footerClassName={FLOW_CONFIRM_SHEET_FOOTER_CLASS}
                 footer={
                     <>
                         <DialogActionButton
                             variant="secondary"
-                            onClick={async () => {
-                                // 仅清理人脸照片缓存，保留问卷答案/隐私同意
-                                const { advisorStorage } = await import("@/lib/advisor-storage");
-                                await advisorStorage.clearFaceImages();
-                                navPush("/");
-                            }}
+                            loading={isLeaving || isPendingKey("exit-home")}
+                            disabled={isPending}
+                            onClick={() => void handleConfirmLeave("exit-home", "/")}
                         >
                             退出并返回首页
                         </DialogActionButton>
@@ -366,16 +390,21 @@ export default function FaceScanPage() {
                                 setStorageError(false);
                                 setIsSubmitting(false);
                             }}
+                            disabled={isLeaving}
                         >
                             重新尝试拍照
                         </DialogActionButton>
                     </>
                 }
             >
-                <p className="text-sm font-light leading-[1.8] text-brand-ink-soft">
+                <p className={FLOW_CONFIRM_SHEET_TEXT_CLASS}>
                     浏览器存储空间已满，无法保存照片。请清理浏览器缓存后重新尝试。
                 </p>
             </ResponsiveDialog>
+
+            {(isPendingKey("exit") || isPendingKey("exit-home") || isPendingKey("back")) && (
+                <RoutePendingOverlay label="正在跳转..." />
+            )}
         </>
     );
 }

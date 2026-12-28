@@ -30,13 +30,21 @@ import {
   MODAL_CLOSE_OUTSIDE_CLASS,
 } from "@/components/ui/modal-styles";
 import { BottomSheetSurface } from "@/components/ui/BottomSheetSurface";
+import { AreaLoading } from "@/components/ui/Spinner";
 import { MOBILE_SHEET_DRAG_TRANSITION, MOBILE_SHEET_SPRING, releaseVelocity, type SwipeSample } from "@/lib/sheet-motion";
 import { AccountRootView, type ProfileSubView } from "@/components/website/AccountRootView";
 import { PointsMallPanel } from "@/components/website/user-center/PointsMallPanel";
 import { VipPanel } from "@/components/website/user-center/VipPanel";
 
 // 护肤档案面板：合并进账户弹层后按需加载（首次切到档案 tab 才下载其整串子组件）
-const DiaryPanel = dynamic(() => import("@/components/website/DiaryPanel").then((mod) => mod.DiaryPanel), { ssr: false });
+const DiaryPanel = dynamic(() => import("@/components/website/DiaryPanel").then((mod) => mod.DiaryPanel), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full min-h-[320px] items-center justify-center">
+      <AreaLoading label="护肤档案加载中..." />
+    </div>
+  ),
+});
 
 /** 弹层内容错误边界：单个 tab 渲染异常只降级本区域，不波及整页（结果页/弹层外壳仍可用） */
 class AccountPanelErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {

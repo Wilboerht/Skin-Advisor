@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import Image from "next/image";
 import { Clock, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LoadingImage } from "@/components/ui/LoadingImage";
 
 type AdvisorQrVariant = "locked" | "placeholder" | "image";
 
@@ -70,12 +70,14 @@ export function AdvisorQr({
                 style={{ width: size, height: size }}
             >
                 {showImage ? (
-                    <Image
+                    <LoadingImage
                         src={src as string}
                         alt="顾问微信二维码"
                         fill
                         unoptimized
                         className="object-contain p-2.5"
+                        skeletonClassName="bg-brand-azure/10"
+                        spinnerSize="sm"
                         onError={() => setImageError(true)}
                     />
                 ) : (

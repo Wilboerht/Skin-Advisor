@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import { ShowcaseDialog } from "@/components/ui/ShowcaseDialog";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { LoadingImage } from "@/components/ui/LoadingImage";
 import {
     MODAL_BODY_TEXT_CLASS,
     MODAL_HEADING_TEXT_CLASS,
@@ -43,14 +44,18 @@ function GiftBody({ onStartTest }: { onStartTest?: () => void }) {
                     aria-hidden
                     className="pointer-events-none absolute left-1/2 top-1/2 h-28 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(201,168,108,0.22),rgba(201,168,108,0))]"
                 />
-                <Image
-                    src="/images/gift-package.webp"
-                    alt=""
-                    aria-hidden="true"
-                    width={1195}
-                    height={1002}
-                    className="relative h-[112px] w-auto object-contain"
-                />
+                <span className="relative inline-flex shrink-0">
+                    <LoadingImage
+                        src="/images/gift-package.webp"
+                        alt=""
+                        aria-hidden="true"
+                        width={1195}
+                        height={1002}
+                        spinnerSize="sm"
+                        skeletonClassName="bg-transparent"
+                        className="relative h-[112px] w-auto object-contain"
+                    />
+                </span>
             </div>
 
             <div className="mt-7 w-full max-w-[420px] divide-y divide-brand-charcoal/[0.08]">
@@ -113,14 +118,18 @@ function GiftMobileBody({ onStartTest }: { onStartTest?: () => void }) {
                     aria-hidden
                     className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(201,168,108,0.22),rgba(201,168,108,0))] sm:h-28 sm:w-44"
                 />
-                <Image
-                    src="/images/gift-package.webp"
-                    alt=""
-                    aria-hidden="true"
-                    width={1195}
-                    height={1002}
-                    className="relative h-24 w-auto object-contain sm:h-28"
-                />
+                <span className="relative inline-flex shrink-0">
+                    <LoadingImage
+                        src="/images/gift-package.webp"
+                        alt=""
+                        aria-hidden="true"
+                        width={1195}
+                        height={1002}
+                        spinnerSize="sm"
+                        skeletonClassName="bg-transparent"
+                        className="relative h-24 w-auto object-contain sm:h-28"
+                    />
+                </span>
             </div>
 
             <ol className="mb-6 w-full space-y-4">

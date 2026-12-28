@@ -18,6 +18,12 @@ import { DialogActionButton } from "@/components/ui/DialogActionButton";
 import { m, AnimatePresence, type Variants } from "framer-motion";
 import { Loader2, ArrowRight, CircleAlert, ClipboardCheck, Clock, LogOut, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
+import {
+    FLOW_CONFIRM_SHEET_BODY_CLASS,
+    FLOW_CONFIRM_SHEET_FOOTER_CLASS,
+    FLOW_CONFIRM_SHEET_HEADER_CLASS,
+    FLOW_CONFIRM_SHEET_TEXT_CLASS,
+} from "@/components/ui/modal-styles";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { useUser } from "@/components/auth/UserProvider";
@@ -33,7 +39,8 @@ import { canReuseFailedAnalysis, fingerprintAnswers } from "@/lib/failed-analysi
 import { clearFailedAnalysisRetry, readFailedAnalysisRetry } from "@/hooks/async-analysis/storage";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
-import { useNavPush } from "@/hooks/use-nav-push";
+import { usePendingNavigation } from "@/hooks/use-pending-navigation";
+import { RoutePendingOverlay } from "@/components/ui/Spinner";
 
 const safeStorage = {
     get: (key: string) => {
@@ -67,7 +74,7 @@ const createStepVariants = (reduceMotion: boolean): Variants => ({
 
 export default function QuestionsPage() {
     // 预取首页与扫脸页路由，避免顶栏/提交后的入口冷导航"点了没反应"
-    const { push: navPush } = useNavPush(["/", "/face-scan"]);
+    const { navigate, isPending, isPendingKey } = usePendingNavigation(["/", "/face-scan"]);
     // 登录用户的官网资料性别：作为性别页预选项（仍需用户点击确认，不再静默跳过）
     const { user, isInitialized: isUserInitialized } = useUser();
     const [gender, setGender] = useState<"female" | "male" | null>(null);
@@ -596,7 +603,7 @@ export default function QuestionsPage() {
         safeStorage.remove(STORAGE_KEYS.ADVISOR_ANSWERS);
         safeStorage.remove(STORAGE_KEYS.ADVISOR_STEP);
         safeStorage.remove(STORAGE_KEYS.ADVISOR_GENDER);
-        navPush("/");
+        navigate("exit", "/");
     };
 
     // 性别页标题与预选提示：标题保持设计稿固定文案，来源由卡片下方提示承载
@@ -742,7 +749,7 @@ export default function QuestionsPage() {
         }
         trackQuestionnaireComplete(finalAnswers);
         const target = isFreeRetry ? "/result?status=analyzing" : "/face-scan";
-        navPush(target);
+        navigate("submit", target);
         if (submitNavFallbackRef.current) clearTimeout(submitNavFallbackRef.current);
         const targetPath = target.split("?")[0];
         submitNavFallbackRef.current = setTimeout(() => {
@@ -888,7 +895,9 @@ export default function QuestionsPage() {
                                     />
                                     <FlowActionButton
                                         label="返回首页授权"
-                                        onClick={() => navPush("/?start=1")}
+                                        onClick={() => navigate("home", "/?start=1")}
+                                        loading={isPendingKey("home")}
+                                        disabled={isPending}
                                         icon={
                                             <ArrowRight
                                                 className={`${flowActionIconClass} group-hover:translate-x-0.5`}
@@ -900,7 +909,9 @@ export default function QuestionsPage() {
                             ) : (
                                 <FlowActionButton
                                     label="返回首页授权"
-                                    onClick={() => navPush("/?start=1")}
+                                    onClick={() => navigate("home", "/?start=1")}
+                                    loading={isPendingKey("home")}
+                                    disabled={isPending}
                                     icon={
                                         <ArrowRight
                                             className={`${flowActionIconClass} group-hover:translate-x-0.5`}
@@ -938,6 +949,7 @@ export default function QuestionsPage() {
 
     if (!genderConfirmed) {
         return (
+            <>
             <FlowChrome
                 onExit={handleGenderExit}
                 back={
@@ -992,7 +1004,9 @@ export default function QuestionsPage() {
                                         )}
                                         <FlowActionButton
                                             label="返回首页"
-                                            onClick={() => navPush("/")}
+                                            onClick={() => navigate("home", "/")}
+                                            loading={isPendingKey("home")}
+                                            disabled={isPending}
                                             icon={
                                                 <ArrowRight
                                                     className={`${flowActionIconClass} group-hover:translate-x-0.5`}
@@ -1038,7 +1052,9 @@ export default function QuestionsPage() {
                                         )}
                                         <FlowActionButton
                                             label="返回首页"
-                                            onClick={() => navPush("/")}
+                                            onClick={() => navigate("home", "/")}
+                                            loading={isPendingKey("home")}
+                                            disabled={isPending}
                                             icon={
                                                 <ArrowRight
                                                     className={`${flowActionIconClass} group-hover:translate-x-0.5`}
@@ -1078,7 +1094,9 @@ export default function QuestionsPage() {
                                         />
                                         <FlowActionButton
                                             label="稍后再来"
-                                            onClick={() => navPush("/")}
+                                            onClick={() => navigate("home", "/")}
+                                            loading={isPendingKey("home")}
+                                            disabled={isPending}
                                             icon={
                                                 <ArrowRight
                                                     className={`${flowActionIconClass} group-hover:translate-x-0.5`}
@@ -1102,6 +1120,8 @@ export default function QuestionsPage() {
                     </div>
                 </div>
             </FlowChrome>
+            {isPendingKey("exit") && <RoutePendingOverlay label="正在返回首页..." />}
+            </>
         );
     }
 
@@ -1122,7 +1142,9 @@ export default function QuestionsPage() {
                         actions={
                             <FlowActionButton
                                 label="返回首页"
-                                onClick={() => navPush("/")}
+                                onClick={() => navigate("home", "/")}
+                                loading={isPendingKey("home")}
+                                disabled={isPending}
                                 icon={
                                     <ArrowRight
                                         className={`${flowActionIconClass} group-hover:translate-x-0.5`}
@@ -1177,6 +1199,10 @@ export default function QuestionsPage() {
                 </div>
             </FlowChrome>
 
+            {(isPendingKey("exit") || isPendingKey("exit-modal")) && (
+                <RoutePendingOverlay label="正在返回首页..." />
+            )}
+
             {/* 提交中加载遮罩 */}
             <AnimatePresence>
                 {isSubmitting && (
@@ -1213,12 +1239,17 @@ export default function QuestionsPage() {
                 }
                 size="sm"
                 dismissible={!isSubmitting}
-                headerClassName="border-b-0 pb-1 pt-5"
-                bodyClassName="px-6 pb-4 pt-1.5"
-                footerClassName="grid grid-cols-2 gap-3 border-t-0 px-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-2"
+                headerClassName={FLOW_CONFIRM_SHEET_HEADER_CLASS}
+                bodyClassName={FLOW_CONFIRM_SHEET_BODY_CLASS}
+                footerClassName={FLOW_CONFIRM_SHEET_FOOTER_CLASS}
                 footer={
                     <>
-                        <DialogActionButton variant="secondary" onClick={() => navPush("/")}>
+                        <DialogActionButton
+                            variant="secondary"
+                            onClick={() => navigate("exit-modal", "/")}
+                            loading={isPendingKey("exit-modal")}
+                            disabled={isPending}
+                        >
                             退出并返回首页
                         </DialogActionButton>
                         <DialogActionButton onClick={() => setShowExitConfirm(false)}>
@@ -1227,7 +1258,7 @@ export default function QuestionsPage() {
                     </>
                 }
             >
-                <p className="text-[13.5px] leading-[1.75] text-brand-charcoal-light">
+                <p className={FLOW_CONFIRM_SHEET_TEXT_CLASS}>
                     您的进度已自动保存，下次返回可直接从此处继续。
                 </p>
             </ResponsiveDialog>
@@ -1248,9 +1279,9 @@ export default function QuestionsPage() {
                 }
                 size="sm"
                 dismissible={!isSubmitting}
-                headerClassName="border-b-0 pb-1 pt-5"
-                bodyClassName="px-6 pb-4 pt-1.5"
-                footerClassName="grid grid-cols-2 gap-3 border-t-0 px-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-2"
+                headerClassName={FLOW_CONFIRM_SHEET_HEADER_CLASS}
+                bodyClassName={FLOW_CONFIRM_SHEET_BODY_CLASS}
+                footerClassName={FLOW_CONFIRM_SHEET_FOOTER_CLASS}
                 footer={
                     <>
                         <DialogActionButton
@@ -1272,7 +1303,7 @@ export default function QuestionsPage() {
                     </>
                 }
             >
-                <p className="text-[13.5px] leading-[1.75] text-brand-charcoal-light">
+                <p className={FLOW_CONFIRM_SHEET_TEXT_CLASS}>
                     检测到您作答速度较快，建议返回核对关键题；确认无误后可直接提交。
                 </p>
             </ResponsiveDialog>

@@ -238,6 +238,7 @@ ORDER BY "createdAt";
 
 - `public/fonts/source-han-sans-cn-*.woff2` 是微信小程序使用的完整字体，Web 端已切换为 `public/fonts/han-sans/` 下的 unicode-range 分片字体（`npm run fonts:check` 校验完整性）；部署时务必保留整个 `public/`（包含 `han-sans/` 与 `mp-assets/`）。
 - 小程序 CDN 图标位于 `/mp-assets/icons/*`（`public/mp-assets/icons/`），已配置 1 年 immutable 缓存；Web 品牌图片仍在 `/images/*`。
+- 服务端海报动态文字通过 `public/fonts/poster/` 内置的完整思源黑体 OTF 由 sharp `fontfile` 直接渲染，不再依赖宿主机系统 CJK 字体/fontconfig 回退（部署需保留该目录）；重新生成见 `scripts/fonts/README.md`。
 - Next 已为 `/_next/static/`、`/images/`、`/fonts/`、`/mp-assets/`、`/models/` 输出长期缓存头；Nginx/CDN 不要覆盖 `Cache-Control`，并建议开启 gzip 或 Brotli（确认只有一个 `Content-Encoding`）。
 - 上线后检查：
   ```bash

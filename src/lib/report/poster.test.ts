@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { renderReportPoster } from "./poster";
@@ -54,5 +56,29 @@ describe("renderReportPoster", () => {
         expect(female.equals(male)).toBe(false);
         expect(female.equals(guardian)).toBe(false);
         expect(male.equals(guardian)).toBe(false);
+    });
+
+    it("poster font files are bundled as OTF (no system CJK font dependency)", () => {
+        for (const name of ["SourceHanSansCN-Regular.otf", "SourceHanSansCN-Bold-Digits.otf"]) {
+            const file = path.join(process.cwd(), "public", "fonts", "poster", name);
+            expect(fs.existsSync(file)).toBe(true);
+            expect(fs.readFileSync(file).subarray(0, 4).toString("ascii")).toBe("OTTO");
+        }
+    });
+
+    it("renders dynamic nickname/advice text and escapes Pango markup safely", async () => {
+        const special = await renderReportPoster({
+            ...baseInput,
+            nickname: "A&B<测试>'x'\"y\"",
+            advice: ["含<特殊>&字符的建议", "第二条建议"],
+        });
+        const other = await renderReportPoster({
+            ...baseInput,
+            nickname: "另一位用户",
+            advice: ["不同的护理建议"],
+        });
+        expect(special.length).toBeGreaterThan(10_000);
+        expect(other.length).toBeGreaterThan(10_000);
+        expect(special.equals(other)).toBe(false);
     });
 });

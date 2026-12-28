@@ -403,10 +403,14 @@ export function DiaryTimeline({
                               <button
                                 type="button"
                                 disabled={deletingId === ev.entry.id}
+                                aria-busy={deletingId === ev.entry.id || undefined}
                                 onClick={() => onDeleteEntry?.(ev.entry)}
-                                className="h-8 px-3 flex items-center rounded-full bg-brand-danger/10 text-brand-danger text-[12px] font-light tracking-[0.05em] disabled:opacity-50 cursor-pointer"
+                                className="h-8 px-3 inline-flex items-center gap-1 rounded-full bg-brand-danger/10 text-brand-danger text-[12px] font-light tracking-[0.05em] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                               >
-                                确认删除
+                                {deletingId === ev.entry.id && (
+                                  <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} aria-hidden="true" />
+                                )}
+                                {deletingId === ev.entry.id ? "删除中..." : "确认删除"}
                               </button>
                               <button
                                 type="button"

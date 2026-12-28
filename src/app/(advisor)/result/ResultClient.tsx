@@ -14,11 +14,12 @@ import {
     flowActionIconClass,
 } from "@/components/advisor/FlowState";
 import { PageLoadingIndicator, PageLoadingScreen } from "@/components/ui/PageLoader";
+import { ModalLoadingOverlay, RoutePendingOverlay } from "@/components/ui/Spinner";
 import { useAsyncAnalysis } from "@/hooks/useAsyncAnalysis";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavPush } from "@/hooks/use-nav-push";
+import { usePendingNavigation } from "@/hooks/use-pending-navigation";
 import { useToast } from "@/components/ui/Toast";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import { normalizeAnalysisResult, type ComprehensiveResult, type PreviousTestSummary } from "@/lib/analysis-result";
@@ -75,9 +76,15 @@ const ReportPage = dynamic(() => import("@/components/advisor/ReportPage"), {
     ssr: false,
     loading: () => <ReportPanelLoading />,
 });
-const GiftModal = dynamic(() => import("@/components/website/GiftModal").then((mod) => mod.GiftModal), { ssr: false });
+const GiftModal = dynamic(() => import("@/components/website/GiftModal").then((mod) => mod.GiftModal), {
+    ssr: false,
+    loading: () => <ModalLoadingOverlay label="正在打开活动..." />,
+});
 // 派系介绍弹层：分析等待期的消遣内容（纯静态 JSON），点击才加载分包
-const SkinTypesModal = dynamic(() => import("@/components/website/SkinTypesModal").then((mod) => mod.SkinTypesModal), { ssr: false });
+const SkinTypesModal = dynamic(() => import("@/components/website/SkinTypesModal").then((mod) => mod.SkinTypesModal), {
+    ssr: false,
+    loading: () => <ModalLoadingOverlay label="正在加载派系介绍..." />,
+});
 
 // Re-export for backward compatibility with existing imports
 export { normalizeAnalysisResult, type ComprehensiveResult } from "@/lib/analysis-result";
@@ -113,8 +120,14 @@ export default function ResultClient(props: ResultClientProps) {
 function ResultClientContent({ id, initialData, user: serverUser, previousSummary: serverPreviousSummary, expired = false }: ResultClientProps) {
     const router = useRouter();
     const toast = useToast();
-    // 预取首页/问卷路由，避免点击导航按钮时冷导航"点了没反应"；isNavigating 提供即时反馈
-    const { push: navPush } = useNavPush(["/", "/questions?edit=true"]);
+    // 预取首页/问卷路由，避免点击导航按钮时冷导航"点了没反应"；pending 状态提供即时反馈
+    const { navigate, isPending, isPendingKey } = usePendingNavigation([
+        "/",
+        "/questions?edit=true",
+        "/face-scan",
+        "/account?tab=diary",
+        "/account?tab=vip",
+    ]);
     // 登录态需在入口守卫之前声明：缓存报告归属校验依赖 user?.id
     const { user, isInitialized: authInitialized } = useAuth();
     // serverUser 是 SSR 已确认的登录态；useAuth() 在客户端异步初始化。
@@ -698,7 +711,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         setAckedSessionId(currentSessionId ?? null);
         try { if (currentSessionId) localStorage.setItem(STORAGE_KEYS.ADVISOR_GENDER_MISMATCH_ACK, currentSessionId); } catch { /* ignore */ }
 
-        navPush("/questions");
+        navigate("mismatch", "/questions");
     };
 
     const handleMismatchContinue = () => {
@@ -727,7 +740,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
             sessionStorage.removeItem(STORAGE_KEYS.ADVISOR_ANALYZING_SESSION_ID);
             sessionStorage.removeItem(STORAGE_KEYS.ADVISOR_ANALYZING_STARTED_AT);
         } catch { /* ignore */ }
-        navPush("/questions");
+        navigate("retest", "/questions");
     };
 
     const handleRequestReTest = () => {
@@ -1153,6 +1166,19 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         return () => clearTimeout(timer);
     }, [showLoading]);
 
+    // 错误页点击「重试分析」后立即给出反馈（250ms 防抖窗口内用本地 loading 覆盖，
+    // 分析遮罩就绪/再次失败/已完成时自动撤掉）
+    const [retryingAnalysis, setRetryingAnalysis] = useState(false);
+    useEffect(() => {
+        if (
+            showLoadingOverlay ||
+            analysisState.status === "error" ||
+            analysisState.status === "completed"
+        ) {
+            setRetryingAnalysis(false);
+        }
+    }, [showLoadingOverlay, analysisState.status]);
+
     const actionArrowIcon = (
         <ArrowRight
             className={`${flowActionIconClass} group-hover:translate-x-0.5`}
@@ -1193,7 +1219,9 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                         actions={
                             <FlowActionButton
                                 label="返回首页"
-                                onClick={() => navPush("/")}
+                                onClick={() => navigate("home", "/")}
+                                loading={isPendingKey("home")}
+                                disabled={isPending}
                                 icon={actionArrowIcon}
                             />
                         }
@@ -1230,7 +1258,9 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 />
                                 <FlowActionButton
                                     label="返回首页"
-                                    onClick={() => navPush("/")}
+                                    onClick={() => navigate("home", "/")}
+                                    loading={isPendingKey("home")}
+                                    disabled={isPending}
                                     icon={actionArrowIcon}
                                 />
                             </>
@@ -1326,14 +1356,18 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                     />
                                     <FlowActionButton
                                         label="返回首页"
-                                        onClick={() => navPush("/")}
+                                        onClick={() => navigate("home", "/")}
+                                        loading={isPendingKey("home")}
+                                        disabled={isPending}
                                         icon={actionArrowIcon}
                                     />
                                 </>
                             ) : isConsentRequired ? (
                                 <FlowActionButton
                                     label="返回首页重新授权"
-                                    onClick={() => navPush("/")}
+                                    onClick={() => navigate("home", "/")}
+                                    loading={isPendingKey("home")}
+                                    disabled={isPending}
                                     icon={actionArrowIcon}
                                 />
                             ) : isImageValidation || isFaceRequired ? (
@@ -1347,50 +1381,66 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                                     analysisState.errorDetails || errorMessage
                                                 );
                                             } catch { /* ignore */ }
-                                            navPush("/face-scan");
+                                            navigate("rescan", "/face-scan");
                                         }}
+                                        loading={isPendingKey("rescan")}
+                                        disabled={isPending}
                                         icon={actionRetryIcon}
                                     />
                                     <FlowActionButton
                                         label="返回首页"
-                                        onClick={() => navPush("/")}
+                                        onClick={() => navigate("home", "/")}
+                                        loading={isPendingKey("home")}
+                                        disabled={isPending}
                                         icon={actionArrowIcon}
                                     />
                                 </>
                             ) : isFreeRetryUsed ? (
                                 <FlowActionButton
                                     label="返回首页"
-                                    onClick={() => navPush("/")}
+                                    onClick={() => navigate("home", "/")}
+                                    loading={isPendingKey("home")}
+                                    disabled={isPending}
                                     icon={actionArrowIcon}
                                 />
                             ) : isFreeRetryInvalid ? (
                                 <FlowActionButton
                                     label="重新填写问卷"
-                                    onClick={() => navPush("/questions?edit=true")}
+                                    onClick={() => navigate("questions", "/questions?edit=true")}
+                                    loading={isPendingKey("questions")}
+                                    disabled={isPending}
                                     icon={actionArrowIcon}
                                 />
                             ) : isAccountDisabled || isNotFound ? (
                                 <FlowActionButton
                                     label="返回首页"
-                                    onClick={() => navPush("/")}
+                                    onClick={() => navigate("home", "/")}
+                                    loading={isPendingKey("home")}
+                                    disabled={isPending}
                                     icon={actionArrowIcon}
                                 />
                             ) : isAnalysisCompleted ? (
                                 <FlowActionButton
                                     label="查看测肤记录"
-                                    onClick={() => navPush("/account?tab=diary")}
+                                    onClick={() => navigate("diary", "/account?tab=diary")}
+                                    loading={isPendingKey("diary")}
+                                    disabled={isPending}
                                     icon={actionArrowIcon}
                                 />
                             ) : isAnswersMissing ? (
                                 <FlowActionButton
                                     label="重新填写问卷"
-                                    onClick={() => navPush("/questions?edit=true")}
+                                    onClick={() => navigate("questions", "/questions?edit=true")}
+                                    loading={isPendingKey("questions")}
+                                    disabled={isPending}
                                     icon={actionArrowIcon}
                                 />
                             ) : isQuotaError ? (
                                 <FlowActionButton
                                     label="返回首页"
-                                    onClick={() => navPush("/")}
+                                    onClick={() => navigate("home", "/")}
+                                    loading={isPendingKey("home")}
+                                    disabled={isPending}
                                     icon={actionArrowIcon}
                                 />
                             ) : (
@@ -1401,6 +1451,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             // 失败会话已暂存 sessionId：服务端幂等，重试不会额外扣次。
                                             // 清掉“分析中”恢复标记，避免 effect 先去 recover 已失败的 pending 会话；
                                             // 保留 ADVISOR_FAILED_ANALYSIS，让 runAnalysis 复用同一 session。
+                                            setRetryingAnalysis(true);
                                             try {
                                                 sessionStorage.removeItem(STORAGE_KEYS.ADVISOR_ANALYZING_SESSION_ID);
                                                 sessionStorage.removeItem(STORAGE_KEYS.ADVISOR_ANALYZING_STARTED_AT);
@@ -1409,11 +1460,15 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             analysisStartedRef.current = false;
                                             reset();
                                         }}
+                                        loading={retryingAnalysis}
+                                        disabled={isPending}
                                         icon={actionRetryIcon}
                                     />
                                     <FlowActionButton
                                         label={errorRetryLabel}
-                                        onClick={() => navPush(errorRetryTarget)}
+                                        onClick={() => navigate("retry-target", errorRetryTarget)}
+                                        loading={isPendingKey("retry-target")}
+                                        disabled={isPending || retryingAnalysis}
                                         icon={actionArrowIcon}
                                     />
                                 </>
@@ -1443,7 +1498,9 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                         actions={
                             <FlowActionButton
                                 label={errorRetryLabel === "重新填写问卷" ? "重新测试" : errorRetryLabel}
-                                onClick={() => navPush(errorRetryTarget)}
+                                onClick={() => navigate("retry-target", errorRetryTarget)}
+                                loading={isPendingKey("retry-target")}
+                                disabled={isPending}
                                 icon={actionArrowIcon}
                             />
                         }
@@ -1464,7 +1521,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                         status={analysisState.status}
                         onCancel={() => {
                             cancelAnalysis();
-                            navPush('/');
+                            navigate("cancel", "/");
                         }}
                         queuePosition={analysisState.queuePosition}
                         queueWaitSeconds={analysisState.queueWaitSeconds}
@@ -1473,6 +1530,19 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                     />
                 )}
             </AnimatePresence>
+
+            {/* 分析重试防抖窗口 / 弹窗确认后跳转期间的即时 loading 浮层 */}
+            {((retryingAnalysis && !showLoadingOverlay) ||
+                isPendingKey("retest") ||
+                isPendingKey("mismatch") ||
+                isPendingKey("cancel") ||
+                isPendingKey("report-diary") ||
+                isPendingKey("report-vip")) && (
+                <RoutePendingOverlay
+                    label={retryingAnalysis ? "正在重新分析..." : "正在跳转..."}
+                    delayMs={retryingAnalysis ? 0 : 120}
+                />
+            )}
 
             {/* 等待期派系介绍弹层：挂在 overlay 外层，overlay 完成卸载时不受影响；
                 hideTestCTA 隐藏"测一测"入口，防止用户被导离进行中的分析 */}
@@ -1634,7 +1704,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                             previousSummary={prevSum || null}
                                             sessionId={sessionId}
                                             onBackToCertificate={handleOpenCover}
-                                            onOpenDiary={() => navPush("/account?tab=diary")}
+                                            onOpenDiary={() => navigate("report-diary", "/account?tab=diary")}
                                             onProductClick={(productId) => {
                                                 const product = result.products?.find((item) => item.id === productId);
                                                 if (product && !isMock) {
@@ -1642,7 +1712,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                                 }
                                             }}
                                             onLogin={() => openAuthModal("login")}
-                                            onOpenMembership={() => navPush("/account?tab=vip")}
+                                            onOpenMembership={() => navigate("report-vip", "/account?tab=vip")}
                                         />
                                     </section>
 

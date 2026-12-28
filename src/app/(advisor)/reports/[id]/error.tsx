@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, RefreshCcw } from "lucide-react";
+import { Spinner } from "@/components/ui/Spinner";
 
 export default function ReportError({
     error,
@@ -11,9 +12,26 @@ export default function ReportError({
     error: Error & { digest?: string };
     retry: () => void;
 }) {
+    const [retrying, setRetrying] = useState(false);
+    const retryTimerRef = useRef<number | null>(null);
+
     useEffect(() => {
         console.error("Report page error:", error);
     }, [error]);
+
+    useEffect(() => () => {
+        if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current);
+    }, []);
+
+    const handleRetry = () => {
+        if (retrying) return;
+        setRetrying(true);
+        retry();
+        retryTimerRef.current = window.setTimeout(() => {
+            retryTimerRef.current = null;
+            setRetrying(false);
+        }, 10000);
+    };
 
     return (
         <div className="result-system-font-scope flex min-h-screen items-center justify-center bg-brand-canvas px-4">
@@ -29,11 +47,13 @@ export default function ReportError({
                 <div className="mt-6 flex justify-center gap-3">
                     <button
                         type="button"
-                        onClick={() => retry()}
-                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand-charcoal px-5 text-[13px] text-white"
+                        onClick={handleRetry}
+                        disabled={retrying}
+                        aria-busy={retrying || undefined}
+                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand-charcoal px-5 text-[13px] text-white disabled:cursor-wait disabled:opacity-70"
                     >
-                        <RefreshCcw className="h-4 w-4" />
-                        重试
+                        {retrying ? <Spinner size="sm" /> : <RefreshCcw className="h-4 w-4" />}
+                        {retrying ? "重试中..." : "重试"}
                     </button>
                     <Link
                         href="/"

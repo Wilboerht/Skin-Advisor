@@ -35,6 +35,23 @@ used for fallback slices (generated once from `wordfreq` with
 - `ext-*`: remaining glyphs in frequency chunks (400 chars each) covering
   dynamic AI report / user content; loaded only when such characters appear.
 
+## Server poster fonts
+
+`src/lib/report/poster.ts` composites dynamic text with `sharp` text inputs and
+explicit `fontfile` paths, so it does not rely on OS/fontconfig CJK fonts:
+
+- `public/fonts/poster/SourceHanSansCN-Regular.otf` — full Source Han Sans CN
+  Regular (30,789 cmap entries) for nickname / advice overlay lines.
+- `public/fonts/poster/SourceHanSansCN-Bold-Digits.otf` — ASCII digits /
+  punctuation subset for score and percentile overlay.
+
+Regenerate both from the brand font pack (requires `NIHPLOD_FONTS_DIR` if the
+pack is not at its default Desktop path):
+
+```bash
+NIHPLOD_FONTS_DIR="/path/to/NIHPLOD Fonts Pack" python scripts/fonts/build-poster-fonts.py
+```
+
 ## Result / report routes
 
 `/result` and `/reports/[id]` override `--font-sans` to `--font-system-sans`

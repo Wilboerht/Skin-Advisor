@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowRight, Gift, Loader2 } from "lucide-react";
+import { LoadingImage } from "@/components/ui/LoadingImage";
+import { Spinner } from "@/components/ui/Spinner";
 import TearTicket from "@/components/ui/TearTicket";
 import { getCharacterImage, matchCharacterIP, type IPMatchParams } from "@/lib/result-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
@@ -242,6 +244,7 @@ export default function ShareCardPage({
     const [characterSrc, setCharacterSrc] = useState(characterImage);
     const [characterFailed, setCharacterFailed] = useState(false);
     const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+    const [qrLoading, setQrLoading] = useState(true);
 
     useEffect(() => {
         setCharacterSrc(characterImage);
@@ -252,6 +255,7 @@ export default function ShareCardPage({
         const target = buildReportShareUrl();
         if (!target) {
             setQrDataUrl(null);
+            setQrLoading(false);
             return undefined;
         }
         let active = true;
@@ -261,6 +265,9 @@ export default function ShareCardPage({
             })
             .catch(() => {
                 if (active) setQrDataUrl(null);
+            })
+            .finally(() => {
+                if (active) setQrLoading(false);
             });
         return () => {
             active = false;
@@ -279,12 +286,15 @@ export default function ShareCardPage({
                     style={{ backgroundColor: "#EDE7DC" }}
                 >
                     {!characterFailed && (
-                        <Image
+                        <LoadingImage
                             src={imageSrc}
                             alt={characterName}
                             width={480}
                             height={640}
                             priority
+                            skeletonClassName="bg-[#EDE7DC] animate-pulse motion-reduce:animate-none"
+                            spinnerClassName="text-brand-bronze-dark/50"
+                            spinnerSize="lg"
                             onError={() => {
                                 if (characterSrc !== CHARACTER_FALLBACK) setCharacterSrc(CHARACTER_FALLBACK);
                                 else setCharacterFailed(true);
@@ -359,7 +369,7 @@ export default function ShareCardPage({
                     肌智派
                 </p>
                 <div className="h-[132px] w-[132px] rounded-[10px] border border-white/20 bg-white p-3">
-                    {qrDataUrl && (
+                    {qrDataUrl ? (
                         <Image
                             src={qrDataUrl}
                             alt="扫码打开肌智派首页"
@@ -369,6 +379,14 @@ export default function ShareCardPage({
                             data-ticket-qr
                             className="h-full w-full rounded-[2px] object-contain"
                         />
+                    ) : qrLoading ? (
+                        <span role="status" aria-label="二维码生成中" className="flex h-full w-full items-center justify-center">
+                            <Spinner size="lg" className="text-brand-charcoal/60" />
+                        </span>
+                    ) : (
+                        <span className="flex h-full w-full items-center justify-center text-center text-[10px] font-light leading-tight text-brand-ink-soft/70">
+                            二维码暂不可用
+                        </span>
                     )}
                 </div>
             </div>
@@ -446,12 +464,15 @@ export default function ShareCardPage({
                         className="absolute inset-0 rounded-t-[118px] rounded-b-[20px] bg-[#EDE7DC]"
                     />
                     {!characterFailed && (
-                        <Image
+                        <LoadingImage
                             src={characterSrc}
                             alt={characterName}
                             width={480}
                             height={640}
                             priority
+                            skeletonClassName="bg-[#EDE7DC] animate-pulse motion-reduce:animate-none"
+                            spinnerClassName="text-brand-bronze-dark/50"
+                            spinnerSize="lg"
                             onError={() => {
                                 if (characterSrc !== CHARACTER_FALLBACK) setCharacterSrc(CHARACTER_FALLBACK);
                                 else setCharacterFailed(true);
@@ -519,7 +540,7 @@ export default function ShareCardPage({
                 <div aria-hidden="true" className="h-[64px] w-px shrink-0 bg-white/10" />
                 <div className="flex shrink-0 flex-col items-center">
                     <div className="h-[108px] w-[108px] rounded-[10px] bg-white p-2">
-                        {qrDataUrl && (
+                        {qrDataUrl ? (
                             <Image
                                 src={qrDataUrl}
                                 alt="扫码打开肌智派首页"
@@ -529,6 +550,14 @@ export default function ShareCardPage({
                                 data-ticket-qr
                                 className="h-full w-full rounded-[2px] object-contain"
                             />
+                        ) : qrLoading ? (
+                            <span role="status" aria-label="二维码生成中" className="flex h-full w-full items-center justify-center">
+                                <Spinner size="md" className="text-brand-charcoal/60" />
+                            </span>
+                        ) : (
+                            <span className="flex h-full w-full items-center justify-center text-center text-[9px] font-light leading-tight text-brand-ink-soft/70">
+                                二维码暂不可用
+                            </span>
                         )}
                     </div>
                     <p className="mt-1.5 text-[14px] font-light leading-none tracking-[0.06em] text-white/75">

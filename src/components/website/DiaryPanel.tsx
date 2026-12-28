@@ -337,6 +337,8 @@ export function DiaryPanel({
     const seq = requestSeqRef.current;
     if (bustCache) bustShortCache();
     setTestsError(false);
+    // 重试时回到加载态（错误条收起 → 时间线区展示转圈），避免点击后无反馈
+    setTestsLoaded(false);
     try {
       const data = (await fetchWithShortCache(`/api/advisor/history?page=1&limit=${TESTS_PAGE_SIZE}&lite=1`, userId ?? "anon")) as {
         history?: HistorySession[];
@@ -558,11 +560,12 @@ export function DiaryPanel({
       if (seq !== requestSeqRef.current) return;
       console.error("Load more tests error:", e);
       if (e instanceof AuthExpiredError) setSessionExpired(true);
+      else toast.error("加载失败，请稍后再试");
     } finally {
       testsLoadingMoreRef.current = false;
       if (seq === requestSeqRef.current) setTestsLoadingMore(false);
     }
-  }, [testsLoadingMore]);
+  }, [testsLoadingMore, toast]);
 
   // 删除日记条目（含历史日期）；删除后刷新列表/统计
   const handleDeleteEntry = useCallback(async (entry: DiaryEntry) => {

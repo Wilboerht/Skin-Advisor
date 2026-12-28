@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useResendCountdown } from "@/hooks/use-resend-countdown";
 import { CheckCircle, Eye, EyeOff, LockKeyhole, Phone } from "lucide-react";
+import { Spinner } from "@/components/ui/Spinner";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -51,6 +52,35 @@ export function ForgotPasswordForm({
     const [submitting, setSubmitting] = useState(false);
     const [succeeded, setSucceeded] = useState(false);
     const [error, setError] = useState("");
+    const [redirecting, setRedirecting] = useState(false);
+    const redirectTimerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        const resetRedirect = () => {
+            setRedirecting(false);
+            if (redirectTimerRef.current !== null) {
+                window.clearTimeout(redirectTimerRef.current);
+                redirectTimerRef.current = null;
+            }
+        };
+        window.addEventListener("pageshow", resetRedirect);
+        return () => {
+            window.removeEventListener("pageshow", resetRedirect);
+            if (redirectTimerRef.current !== null) {
+                window.clearTimeout(redirectTimerRef.current);
+            }
+        };
+    }, []);
+
+    const loginWithRedirectFeedback = () => {
+        if (redirecting) return;
+        setRedirecting(true);
+        redirectTimerRef.current = window.setTimeout(() => {
+            setRedirecting(false);
+            redirectTimerRef.current = null;
+        }, 10000);
+        login();
+    };
 
     const sendCode = async () => {
         if (!PHONE_RE.test(phone)) {
@@ -135,8 +165,13 @@ export function ForgotPasswordForm({
                 <p className="mb-7 text-sm text-muted-foreground">
                     请使用新密码登录，您的其他设备需要重新登录。
                 </p>
-                <Button type="button" onClick={() => login()} className="w-full">
-                    去登录
+                <Button
+                    type="button"
+                    onClick={loginWithRedirectFeedback}
+                    loading={redirecting}
+                    className="w-full"
+                >
+                    {redirecting ? "正在前往登录..." : "去登录"}
                 </Button>
             </div>
         );
@@ -187,11 +222,12 @@ export function ForgotPasswordForm({
                         type="button"
                         variant="outline"
                         onClick={sendCode}
-                        disabled={sending || countdown > 0}
+                        loading={sending}
+                        disabled={countdown > 0}
                         className="shrink-0"
                     >
                         {sending
-                            ? "发送中…"
+                            ? "发送中"
                             : countdown > 0
                               ? `${countdown}s`
                               : codeSent
@@ -256,11 +292,13 @@ export function ForgotPasswordForm({
                     variant="link"
                     onClick={() => {
                         onBackToLogin?.();
-                        login();
+                        loginWithRedirectFeedback();
                     }}
+                    disabled={redirecting}
                     className="h-auto p-0 text-xs text-muted-foreground"
                 >
-                    返回登录
+                    {redirecting && <Spinner size="xs" />}
+                    {redirecting ? "正在前往登录..." : "返回登录"}
                 </Button>
             </div>
         </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/Spinner";
 
 export const flowActionIconClass =
     "size-3.5 transition-transform duration-200 motion-reduce:transition-none pc:size-4";
@@ -12,26 +12,37 @@ interface FlowActionButtonProps {
     icon: ReactNode;
     onClick?: () => void;
     href?: string;
+    /** 等待路由跳转/动作完成态：禁用并显示转圈 */
+    loading?: boolean;
+    /** 其它按钮在途时禁用，避免并发触发 */
+    disabled?: boolean;
 }
 
-export function FlowActionButton({ label, icon, onClick, href }: FlowActionButtonProps) {
+export function FlowActionButton({
+    label,
+    icon,
+    onClick,
+    href,
+    loading = false,
+    disabled = false,
+}: FlowActionButtonProps) {
     const className =
-        "group flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-left text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] motion-reduce:transition-none pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0";
+        "group flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-left text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] motion-reduce:transition-none pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0 disabled:cursor-wait disabled:opacity-70 disabled:hover:bg-card disabled:active:scale-100";
     const content = (
         <>
             <span className="text-sm leading-5 font-normal text-foreground pc:text-[18px] pc:leading-[1.5]">
-                {label}
+                {loading ? "处理中..." : label}
             </span>
             <span
                 aria-hidden="true"
                 className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-bronze-dark pc:size-[28px]"
             >
-                {icon}
+                {loading ? <Spinner size="sm" /> : icon}
             </span>
         </>
     );
 
-    if (href) {
+    if (href && !onClick) {
         return (
             <Link href={href} className={className}>
                 {content}
@@ -40,7 +51,13 @@ export function FlowActionButton({ label, icon, onClick, href }: FlowActionButto
     }
 
     return (
-        <button type="button" onClick={onClick} className={className}>
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled || loading}
+            aria-busy={loading || undefined}
+            className={className}
+        >
             {content}
         </button>
     );
@@ -74,7 +91,7 @@ export function FlowStateContent({
 export function FlowLoadingContent({ label }: { label: string }) {
     return (
         <div className="flex flex-col items-center justify-center gap-3 text-center">
-            <Loader2 className="h-6 w-6 animate-spin text-brand-bronze-dark/70" strokeWidth={1.8} aria-hidden="true" />
+            <Spinner size="xl" className="h-6 w-6 text-brand-bronze-dark/70" strokeWidth={1.8} />
             <p className="text-[13px] font-light tracking-[0.03em] text-brand-ink-soft">{label}</p>
         </div>
     );

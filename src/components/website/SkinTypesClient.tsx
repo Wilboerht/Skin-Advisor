@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import Image from "next/image";
 import { ArrowRight } from "lucide-react";
+import { LoadingImage } from "@/components/ui/LoadingImage";
 import { cn } from "@/lib/utils";
 import type { SkinTypeData } from "@/lib/result-content";
 import { SkinTypeModal } from "@/components/website/SkinTypeModal";
@@ -327,11 +327,11 @@ export function SkinTypesClient({
                   >
                     <div
                       className={cn(
-                        "flex min-w-0 items-center justify-center",
+                        "relative flex min-w-0 items-center justify-center",
                         isShowcase ? "w-[38%] flex-none" : "h-full flex-[4_1_0%]",
                       )}
                     >
-                      <Image
+                      <LoadingImage
                         src={`/images/character/${type.ipKey}/${type.ipKey}_female.webp`}
                         alt=""
                         width={180}
@@ -339,6 +339,7 @@ export function SkinTypesClient({
                         loading="lazy"
                         fetchPriority={isCenter ? "high" : "auto"}
                         sizes={isShowcase ? "240px" : "184px"}
+                        spinnerSize="sm"
                         className={cn(
                           "pointer-events-none h-auto w-full object-contain",
                           isShowcase ? "max-h-full max-w-[calc(var(--showcase-card-w)*0.3788)]" : "max-w-[112px] md:max-w-[184px]",

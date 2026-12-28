@@ -76,15 +76,21 @@ export async function recordClientConsent(
     scopes: ConsentScope[] = ALL_CONSENT_SCOPES
 ): Promise<ConsentApiState | null> {
     try {
-        const res = await fetchWithCsrf("/api/account/consent", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                agreed: true,
-                version: CONSENT_VERSION,
-                scopes,
-            }),
-        });
+        const res = await fetchWithCsrf(
+            "/api/account/consent",
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    agreed: true,
+                    version: CONSENT_VERSION,
+                    scopes,
+                }),
+            },
+            // 与 fetchConsentState 对齐 8s 超时：提交同意是进入问卷前的阻塞步骤，
+            // 不能沿用默认 30s 让用户长时间停在加载态
+            { timeoutMs: 8000 }
+        );
         if (!res.ok) return null;
         const body = await res.json();
         const state = (body?.data ?? null) as ConsentApiState | null;

@@ -3,10 +3,14 @@
 import dynamic from "next/dynamic";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { useLazyOpen } from "@/hooks/use-lazy-open";
+import { ModalLoadingOverlay } from "@/components/ui/Spinner";
 
 // SSO 迁移后弹窗只在 forgot_password / wechat_bind 场景出现，
 // 但组件含完整版 framer-motion 依赖，必须延迟到首次打开才加载
-const AuthModal = dynamic(() => import("@/components/auth/AuthModal").then((mod) => mod.AuthModal), { ssr: false });
+const AuthModal = dynamic(() => import("@/components/auth/AuthModal").then((mod) => mod.AuthModal), {
+  ssr: false,
+  loading: () => <ModalLoadingOverlay label="正在打开登录窗口..." />,
+});
 
 /**
  * AuthModalGate — AuthModal 的懒挂载门卫

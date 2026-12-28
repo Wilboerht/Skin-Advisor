@@ -155,6 +155,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
   const [error, setError] = useState<string | null>(null);
   const [stabilityProgress, setStabilityProgress] = useState<number>(0); // 姿势稳定进度 0-100
   const [isInCooldown, setIsInCooldown] = useState<boolean>(false); // 冷却状态 UI 显示
+  const [isCapturing, setIsCapturing] = useState<boolean>(false); // 拍照编码中（toBlob/FileReader 异步）
   // cooldownProgress 已移除：UI 未使用，避免无意义的状态更新
   const [isMuted, setIsMuted] = useState(false); // 静音状态
   const isMutedRef = useRef(isMuted);
@@ -185,6 +186,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
   // 慢加载降级（纯本地 UI 状态，8 秒未就绪先给手动拍照；模型晚到会自动恢复自动检测，
   // 绝不把"等太久"写回全局 failed——这是历史竞态的根源）
   const [slowModelLoad, setSlowModelLoad] = useState(false);
+  const [isRetryingModel, setIsRetryingModel] = useState(false);
   // 检测循环回调 ref，避免依赖变化导致检测定时器重启
   const detectFaceRef = useRef<() => Promise<void>>(async () => {});
   // 保存最新的面部检测框，用于裁剪
@@ -283,7 +285,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
 
   // 手动拍照降级入口：模型失败或等待过久（慢加载）时均可用；
   // 模型晚到后 slowModelLoad 自动复位，自动检测无缝恢复
-  const manualFallback = faceModelStatus === "failed" || slowModelLoad;
+  const manualFallback = faceModelStatus === "failed" || slowModelLoad || isRetryingModel;
   const manualHint =
     faceModelStatus === "failed"
       ? "手动拍照"
@@ -297,7 +299,11 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
     successStepIndex >= 0 ? CAPTURE_STEPS[successStepIndex + 1]?.instruction : null;
 
   const retryModelLoad = () => {
-    void loadFaceModels().catch(() => { /* 失败保持降级态，可再次重试 */ });
+    if (isRetryingModel) return;
+    setIsRetryingModel(true);
+    void loadFaceModels()
+      .catch(() => { /* 失败保持降级态，可再次重试 */ })
+      .finally(() => setIsRetryingModel(false));
   };
 
   // 自动重试：失败后退避重试（最多 2 次：2s / 6s），成功则自动检测无缝恢复，用户无感知；
@@ -1117,6 +1123,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
     const startIndex = order.indexOf(fromStep);
     pendingImagesRef.current = null;
     setSubmitError(null);
+    setIsCapturing(false);
     setIsAllCaptured(false);
     setError(null);
     setFaceStatus("none");
@@ -1178,6 +1185,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
     // 立即进入冷却，防止 detectFace 在异步窗口内再次触发
     cooldownRef.current = true;
     setIsInCooldown(true);
+    setIsCapturing(true);
 
     setTimeout(async () => {
       try {
@@ -1187,6 +1195,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         // 异常情况：恢复冷却标志，避免死锁
         cooldownRef.current = false;
         setIsInCooldown(false);
+        setIsCapturing(false);
         return;
       }
 
@@ -1198,6 +1207,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         // 异常情况：恢复冷却标志，避免死锁
         cooldownRef.current = false;
         setIsInCooldown(false);
+        setIsCapturing(false);
         return;
       }
 
@@ -1313,6 +1323,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
     };
 
     await doCapture();
+    setIsCapturing(false);
 
     // 从 ref 读取当前步骤，避免闭包过时
     const step = currentStepRef.current;
@@ -1450,6 +1461,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         setError("拍照处理失败，请检查摄像头后重试");
         cooldownRef.current = false;
         setIsInCooldown(false);
+        setIsCapturing(false);
         setFaceStatus("none");
         setStabilityProgress(0);
       }
@@ -1999,6 +2011,18 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         )}
       </div>
 
+      {/* 拍摄编码中遮罩：toBlob/FileReader 异步编码期间即时反馈 */}
+      {isCapturing && !isAllCaptured && !error && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-black/30"
+        >
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/25 border-t-white" />
+          <p className="text-sm font-medium tracking-widest text-white">拍摄中...</p>
+        </div>
+      )}
+
       {/* ✨ 顶部步骤指示器 - 悬浮 */}
       {!isAllCaptured && (
         <div className="absolute top-5 left-0 right-0 z-20 flex justify-center">
@@ -2133,24 +2157,37 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
             >
               <AlertCircle className="h-4 w-4 shrink-0 text-yellow-300" aria-hidden="true" />
               <p className="flex-1 text-[12px] leading-relaxed text-white/80">
-                {faceModelStatus === "failed"
-                  ? "面部检测加载未成功，可直接手动拍照"
-                  : "面部检测仍在准备中，可先手动拍照"}
+                {isRetryingModel
+                  ? "正在重新加载面部检测…"
+                  : faceModelStatus === "failed"
+                    ? "面部检测加载未成功，可直接手动拍照"
+                    : "面部检测仍在准备中，可先手动拍照"}
               </p>
-              {faceModelStatus === "failed" && (
+              {(faceModelStatus === "failed" || isRetryingModel) && (
                 <button
                   type="button"
                   onClick={retryModelLoad}
-                  className="min-h-[36px] shrink-0 rounded-full bg-white/90 px-3 text-[11.5px] font-medium text-brand-charcoal transition-colors hover:bg-white active:scale-[0.98]"
+                  disabled={isRetryingModel}
+                  aria-busy={isRetryingModel || undefined}
+                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-white/90 px-3 text-[11.5px] font-medium text-brand-charcoal transition-colors hover:bg-white active:scale-[0.98] disabled:cursor-wait disabled:opacity-75"
                 >
-                  重试
+                  {isRetryingModel && (
+                    <span
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-charcoal/25 border-t-brand-charcoal"
+                    />
+                  )}
+                  {isRetryingModel ? "重试中" : "重试"}
                 </button>
               )}
             </div>
           )}
 
-          {/* 手动拍照按钮 (Fallback)：成功确认/冷却期间暂时隐藏，避免无效点击 */}
-          {(showManualButton || manualFallback) && !showSuccessForStep && !isInCooldown && (
+          {/* 手动拍照按钮 (Fallback)：成功确认/冷却/编码期间暂时隐藏，避免无效点击 */}
+          {(showManualButton || faceModelStatus === "failed" || slowModelLoad) &&
+            !showSuccessForStep &&
+            !isInCooldown &&
+            !isCapturing && (
             <div className="pointer-events-auto mt-1">
               <button
                 type="button"

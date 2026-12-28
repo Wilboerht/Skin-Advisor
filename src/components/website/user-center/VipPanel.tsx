@@ -46,6 +46,8 @@ import { POINTS_CHANGED_EVENT } from "@/lib/fetch-client";
 import { SpentAdjustmentPanel, type SpentPanelView } from "@/components/website/user-center/SpentAdjustmentPanel";
 import { PanelShell } from "@/components/website/user-center/PanelShell";
 import { getMembershipCardBgImage, getMembershipCardBorderClass } from "@/lib/membership-card-bg";
+import { useBackgroundImageLoad } from "@/components/ui/LoadingImage";
+import { Spinner } from "@/components/ui/Spinner";
 
 // 文档卡片配色（gradient/文字；边框统一由 getMembershipCardBorderClass 提供）
 const TIER_CARD_STYLES: Record<string, { card: string; title: string; bar: string }> = {
@@ -233,6 +235,7 @@ interface VipPanelProps {
 export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavigateMall }: VipPanelProps) {
   const [vipData, setVipData] = useState<VIPData | null>(null);
   const [pointsData, setPointsData] = useState<PointsData | null>(null);
+  const [pointsLoading, setPointsLoading] = useState(true);
   const [skinTestUsage, setSkinTestUsage] = useState<SkinTestUsage | null>(null);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<VipView>("main");
@@ -332,6 +335,7 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   // 不用 /api/account/points（HMAC 内部接口按手机号查）：手机号缺失/掩码时它会
   // 降级成 available:null，导致会员卡显示 "—" 而积分商城正常，数据口径不一致。
   const loadPointsData = useCallback(async () => {
+    setPointsLoading(true);
     try {
       const res = await fetch("/api/account/points/overview");
       if (!res.ok) return;
@@ -344,6 +348,8 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
       }
     } catch {
       // 积分加载失败静默（不影响会员卡片主信息展示）
+    } finally {
+      setPointsLoading(false);
     }
   }, []);
 
@@ -447,6 +453,10 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const spentView: SpentPanelView =
     view === "spent-form" ? "form" : view === "spent-history" ? "history" : "default";
 
+  // 背景图加载态（hooks 必须早于下方条件 return 无条件调用）
+  const cardBgImage = vipData ? getMembershipCardBgImage(vipData.currentLevel.level) : undefined;
+  const cardBgLoaded = useBackgroundImageLoad(cardBgImage);
+
   if (!vipData && loading) {
     return (
       <PanelShell title="会员中心" testId="panel-vip">
@@ -486,7 +496,6 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
   const { currentLevel, nextLevel, totalSpent, allLevels, memberId } = vipData;
   const tierStyle = TIER_CARD_STYLES[currentLevel.level] ?? TIER_CARD_STYLES.REGULAR;
   const tierCardBorderClass = getMembershipCardBorderClass(currentLevel.level);
-  const cardBgImage = getMembershipCardBgImage(currentLevel.level);
   const adminQuotaRestricted =
     skinTestUsage != null &&
     skinTestUsage.remaining === 0 &&
@@ -607,8 +616,14 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                   {cardBgImage && (
                     <div
                       aria-hidden
-                      className="pointer-events-none absolute inset-0 bg-cover bg-center"
+                      className={`pointer-events-none absolute inset-0 bg-cover bg-center transition-opacity duration-300 ${cardBgLoaded ? "opacity-100" : "opacity-0"}`}
                       style={{ backgroundImage: `url(${cardBgImage})` }}
+                    />
+                  )}
+                  {cardBgImage && !cardBgLoaded && (
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 animate-pulse bg-brand-surface-warm/60 motion-reduce:animate-none"
                     />
                   )}
 
@@ -643,8 +658,14 @@ export function VipPanel({ active = true, onTitleChange, onRequestLogin, onNavig
                             strokeWidth={1.8}
                           />
                         </p>
-                        <p className="mt-1 text-xl font-light text-foreground">
-                          {pointsData ? pointsData.available.toLocaleString() : "—"}
+                        <p className="mt-1 flex h-7 items-center justify-end text-xl font-light text-foreground">
+                          {pointsData ? (
+                            pointsData.available.toLocaleString()
+                          ) : pointsLoading ? (
+                            <Spinner size="md" className="text-brand-bronze-dark/60" />
+                          ) : (
+                            "—"
+                          )}
                         </p>
                       </button>
                     </div>

@@ -27,6 +27,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
+import { LoadingImg } from "@/components/ui/LoadingImage";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { localDateStr } from "@/lib/local-date";
 import {
@@ -188,6 +189,7 @@ export function SpentAdjustmentPanel({
 
   const loadApplications = useCallback(async () => {
     setLoadError(false);
+    setLoading(true);
     try {
       const res = await fetch("/api/account/spent-adjustments", { cache: "no-store" });
       const data = await res.json().catch(() => null);
@@ -516,11 +518,12 @@ export function SpentAdjustmentPanel({
                     key={url}
                     className="group relative h-20 w-20 overflow-hidden rounded-[14px] border border-brand-border/60 bg-white/60"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <LoadingImg
                       src={localPreviews[url] ?? receiptImageSrc(url)}
                       alt={`凭证 ${i + 1}`}
-                      className="h-full w-full object-cover"
+                      wrapperClassName="block h-full w-full"
+                      className="object-cover"
+                      spinnerSize="xs"
                     />
                     <button
                       type="button"
@@ -645,7 +648,7 @@ export function SpentAdjustmentPanel({
 
             {loading ? (
               <div className="flex min-h-[180px] items-center justify-center rounded-[18px] bg-brand-surface-warm/50">
-                <Loader2 className="h-5 w-5 animate-spin text-brand-bronze-dark/70" />
+                <Loader2 className="h-5 w-5 animate-spin text-brand-bronze-dark/70" aria-label="加载申请记录" />
               </div>
             ) : loadError ? (
               <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-[18px] bg-brand-surface-warm/50 text-[12.5px] font-light text-brand-ink-soft">
@@ -763,11 +766,12 @@ export function SpentAdjustmentPanel({
                             rel="noopener noreferrer"
                             className="relative block h-16 w-16 overflow-hidden rounded-[12px] border border-white/70 bg-white/60 transition-transform hover:scale-[1.03]"
                           >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
+                            <LoadingImg
                               src={receiptImageSrc(url)}
                               alt={`凭证 ${i + 1}`}
-                              className="h-full w-full object-cover"
+                              wrapperClassName="block h-full w-full"
+                              className="object-cover"
+                              spinnerSize="xs"
                             />
                           </a>
                         ))}

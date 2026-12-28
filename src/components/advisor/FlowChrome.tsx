@@ -11,14 +11,15 @@ import { useFaqModal } from "@/components/website/FaqModalContext";
 import { FOOTER_LINK_CLASS, FOOTER_TEXT_CLASS } from "@/components/website/footer-styles";
 import type { AccountTab } from "@/lib/account-tab";
 import { cn } from "@/lib/utils";
+import { ModalLoadingOverlay } from "@/components/ui/Spinner";
 
 const AccountModal = dynamic(
     () => import("@/components/website/AccountModal").then((mod) => mod.AccountModal),
-    { ssr: false },
+    { ssr: false, loading: () => <ModalLoadingOverlay label="正在打开账户..." /> },
 );
 const SkinTypesModal = dynamic(
     () => import("@/components/website/SkinTypesModal").then((mod) => mod.SkinTypesModal),
-    { ssr: false },
+    { ssr: false, loading: () => <ModalLoadingOverlay label="正在加载派系介绍..." /> },
 );
 
 interface FlowBack {

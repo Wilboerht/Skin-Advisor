@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, TriangleAlert } from 'lucide-react';
 import { isChunkLoadError, reloadOnceForChunkError } from '@/lib/chunk-reload';
+import { Spinner } from '@/components/ui/Spinner';
 
 export default function ErrorBoundary({
     error,
@@ -12,6 +13,8 @@ export default function ErrorBoundary({
     retry: () => void;
 }) {
     const chunkLoadFailed = isChunkLoadError(error);
+    const [retrying, setRetrying] = useState(false);
+    const retryTimerRef = useRef<number | null>(null);
 
     useEffect(() => {
         console.error('App error:', error);
@@ -20,6 +23,25 @@ export default function ErrorBoundary({
             reloadOnceForChunkError();
         }
     }, [error, chunkLoadFailed]);
+
+    useEffect(() => () => {
+        if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current);
+    }, []);
+
+    const handleRetry = () => {
+        if (retrying) return;
+        if (chunkLoadFailed) {
+            window.location.reload();
+            return;
+        }
+        setRetrying(true);
+        retry();
+        // 兜底：重试未触发重渲染时恢复按钮，避免永久转圈
+        retryTimerRef.current = window.setTimeout(() => {
+            retryTimerRef.current = null;
+            setRetrying(false);
+        }, 10000);
+    };
 
     return (
         <div
@@ -40,16 +62,13 @@ export default function ErrorBoundary({
                 </p>
                 <button
                     type="button"
-                    onClick={() => {
-                        if (chunkLoadFailed) {
-                            window.location.reload();
-                        } else {
-                            retry();
-                        }
-                    }}
-                    className="mt-7 inline-flex h-11 min-w-[148px] cursor-pointer items-center justify-center rounded-full bg-brand-selected px-8 text-[13.5px] font-normal tracking-[0.04em] text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-2 motion-reduce:transition-none"
+                    onClick={handleRetry}
+                    disabled={retrying}
+                    aria-busy={retrying || undefined}
+                    className="mt-7 inline-flex h-11 min-w-[148px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand-selected px-8 text-[13.5px] font-normal tracking-[0.04em] text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-2 motion-reduce:transition-none disabled:cursor-wait disabled:opacity-70"
                 >
-                    {chunkLoadFailed ? '刷新页面' : '重试'}
+                    {retrying && <Spinner size="sm" />}
+                    {chunkLoadFailed ? '刷新页面' : retrying ? '重试中...' : '重试'}
                 </button>
             </div>
         </div>

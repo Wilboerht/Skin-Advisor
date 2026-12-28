@@ -10,6 +10,8 @@ import { DialogActionButton } from "@/components/ui/DialogActionButton";
 import { SpecularButton } from "@/components/ui/SpecularButton";
 import { Textarea } from "@/components/ui/Textarea";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
+import { LoadingImg } from "@/components/ui/LoadingImage";
+import { Spinner } from "@/components/ui/Spinner";
 import { cn } from "@/lib/utils";
 
 interface PendingItem {
@@ -46,6 +48,7 @@ export function ProductFeedbackEntry({
     className?: string;
 }) {
     const [count, setCount] = useState<number | null>(null);
+    const [countLoading, setCountLoading] = useState(true);
 
     useEffect(() => {
         let cancelled = false;
@@ -63,6 +66,8 @@ export function ProductFeedbackEntry({
                 }
             } catch {
                 if (!cancelled) setCount(null);
+            } finally {
+                if (!cancelled) setCountLoading(false);
             }
         })();
         return () => {
@@ -70,12 +75,18 @@ export function ProductFeedbackEntry({
         };
     }, []);
 
-    const subtitle =
-        count === null
-            ? "查看待反馈产品"
-            : count > 0
-              ? `${count} 款产品待反馈`
-              : "暂无待反馈产品";
+    const subtitle = countLoading ? (
+        <span className="inline-flex items-center gap-1">
+            <Spinner size="xs" className="text-[#48617A]" />
+            加载中...
+        </span>
+    ) : count === null ? (
+        "查看待反馈产品"
+    ) : count > 0 ? (
+        `${count} 款产品待反馈`
+    ) : (
+        "暂无待反馈产品"
+    );
 
     return (
         <SpecularButton
@@ -279,11 +290,17 @@ export function ProductFeedbackSection({ className }: { className?: string }) {
                                 className="flex items-center gap-3 rounded-[24px] bg-brand-surface-warm/65 p-4"
                             >
                                 {item.image ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
+                                    <LoadingImg
                                         src={item.image}
                                         alt=""
-                                        className="h-14 w-14 shrink-0 rounded-[16px] border border-white/70 object-cover"
+                                        wrapperClassName="h-14 w-14 shrink-0 rounded-[16px] border border-white/70"
+                                        className="object-cover"
+                                        spinnerSize="sm"
+                                        fallback={
+                                            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] border border-white/70 bg-card/70 text-brand-ink-soft/55">
+                                                <Star className="h-5 w-5" strokeWidth={1.5} />
+                                            </span>
+                                        }
                                     />
                                 ) : (
                                     <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] border border-white/70 bg-card/70 text-brand-ink-soft/55">

@@ -74,6 +74,8 @@ export function OnboardingFlowModal({
     const [isAgreed, setIsAgreed] = useState(false);
     const [isSensitiveAgreed, setIsSensitiveAgreed] = useState(false);
     const [isFinishing, setIsFinishing] = useState(false);
+    // 切屏动画进行中（0.9s）：展示加载提示并禁用当前屏交互，避免"点了没反应"
+    const [isAdvancing, setIsAdvancing] = useState(false);
     const [maxVisitedIndex, setMaxVisitedIndex] = useState(0);
     const prefersReducedMotion = useReducedMotion();
     const screens = getScreens();
@@ -88,6 +90,8 @@ export function OnboardingFlowModal({
     // 切屏有 0.9s 动画；锁定一次推进，防止双击跳过 legal 屏
     const advancingRef = useRef(false);
     const advanceUnlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    // 定位请求互斥锁：防止连点触发多次 geolocation
+    const locationBusyRef = useRef(false);
     // 焦点圈定：Tab 在弹层内循环、关闭后焦点归还触发元素（原实现只 focus 容器，Tab 会跑到背景页）
     const modalRef = useFocusTrap<HTMLDivElement>(presence);
 
@@ -136,17 +140,23 @@ export function OnboardingFlowModal({
         }
     }, []);
 
+    // 推进/提交中禁止关闭：避免异步回调完成时在弹层已关闭的情况下继续跳转
+    const requestClose = useCallback(() => {
+        if (finishingRef.current || advancingRef.current) return;
+        onCloseRef.current();
+    }, []);
+
     // Keyboard support: Escape to close (except on legal step)
     useEffect(() => {
         if (!isOpen) return;
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape" && currentScreen !== "legal") {
-                onCloseRef.current();
+                requestClose();
             }
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen, currentScreen]);
+    }, [isOpen, currentScreen, requestClose]);
 
     const goTo = (index: number) => {
         if (index < 0 || index >= totalScreens) return;
@@ -162,14 +172,27 @@ export function OnboardingFlowModal({
         setMaxVisitedIndex(prev => Math.max(prev, index));
     };
 
+    const clearAdvanceLock = () => {
+        advancingRef.current = false;
+        if (advanceUnlockTimerRef.current) {
+            clearTimeout(advanceUnlockTimerRef.current);
+            advanceUnlockTimerRef.current = null;
+        }
+        setIsAdvancing(false);
+    };
+
     const beginAdvance = () => {
-        if (advancingRef.current) return false;
+        if (advancingRef.current || finishingRef.current) return false;
         advancingRef.current = true;
+        setIsAdvancing(true);
         if (advanceUnlockTimerRef.current) clearTimeout(advanceUnlockTimerRef.current);
+        // 与 slide transform 0.9s 对齐；减弱动效下瞬时切换，短暂展示反馈即可
+        const lockMs = prefersReducedMotion ? 200 : 950;
         advanceUnlockTimerRef.current = setTimeout(() => {
             advancingRef.current = false;
             advanceUnlockTimerRef.current = null;
-        }, 1000);
+            setIsAdvancing(false);
+        }, lockMs);
         return true;
     };
 
@@ -183,6 +206,8 @@ export function OnboardingFlowModal({
         if (finishingRef.current) return;
         finishingRef.current = true;
         setIsFinishing(true);
+        // 收尾阶段由 isFinishing 接管加载态；清掉切屏锁，失败时可立即重试
+        clearAdvanceLock();
         try {
             const result = await onSkipLocation();
             if (result === false) {
@@ -209,13 +234,15 @@ export function OnboardingFlowModal({
 
     /* ---- Nickname handlers ---- */
     const handleNicknameNext = () => {
-        if (!nickname.trim()) return;
+        if (!nickname.trim() || finishingRef.current || advancingRef.current) return;
         onNicknameSubmit();
         goNext();
     };
 
     /* ---- Location handlers ---- */
     const handleLocationAcceptWrapper = async () => {
+        if (locationBusyRef.current || finishingRef.current || advancingRef.current) return;
+        locationBusyRef.current = true;
         const requestIndex = activeIndexRef.current;
         try {
             const accepted = await onLocationAccept();
@@ -237,30 +264,35 @@ export function OnboardingFlowModal({
                 toast.warning("无法获取位置信息，请手动选择所在地区");
                 setLocationView("region");
             }
+        } finally {
+            locationBusyRef.current = false;
         }
     };
 
     const handleDecline = () => {
+        if (finishingRef.current || advancingRef.current) return;
         onLocationDecline();
         advanceOrFinish();
     };
 
     /* ---- Region select handlers ---- */
     const handleRegionOption = (region: string) => {
+        if (finishingRef.current || advancingRef.current) return;
         onRegionSelect(region);
         advanceOrFinish();
     };
 
     const handleSkipRegion = () => {
+        if (finishingRef.current || advancingRef.current) return;
         advanceOrFinish();
     };
 
 
     /* ---- Legal handlers ---- */
     const handleLegalSubmit = () => {
-        if (!isAgreed || !isSensitiveAgreed || isFinishing) return;
+        if (!isAgreed || !isSensitiveAgreed || isFinishing || finishingRef.current) return;
         setIsFinishing(true);
-        finish();
+        void finish();
     };
 
     // Unified background color for all screens
@@ -317,8 +349,9 @@ export function OnboardingFlowModal({
                         </div>
                         <button
                             type="button"
-                            onClick={onClose}
-                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-muted-foreground transition-colors hover:bg-text-primary/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={requestClose}
+                            disabled={isFinishing || isAdvancing}
+                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-muted-foreground transition-colors hover:bg-text-primary/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
                             aria-label="退出测评"
                         >
                             <LogOut className="h-[18px] w-[18px]" strokeWidth={1.6} />
@@ -381,11 +414,21 @@ export function OnboardingFlowModal({
 
                                     <button
                                         onClick={handleNicknameNext}
-                                        disabled={!nickname.trim()}
+                                        disabled={!nickname.trim() || isAdvancing || isFinishing}
+                                        aria-busy={isAdvancing || undefined}
                                         className="group relative inline-flex items-center justify-center gap-3 px-12 py-4 sm:px-16 border border-brand-bronze-dark text-brand-bronze-dark bg-transparent rounded-lg text-[13px] sm:text-[14px] tracking-[0.1em] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors duration-500 hover:bg-brand-bronze hover:text-white"
                                     >
-                                        <span>下一步</span>
-                                        <ArrowRight className="w-4 h-4 transition-transform duration-500 group-hover:translate-x-2" />
+                                        {isAdvancing ? (
+                                            <>
+                                                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                                                <span>正在进入...</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <span>下一步</span>
+                                                <ArrowRight className="w-4 h-4 transition-transform duration-500 group-hover:translate-x-2" />
+                                            </>
+                                        )}
                                     </button>
                                 </m.div>
                             </div>
@@ -433,7 +476,8 @@ export function OnboardingFlowModal({
                                             <button
                                                 type="button"
                                                 onClick={handleLocationAcceptWrapper}
-                                                disabled={isLocating}
+                                                disabled={isLocating || isFinishing || isAdvancing}
+                                                aria-busy={(isLocating || isAdvancing || isFinishing) || undefined}
                                                 className="flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-70 pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0"
                                             >
                                                 <span className="text-sm leading-5 font-normal text-foreground pc:text-[18px] pc:leading-[1.5]">
@@ -454,7 +498,9 @@ export function OnboardingFlowModal({
                                             <button
                                                 type="button"
                                                 onClick={handleDecline}
-                                                className="flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0"
+                                                disabled={isFinishing || isAdvancing}
+                                                aria-busy={(isFinishing || isAdvancing) || undefined}
+                                                className="flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-[24px] bg-card px-5 py-4 text-card-foreground transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-60 pc:h-[104px] pc:min-h-0 pc:rounded-[32px] pc:px-8 pc:py-0"
                                             >
                                                 <span className="text-sm leading-5 font-normal text-foreground pc:text-[18px] pc:leading-[1.5]">
                                                     跳过，使用默认气候参数
@@ -467,6 +513,17 @@ export function OnboardingFlowModal({
                                                 </span>
                                             </button>
                                         </div>
+
+                                        {isFinishing && (
+                                            <p
+                                                role="status"
+                                                aria-live="polite"
+                                                className="mt-5 flex shrink-0 items-center justify-center gap-2 text-sm text-brand-ink-soft md:mt-6"
+                                            >
+                                                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                                正在进入问卷...
+                                            </p>
+                                        )}
                                     </m.div>
                                 ) : (
                                     <m.div
@@ -493,7 +550,8 @@ export function OnboardingFlowModal({
                                                     id="onboarding-region"
                                                     aria-label="选择所在地区"
                                                     defaultValue=""
-                                                    disabled={isFinishing}
+                                                    disabled={isFinishing || isAdvancing}
+                                                    aria-busy={(isFinishing || isAdvancing) || undefined}
                                                     onChange={(event) => {
                                                         if (event.target.value) {
                                                             handleRegionOption(event.target.value);
@@ -525,14 +583,14 @@ export function OnboardingFlowModal({
                                         </div>
 
                                         {/* Skip / completion status */}
-                                        {isFinishing ? (
+                                        {isFinishing || isAdvancing ? (
                                             <p
                                                 role="status"
                                                 aria-live="polite"
                                                 className="mt-5 flex shrink-0 items-center justify-center gap-2 text-sm text-brand-ink-soft md:mt-6"
                                             >
                                                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                                                正在进入问卷...
+                                                {isFinishing ? "正在进入问卷..." : "正在进入下一步..."}
                                             </p>
                                         ) : (
                                             <div className="mt-5 shrink-0 text-center md:mt-6">
@@ -686,8 +744,9 @@ export function OnboardingFlowModal({
 
                                         <button
                                             type="button"
-                                            onClick={onClose}
-                                            className="inline-flex cursor-pointer items-center rounded-sm px-3 py-2 text-sm text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            onClick={requestClose}
+                                            disabled={isFinishing || isAdvancing}
+                                            className="inline-flex cursor-pointer items-center rounded-sm px-3 py-2 text-sm text-brand-ink-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             暂不测试
                                         </button>
@@ -697,13 +756,26 @@ export function OnboardingFlowModal({
                         )}
                     </div>
 
+                    {/* 切屏推进中的统一即时反馈（slide 动画期间显示；地区选择页用原位状态行） */}
+                    {isAdvancing && !isFinishing && !(currentScreen === "location" && locationView === "region") && (
+                        <div
+                            role="status"
+                            aria-live="polite"
+                            className="pointer-events-none fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-1/2 z-[100004] flex -translate-x-1/2 items-center gap-2 rounded-full bg-brand-charcoal/90 px-4 py-2 text-[12px] font-light tracking-[0.03em] text-white shadow-dialog md:bottom-16"
+                        >
+                            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                            正在进入下一步...
+                        </div>
+                    )}
+
                     {/* ---- Progress Indicators (minimal text) ---- */}
                     <div className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 z-[110]">
                         <div className="flex items-center gap-3 md:gap-4 text-[11px] md:text-xs tracking-[0.12em]">
                                 {screens.map((screen, index) => {
                                     const isActive = index === safeActiveIndex;
                                     const isCompleted = index < safeActiveIndex;
-                                    const isClickable = index <= maxVisitedIndex;
+                                    const isClickable =
+                                        index <= maxVisitedIndex && !isAdvancing && !isFinishing;
                                     const label = screen === "nickname" ? "称呼" : screen === "location" ? "定位" : "授权";
 
                                     return (

@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { createElement, useEffect, useState, type ReactNode } from "react";
+import { LoadingImage } from "@/components/ui/LoadingImage";
 import { ArrowRight, MoonStar, Sunrise } from "lucide-react";
 import type { SkinTypeData } from "@/lib/result-content";
 import {
@@ -50,11 +50,12 @@ function FactionPortrait({
                         ...frame.haloStyle,
                     }}
                 />
-                <Image
+                <LoadingImage
                     src={`/images/character/${data.ipKey}/${data.ipKey}_female.webp`}
                     alt={`${data.typeName} 形象`}
                     width={180}
                     height={240}
+                    spinnerSize="sm"
                     className="absolute h-auto max-w-none object-contain"
                     style={frame.imageStyle}
                 />
