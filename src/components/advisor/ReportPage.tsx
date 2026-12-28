@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, m } from "framer-motion";
-import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import type { ComprehensiveResult, PreviousTestSummary } from "@/lib/analysis-result";
 import { DIMENSION_LABELS } from "@/lib/advisor-labels";
@@ -103,9 +101,13 @@ export default function ReportPage({
         }
     });
 
+    // 已访问过的 Tab 保持挂载（隐藏而非卸载），保留手风琴展开/收起与雷达图开关状态
+    const [visitedTabs, setVisitedTabs] = useState<ReportTabId[]>(() => [activeTab]);
+
     useEffect(() => {
         if (!tabs.some((tab) => tab.id === activeTab)) {
             setActiveTab("conclusion");
+            setVisitedTabs((prev) => (prev.includes("conclusion") ? prev : [...prev, "conclusion"]));
         }
     }, [activeTab, tabs]);
 
@@ -113,9 +115,14 @@ export default function ReportPage({
         try { sessionStorage.setItem(storageKey, activeTab); } catch { /* ignore */ }
     }, [activeTab, storageKey]);
 
-    const reduceMotion = usePrefersReducedMotion();
     const tabScrollFrameRef = useRef<number | null>(null);
+    const tabScrollPositionsRef = useRef<Partial<Record<ReportTabId, number>>>({});
     const handleTabChange = useCallback((tab: ReportTabId) => {
+        if (tab === activeTab) return;
+        // 离开前记录当前 Tab 阅读位置，回来后恢复，不打断连续阅读
+        const scroller = document.getElementById("result-panel-1");
+        if (scroller) tabScrollPositionsRef.current[activeTab] = scroller.scrollTop;
+        setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
         setActiveTab(tab);
         if (tabScrollFrameRef.current !== null) {
             window.cancelAnimationFrame(tabScrollFrameRef.current);
@@ -123,11 +130,11 @@ export default function ReportPage({
         tabScrollFrameRef.current = window.requestAnimationFrame(() => {
             tabScrollFrameRef.current = null;
             document.getElementById("result-panel-1")?.scrollTo({
-                top: 0,
-                behavior: reduceMotion ? "auto" : "smooth",
+                top: tabScrollPositionsRef.current[tab] ?? 0,
+                behavior: "auto",
             });
         });
-    }, [reduceMotion]);
+    }, [activeTab]);
 
     useEffect(() => () => {
         if (tabScrollFrameRef.current !== null) {
@@ -177,81 +184,83 @@ export default function ReportPage({
             />
 
             <ReportPanel id={activeTab} title={panelTitle}>
-                <AnimatePresence mode="wait" initial={false}>
-                    <m.div
-                        key={activeTab}
-                        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, y: -6, pointerEvents: "none" }}
-                        transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                {activeTab === "conclusion" && (
-                    <div className="space-y-6 md:space-y-10">
-                        <ConclusionTab
-                            result={result}
-                            faceAnalysis={faceAnalysis}
-                            previousSummary={previousSummary}
-                            onOpenDiary={onOpenDiary}
-                            sessionId={sessionId}
-                            onProductClick={onProductClick}
-                            onViewAllProducts={productData.length > 0 ? () => handleTabChange("products") : undefined}
-                        />
-                        {!isV2Report && (
-                            <div className="space-y-6">
-                                <LegacyReportDetails result={result} />
-                                <div className="rounded-[20px] border border-dashed border-brand-gold/40 bg-brand-surface-warm p-6 text-center">
-                                    <p className="text-[13px] leading-[1.8] text-brand-charcoal-light">
-                                        这份报告由旧版分析生成。重新测肤即可获得新版顾问报告：逐问题推理、每日护理方案与产品落点。
-                                    </p>
-                                    <Link
-                                        href="/questions?edit=true"
-                                        className="mt-4 inline-flex h-10 items-center justify-center rounded-full border border-brand-charcoal-light/25 bg-card px-6 text-[13px] font-medium text-brand-charcoal-light transition-colors hover:border-brand-charcoal-light/40 hover:bg-brand-charcoal-light/[0.08]"
-                                    >
-                                        重新测肤
-                                    </Link>
+                {tabs
+                    .filter((tab) => visitedTabs.includes(tab.id))
+                    .map((tab) => (
+                        <div
+                            key={tab.id}
+                            id={`report-panel-${tab.id}`}
+                            role="tabpanel"
+                            aria-labelledby={`report-tab-${tab.id}`}
+                            hidden={tab.id !== activeTab}
+                        >
+                            {tab.id === "conclusion" && (
+                                <div className="space-y-6 md:space-y-10">
+                                    <ConclusionTab
+                                        result={result}
+                                        faceAnalysis={faceAnalysis}
+                                        previousSummary={previousSummary}
+                                        onOpenDiary={onOpenDiary}
+                                        sessionId={sessionId}
+                                        onProductClick={onProductClick}
+                                        onViewAllProducts={productData.length > 0 ? () => handleTabChange("products") : undefined}
+                                    />
+                                    {!isV2Report && (
+                                        <div className="space-y-6">
+                                            <LegacyReportDetails result={result} />
+                                            <div className="rounded-[20px] border border-dashed border-brand-gold/40 bg-brand-surface-warm p-6 text-center">
+                                                <p className="text-[13px] leading-[1.8] text-brand-charcoal-light">
+                                                    这份报告由旧版分析生成。重新测肤即可获得新版顾问报告：逐问题推理、每日护理方案与产品落点。
+                                                </p>
+                                                <Link
+                                                    href="/questions?edit=true"
+                                                    className="mt-4 inline-flex h-10 items-center justify-center rounded-full border border-brand-charcoal-light/25 bg-card px-6 text-[13px] font-medium text-brand-charcoal-light transition-colors hover:border-brand-charcoal-light/40 hover:bg-brand-charcoal-light/[0.08]"
+                                                >
+                                                    重新测肤
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
-                            </div>
-                        )}
-                    </div>
-                )}
+                            )}
 
-                {activeTab === "evidence" && <EvidenceTab faceAnalysis={faceAnalysis} />}
+                            {tab.id === "evidence" && <EvidenceTab faceAnalysis={faceAnalysis} />}
 
-                {activeTab === "diagnosis" && isV2Report && result.consultantReport && (
-                    <DiagnosisTab
-                        report={result.consultantReport}
-                        faceAnalysis={faceAnalysis}
-                        persona={result.persona}
-                    />
-                )}
+                            {tab.id === "diagnosis" && isV2Report && result.consultantReport && (
+                                <DiagnosisTab
+                                    report={result.consultantReport}
+                                    faceAnalysis={faceAnalysis}
+                                    persona={result.persona}
+                                />
+                            )}
 
-                {activeTab === "routine" && (
-                    <RoutineTab
-                        plan={routinePlan}
-                        routineNote={result.consultantReport?.routineNote}
-                        issues={result.consultantReport?.issues}
-                    />
-                )}
+                            {tab.id === "routine" && (
+                                <RoutineTab
+                                    plan={routinePlan}
+                                    routineNote={result.consultantReport?.routineNote}
+                                    issues={result.consultantReport?.issues}
+                                />
+                            )}
 
-                {activeTab === "products" && (
-                    <ProductRecommendationSection
-                        products={productData}
-                        faceAnalysis={faceAnalysis}
-                        sessionId={sessionId}
-                        onProductClick={onProductClick}
-                        layout="grid"
-                    />
-                )}
+                            {tab.id === "products" && (
+                                <ProductRecommendationSection
+                                    products={productData}
+                                    faceAnalysis={faceAnalysis}
+                                    sessionId={sessionId}
+                                    onProductClick={onProductClick}
+                                    layout="grid"
+                                />
+                            )}
 
-                {activeTab === "advisor" && (
-                    <AdvisorServiceSection
-                        embedded
-                        onLogin={onLogin}
-                        onOpenMembership={onOpenMembership}
-                    />
-                )}
-                    </m.div>
-                </AnimatePresence>
+                            {tab.id === "advisor" && (
+                                <AdvisorServiceSection
+                                    embedded
+                                    onLogin={onLogin}
+                                    onOpenMembership={onOpenMembership}
+                                />
+                            )}
+                        </div>
+                    ))}
             </ReportPanel>
 
             {activeTab === "conclusion" && (

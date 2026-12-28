@@ -50,7 +50,7 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                     </p>
                 )}
                 {usage && (
-                    <div className="mt-2.5 rounded-[12px] border border-brand-charcoal/[0.05] bg-white/60 px-3 py-2.5">
+                    <div className="mt-2.5 border-l-2 border-brand-border/60 pl-3">
                         <p className="text-[12px] font-medium tracking-[0.03em] text-brand-ink-soft/90">使用方法</p>
                         <p
                             className={cn(
@@ -66,7 +66,7 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                                 onClick={() => setUsageExpanded((prev) => !prev)}
                                 aria-expanded={usageExpanded}
                                 className={cn(
-                                    "mt-1 inline-flex min-h-9 cursor-pointer items-center gap-0.5 text-[12px] font-medium transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                                    "mt-1 inline-flex min-h-10 cursor-pointer items-center gap-0.5 text-[12px] font-medium transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                                     isNight ? "text-brand-ink-soft" : "text-brand-bronze-dark",
                                 )}
                             >

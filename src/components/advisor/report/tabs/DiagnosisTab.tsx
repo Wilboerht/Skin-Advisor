@@ -186,16 +186,16 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                         <Sparkles className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                                                         怎么办
                                                     </h4>
-                                                    <div className="mt-2.5 grid gap-3 md:grid-cols-2 md:gap-4">
-                                                        <div className="rounded-[20px] bg-card/70 p-4 md:p-5">
+                                                    <div className="mt-3 grid gap-4 border-t border-brand-charcoal/[0.06] pt-3.5 md:grid-cols-2 md:gap-6">
+                                                        <div>
                                                             <p className="text-[13.5px] font-medium leading-[1.5] text-brand-primary">护理方案</p>
-                                                            <div className="mt-2.5">
+                                                            <div className="mt-2">
                                                                 <PlanLines text={issue.skincarePlan} />
                                                             </div>
                                                         </div>
-                                                        <div className="rounded-[20px] bg-card/70 p-4 md:p-5">
+                                                        <div>
                                                             <p className="text-[13.5px] font-medium leading-[1.5] text-brand-primary">生活调整</p>
-                                                            <div className="mt-2.5">
+                                                            <div className="mt-2">
                                                                 <PlanLines text={issue.lifestylePlan} />
                                                             </div>
                                                         </div>

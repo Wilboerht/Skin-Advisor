@@ -147,7 +147,7 @@ export default function ResultCards({
                         </div>
 
                         <div className="flex min-w-0 items-center justify-between gap-4 p-4 sm:block md:p-5">
-                            <p className="shrink-0 text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">主要关注</p>
+                            <p className="shrink-0 text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">问卷关注点</p>
                             {concerns.length > 0 ? (
                                 <div className="flex min-w-0 flex-wrap justify-end gap-1.5 sm:mt-2.5 sm:justify-start">
                                     {concerns.map((concern, index) => (

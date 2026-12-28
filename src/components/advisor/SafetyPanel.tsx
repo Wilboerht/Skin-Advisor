@@ -25,20 +25,18 @@ function SafetyCard({
     icon,
     title,
     children,
-    tone,
 }: {
     icon: React.ReactNode;
     title: string;
     children: React.ReactNode;
-    tone: "blue" | "sand";
 }) {
     return (
-        <div className={`rounded-[22px] p-4 md:rounded-[24px] md:p-6 ${tone === "blue" ? "bg-[#E9EEF4]" : "bg-[#E9E2D8]"}`}>
-            <p className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-primary">
+        <div className="border-t border-brand-border/55 pt-4">
+            <p className="flex items-center gap-2 text-[14px] font-medium leading-[1.5] text-brand-primary">
                 {icon}
                 {title}
             </p>
-            <div className="mt-4">{children}</div>
+            <div className="mt-2.5">{children}</div>
         </div>
     );
 }
@@ -71,40 +69,37 @@ export function SafetyPanel({ notes }: SafetyPanelProps) {
             )}
 
             {notes.actives.length > 0 && (
-                <div className="rounded-[22px] bg-[#F1EEE9] p-4 md:rounded-[24px] md:p-8">
-                    <p className="flex items-center gap-2 text-[15px] font-medium leading-[1.5] text-brand-primary">
+                <div>
+                    <p className="flex items-center gap-2 text-[14px] font-medium leading-[1.5] text-brand-primary">
                         <FlaskConical className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                         当前方案中的活性成分
                     </p>
-                    <div className="mt-5 grid gap-x-10 gap-y-2 sm:grid-cols-2">
+                    <div className="mt-2.5 grid gap-x-8 gap-y-2 sm:grid-cols-2">
                         <BulletList items={notes.actives.slice(0, activeHalf)} />
                         <BulletList items={notes.actives.slice(activeHalf)} />
                     </div>
                 </div>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                 {notes.patchTest && (
                     <SafetyCard
-                        tone="blue"
-            icon={<TestTube className="h-4 w-4 text-brand-bronze" strokeWidth={1.8} aria-hidden="true" />}
-            title="斑贴测试"
-          >
-            <p className="text-[13.5px] leading-[1.8] text-brand-charcoal">{notes.patchTest}</p>
+                        icon={<TestTube className="h-4 w-4 text-brand-bronze" strokeWidth={1.8} aria-hidden="true" />}
+                        title="斑贴测试"
+                    >
+                        <p className="text-[13.5px] leading-[1.8] text-brand-charcoal">{notes.patchTest}</p>
                     </SafetyCard>
                 )}
                 {notes.sunProtection && (
                     <SafetyCard
-                        tone="blue"
-            icon={<Sun className="h-4 w-4 text-brand-bronze" strokeWidth={1.8} aria-hidden="true" />}
-            title="防晒建议"
-          >
-            <p className="text-[13.5px] leading-[1.8] text-brand-charcoal">{notes.sunProtection}</p>
+                        icon={<Sun className="h-4 w-4 text-brand-bronze" strokeWidth={1.8} aria-hidden="true" />}
+                        title="防晒建议"
+                    >
+                        <p className="text-[13.5px] leading-[1.8] text-brand-charcoal">{notes.sunProtection}</p>
                     </SafetyCard>
                 )}
                 {doctorItems.length > 0 && (
                     <SafetyCard
-                        tone="sand"
                         icon={<Stethoscope className="h-4 w-4 text-brand-danger-strong" strokeWidth={1.8} aria-hidden="true" />}
                         title="什么时候需要看医生"
                     >
@@ -113,7 +108,6 @@ export function SafetyPanel({ notes }: SafetyPanelProps) {
                 )}
                 {notes.conflicts.length > 0 && (
                     <SafetyCard
-                        tone="sand"
                         icon={<AlertTriangle className="h-4 w-4 text-brand-warning" strokeWidth={1.8} aria-hidden="true" />}
                         title="叠加与使用禁忌"
                     >
