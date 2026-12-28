@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, m } from "framer-motion";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { faqs } from "@/lib/faq-data";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
@@ -50,31 +49,25 @@ function MobileFaqList() {
                                 </span>
                             </span>
                         </button>
-                        <AnimatePresence initial={false}>
-                            {open && (
-                                <m.div
-                                    key="answer"
-                                    id={panelId}
-                                    role="region"
-                                    initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-                                    animate={{ height: "auto", opacity: 1 }}
-                                    exit={
-                                        reduceMotion
-                                            ? { opacity: 0, pointerEvents: "none" }
-                                            : { height: 0, opacity: 0, pointerEvents: "none" }
-                                    }
-                                    transition={{
-                                        duration: reduceMotion ? 0 : 0.24,
-                                        ease: [0.22, 1, 0.36, 1],
-                                    }}
-                                    className="overflow-hidden"
-                                >
-                                    <p className="pb-4 pr-9 text-[13px] font-light leading-[1.8] text-brand-charcoal-light">
-                                        {faq.answer}
-                                    </p>
-                                </m.div>
-                            )}
-                        </AnimatePresence>
+                        <div
+                            id={panelId}
+                            role="region"
+                            aria-hidden={!open}
+                            inert={!open ? true : undefined}
+                            className="grid"
+                            style={{
+                                gridTemplateRows: open ? "1fr" : "0fr",
+                                transition: reduceMotion
+                                    ? "none"
+                                    : "grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1)",
+                            }}
+                        >
+                            <div className="overflow-hidden">
+                                <p className="pb-4 pr-9 text-[13px] font-light leading-[1.8] text-brand-charcoal-light">
+                                    {faq.answer}
+                                </p>
+                            </div>
+                        </div>
                     </div>
                 );
             })}
@@ -111,24 +104,25 @@ function AnimatedFaqList() {
                                 +
                             </span>
                         </button>
-                        <AnimatePresence initial={false}>
-                            {open && (
-                                <m.div
-                                    key="answer"
-                                    id={panelId}
-                                    role="region"
-                                    initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-                                    animate={{ height: "auto", opacity: 1 }}
-                                    exit={reduceMotion ? { opacity: 0, pointerEvents: "none" } : { height: 0, opacity: 0, pointerEvents: "none" }}
-                                    transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
-                                    className="overflow-hidden"
-                                >
-                                    <p className={`pb-5 pr-10 ${MODAL_BODY_TEXT_CLASS}`}>
-                                        {faq.answer}
-                                    </p>
-                                </m.div>
-                            )}
-                        </AnimatePresence>
+                        <div
+                            id={panelId}
+                            role="region"
+                            aria-hidden={!open}
+                            inert={!open ? true : undefined}
+                            className="grid"
+                            style={{
+                                gridTemplateRows: open ? "1fr" : "0fr",
+                                transition: reduceMotion
+                                    ? "none"
+                                    : "grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1)",
+                            }}
+                        >
+                            <div className="overflow-hidden">
+                                <p className={`pb-5 pr-10 ${MODAL_BODY_TEXT_CLASS}`}>
+                                    {faq.answer}
+                                </p>
+                            </div>
+                        </div>
                     </div>
                 );
             })}
