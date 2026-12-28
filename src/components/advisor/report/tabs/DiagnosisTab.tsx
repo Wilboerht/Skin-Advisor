@@ -97,7 +97,10 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
     return (
         <div className="mx-auto w-full max-w-[1060px] space-y-6 md:space-y-10">
             {issues.length > 0 && (
-                <section aria-label="问题诊断列表" className="space-y-2.5 md:space-y-3">
+                <section
+                    aria-label="问题诊断列表"
+                    className="divide-y divide-brand-border/45 overflow-hidden rounded-[24px] border border-brand-border/55 bg-card/50"
+                >
                     {issues.map((issue, issueIndex) => {
                         const isExpanded = expandedIndex === issueIndex;
                         const bodyId = `diagnosis-issue-${issueIndex}`;
@@ -106,7 +109,10 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                         return (
                             <article
                                 key={`${issue.title}-${issueIndex}`}
-                                className="overflow-hidden rounded-[24px] bg-brand-surface-warm/65 transition-colors duration-200 motion-reduce:transition-none"
+                                className={cn(
+                                    "overflow-hidden transition-colors duration-200 motion-reduce:transition-none",
+                                    isExpanded && "bg-brand-surface-warm/40",
+                                )}
                             >
                                 <h3 className="min-w-0">
                                     <button
@@ -114,7 +120,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                         onClick={() => toggleIssue(issueIndex)}
                                         aria-expanded={isExpanded}
                                         aria-controls={isExpanded ? bodyId : undefined}
-                                        className="group flex w-full cursor-pointer select-none items-start justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-brand-surface-warm/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:px-5 md:py-4"
+                                        className="group flex w-full cursor-pointer select-none items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-brand-surface-warm/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:px-5"
                                     >
                                         <span className="min-w-0 flex-1">
                                             <span className="flex items-center gap-2">
@@ -128,15 +134,23 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                             <span className="mt-1.5 block text-[16px] font-medium leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[20px]">
                                                 {issue.title}
                                             </span>
-                                        </span>
-                                        <ChevronDown
-                                            className={cn(
-                                                "mt-1 h-4 w-4 shrink-0 text-brand-ink-soft/65 transition-[transform,color] duration-200 motion-reduce:transition-none group-hover:text-brand-charcoal",
-                                                isExpanded && "rotate-180 text-brand-charcoal",
+                                            {!isExpanded && (
+                                                <span className="mt-1.5 line-clamp-2 block text-[12.5px] leading-[1.7] text-brand-ink-soft">
+                                                    {stripConsultantStepLabels(issue.observation)}
+                                                </span>
                                             )}
-                                            strokeWidth={1.7}
-                                            aria-hidden="true"
-                                        />
+                                        </span>
+                                        <span className="mt-0.5 flex shrink-0 items-center gap-1 text-[12px] text-brand-ink-soft/85">
+                                            {isExpanded ? "收起" : "展开"}
+                                            <ChevronDown
+                                                className={cn(
+                                                    "h-4 w-4 shrink-0 transition-[transform,color] duration-200 motion-reduce:transition-none group-hover:text-brand-charcoal",
+                                                    isExpanded && "rotate-180 text-brand-charcoal",
+                                                )}
+                                                strokeWidth={1.7}
+                                                aria-hidden="true"
+                                            />
+                                        </span>
                                     </button>
                                 </h3>
 
@@ -155,7 +169,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                             transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                                             className="overflow-hidden"
                                         >
-                                            <div className="space-y-4 border-t border-brand-charcoal/[0.06] px-4 pb-4 pt-4 md:space-y-5 md:px-5">
+                                            <div className="space-y-4 border-t border-brand-border/45 px-4 pb-5 pt-4 md:space-y-5 md:px-5">
                                                 <div>
                                                     <p className="text-[13.5px] leading-[1.8] text-brand-charcoal">
                                                         {stripConsultantStepLabels(issue.observation)}
@@ -163,16 +177,16 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                     <EvidencePills issue={issue} dimensions={faceAnalysis?.dimensions} />
                                                 </div>
 
-                                                <section>
+                                                <section className="border-t border-brand-border/45 pt-4">
                                                     <h4 className="flex items-center gap-2 text-[14px] font-semibold leading-[1.5] text-brand-primary">
-                                                        <HelpCircle className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
+                                                        <HelpCircle className="h-4 w-4 text-brand-bronze-dark" strokeWidth={1.7} aria-hidden="true" />
                                                         为什么会出现这个问题
                                                     </h4>
                                                     <p className="mt-2.5 text-[13.5px] leading-[1.8] text-brand-charcoal">
                                                         {stripConsultantStepLabels(issue.directCauses)}
                                                     </p>
                                                     {issue.indirectCauses?.trim() && (
-                                                        <div className="mt-3.5 border-t border-brand-charcoal/[0.06] pt-3.5">
+                                                        <div className="mt-3.5 border-t border-brand-border/40 pt-3.5">
                                                             <p className="text-[12px] font-medium leading-[1.5] tracking-[0.02em] text-brand-ink-soft">间接诱因 · 生活习惯</p>
                                                             <p className="mt-1 text-[13.5px] leading-[1.8] text-brand-charcoal-light">
                                                                 {stripConsultantStepLabels(issue.indirectCauses)}
@@ -181,12 +195,12 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                     )}
                                                 </section>
 
-                                                <section>
+                                                <section className="border-t border-brand-border/45 pt-4">
                                                     <h4 className="flex items-center gap-2 text-[14px] font-semibold leading-[1.5] text-brand-primary">
-                                                        <Sparkles className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
+                                                        <Sparkles className="h-4 w-4 text-brand-bronze-dark" strokeWidth={1.7} aria-hidden="true" />
                                                         怎么办
                                                     </h4>
-                                                    <div className="mt-3 grid gap-4 border-t border-brand-charcoal/[0.06] pt-3.5 md:grid-cols-2 md:gap-6">
+                                                    <div className="mt-3 grid gap-4 md:grid-cols-2 md:gap-6">
                                                         <div>
                                                             <p className="text-[13.5px] font-medium leading-[1.5] text-brand-primary">护理方案</p>
                                                             <div className="mt-2">
@@ -203,7 +217,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                 </section>
 
                                                 {issue.medicalBoundary?.trim() && (
-                                                    <p className="flex items-start gap-2 text-[12.5px] leading-[1.75] text-brand-ink-soft">
+                                                    <p className="flex items-start gap-2 border-t border-brand-border/45 pt-4 text-[12.5px] leading-[1.75] text-brand-ink-soft">
                                                         <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
                                                         <span>
                                                             <span className="font-medium">就医边界 · </span>
@@ -234,7 +248,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
             {(strengths.length > 0 || fallbackStrength) && (
                 <section
                     aria-labelledby="diagnosis-strengths-title"
-                    className="rounded-[24px] border border-brand-success/25 bg-brand-success/[0.08] p-4 md:p-6"
+                    className="rounded-[20px] border border-brand-success/20 bg-brand-success/[0.06] p-4 md:rounded-[24px] md:p-6"
                 >
                     <h3
                         id="diagnosis-strengths-title"

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ShieldCheck } from "lucide-react";
 import type { SafetyNotes } from "@/lib/report-safety";
 import { SafetyPanel } from "@/components/advisor/SafetyPanel";
 import { cn } from "@/lib/utils";
@@ -19,32 +19,38 @@ export function ConclusionSafety({ notes }: ConclusionSafetyProps) {
     const conflictCount = notes?.conflicts.length ?? 0;
 
     if (!notes || (activeCount === 0 && conflictCount === 0)) return null;
+    const summaryParts = [
+        activeCount > 0 ? `${activeCount} 项活性成分` : null,
+        conflictCount > 0 ? `${conflictCount} 条叠加禁忌` : null,
+    ].filter(Boolean);
 
     return (
         <section aria-label="安全摘要" className="mx-auto mt-6 w-full max-w-[1200px] px-4 sm:px-6 md:mt-16 md:px-10">
-            <div className={cn("rounded-[22px] border border-brand-border/50 bg-card md:rounded-[28px]", REPORT_CARD_SHADOW_CLASS)}>
+            <div className={cn("overflow-hidden rounded-[22px] border border-brand-border/50 bg-card md:rounded-[24px]", REPORT_CARD_SHADOW_CLASS)}>
                 <button
                     type="button"
                     onClick={() => setOpen((value) => !value)}
                     aria-expanded={open}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-[22px] px-4 py-4 text-left transition-colors hover:bg-brand-surface-warm/50 md:rounded-[28px] md:px-16 md:py-7"
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-brand-surface-warm/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/20 md:px-6 md:py-5"
                 >
-                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 md:gap-x-5">
-                        <span className="text-[16px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]">
-                            安全摘要
+                    <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-brand-surface-warm/75 text-brand-bronze-dark">
+                            <ShieldCheck className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                         </span>
-                        <span className="text-[12px] font-light text-brand-ink-soft md:text-[13px]">
-                            {activeCount > 0 ? `${activeCount} 项活性成分` : ""}
-                            {activeCount > 0 && conflictCount > 0 ? " · " : ""}
-                            {conflictCount > 0 ? `${conflictCount} 条叠加禁忌` : ""}
+                        <span className="min-w-0">
+                            <span className="block text-[15px] font-medium leading-[1.4] text-brand-primary md:text-[17px]">
+                                安全摘要
+                            </span>
+                            <span className="mt-0.5 block truncate text-[12px] leading-[1.5] text-brand-ink-soft">
+                                {summaryParts.join(" · ")}
+                            </span>
                         </span>
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-normal text-brand-charcoal md:gap-2 md:text-[14px]">
-                        <span className="sm:hidden">{open ? "收起" : "查看"}</span>
-                        <span className="hidden sm:inline">{open ? "收起安全摘要" : "查看安全摘要"}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-normal text-brand-charcoal/85 md:gap-1.5">
+                        {open ? "收起" : "查看"}
                         <ChevronDown
                             className={cn("h-4 w-4 transition-transform duration-300", open && "rotate-180")}
-                            strokeWidth={1.6}
+                            strokeWidth={1.7}
                             aria-hidden="true"
                         />
                     </span>
@@ -60,7 +66,7 @@ export function ConclusionSafety({ notes }: ConclusionSafetyProps) {
                             transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
                             className="overflow-hidden"
                         >
-                            <div className="px-4 pb-5 md:px-16 md:pb-10">
+                            <div className="border-t border-brand-border/45 px-4 pb-5 pt-4 md:px-6 md:pb-6 md:pt-4">
                                 <SafetyPanel notes={notes} />
                             </div>
                         </m.div>

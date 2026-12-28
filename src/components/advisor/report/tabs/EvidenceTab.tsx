@@ -254,7 +254,6 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
     const isTouch = useIsTouch();
     const isMobile = useIsMobile();
     const [expandedKey, setExpandedKey] = useState<DimensionKey | null>(null);
-    const [showRadar, setShowRadar] = useState(false);
     const autoExpandedRef = useRef(false);
     const toggleDimension = (key: DimensionKey) => {
         setExpandedKey((prev) => (prev === key ? null : key));
@@ -399,25 +398,8 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                 </h3>
                 {faceAnalysis?.dimensions ? (
                     <>
-                        {/* 手机端：先看可点击的维度列表，雷达图折叠为次级图表；桌面端始终展示图表 + 两侧评分 */}
-                        <button
-                            type="button"
-                            onClick={() => setShowRadar((value) => !value)}
-                            aria-expanded={showRadar}
-                            className="mt-4 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-brand-border/70 bg-card/60 text-[12.5px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 md:hidden"
-                        >
-                            {showRadar ? "收起雷达图" : "查看雷达图"}
-                            <ChevronDown
-                                aria-hidden="true"
-                                className={cn(
-                                    "h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none",
-                                    showRadar && "rotate-180"
-                                )}
-                                strokeWidth={1.7}
-                            />
-                        </button>
-                        <div className={cn("mt-4 md:mt-6 md:block", showRadar ? "block" : "hidden")}>
-                        <div className="grid items-center gap-4 md:grid-cols-[minmax(170px,1fr)_minmax(260px,1.45fr)_minmax(170px,1fr)] md:gap-6">
+                        {/* 手机端与桌面端都直接展示雷达图，下方维度列表负责精确阅读 */}
+                        <div className="mt-4 grid items-center gap-4 md:mt-6 md:grid-cols-[minmax(170px,1fr)_minmax(260px,1.45fr)_minmax(170px,1fr)] md:gap-6">
                             <div className="hidden flex-col gap-2 md:flex">
                                 {leftRows.map((row) => (
                                     <ScorePill
@@ -483,7 +465,6 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                     />
                                 ))}
                             </div>
-                        </div>
                         </div>
 
                         {/* 桌面端：点击评分条后在雷达图下方展开解读，避免挤占两侧窄列 */}

@@ -166,10 +166,10 @@ export function PosterSaveModal({
             size="md"
             headerClassName="border-b-0 pb-1 pt-5"
             bodyClassName="px-6 pb-4 pt-3"
-            footerClassName="border-t-0 px-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-2"
+            footerClassName="grid grid-cols-1 gap-2 border-t-0 px-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-2"
             footer={
                 <DialogActionButton
-                    className="w-full sm:w-auto sm:flex-none"
+                    className="w-full sm:w-auto sm:justify-self-end"
                     onClick={() => {
                         onSaved?.();
                         onClose();
