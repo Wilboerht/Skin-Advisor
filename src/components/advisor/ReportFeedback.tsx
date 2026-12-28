@@ -97,30 +97,34 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                 <div
                     role="group"
                     aria-label="报告准确性反馈"
-                    className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[12.5px] font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground"
+                    className={cn(
+                        "w-full rounded-[20px] border border-brand-border/50 bg-card p-3.5 md:flex md:items-center md:justify-between md:gap-6 md:rounded-[24px] md:px-5 md:py-4",
+                        REPORT_CARD_SHADOW_CLASS,
+                    )}
                 >
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                            <MessageCircleHeart
-                                className="h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75"
-                                strokeWidth={1.7}
-                                aria-hidden="true"
-                            />
-                            这份报告准确吗？
+                    <div className="flex min-w-0 items-start gap-2.5 md:items-center">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-brand-surface-warm/75 text-brand-bronze-dark">
+                            <MessageCircleHeart className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                         </span>
-                        {submitted && (
-                            <span role="status" className="pl-5 text-[12px] leading-[1.5] text-brand-success">
-                                已收到反馈，感谢
-                            </span>
-                        )}
+                        <div className="min-w-0">
+                            <p className="text-[13.5px] font-medium leading-[1.5] text-brand-charcoal">这份报告准确吗？</p>
+                            {submitted ? (
+                                <p role="status" className="mt-0.5 inline-flex items-center gap-1 text-[11.5px] leading-[1.6] text-brand-success">
+                                    <Check className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                                    已收到反馈，感谢
+                                </p>
+                            ) : (
+                                <p className="mt-0.5 text-[11.5px] leading-[1.6] text-brand-ink-soft md:whitespace-nowrap">
+                                    你的反馈会帮助我们改进分析
+                                </p>
+                            )}
+                        </div>
                     </div>
-                    <div className="flex items-center gap-0.5 rounded-full bg-brand-selected/50 p-1">
-                        {([
-                            { value: "accurate", label: "准确" },
-                            { value: "inaccurate", label: "不准确" },
-                            { value: "unsure", label: "不确定" },
-                        ] as const).map((option) => {
+                    <div className="mt-3 grid w-full grid-cols-3 gap-1 rounded-full bg-brand-selected/45 p-1 md:mt-0 md:w-[300px] md:shrink-0">
+                        {COMPACT_OPTIONS.map((option) => {
                             const selected = submitted === option.value;
+                            const Icon = option.Icon;
+                            const isPending = pending === option.value;
                             return (
                                 <button
                                     key={option.value}
@@ -128,14 +132,19 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                                     disabled={pending !== null}
                                     onClick={() => submit(option.value)}
                                     aria-pressed={selected}
-                                    className={`inline-flex h-10 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[12.5px] leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:cursor-wait disabled:opacity-60 ${
+                                    className={cn(
+                                        "inline-flex h-11 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-[12.5px] leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:cursor-wait disabled:opacity-60 md:h-10",
                                         selected
                                             ? "bg-card font-medium text-brand-charcoal"
-                                            : "font-normal text-brand-ink-soft hover:bg-card/60 hover:text-brand-charcoal"
-                                    }`}
+                                            : "font-normal text-brand-ink-soft hover:bg-card/60 hover:text-brand-charcoal",
+                                    )}
                                 >
-                                    {pending === option.value && <Spinner size="xs" />}
-                                    {pending === option.value ? "提交中" : option.label}
+                                    {isPending ? (
+                                        <Spinner size="xs" />
+                                    ) : (
+                                        <Icon className={cn("h-3.5 w-3.5 shrink-0", option.iconClass)} strokeWidth={2} aria-hidden="true" />
+                                    )}
+                                    {isPending ? "提交中" : option.label}
                                 </button>
                             );
                         })}
