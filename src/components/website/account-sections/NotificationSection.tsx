@@ -5,6 +5,7 @@ import { BellRing, Loader2 } from "lucide-react";
 import { fetchWithCsrf } from "@/lib/fetch-client";
 import { useToast } from "@/components/ui/Toast";
 import {
+    ACCOUNT_FORM_HINT_CLASS,
     ACCOUNT_FORM_PRIMARY_BUTTON_CLASS,
     ACCOUNT_FORM_SECONDARY_BUTTON_CLASS,
 } from "@/components/website/account-styles";
@@ -145,14 +146,16 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
         }
     };
 
+    const availablePreferences = preferences.filter((item) => item.available !== false);
+    const unavailablePreferences = preferences.filter((item) => item.available === false);
     const groupedTopicSet = new Set(TOPIC_GROUPS.flatMap((group) => group.topics));
     const groupedPreferences = TOPIC_GROUPS.map((group) => ({
         ...group,
         items: group.topics
-            .map((topic) => preferences.find((item) => item.topic === topic))
+            .map((topic) => availablePreferences.find((item) => item.topic === topic))
             .filter((item): item is Preference => Boolean(item)),
     })).filter((group) => group.items.length > 0);
-    const otherPreferences = preferences.filter((item) => !groupedTopicSet.has(item.topic));
+    const otherPreferences = availablePreferences.filter((item) => !groupedTopicSet.has(item.topic));
     if (otherPreferences.length > 0) {
         groupedPreferences.push({
             key: "other",
@@ -164,34 +167,35 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
     }
 
     return (
-        <div className="-mx-6 -mt-5 md:mx-0 md:mt-0 md:max-w-xl">
-            {/* 全宽说明带：移动端贴边，桌面端保持卡片 */}
-            <div className="flex items-start gap-3 border-y border-brand-border/45 bg-brand-surface-warm/65 px-6 py-4 md:rounded-2xl md:border md:px-4 md:py-3.5">
+        <div className="max-w-md space-y-3.5">
+            <div className="flex items-start gap-2.5 rounded-[18px] bg-brand-surface-warm/55 px-4 py-3">
                 <BellRing
-                    className="mt-0.5 size-[18px] shrink-0 text-brand-bronze-dark"
+                    className="mt-0.5 size-4 shrink-0 text-brand-bronze-dark"
                     strokeWidth={1.7}
                     aria-hidden="true"
                 />
-                <p className="text-[12.5px] font-light leading-[1.8] text-brand-ink-soft">
+                <p className={ACCOUNT_FORM_HINT_CLASS}>
                     <span className="font-normal text-brand-charcoal">
                         服务类通知默认开启，营销推荐默认关闭。
                     </span>
-                    关闭后，尚未发送的同类提醒也会停止。微信通知需在小程序内完成订阅授权（一次性授权，用完后可重新授权）。
+                    关闭后尚未发送的同类提醒也会停止；微信通知需在小程序内完成订阅授权。
                 </p>
             </div>
 
             {loading ? (
                 <div
                     role="status"
-                    className="flex items-center justify-center gap-2 border-b border-brand-border/45 bg-white/35 px-6 py-10 text-[13px] font-light text-brand-ink-soft"
+                    className="flex min-h-[180px] flex-col items-center justify-center gap-2.5 rounded-[24px] bg-brand-surface-warm/55"
                 >
-                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                    正在加载通知偏好…
+                    <Loader2 className="size-5 animate-spin text-brand-bronze-dark/70" aria-hidden="true" />
+                    <p className="text-[13px] font-light tracking-[0.03em] text-brand-ink-soft">
+                        正在加载通知偏好…
+                    </p>
                 </div>
             ) : loadError && preferences.length === 0 ? (
                 <div
                     role="alert"
-                    className="flex flex-col items-center gap-3 border-b border-brand-border/45 bg-white/35 px-6 py-8 text-center"
+                    className="flex flex-col items-center gap-3 rounded-[24px] bg-brand-surface-warm/55 px-4 py-8 text-center"
                 >
                     <p className="text-[13px] font-light text-brand-ink-soft">通知偏好加载失败</p>
                     <button
@@ -204,25 +208,20 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
                 </div>
             ) : (
                 <>
-                    <div className="space-y-5 py-4">
+                    <div className="space-y-4">
                         {groupedPreferences.map((group) => (
                             <section key={group.key} aria-label={group.title}>
-                                <div className="flex items-center justify-between gap-3 px-6 pb-2 md:px-0">
-                                    <h3 className="text-[12px] font-normal tracking-[0.04em] text-brand-ink-soft">
+                                <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                                    <h3 className="text-[12px] font-medium tracking-[0.02em] text-brand-ink-soft">
                                         {group.title}
                                     </h3>
-                                    <span className="text-[11px] font-light text-brand-ink-soft/75">
+                                    <span className="text-[11.5px] font-light text-brand-ink-soft/75">
                                         {group.hint}
                                     </span>
                                 </div>
-                                <div className="divide-y divide-brand-border/45 border-y border-brand-border/45 bg-white/45 md:overflow-hidden md:rounded-2xl md:border">
+                                <div className="divide-y divide-brand-border/45 overflow-hidden rounded-[24px] border border-brand-border/50 bg-card/55">
                                     {group.items.map((preference) => {
-                                        const unavailable = preference.available === false;
-                                        const checked = !unavailable && preference.enabled;
-                                        const tag =
-                                            preference.unavailableReason === "该通知渠道暂未开通"
-                                                ? "暂未开通"
-                                                : "暂不可用";
+                                        const checked = preference.enabled;
                                         return (
                                             <button
                                                 key={preference.topic}
@@ -230,29 +229,18 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
                                                 role="switch"
                                                 aria-checked={checked}
                                                 aria-label={preference.label}
-                                                disabled={saving || unavailable}
+                                                disabled={saving}
                                                 onClick={() =>
                                                     togglePreference(preference.topic, !checked)
                                                 }
-                                                className={`flex w-full items-center justify-between gap-4 px-6 py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/20 md:px-4 ${
-                                                    unavailable
-                                                        ? "cursor-not-allowed opacity-60"
-                                                        : "cursor-pointer hover:bg-brand-surface-warm/30 active:bg-brand-surface-warm/45 disabled:cursor-wait disabled:opacity-60"
-                                                }`}
+                                                className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-brand-surface-warm/35 active:bg-brand-surface-warm/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/20 disabled:cursor-wait disabled:opacity-60"
                                             >
                                                 <span className="min-w-0">
-                                                    <span className="flex flex-wrap items-center gap-2 text-[14px] font-normal leading-[1.5] text-brand-charcoal">
-                                                        <span>{preference.label}</span>
-                                                        {unavailable && (
-                                                            <span className="rounded-full bg-brand-charcoal/5 px-2 py-0.5 text-[11px] font-light leading-[1.4] text-brand-ink-soft">
-                                                                {tag}
-                                                            </span>
-                                                        )}
+                                                    <span className="block text-[14px] font-normal leading-[1.5] text-brand-charcoal">
+                                                        {preference.label}
                                                     </span>
                                                     <span className="mt-1 block text-[12px] font-light leading-[1.7] text-brand-ink-soft">
-                                                        {unavailable
-                                                            ? preference.unavailableReason || "该通知渠道暂未开通"
-                                                            : DESCRIPTIONS[preference.topic]}
+                                                        {DESCRIPTIONS[preference.topic]}
                                                     </span>
                                                 </span>
                                                 <span
@@ -277,9 +265,16 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
                                 </div>
                             </section>
                         ))}
+
+                        {unavailablePreferences.length > 0 && (
+                            <p className="px-1 text-[12px] font-light leading-[1.8] text-brand-ink-soft/85">
+                                <span className="text-brand-charcoal-light">暂未开通：</span>
+                                {unavailablePreferences.map((item) => item.label).join("、")}
+                            </p>
+                        )}
                     </div>
 
-                    <div className="sticky bottom-0 z-10 flex items-center gap-3 border-t border-brand-border/45 bg-card/95 px-6 py-3 backdrop-blur-sm md:static md:rounded-2xl md:border md:border-brand-border/50 md:px-4">
+                    <div className="flex items-center gap-2.5 pt-1">
                         <button
                             type="button"
                             onClick={onCancel}
@@ -298,7 +293,7 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
                             {saving && (
                                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                             )}
-                            {saving ? "保存中..." : dirty ? "保存偏好" : "已保存"}
+                            {saving ? "保存中..." : "保存偏好"}
                         </button>
                         <span className="sr-only" role="status" aria-live="polite">
                             {dirty ? "有未保存的更改" : "所有更改已保存"}

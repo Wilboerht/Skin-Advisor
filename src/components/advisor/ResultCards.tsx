@@ -70,9 +70,13 @@ export default function ResultCards({
 }: ResultCardsProps) {
     const scoreBand = getScoreBand(score);
     const isQuestionnaireOnly = dataSource === 'questionnaire';
+    const concerns = (concernsLabel ?? '')
+        .split(/[、,，]/)
+        .map((item) => item.trim())
+        .filter(Boolean);
 
     return (
-        <section className="grid items-center gap-5 lg:grid-cols-[0.9fr_1.8fr] lg:gap-14" aria-label={`${nickname || '用户'}的肤质检测结果`}>
+        <section className="grid gap-4 md:gap-6 lg:grid-cols-[0.9fr_1.8fr] lg:items-center lg:gap-14" aria-label={`${nickname || '用户'}的肤质检测结果`}>
             <div className="max-w-none md:max-w-[280px]">
                 <p className="text-[13.5px] leading-[1.8] text-brand-charcoal md:text-[14px]">
                     {isQuestionnaireOnly
@@ -81,10 +85,11 @@ export default function ResultCards({
                 </p>
             </div>
 
-            <div className="space-y-2.5 md:space-y-3">
-                {/* 上排：两张数值评分卡 */}
-                <div className="grid grid-cols-2 gap-2.5 md:gap-3">
-                    <div className="flex flex-col rounded-[20px] border border-brand-border/55 bg-white/55 p-4 md:rounded-[24px] md:p-5">
+            {/* 一体化摘要卡：内部用细线分区，避免多个白盒子堆叠 */}
+            <div className="overflow-hidden rounded-[22px] border border-brand-border/55 bg-brand-surface-warm/45 md:rounded-[24px]">
+                {/* 上排：综合评分 / 肌肤年龄 */}
+                <div className="grid grid-cols-2 divide-x divide-brand-border/45">
+                    <div className="min-w-0 p-4 md:p-5">
                         <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">综合评分</p>
                         <div className="mt-3.5 flex h-8 items-baseline gap-1">
                             <span className="text-[30px] font-semibold leading-none tabular-nums text-brand-charcoal">
@@ -94,7 +99,7 @@ export default function ResultCards({
                         </div>
                         {scoreBand && (
                             <span
-                                className="mt-2.5 w-fit whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none"
+                                className="mt-2.5 inline-flex w-fit whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none"
                                 style={{ color: scoreBand.color, background: scoreBand.background, borderColor: scoreBand.border }}
                             >
                                 {scoreBand.label}
@@ -102,7 +107,7 @@ export default function ResultCards({
                         )}
                     </div>
 
-                    <div className="flex flex-col rounded-[20px] border border-brand-border/55 bg-white/55 p-4 md:rounded-[24px] md:p-5">
+                    <div className="min-w-0 p-4 md:p-5">
                         <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肌肤年龄</p>
                         <div
                             className="mt-3.5 flex h-8 items-baseline gap-1"
@@ -117,7 +122,7 @@ export default function ResultCards({
                             {skinAge !== undefined && <span className="text-[12px] leading-none text-brand-ink-soft">岁</span>}
                         </div>
                         {skinAgeRange && (
-                            <span className="mt-2.5 text-[12px] leading-[1.6] text-brand-ink-soft">
+                            <span className="mt-2.5 block text-[12px] leading-[1.6] text-brand-ink-soft">
                                 参考 {skinAgeRange[0]}–{skinAgeRange[1]} 岁
                             </span>
                         )}
@@ -132,8 +137,8 @@ export default function ResultCards({
                     </div>
                 </div>
 
-                {/* 下排：一张通栏卡，中间竖线分成肤质类型 / 主要关注 */}
-                <div className="grid grid-cols-2 divide-x divide-brand-border/50 rounded-[20px] border border-brand-border/55 bg-white/55 md:rounded-[24px]">
+                {/* 下排：肤质类型 / 主要关注，关注项拆成短标签避免断字 */}
+                <div className="grid grid-cols-2 divide-x divide-brand-border/45 border-t border-brand-border/45">
                     <div className="min-w-0 p-4 md:p-5">
                         <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肤质类型</p>
                         <p className="mt-3 text-[16px] font-semibold leading-[1.5] text-brand-charcoal md:text-[17px]">
@@ -155,9 +160,20 @@ export default function ResultCards({
 
                     <div className="min-w-0 p-4 md:p-5">
                         <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">主要关注</p>
-                        <p className="mt-3 line-clamp-2 break-words text-[16px] font-semibold leading-[1.5] text-brand-charcoal md:text-[17px]">
-                            {concernsLabel || '暂无重点'}
-                        </p>
+                        {concerns.length > 0 ? (
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                {concerns.map((concern, index) => (
+                                    <span
+                                        key={`${concern}-${index}`}
+                                        className="inline-flex max-w-full items-center rounded-full border border-brand-border/55 bg-white/60 px-2.5 py-1 text-[13px] font-medium leading-[1.45] text-brand-charcoal"
+                                    >
+                                        <span className="break-words">{concern}</span>
+                                    </span>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="mt-3 text-[15px] leading-[1.5] text-brand-ink-soft">暂无重点</p>
+                        )}
                     </div>
                 </div>
             </div>
