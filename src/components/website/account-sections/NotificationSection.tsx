@@ -104,6 +104,8 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
     }, [dirty]);
 
     const togglePreference = (topic: Topic, enabled: boolean) => {
+        const target = preferences.find((item) => item.topic === topic);
+        if (!target || target.available === false) return;
         setDirty(true);
         setPreferences((current) =>
             current.map((item) => (item.topic === topic ? { ...item, enabled } : item))
@@ -143,23 +145,21 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
         }
     };
 
-    const availablePreferences = preferences.filter((item) => item.available !== false);
-    const unavailablePreferences = preferences.filter((item) => item.available === false);
     const groupedTopicSet = new Set(TOPIC_GROUPS.flatMap((group) => group.topics));
     const groupedPreferences = TOPIC_GROUPS.map((group) => ({
         ...group,
         items: group.topics
-            .map((topic) => availablePreferences.find((item) => item.topic === topic))
+            .map((topic) => preferences.find((item) => item.topic === topic))
             .filter((item): item is Preference => Boolean(item)),
     })).filter((group) => group.items.length > 0);
-    const otherAvailable = availablePreferences.filter((item) => !groupedTopicSet.has(item.topic));
-    if (otherAvailable.length > 0) {
+    const otherPreferences = preferences.filter((item) => !groupedTopicSet.has(item.topic));
+    if (otherPreferences.length > 0) {
         groupedPreferences.push({
             key: "other",
             title: "其他通知",
             hint: "",
             topics: [],
-            items: otherAvailable,
+            items: otherPreferences,
         });
     }
 
@@ -176,7 +176,7 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
                     <span className="font-normal text-brand-charcoal">
                         服务类通知默认开启，营销推荐默认关闭。
                     </span>
-                    关闭后，已排队但尚未发送的同类消息也会停止。
+                    关闭后，尚未发送的同类提醒也会停止。微信通知需在小程序内完成订阅授权（一次性授权，用完后可重新授权）。
                 </p>
             </div>
 
@@ -216,55 +216,67 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
                                     </span>
                                 </div>
                                 <div className="divide-y divide-brand-border/45 border-y border-brand-border/45 bg-white/45 md:overflow-hidden md:rounded-2xl md:border">
-                                    {group.items.map((preference) => (
-                                        <button
-                                            key={preference.topic}
-                                            type="button"
-                                            role="switch"
-                                            aria-checked={preference.enabled}
-                                            aria-label={preference.label}
-                                            disabled={saving}
-                                            onClick={() =>
-                                                togglePreference(preference.topic, !preference.enabled)
-                                            }
-                                            className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-3.5 text-left transition-colors hover:bg-brand-surface-warm/30 active:bg-brand-surface-warm/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/20 disabled:cursor-wait disabled:opacity-60 md:px-4"
-                                        >
-                                            <span className="min-w-0">
-                                                <span className="block text-[14px] font-normal leading-[1.5] text-brand-charcoal">
-                                                    {preference.label}
-                                                </span>
-                                                <span className="mt-1 block text-[12px] font-light leading-[1.7] text-brand-ink-soft">
-                                                    {DESCRIPTIONS[preference.topic]}
-                                                </span>
-                                            </span>
-                                            <span
-                                                aria-hidden="true"
-                                                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 motion-reduce:transition-none ${
-                                                    preference.enabled
-                                                        ? "border-brand-charcoal bg-brand-charcoal"
-                                                        : "border-brand-border bg-brand-surface-warm/70"
+                                    {group.items.map((preference) => {
+                                        const unavailable = preference.available === false;
+                                        const checked = !unavailable && preference.enabled;
+                                        const tag =
+                                            preference.unavailableReason === "该通知渠道暂未开通"
+                                                ? "暂未开通"
+                                                : "暂不可用";
+                                        return (
+                                            <button
+                                                key={preference.topic}
+                                                type="button"
+                                                role="switch"
+                                                aria-checked={checked}
+                                                aria-label={preference.label}
+                                                disabled={saving || unavailable}
+                                                onClick={() =>
+                                                    togglePreference(preference.topic, !checked)
+                                                }
+                                                className={`flex w-full items-center justify-between gap-4 px-6 py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal/20 md:px-4 ${
+                                                    unavailable
+                                                        ? "cursor-not-allowed opacity-60"
+                                                        : "cursor-pointer hover:bg-brand-surface-warm/30 active:bg-brand-surface-warm/45 disabled:cursor-wait disabled:opacity-60"
                                                 }`}
                                             >
+                                                <span className="min-w-0">
+                                                    <span className="flex flex-wrap items-center gap-2 text-[14px] font-normal leading-[1.5] text-brand-charcoal">
+                                                        <span>{preference.label}</span>
+                                                        {unavailable && (
+                                                            <span className="rounded-full bg-brand-charcoal/5 px-2 py-0.5 text-[11px] font-light leading-[1.4] text-brand-ink-soft">
+                                                                {tag}
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                    <span className="mt-1 block text-[12px] font-light leading-[1.7] text-brand-ink-soft">
+                                                        {unavailable
+                                                            ? preference.unavailableReason || "该通知渠道暂未开通"
+                                                            : DESCRIPTIONS[preference.topic]}
+                                                    </span>
+                                                </span>
                                                 <span
-                                                    className={`absolute left-[2px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_2px_rgba(23,62,85,0.18)] transition-transform duration-200 motion-reduce:transition-none ${
-                                                        preference.enabled
-                                                            ? "translate-x-[22px]"
-                                                            : "translate-x-0"
+                                                    aria-hidden="true"
+                                                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 motion-reduce:transition-none ${
+                                                        checked
+                                                            ? "border-brand-charcoal bg-brand-charcoal"
+                                                            : "border-brand-border bg-brand-surface-warm/70"
                                                     }`}
-                                                />
-                                            </span>
-                                        </button>
-                                    ))}
+                                                >
+                                                    <span
+                                                        className={`absolute left-[2px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_2px_rgba(23,62,85,0.18)] transition-transform duration-200 motion-reduce:transition-none ${
+                                                            checked
+                                                                ? "translate-x-[22px]"
+                                                                : "translate-x-0"
+                                                        }`}
+                                                    />
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </section>
                         ))}
-
-                        {unavailablePreferences.length > 0 && (
-                            <p className="px-6 text-[12px] font-light leading-[1.8] text-brand-ink-soft/85 md:px-0">
-                                <span className="text-brand-charcoal-light">暂未开通：</span>
-                                {unavailablePreferences.map((item) => item.label).join("、")}
-                            </p>
-                        )}
                     </div>
 
                     <div className="sticky bottom-0 z-10 flex items-center gap-3 border-t border-brand-border/45 bg-card/95 px-6 py-3 backdrop-blur-sm md:static md:rounded-2xl md:border md:border-brand-border/50 md:px-4">

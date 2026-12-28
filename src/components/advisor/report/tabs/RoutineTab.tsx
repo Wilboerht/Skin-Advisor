@@ -24,8 +24,10 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
         <li className="flex gap-3">
             <span
                 className={cn(
-                    "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-medium tabular-nums",
-                    isNight ? "bg-white/70 text-[#6F5E96]" : "bg-card/75 text-brand-ink-soft",
+                    "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-white/80 text-[12px] font-semibold tabular-nums",
+                    isNight
+                        ? "border-brand-azure/25 text-brand-ink-soft"
+                        : "border-brand-bronze/20 text-brand-bronze-dark",
                 )}
             >
                 {index + 1}
@@ -39,7 +41,7 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                         <Sparkles
                             className={cn(
                                 "mt-[3px] h-3 w-3 shrink-0",
-                                isNight ? "text-[#8B7BB0]" : "text-brand-bronze-dark/70",
+                                isNight ? "text-brand-azure" : "text-brand-bronze-dark/75",
                             )}
                             strokeWidth={1.8}
                             aria-hidden="true"
@@ -48,11 +50,8 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                     </p>
                 )}
                 {usage && (
-                    <div className={cn(
-                        "mt-2 rounded-[14px] px-3 py-2.5",
-                        isNight ? "bg-white/50" : "bg-card/55",
-                    )}>
-                        <p className="text-[12px] font-medium tracking-[0.04em] text-brand-ink-soft/85">使用方法</p>
+                    <div className="mt-2.5 rounded-[12px] border border-brand-charcoal/[0.05] bg-white/60 px-3 py-2.5">
+                        <p className="text-[12px] font-medium tracking-[0.03em] text-brand-ink-soft/90">使用方法</p>
                         <p
                             className={cn(
                                 "mt-1 whitespace-pre-line text-[13px] leading-[1.75] text-brand-ink-soft",
@@ -68,7 +67,7 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                                 aria-expanded={usageExpanded}
                                 className={cn(
                                     "mt-1 inline-flex min-h-9 cursor-pointer items-center gap-0.5 text-[12px] font-medium transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                                    isNight ? "text-[#6F5E96]" : "text-brand-bronze-dark",
+                                    isNight ? "text-brand-ink-soft" : "text-brand-bronze-dark",
                                 )}
                             >
                                 {usageExpanded ? "收起" : "展开使用方法"}
@@ -91,7 +90,11 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
 
 function StepList({ steps, tone }: { steps: RoutineStep[]; tone: StepTone }) {
     if (steps.length === 0) {
-        return <p className="text-[13.5px] leading-[1.8] text-brand-ink-soft">暂无步骤</p>;
+        return (
+            <p className="rounded-[14px] border border-dashed border-brand-border/60 bg-white/35 px-3 py-4 text-center text-[13px] leading-[1.7] text-brand-ink-soft">
+                暂无步骤
+            </p>
+        );
     }
     return (
         <ol className="space-y-4">
@@ -116,8 +119,8 @@ export function RoutineTab({
 
     return (
         <div className="mx-auto w-full max-w-[1040px]">
-            <div className="mb-4 flex items-start gap-2.5 rounded-[16px] bg-brand-surface-warm/45 px-4 py-3 md:mb-6">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card/75 text-brand-bronze-dark/80">
+            <div className="mb-4 flex items-start gap-2.5 rounded-[16px] border border-brand-border/45 bg-brand-surface-warm/45 px-4 py-3 md:mb-6">
+                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card/80 text-brand-bronze-dark/85">
                     <Info className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
                 </span>
                 <p className="min-w-0 text-[13px] leading-[1.75] tracking-[0.01em] text-brand-ink-soft">
@@ -125,39 +128,35 @@ export function RoutineTab({
                     <span className="font-medium text-brand-charcoal-light">实际执行顺序以这里为准</span>。
                 </p>
             </div>
-            <div className="space-y-6 md:space-y-10">
+            <div className="space-y-6 md:space-y-8">
             {plan ? (
                 <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-                    <section className="rounded-[24px] border border-brand-charcoal/[0.04] bg-[linear-gradient(160deg,#FBF5EA_0%,#F6F0E7_58%,#F1EBE1_100%)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1px_2px_rgba(23,62,85,0.04)] md:p-5">
-                        <div className="mb-4 flex items-center justify-between gap-2 border-b border-brand-charcoal/[0.06] pb-3.5">
-                            <p className="flex items-center gap-2 text-[16px] font-semibold leading-[1.5] text-brand-primary">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-card/80 text-brand-bronze-dark">
+                    <section className="rounded-[22px] border border-brand-bronze/15 bg-brand-surface-warm/60 p-4 md:rounded-[24px] md:p-5">
+                        <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-bronze/15 pb-3.5">
+                            <p className="flex items-center gap-2.5 text-[16px] font-semibold leading-[1.5] text-brand-primary">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-brand-bronze/15 bg-white/75 text-brand-bronze-dark">
                                     <Sun className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                                 </span>
                                 晨间
                             </p>
-                            <span className="inline-flex shrink-0 items-baseline gap-1">
-                                <span className="text-[18px] font-semibold leading-none tabular-nums text-brand-charcoal">
-                                    {plan.morning.length}
-                                </span>
-                                <span className="text-[12px] font-light text-brand-ink-soft">步</span>
+                            <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-white/80 bg-white/60 px-2.5 text-[12px] text-brand-ink-soft">
+                                <span className="font-semibold tabular-nums text-brand-charcoal">{plan.morning.length}</span>
+                                步
                             </span>
                         </div>
                         <StepList steps={plan.morning} tone="morning" />
                     </section>
-                    <section className="rounded-[24px] border border-[#8B7BB0]/15 bg-[linear-gradient(160deg,#F8F4FD_0%,#F2ECFA_58%,#ECE4F6_100%)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(70,52,110,0.05)] md:p-5">
-                        <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#8B7BB0]/15 pb-3.5">
-                            <p className="flex items-center gap-2 text-[16px] font-semibold leading-[1.5] text-brand-primary">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-white/75 text-[#6F5E96]">
+                    <section className="rounded-[22px] border border-brand-azure/15 bg-brand-azure/[0.055] p-4 md:rounded-[24px] md:p-5">
+                        <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-azure/15 pb-3.5">
+                            <p className="flex items-center gap-2.5 text-[16px] font-semibold leading-[1.5] text-brand-primary">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-brand-azure/15 bg-white/75 text-brand-azure">
                                     <Moon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                                 </span>
                                 夜间
                             </p>
-                            <span className="inline-flex shrink-0 items-baseline gap-1">
-                                <span className="text-[18px] font-semibold leading-none tabular-nums text-brand-charcoal">
-                                    {plan.night.length}
-                                </span>
-                                <span className="text-[12px] font-light text-brand-ink-soft">步</span>
+                            <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-white/80 bg-white/60 px-2.5 text-[12px] text-brand-ink-soft">
+                                <span className="font-semibold tabular-nums text-brand-charcoal">{plan.night.length}</span>
+                                步
                             </span>
                         </div>
                         <StepList steps={plan.night} tone="night" />
@@ -166,7 +165,7 @@ export function RoutineTab({
             ) : (
                 <div className="space-y-3">
                     {fallbackPlans.map((issue, index) => (
-                        <div key={`${issue.title}-${index}`} className="rounded-[24px] bg-brand-surface-warm/65 p-4 md:p-6">
+                        <div key={`${issue.title}-${index}`} className="rounded-[22px] border border-brand-border/45 bg-brand-surface-warm/55 p-4 md:rounded-[24px] md:p-6">
                             <p className="text-[15px] font-medium leading-[1.6] text-brand-charcoal">{issue.title}</p>
                             <p className="mt-2 text-[13.5px] leading-[1.8] text-brand-charcoal-light">{issue.skincarePlan}</p>
                         </div>
@@ -175,9 +174,9 @@ export function RoutineTab({
             )}
 
             {(routineNote || formulaItems.length > 0) && (
-                <section className="rounded-[24px] bg-brand-surface-warm/50 p-4 md:p-5">
+                <section className="rounded-[20px] border border-brand-border/45 bg-brand-surface-warm/40 p-4 md:rounded-[24px] md:p-5">
                     {routineNote && (
-                        <div className="flex items-start gap-2">
+                        <div className="flex items-start gap-2.5">
                             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark" strokeWidth={1.8} aria-hidden="true" />
                             <p className="text-[13.5px] leading-[1.8] text-brand-charcoal">
                                 <span className="font-medium">本次为你微调：</span>
@@ -189,7 +188,7 @@ export function RoutineTab({
                         <dl
                             className={cn(
                                 "space-y-3.5",
-                                routineNote && "mt-4 border-t border-brand-charcoal/10 pt-4",
+                                routineNote && "mt-4 border-t border-brand-charcoal/[0.08] pt-4",
                             )}
                         >
                             {formulaItems.map((item) => {
@@ -200,7 +199,7 @@ export function RoutineTab({
                                         : FlaskConical;
                                 return (
                                     <div key={item.label}>
-                                        <dt className="flex items-center gap-1.5 text-[12px] font-medium leading-[1.5] text-brand-ink-soft">
+                                        <dt className="flex items-center gap-1.5 text-[12px] font-medium leading-[1.5] tracking-[0.02em] text-brand-ink-soft">
                                             <Icon
                                                 className="h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75"
                                                 strokeWidth={1.7}

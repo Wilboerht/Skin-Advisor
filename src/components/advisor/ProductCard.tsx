@@ -266,7 +266,7 @@ function ReportProductCard({
                     e.stopPropagation();
                     openDetail();
                 }}
-                className="group relative aspect-[4/3] w-full shrink-0 cursor-pointer overflow-hidden rounded-[16px] border border-white/70 bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:aspect-square md:rounded-[20px]"
+                className="group relative aspect-square w-full shrink-0 cursor-pointer overflow-hidden rounded-[16px] border border-white/70 bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:rounded-[20px]"
                 aria-label={`查看${product.name}详情`}
             >
                 <ProductImage
@@ -274,7 +274,7 @@ function ReportProductCard({
                     imageError={imageError}
                     onImageError={() => setImageError(true)}
                     compact
-                    fit="contain"
+                    fit="cover"
                     priority={index < 3}
                     sizes="(max-width: 639px) 90vw, (max-width: 1023px) 46vw, 33vw"
                 />

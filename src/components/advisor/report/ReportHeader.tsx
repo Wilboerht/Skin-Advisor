@@ -149,22 +149,6 @@ export function ReportHeader({
                     )}
                 </div>
 
-                {/* 手机端补充报告依据：肤质状态 / 数据来源 / 有效维度覆盖率 */}
-                <div className="mt-1 flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12px] font-light leading-[1.7] text-brand-ink-soft md:hidden">
-                    {skinStateLabel && (
-                        <span className="inline-flex h-[22px] items-center rounded-full bg-brand-selected px-2.5 text-[11px] font-medium leading-none text-brand-charcoal">
-                            {skinStateLabel}
-                        </span>
-                    )}
-                    <span className="whitespace-nowrap">{sourceLabel}</span>
-                    {coverage && (
-                        <>
-                            <span aria-hidden="true" className="text-brand-border">·</span>
-                            <span className="whitespace-nowrap">{coverage}</span>
-                        </>
-                    )}
-                </div>
-
                 <div className="mt-0 hidden w-full flex-col items-center md:mt-0 md:flex">
                     <h1 className="flex flex-wrap items-center justify-center text-center text-[18px] font-medium leading-[1.5] tracking-[0.02em] text-brand-charcoal-light md:text-[20px]">
                         <span className="inline-flex items-center gap-1.5">
@@ -199,8 +183,13 @@ export function ReportHeader({
                 </div>
             </div>
 
-            {/* pageLayer 的 padding-top 只决定初始内容位置；sticky 需显式让出固定顶栏与安全区，否则滚动后会滑到顶栏下方被遮挡 */}
-            <div className="sticky top-[calc(var(--result-topbar-h,64px)_+_env(safe-area-inset-top,0px))] z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
+            {/* pageLayer 的 padding-top 只决定初始内容位置；sticky 需显式让出固定顶栏与安全区，否则滚动后会滑到顶栏下方被遮挡。用内联 style 避免 Tailwind 任意值解析失败导致 top 丢失 */}
+            <div
+                className="sticky z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0"
+                style={{
+                    top: "calc(var(--result-topbar-h, 64px) + env(safe-area-inset-top, 0px))",
+                }}
+            >
                 <div className="mx-auto w-full max-w-[1200px]">
                     <div className="w-full rounded-full border border-brand-border/50 bg-card p-1.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)] md:px-2">
                         <div

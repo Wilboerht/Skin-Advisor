@@ -3,8 +3,7 @@ import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { getSessionUser, isSubsiteAccountDisabled } from "@/lib/sso-auth";
 import { rateLimit } from "@/lib/ratelimit";
-import { createSignedInternalApiHeaders } from "@/lib/internal-api";
-import { logger } from "@/lib/logger";
+import { loadNotificationAvailability } from "@/lib/notification-availability";
 import {
     DEFAULT_NOTIFICATION_PREFERENCES,
     NOTIFICATION_TOPIC_LABELS,
@@ -12,56 +11,8 @@ import {
     type NotificationTopic,
 } from "@/lib/notification-policy";
 
-const AVAILABILITY_PATH = "/api/v1/internal/wechat/notification-availability";
-const AVAILABILITY_CACHE_MS = 5 * 60 * 1000;
-let availabilityCache: { topics: Partial<Record<NotificationTopic, boolean>>; expiresAt: number } | null = null;
-let availabilityFailureUntil = 0;
-
-/**
- * 查询主站各通知主题模板配置可用性（5 分钟缓存）。
- * 主站不可达/未配置内部密钥时返回 null（按全部可用处理，避免网络抖动导致偏好页不可编辑）。
- */
-async function loadNotificationAvailability(): Promise<Partial<Record<NotificationTopic, boolean>> | null> {
-    if (availabilityCache && availabilityCache.expiresAt > Date.now()) {
-        return availabilityCache.topics;
-    }
-    // 故障期负缓存：主站慢/不可达时避免每次打开通知偏好页都等 2.5s 超时
-    if (availabilityFailureUntil > Date.now()) return null;
-    const markFailure = () => {
-        availabilityFailureUntil = Date.now() + 45_000;
-        return null;
-    };
-    try {
-        const signed = await createSignedInternalApiHeaders("advisor", "GET", AVAILABILITY_PATH, "");
-        if (!signed) return null;
-        const base = (process.env.OFFICIAL_API_URL || "https://nihplod.cn").replace(/\/+$/, "");
-        const res = await fetch(`${base}${AVAILABILITY_PATH}`, {
-            headers: signed.headers,
-            signal: AbortSignal.timeout(2500),
-            cache: "no-store",
-        });
-        if (!res.ok) return markFailure();
-        const body = (await res.json().catch(() => null)) as {
-            success?: boolean;
-            data?: { topics?: Record<string, unknown> };
-        } | null;
-        if (!body?.success || !body.data?.topics) return markFailure();
-        const topics: Partial<Record<NotificationTopic, boolean>> = {};
-        for (const topic of NOTIFICATION_TOPICS) {
-            if (typeof body.data.topics[topic] === "boolean") {
-                topics[topic] = body.data.topics[topic];
-            }
-        }
-        availabilityFailureUntil = 0;
-        availabilityCache = { topics, expiresAt: Date.now() + AVAILABILITY_CACHE_MS };
-        return topics;
-    } catch (error) {
-        logger.warn("[NotificationAvailability] 查询主站模板可用性失败，按全部可用处理", {
-            error: String(error),
-        });
-        return markFailure();
-    }
-}
+const UNAVAILABLE_REASON = "该通知渠道暂未开通";
+const UNKNOWN_REASON = "暂时无法确认通知渠道状态，请稍后重试";
 
 const topicSchema = z.enum(NOTIFICATION_TOPICS);
 const updateSchema = z.object({
@@ -80,10 +31,12 @@ async function preferenceResponse(userId: string) {
         loadNotificationAvailability(),
     ]);
     const savedByTopic = new Map(saved.map((item) => [item.topic, item]));
+    const availabilityKnown = availability !== null;
     return {
         success: true,
+        availabilityKnown,
         preferences: NOTIFICATION_TOPICS.map((topic) => {
-            const available = availability?.[topic] !== false;
+            const available = availabilityKnown && availability[topic] !== false;
             return {
                 topic,
                 label: NOTIFICATION_TOPIC_LABELS[topic],
@@ -92,7 +45,9 @@ async function preferenceResponse(userId: string) {
                     : false,
                 customized: savedByTopic.has(topic),
                 available,
-                ...(available ? {} : { unavailableReason: "该通知渠道暂未开通" }),
+                ...(available
+                    ? {}
+                    : { unavailableReason: availabilityKnown ? UNAVAILABLE_REASON : UNKNOWN_REASON }),
             };
         }),
     };
@@ -135,9 +90,15 @@ export async function PUT(request: NextRequest) {
     }
     // 未配置模板的主题不允许被启用（防直接调用 API 绕过 UI 禁用）
     const availability = await loadNotificationAvailability();
+    if (availability === null) {
+        return NextResponse.json(
+            { error: "通知服务暂时不可用，请稍后重试" },
+            { status: 503 }
+        );
+    }
     const effective = [...unique].map(([topic, enabled]) => ({
         topic,
-        enabled: availability?.[topic] === false ? false : enabled,
+        enabled: availability[topic] === false ? false : enabled,
     }));
 
     await prisma.$transaction(

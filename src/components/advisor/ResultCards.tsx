@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { m } from 'framer-motion';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
-import { getScoreBand, SCORE_DIRECTION_HINT } from '@/lib/score-bands';
+import { getScoreBand } from '@/lib/score-bands';
 
 interface ResultCardsProps {
     score?: number;
@@ -72,90 +72,93 @@ export default function ResultCards({
     const isQuestionnaireOnly = dataSource === 'questionnaire';
 
     return (
-        <section className="grid items-center gap-6 lg:grid-cols-[0.9fr_1.8fr] lg:gap-14" aria-label={`${nickname || '用户'}的肤质检测结果`}>
+        <section className="grid items-center gap-5 lg:grid-cols-[0.9fr_1.8fr] lg:gap-14" aria-label={`${nickname || '用户'}的肤质检测结果`}>
             <div className="max-w-none md:max-w-[280px]">
                 <p className="text-[13.5px] leading-[1.8] text-brand-charcoal md:text-[14px]">
                     {isQuestionnaireOnly
-                        ? '基于您的问卷回答，为您梳理肤质类型、关注方向与护理重点。'
-                        : '基于面部影像十维检测与您的问卷数据，全方位解析您的肌肤状态。'}
-                </p>
-                <p className="mt-2 text-[12px] leading-[1.75] text-brand-ink-soft">
-                    {SCORE_DIRECTION_HINT}
+                        ? '基于问卷回答，梳理你的肤质类型与护理重点。'
+                        : '基于面部影像与问卷数据，综合评估你的肌肤状态。'}
                 </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-                <div className="flex flex-col rounded-[22px] bg-[#F4EFE7] p-4 md:min-h-[160px] md:rounded-[24px] md:p-5">
-                    <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">综合评分</p>
-                    <div className="mt-3.5 flex h-8 items-baseline gap-1 md:mt-6">
-                        <span className="text-[28px] font-semibold leading-none tabular-nums text-brand-charcoal">
-                            {score === undefined ? '—' : <AnimatedNumber value={score} />}
-                        </span>
-                        {score !== undefined && <span className="text-[12px] leading-none text-brand-ink-soft">分</span>}
-                    </div>
-                    {scoreBand && (
-                        <span
-                            className="mt-2 w-fit whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none"
-                            style={{ color: scoreBand.color, background: scoreBand.background, borderColor: scoreBand.border }}
-                        >
-                            {scoreBand.label}
-                        </span>
-                    )}
-                </div>
-
-                <div className="flex flex-col rounded-[22px] bg-[#F4EFE7] p-4 md:min-h-[160px] md:rounded-[24px] md:p-5">
-                    <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肌肤年龄</p>
-                    <div
-                        className="mt-3.5 flex h-8 items-baseline gap-1 md:mt-6"
-                        title={skinAgeFactors && skinAgeFactors.length > 0 ? `依据：${skinAgeFactors.slice(0, 2).join('、')}` : undefined}
-                    >
-                        {skinAge !== undefined && (
-                            <span className="text-[12px] leading-none text-brand-ink-soft">约</span>
+            <div className="space-y-2.5 md:space-y-3">
+                {/* 上排：两张数值评分卡 */}
+                <div className="grid grid-cols-2 gap-2.5 md:gap-3">
+                    <div className="flex flex-col rounded-[20px] border border-brand-border/55 bg-white/55 p-4 md:rounded-[24px] md:p-5">
+                        <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">综合评分</p>
+                        <div className="mt-3.5 flex h-8 items-baseline gap-1">
+                            <span className="text-[30px] font-semibold leading-none tabular-nums text-brand-charcoal">
+                                {score === undefined ? '—' : <AnimatedNumber value={score} />}
+                            </span>
+                            {score !== undefined && <span className="text-[12px] leading-none text-brand-ink-soft">分</span>}
+                        </div>
+                        {scoreBand && (
+                            <span
+                                className="mt-2.5 w-fit whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none"
+                                style={{ color: scoreBand.color, background: scoreBand.background, borderColor: scoreBand.border }}
+                            >
+                                {scoreBand.label}
+                            </span>
                         )}
-                        <span className="text-[28px] font-semibold leading-none tabular-nums text-brand-charcoal">
-                            {skinAge === undefined ? '—' : <AnimatedNumber value={skinAge} />}
-                        </span>
-                        {skinAge !== undefined && <span className="text-[12px] leading-none text-brand-ink-soft">岁</span>}
                     </div>
-                    {skinAgeRange && (
-                        <span className="mt-2 text-[12px] leading-[1.6] text-brand-ink-soft">
-                            参考 {skinAgeRange[0]}–{skinAgeRange[1]} 岁
-                        </span>
-                    )}
-                    {skinAgeFactors && skinAgeFactors.length > 0 && (
-                        <span
-                            className="mt-1.5 hidden line-clamp-2 text-[12px] leading-[1.6] text-brand-ink-soft md:block"
-                            title={`依据：${skinAgeFactors.slice(0, 2).join('、')}`}
+
+                    <div className="flex flex-col rounded-[20px] border border-brand-border/55 bg-white/55 p-4 md:rounded-[24px] md:p-5">
+                        <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肌肤年龄</p>
+                        <div
+                            className="mt-3.5 flex h-8 items-baseline gap-1"
+                            title={skinAgeFactors && skinAgeFactors.length > 0 ? `依据：${skinAgeFactors.slice(0, 2).join('、')}` : undefined}
                         >
-                            依据：{skinAgeFactors.slice(0, 2).join('、')}
-                        </span>
-                    )}
+                            {skinAge !== undefined && (
+                                <span className="text-[12px] leading-none text-brand-ink-soft">约</span>
+                            )}
+                            <span className="text-[30px] font-semibold leading-none tabular-nums text-brand-charcoal">
+                                {skinAge === undefined ? '—' : <AnimatedNumber value={skinAge} />}
+                            </span>
+                            {skinAge !== undefined && <span className="text-[12px] leading-none text-brand-ink-soft">岁</span>}
+                        </div>
+                        {skinAgeRange && (
+                            <span className="mt-2.5 text-[12px] leading-[1.6] text-brand-ink-soft">
+                                参考 {skinAgeRange[0]}–{skinAgeRange[1]} 岁
+                            </span>
+                        )}
+                        {skinAgeFactors && skinAgeFactors.length > 0 && (
+                            <span
+                                className="mt-1 hidden line-clamp-2 text-[12px] leading-[1.6] text-brand-ink-soft md:block"
+                                title={`依据：${skinAgeFactors.slice(0, 2).join('、')}`}
+                            >
+                                依据：{skinAgeFactors.slice(0, 2).join('、')}
+                            </span>
+                        )}
+                    </div>
                 </div>
 
-                <div className="flex min-h-[112px] flex-col rounded-[22px] bg-[#EAE0D4] p-4 md:min-h-[160px] md:rounded-[24px] md:p-5">
-                    <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肤质类型</p>
-                    <p className="mt-3.5 text-[16px] font-semibold leading-[1.45] text-brand-charcoal line-clamp-3 md:mt-6 md:text-[18px]">
-                        {skinTypeLabel ? (
-                            skinTypeLabel.includes(" · ") ? (
-                                skinTypeLabel.split(" · ").map((part, index, parts) => (
-                                    <span key={`${part}-${index}`} className="block">
-                                        {part}{index < parts.length - 1 ? " ·" : ""}
-                                    </span>
-                                ))
+                {/* 下排：一张通栏卡，中间竖线分成肤质类型 / 主要关注 */}
+                <div className="grid grid-cols-2 divide-x divide-brand-border/50 rounded-[20px] border border-brand-border/55 bg-white/55 md:rounded-[24px]">
+                    <div className="min-w-0 p-4 md:p-5">
+                        <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肤质类型</p>
+                        <p className="mt-3 text-[16px] font-semibold leading-[1.5] text-brand-charcoal md:text-[17px]">
+                            {skinTypeLabel ? (
+                                skinTypeLabel.includes(" · ") ? (
+                                    skinTypeLabel.split(" · ").map((part, index, parts) => (
+                                        <span key={`${part}-${index}`} className="block">
+                                            {part}{index < parts.length - 1 ? " ·" : ""}
+                                        </span>
+                                    ))
+                                ) : (
+                                    skinTypeLabel
+                                )
                             ) : (
-                                skinTypeLabel
-                            )
-                        ) : (
-                            '-'
-                        )}
-                    </p>
-                </div>
+                                '-'
+                            )}
+                        </p>
+                    </div>
 
-                <div className="flex min-h-[112px] flex-col rounded-[22px] bg-[#E6DBCB] p-4 md:min-h-[160px] md:rounded-[24px] md:p-5">
-                    <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">主要关注</p>
-                    <p className="mt-3.5 text-balance text-[16px] font-semibold leading-[1.45] text-brand-charcoal line-clamp-3 md:mt-6 md:text-[18px]">
-                        {concernsLabel || '暂无重点'}
-                    </p>
+                    <div className="min-w-0 p-4 md:p-5">
+                        <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">主要关注</p>
+                        <p className="mt-3 line-clamp-2 break-words text-[16px] font-semibold leading-[1.5] text-brand-charcoal md:text-[17px]">
+                            {concernsLabel || '暂无重点'}
+                        </p>
+                    </div>
                 </div>
             </div>
         </section>
