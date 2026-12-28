@@ -72,6 +72,10 @@ export interface ComprehensiveResult {
     skinState?: string;
     /** 测肤时使用的昵称（analyze 落库；结果页/海报展示用） */
     nickname?: string;
+    /** 本次分析会话 ID（本地缓存恢复/海报分享用） */
+    sessionId?: string | null;
+    /** 报告归属用户 ID（本地缓存跨账号隔离用；服务端记录不落库此字段） */
+    userId?: string | null;
     /** 报告版本：2 = 顾问叙事报告（新结果恒为 2）；历史 v1 记录缺省，前端展示升级提示 */
     reportVersion?: number;
     /** 该会话是否已使用过性别不一致免费重试（服务端落库，跨设备可靠） */
@@ -229,6 +233,16 @@ export function normalizeAnalysisResult(raw: unknown): ComprehensiveResult | nul
         analyzedAt: record.analyzedAt as string | undefined,
         skinState: typeof record.skinState === "string" ? record.skinState : undefined,
         nickname: typeof record.nickname === "string" ? record.nickname : undefined,
+        sessionId: typeof record.sessionId === "string"
+            ? record.sessionId
+            : record.sessionId === null
+                ? null
+                : undefined,
+        userId: typeof record.userId === "string"
+            ? record.userId
+            : record.userId === null
+                ? null
+                : undefined,
         reportVersion: typeof record.reportVersion === "number" ? record.reportVersion : undefined,
         freeRetryUsed: record.freeRetryUsed === true ? true : undefined,
         consultantReport: normalizeConsultantReport(record.consultantReport),

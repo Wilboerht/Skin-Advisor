@@ -59,7 +59,7 @@ export function AdvisorServiceSection({
                     <h2 className="text-lg font-bold tracking-wide text-brand-charcoal lg:text-2xl">
                         专属护肤顾问服务
                     </h2>
-                    <p className="mt-2 text-xs text-brand-ink-soft lg:text-sm">
+                    <p className="mt-2 text-[12.5px] leading-[1.7] text-brand-ink-soft lg:text-sm">
                         扫码添加专属顾问，获取报告深度解读与一对一护理建议
                     </p>
                 </m.div>
@@ -67,14 +67,14 @@ export function AdvisorServiceSection({
 
             <div className={embedded ? "w-full" : "mx-auto w-full max-w-xl"}>
                 {!user ? (
-                    <div className={`flex flex-col items-center text-center ${embedded ? "py-2 md:py-4" : "rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"}`}>
+                    <div className={`flex flex-col items-center text-center ${embedded ? "py-0 md:py-2" : "rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"}`}>
                         <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full text-brand-bronze-dark ${embedded ? "bg-brand-selected/80" : "bg-brand-charcoal/[0.04] text-muted-foreground"}`}>
                             <Sparkles className={`h-5 w-5 ${embedded ? "text-brand-bronze-dark" : "text-muted-foreground"}`} strokeWidth={1.4} />
                         </div>
-                        <h3 className={embedded ? "mb-2 text-balance font-sans text-[18px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]" : "mb-2 font-sans text-base font-light tracking-[0.02em] text-foreground md:text-lg"}>
+                        <h3 className={embedded ? "mb-2 text-balance font-sans text-[16px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]" : "mb-2 font-sans text-base font-light tracking-[0.02em] text-foreground md:text-lg"}>
                             登录后查看您的专属顾问服务
                         </h3>
-                        <p className={embedded ? "mb-5 text-[13px] leading-[1.85] text-brand-ink-soft" : "mb-6 text-[13px] font-light leading-[1.8] tracking-[0.06em] text-muted-foreground"}>
+                        <p className={embedded ? "mb-5 text-[13.5px] leading-[1.8] text-brand-ink-soft" : "mb-6 text-[13px] font-light leading-[1.8] tracking-[0.06em] text-muted-foreground"}>
                             报告解读、护理方案与产品搭配的一对一建议
                         </p>
                         {onLogin && (
@@ -96,7 +96,7 @@ export function AdvisorServiceSection({
                     <div
                         className={
                             embedded
-                                ? "flex w-full flex-col items-center gap-5 py-2 text-center md:min-h-[340px] md:flex-row md:gap-14 md:py-8 md:text-left"
+                                ? "flex w-full flex-col items-center gap-5 py-0 text-center md:min-h-[340px] md:flex-row md:gap-14 md:py-4 md:text-left"
                                 : "rounded-3xl border border-brand-charcoal/[0.08] bg-card p-6 md:p-8"
                         }
                     >
@@ -127,7 +127,7 @@ export function AdvisorServiceSection({
                                 className={cn(
                                     "font-sans tracking-[0.02em]",
                                     embedded
-                                        ? "mb-2 text-balance text-[18px] font-medium leading-[1.45] text-brand-primary md:text-[20px]"
+                                        ? "mb-2 text-balance text-[16px] font-medium leading-[1.45] text-brand-primary md:text-[20px]"
                                         : "mb-3 text-lg font-light text-foreground md:text-xl"
                                 )}
                             >
@@ -136,7 +136,7 @@ export function AdvisorServiceSection({
                             <p
                                 className={cn(
                                     embedded
-                                        ? "text-[13px] leading-[1.85] tracking-[0.01em] text-brand-ink-soft"
+                                        ? "text-[13.5px] leading-[1.8] tracking-[0.01em] text-brand-ink-soft"
                                         : "text-[13px] font-light leading-[1.9] tracking-[0.04em] text-muted-foreground"
                                 )}
                             >

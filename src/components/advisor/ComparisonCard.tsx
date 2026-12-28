@@ -164,22 +164,21 @@ export default function ComparisonCard({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
             aria-label="与上次测肤对比"
-            className="mt-8 md:mt-12"
         >
             <div className="flex items-center justify-between gap-3">
-                <h3 className="text-[18px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]">趋势对比</h3>
+                <h3 className="text-[16px] font-medium leading-[1.45] tracking-[0.02em] text-brand-primary md:text-[20px]">趋势对比</h3>
                 {onOpenDiary && (
                     <button
                         type="button"
                         onClick={onOpenDiary}
-                        className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2 text-[12px] font-normal text-brand-ink-soft transition-colors hover:bg-brand-surface-warm hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-2 text-[12.5px] font-normal text-brand-ink-soft transition-colors hover:bg-brand-surface-warm hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         护肤档案
                         <ChevronRight className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                     </button>
                 )}
             </div>
-            <p className="mt-1 text-[12px] font-light leading-[1.7] text-brand-ink-soft">
+            <p className="mt-1 text-[12.5px] leading-[1.7] text-brand-ink-soft">
                 {gapDays !== null && prevDate
                     ? `距上次测肤 ${gapDays} 天 · ${prevDate}`
                     : prevDate
@@ -218,7 +217,7 @@ export default function ComparisonCard({
                                     />
                                 )}
                             </div>
-                            <p className="mt-3 text-[12px] leading-[1.7] text-brand-ink-soft">
+                            <p className="mt-3 text-[13px] leading-[1.75] text-brand-ink-soft">
                                 {metric.textValue != null ? (
                                     `上次 ${prevLabel}`
                                 ) : typeof metric.previous === "number" && typeof metric.current === "number" ? (

@@ -54,7 +54,7 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                         <p className="text-[12px] font-medium tracking-[0.03em] text-brand-ink-soft/90">使用方法</p>
                         <p
                             className={cn(
-                                "mt-1 whitespace-pre-line text-[13px] leading-[1.75] text-brand-ink-soft",
+                                "mt-1 whitespace-pre-line text-[13.5px] leading-[1.75] text-brand-ink-soft",
                                 usageIsLong && !usageExpanded && "line-clamp-2",
                             )}
                         >
@@ -119,7 +119,7 @@ export function RoutineTab({
 
     return (
         <div className="mx-auto w-full max-w-[1040px]">
-            <div className="mb-4 flex items-start gap-2.5 rounded-[16px] border border-brand-border/45 bg-brand-surface-warm/45 px-4 py-3 md:mb-6">
+            <div className="mb-6 flex items-start gap-2.5 rounded-[16px] border border-brand-border/45 bg-brand-surface-warm/45 px-4 py-3">
                 <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card/80 text-brand-bronze-dark/85">
                     <Info className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
                 </span>

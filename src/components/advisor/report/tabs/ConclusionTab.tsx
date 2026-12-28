@@ -36,7 +36,7 @@ export function ConclusionTab({
     return (
         // 手机端先展示评分/肤质 KPI，再展示长文结论，避免首屏看不到综合评分；
         // 桌面端保持「结论摘要 → KPI → 趋势对比」的阅读顺序。
-        <div className="flex flex-col gap-6 md:block md:space-y-12">
+        <div className="flex flex-col gap-6 md:block md:space-y-10">
             <div className="order-2 md:order-none">
                 <ReportSummary
                     result={result}

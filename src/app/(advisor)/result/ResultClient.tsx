@@ -136,6 +136,12 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     // 被误判为未登录而清掉本页已校验通过的报告。
     const effectiveUser = serverUser ?? user;
     const effectiveUserId = effectiveUser?.id;
+    // 归属校验统一使用服务端确认的用户（serverUser 优先），避免客户端 /api/auth/me 尚未返回或抖动时
+    // 把当前用户刚生成的报告误判为“无主缓存”并弹出未授权访问。
+    const effectiveUserIdRef = useRef(effectiveUserId);
+    useEffect(() => {
+        effectiveUserIdRef.current = effectiveUserId;
+    }, [effectiveUserId]);
 
     // 入口守卫：必须通过首页引导弹窗后才能查看结果
     // 历史报告页面（/reports/:id）会传入 id 与 initialData，跳过此守卫
@@ -153,19 +159,32 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
             // 仅当本地存在报告数据或未完成的问卷答案时才放行；
             // 只有隐私授权（hasConsent）不等于有数据——放行后也会被 loadClientData 踢回问卷页，
             // 不如直接在守卫层给出明确的引导页
-            const resultRaw = localStorage.getItem(STORAGE_KEYS.ADVISOR_RESULT);
+            let resultRaw = localStorage.getItem(STORAGE_KEYS.ADVISOR_RESULT);
             const hasAnswers = localStorage.getItem(STORAGE_KEYS.ADVISOR_ANSWERS);
 
-            // 共享设备换账号：缓存报告必须属于当前用户；没有 userId 的历史缓存无法证明归属，一律清掉。
+            // 共享设备换账号：缓存报告归属其他账号才拒绝访问；
+            // 缺少 userId 的旧格式缓存先清理，不要误报“未授权访问”（分析中仍有 answers 可继续）。
             if (resultRaw && effectiveUserId) {
                 try {
                     const cached = JSON.parse(resultRaw) as { userId?: unknown };
-                    if (cached.userId !== effectiveUserId) {
+                    if (
+                        typeof cached.userId === "string" &&
+                        cached.userId &&
+                        cached.userId !== effectiveUserId
+                    ) {
                         localStorage.removeItem(STORAGE_KEYS.ADVISOR_RESULT);
                         setAccessDenied(true);
                         return;
                     }
-                } catch { /* 缓存损坏按无报告处理 */ }
+                    if (cached.userId !== effectiveUserId) {
+                        localStorage.removeItem(STORAGE_KEYS.ADVISOR_RESULT);
+                        resultRaw = null;
+                    }
+                } catch {
+                    // 缓存损坏按无报告处理
+                    localStorage.removeItem(STORAGE_KEYS.ADVISOR_RESULT);
+                    resultRaw = null;
+                }
             }
 
             setAccessDenied(!resultRaw && !hasAnswers);
@@ -176,7 +195,8 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     const { trackResultView, trackResultShare, trackResultFlip, trackProductClick } = useAdvisorAnalytics();
     const { openAuthModal } = useAuthModal();
     const searchParams = useSearchParams();
-    const { runAnalysis, analysisState, recoverSession, reset, startMock, cancelAnalysis } = useAsyncAnalysis();
+    const { runAnalysis, analysisState, recoverSession, reset, startMock, cancelAnalysis } =
+        useAsyncAnalysis({ userId: effectiveUserId });
 
     // Mock 预览仅本地开发可用（与 face-scan 入口的门控一致），生产环境忽略 mock 参数走正常流程；
     // mock=done 是 mock 数据注入后的 URL 标记，同样按 mock 会话处理（不写趋势快照/不上报埋点/不发起 session claim）
@@ -239,17 +259,9 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         if (!effectiveUserId && !authInitialized) return;
         const ownerValue = (result as unknown as { userId?: unknown }).userId;
         const owner = typeof ownerValue === "string" ? ownerValue : null;
-        if (!owner) {
-            // 无归属信息的旧缓存：已登录时不可信，清掉
-            if (!isMock && effectiveUserId) {
-                setResult(null);
-                setFaceAnalysis(null);
-                setSessionId(undefined);
-                setAccessDenied(true);
-                try { localStorage.removeItem(STORAGE_KEYS.ADVISOR_RESULT); } catch { /* ignore */ }
-            }
-            return;
-        }
+        // 无归属字段（旧缓存/个别恢复路径）不再直接判为未授权：本地缓存归属已在入口守卫与
+        // loadClientData 中校验并清理；服务端分析结果在写入前会补齐 userId。
+        if (!owner) return;
         if (owner !== effectiveUserId) {
             setResult(null);
             setFaceAnalysis(null);
@@ -819,15 +831,15 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
             if (!initialData) {
                 try {
                     setLoading(true);
-                    const advisorResultStr = localStorage.getItem(STORAGE_KEYS.ADVISOR_RESULT);
+                    let advisorResultStr = localStorage.getItem(STORAGE_KEYS.ADVISOR_RESULT);
 
                     if (advisorResultStr) {
                         try {
                             const advisorResult = JSON.parse(advisorResultStr);
 
-                            // 归属校验：缓存报告必须属于当前登录用户。
-                            // auth 尚未就绪（无 SSR 用户且 /api/auth/me 未返回）时先等待，避免误删有效缓存。
-                            const currentUserId = userRef.current?.id;
+                            // 归属校验：优先使用服务端确认的用户（effectiveUserIdRef），
+                            // 避免客户端 /api/auth/me 尚未完成或抖动时误删当前用户刚生成的缓存。
+                            const currentUserId = effectiveUserIdRef.current;
                             if (!currentUserId && !authInitializedRef.current) {
                                 return;
                             }
@@ -840,60 +852,66 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                                 setLoading(false);
                                 return;
                             }
-                            if (cachedUserId !== currentUserId) {
+                            if (cachedUserId && cachedUserId !== currentUserId) {
                                 localStorage.removeItem(STORAGE_KEYS.ADVISOR_RESULT);
                                 setAccessDenied(true);
                                 setLoading(false);
                                 return;
                             }
-
-                            // Validate if the result is "fresh" (optional, but good for UX)
-                            const urlSessionId = searchParams.get('id');
-                            if (urlSessionId && advisorResult.sessionId && advisorResult.sessionId !== urlSessionId) {
-                                // Session ID mismatch in storage, ignoring cached result
+                            if (!cachedUserId) {
+                                // 旧格式缓存无归属：清理后按正常流程继续，不直接判未授权
+                                localStorage.removeItem(STORAGE_KEYS.ADVISOR_RESULT);
+                                advisorResultStr = null;
                             } else {
-                                // Reconstruct ComprehensiveResult via normalized helper
-                                const normalized = normalizeAnalysisResult(advisorResult);
-                                const recoveredSessionId = advisorResult.sessionId as string | undefined;
+                                // Validate if the result is "fresh" (optional, but good for UX)
+                                const urlSessionId = searchParams.get('id');
+                                if (!(urlSessionId && advisorResult.sessionId && advisorResult.sessionId !== urlSessionId)) {
+                                    // Reconstruct ComprehensiveResult via normalized helper（保留 userId/sessionId）
+                                    const normalized = normalizeAnalysisResult(advisorResult);
+                                    const recoveredSessionId = advisorResult.sessionId as string | undefined;
+                                    if (normalized) normalized.userId = cachedUserId;
 
-                                // 昵称兜底：localStorage 的 ADVISOR_NICKNAME 可能已被首页清空，从缓存结果中提取
-                                const cachedNickname = advisorResult.nickname;
-                                if (typeof cachedNickname === 'string' && cachedNickname) {
-                                    setUserNickname(prev => (prev === '您' || prev === userRef.current?.name ? cachedNickname : prev));
-                                }
-
-                                // If we successfully recovered data, remove 'analyzing' status from URL to stop re-analysis
-                                if (searchParams.get('status') === 'analyzing') {
-                                    if (authInitializedRef.current) {
-                                        if (userRef.current && recoveredSessionId) {
-                                            // 登录用户直接跳转到 /reports/:id，避免先渲染 /result 再跳转的闪烁
-                                            router.replace(`/reports/${recoveredSessionId}`, { scroll: false });
-                                        } else {
-                                            // 游客留在 /result，清掉 analyzing 参数并渲染结果
-                                            if (normalized) setResult(normalized);
-                                            if (advisorResult.faceAnalysis) setFaceAnalysis(advisorResult.faceAnalysis);
-                                            if (recoveredSessionId) setSessionId(recoveredSessionId);
-                                            router.replace('/result', { scroll: false });
-                                        }
-                                    } else if (normalized && recoveredSessionId) {
-                                        pendingResultRef.current = {
-                                            result: normalized,
-                                            faceAnalysis: advisorResult.faceAnalysis || null,
-                                            sessionId: recoveredSessionId,
-                                        };
+                                    // 昵称兜底：localStorage 的 ADVISOR_NICKNAME 可能已被首页清空，从缓存结果中提取
+                                    const cachedNickname = advisorResult.nickname;
+                                    if (typeof cachedNickname === 'string' && cachedNickname) {
+                                        setUserNickname(prev => (prev === '您' || prev === userRef.current?.name ? cachedNickname : prev));
                                     }
-                                } else {
-                                    // 非分析中状态，直接渲染缓存结果
-                                    if (normalized) setResult(normalized);
-                                    if (advisorResult.faceAnalysis) setFaceAnalysis(advisorResult.faceAnalysis);
-                                    if (recoveredSessionId) setSessionId(recoveredSessionId);
+
+                                    // If we successfully recovered data, remove 'analyzing' status from URL to stop re-analysis
+                                    if (searchParams.get('status') === 'analyzing') {
+                                        if (authInitializedRef.current) {
+                                            if (currentUserId && recoveredSessionId) {
+                                                // 登录用户直接跳转到 /reports/:id，避免先渲染 /result 再跳转的闪烁
+                                                router.replace(`/reports/${recoveredSessionId}`, { scroll: false });
+                                            } else {
+                                                // 游客留在 /result，清掉 analyzing 参数并渲染结果
+                                                if (normalized) setResult(normalized);
+                                                if (advisorResult.faceAnalysis) setFaceAnalysis(advisorResult.faceAnalysis);
+                                                if (recoveredSessionId) setSessionId(recoveredSessionId);
+                                                router.replace('/result', { scroll: false });
+                                            }
+                                        } else if (normalized && recoveredSessionId) {
+                                            pendingResultRef.current = {
+                                                result: normalized,
+                                                faceAnalysis: advisorResult.faceAnalysis || null,
+                                                sessionId: recoveredSessionId,
+                                            };
+                                        }
+                                    } else {
+                                        // 非分析中状态，直接渲染缓存结果
+                                        if (normalized) setResult(normalized);
+                                        if (advisorResult.faceAnalysis) setFaceAnalysis(advisorResult.faceAnalysis);
+                                        if (recoveredSessionId) setSessionId(recoveredSessionId);
+                                    }
+                                    setLoading(false);
+                                    // 埋点由独立 effect 在 cohort 判定就绪后统一上报
+                                    return; // Successfully recovered
                                 }
-                                setLoading(false);
-                                // 埋点由独立 effect 在 cohort 判定就绪后统一上报
-                                return; // Successfully recovered
                             }
                         } catch (e) {
                             console.warn("Failed to parse cached result", e);
+                            try { localStorage.removeItem(STORAGE_KEYS.ADVISOR_RESULT); } catch { /* ignore */ }
+                            advisorResultStr = null;
                         }
                     }
 
@@ -1055,23 +1073,27 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                     }
                     if (recovered.status === 'completed') {
                         const { result: rawResult, sessionId: recoveredSessionId } = recovered;
+                        // 归属用户取服务端确认用户；DB 快照不带 userId，必须在恢复结果和缓存中补齐，
+                        // 否则 ResultClient 的归属守卫会把当前用户的报告误判为“未授权访问”。
+                        const ownerId = effectiveUserIdRef.current ?? userRef.current?.id ?? null;
+                        const ownedResult = {
+                            ...rawResult,
+                            sessionId: recoveredSessionId,
+                            userId: ownerId,
+                        };
 
                         // Save to localStorage for normal recovery
                         try {
                             // DB 快照不含 sessionId，补齐后再写入（与正常分析路径 useAsyncAnalysis 保存前补 sessionId 一致），
                             // 否则后续无 ?status=analyzing 的 /result 恢复会丢失 sessionId（海报二维码退化为 ?gift=1、
                             // 证书编号缺失、性别弹窗被抑制、auto-claim 不执行）
-                            localStorage.setItem(STORAGE_KEYS.ADVISOR_RESULT, JSON.stringify({
-                                ...rawResult,
-                                sessionId: recoveredSessionId,
-                                // 恢复缓存也必须带归属，否则换账号后守卫无法识别
-                                userId: userRef.current?.id ?? null,
-                            }));
+                            localStorage.setItem(STORAGE_KEYS.ADVISOR_RESULT, JSON.stringify(ownedResult));
                         } catch (e) {
                             console.warn('localStorage save failed', e);
                         }
 
-                        const normalized = normalizeAnalysisResult(rawResult);
+                        const normalized = normalizeAnalysisResult(ownedResult);
+                        if (normalized && ownerId) normalized.userId = ownerId;
 
                         // 昵称兜底：localStorage 可能已被首页清空，从会话结果中提取
                         const recoveredNickname = (rawResult as Record<string, unknown>).nickname;
@@ -1116,7 +1138,22 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
                 // 先跳转/暂存，登录用户不在 /result 渲染结果，避免闪烁
                 // 分析完成直接在当前 ResultClient 内渲染结果，并清理 analyzing 查询参数；
                 // 不再整页跳 /reports/:id，避免进度条 100% 后闪一层通用 loading 再重挂载。
-                setResult(newResult as unknown as ComprehensiveResult);
+                // 归属用户补齐：useAsyncAnalysis 内部可能早于客户端 /api/auth/me 完成，以服务端用户兜底，
+                // 并回写缓存，避免刚分析完就被归属守卫误判“未授权访问”。
+                const ownerId = effectiveUserIdRef.current ?? userRef.current?.id ?? null;
+                const ownedNewResult = {
+                    ...newResult,
+                    sessionId: newSessionId,
+                    userId: ownerId,
+                };
+                if (ownerId && (newResult as { userId?: unknown }).userId !== ownerId) {
+                    try {
+                        localStorage.setItem(STORAGE_KEYS.ADVISOR_RESULT, JSON.stringify(ownedNewResult));
+                    } catch {
+                        /* ignore quota errors; 内存态已有正确归属 */
+                    }
+                }
+                setResult(ownedNewResult as unknown as ComprehensiveResult);
                 if (newFace) setFaceAnalysis(newFace);
                 setSessionId(newSessionId);
                 router.replace('/result', { scroll: false });
@@ -1128,7 +1165,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
             }
         };
         execute();
-    }, [searchParams, result, analysisState.status, clientDataLoaded, runAnalysis, recoverSession, router, startMock, isMock]);
+    }, [searchParams, result, analysisState.status, clientDataLoaded, runAnalysis, recoverSession, router, startMock, isMock, effectiveUserId]);
 
     // 分析完成/失败、或结果已就绪：加载层退出、页面即将跳转结果页，
     // 主动关闭等待期的派系介绍弹层，避免其以更高 z 层级浮在结果页/错误页上

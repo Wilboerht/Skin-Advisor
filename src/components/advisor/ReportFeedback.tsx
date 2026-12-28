@@ -80,7 +80,7 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
         }
     };
 
-    const baseButton = "inline-flex h-8 items-center gap-1 rounded-full border px-3 text-[12px] transition-colors disabled:opacity-50";
+    const baseButton = "inline-flex h-9 items-center gap-1 rounded-full border px-3 text-[12.5px] transition-colors disabled:opacity-50";
     const idleButton = "border-[var(--color-brand-charcoal)]/15 bg-card text-[var(--color-brand-charcoal-light)]";
 
     if (compact) {
@@ -89,7 +89,7 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                 <div
                     role="group"
                     aria-label="报告准确性反馈"
-                    className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground"
+                    className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[12.5px] font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground"
                 >
                     <div className="flex min-w-0 flex-col gap-0.5">
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -101,7 +101,7 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                             这份报告准确吗？
                         </span>
                         {submitted && (
-                            <span role="status" className="pl-5 text-[11px] font-light leading-[1.5] text-brand-success">
+                            <span role="status" className="pl-5 text-[12px] leading-[1.5] text-brand-success">
                                 已收到反馈，感谢
                             </span>
                         )}
@@ -120,7 +120,7 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                                     disabled={pending !== null}
                                     onClick={() => submit(option.value)}
                                     aria-pressed={selected}
-                                    className={`inline-flex h-7 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:cursor-wait disabled:opacity-60 ${
+                                    className={`inline-flex h-8 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[12.5px] leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:cursor-wait disabled:opacity-60 ${
                                         selected
                                             ? "bg-card font-medium text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.06)]"
                                             : "font-normal text-muted-foreground hover:bg-card/60 hover:text-brand-charcoal"
@@ -151,7 +151,7 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                 <h4 id="report-feedback-title" className="text-sm font-medium text-[var(--color-brand-charcoal)]">
                     这份报告准确吗？
                 </h4>
-                <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-brand-ink-soft)]">
+                <p className="mt-1 text-[12px] leading-[1.65] text-[var(--color-brand-ink-soft)]">
                     你的反馈会帮助我们改进分析，让下一次报告更贴近你的实际情况。
                 </p>
                 {submitted && (

@@ -2,6 +2,17 @@ import { describe, it, expect } from "vitest";
 import { isCompletedAnalysisResult, normalizeAnalysisResult } from "./analysis-result";
 
 describe("normalizeAnalysisResult", () => {
+    it("标准化结果保留本地缓存的 userId / sessionId 归属字段，避免恢复后被误判未授权", () => {
+        const result = normalizeAnalysisResult({
+            skinProfile: { type: "dry", typeLabel: "干性肌肤", concerns: [] },
+            analysis: { summary: "ok", details: [] },
+            sessionId: "sess-123",
+            userId: "user-456",
+        });
+        expect(result?.sessionId).toBe("sess-123");
+        expect(result?.userId).toBe("user-456");
+    });
+
     it("保留服务端 freeRetryUsed 标记", () => {
         const result = normalizeAnalysisResult({
             skinProfile: { type: "dry", typeLabel: "干性肌肤", concerns: [] },

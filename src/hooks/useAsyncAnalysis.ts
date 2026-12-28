@@ -134,7 +134,7 @@ function normalizeAnalysisError(error: unknown): AnalysisError {
 
 
 
-export function useAsyncAnalysis() {
+export function useAsyncAnalysis(options?: { userId?: string | null }) {
     const [analysisState, setAnalysisState] = useState<AsyncAnalysisState>({
         status: 'idle',
         progress: 0,
@@ -143,6 +143,12 @@ export function useAsyncAnalysis() {
     const { trackAnalysisStart, trackAnalysisComplete } = useAdvisorAnalytics();
     const { user } = useAuth();
     const toast = useToast();
+    // 归属用户以 ResultClient 传入的服务端确认用户为准；客户端 useAuth 可能尚未完成 /api/auth/me
+    const effectiveOwnerId = options?.userId ?? user?.id ?? null;
+    const ownerIdRef = useRef<string | null>(effectiveOwnerId);
+    useEffect(() => {
+        ownerIdRef.current = effectiveOwnerId;
+    }, [effectiveOwnerId]);
 
     const isRunningRef = useRef(false);
     const activeAnalysisAbortRef = useRef<AbortController | null>(null);
@@ -300,7 +306,7 @@ export function useAsyncAnalysis() {
                 }
             }
 
-            if (user?.id) {
+            if (ownerIdRef.current) {
                 const consent = await ensureClientConsent();
                 if (consent === 'required') {
                     throw new AnalysisError('CONSENT_REQUIRED', "测肤授权未完成，请重新阅读并同意隐私政策后再试。");
@@ -600,8 +606,9 @@ export function useAsyncAnalysis() {
 
             // Save Result (include sessionId for sharing recovery)
             result.sessionId = sessionId;
-            // 绑定报告所属用户：共享设备换账号后，ResultClient 据此拒绝展示上一账号的报告
-            result.userId = user?.id ?? null;
+            // 绑定报告所属用户：共享设备换账号后，ResultClient 据此拒绝展示上一账号的报告。
+            // 优先取服务端确认/最新登录用户，避免客户端会话初始化较慢时写入 userId: null 被误判为未授权。
+            result.userId = ownerIdRef.current ?? effectiveOwnerId ?? user?.id ?? null;
             try {
                 localStorage.setItem(STORAGE_KEYS.ADVISOR_RESULT, JSON.stringify(result));
             } catch (e) {
@@ -693,7 +700,7 @@ export function useAsyncAnalysis() {
                 }
             }
         }
-    }, [trackAnalysisStart, trackAnalysisComplete, user, toast]);
+    }, [trackAnalysisStart, trackAnalysisComplete, user, toast, effectiveOwnerId]);
 
     // Fake progress animation to fill the gaps between milestones
     useEffect(() => {

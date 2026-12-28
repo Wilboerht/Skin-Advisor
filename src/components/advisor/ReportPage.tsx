@@ -186,7 +186,7 @@ export default function ReportPage({
                         transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                     >
                 {activeTab === "conclusion" && (
-                    <div className="space-y-7 md:space-y-10">
+                    <div className="space-y-6 md:space-y-10">
                         <ConclusionTab
                             result={result}
                             faceAnalysis={faceAnalysis}
