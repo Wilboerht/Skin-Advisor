@@ -183,13 +183,8 @@ export function ReportHeader({
                 </div>
             </div>
 
-            {/* pageLayer 的 padding-top 只决定初始内容位置；sticky 需显式让出固定顶栏与安全区，否则滚动后会滑到顶栏下方被遮挡。用内联 style 避免 Tailwind 任意值解析失败导致 top 丢失 */}
-            <div
-                className="sticky z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0"
-                style={{
-                    top: "calc(var(--result-topbar-h, 64px) + env(safe-area-inset-top, 0px))",
-                }}
-            >
+            {/* pageLayer 的 padding-top 已包含顶栏高度 + 安全区；滚动容器内的 sticky 偏移以 padding 内侧为基准，top-0 即正好贴在固定顶栏下缘（若再叠加顶栏高度会下移一整条顶栏） */}
+            <div className="sticky top-0 z-30 mt-4 w-full bg-brand-canvas px-4 py-2 md:mt-12 md:px-0">
                 <div className="mx-auto w-full max-w-[1200px]">
                     <div className="w-full rounded-full border border-brand-border/50 bg-card p-1.5 shadow-[0_1px_2px_rgba(23,62,85,0.04)] md:px-2">
                         <div
