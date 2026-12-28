@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { ProductCardData } from "./ProductCard";
 import { ProductDrawer } from "@/components/website/ProductDrawer";
 import { toDrawerProduct } from "./product-drawer-adapter";
+import { REPORT_CARD_SHADOW_CLASS } from "./report/ReportPanel";
 
 interface ReportSummaryProps {
     result: ComprehensiveResult;
@@ -27,7 +28,7 @@ function SummaryProductThumb({ product, onOpen }: { product: ProductCardData; on
             onClick={onOpen}
             title={product.name}
             aria-label={`查看${product.name}详情`}
-            className="group relative aspect-square w-full cursor-pointer overflow-hidden rounded-[12px] bg-brand-surface-warm/60 transition-[transform,opacity] duration-200 hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
+            className="group relative aspect-square w-full cursor-pointer overflow-hidden rounded-[12px] bg-brand-surface-warm/60 ring-1 ring-brand-border/50 transition-[transform,opacity] duration-200 hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
         >
             {imageError ? (
                 <span className="flex h-full w-full items-center justify-center text-brand-ink-soft/50">
@@ -208,7 +209,7 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
         <section aria-label="报告结论摘要">
             {/* 手机阅读顺序：最需关注 → 接下来先做 → 整体底子；桌面三列仍保持「整体底子 / 最需关注 / 接下来先做」 */}
             <div className="flex flex-col gap-2.5 md:grid md:grid-cols-[1.08fr_1fr_0.92fr] md:gap-3">
-                <div className="order-3 flex flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 md:order-1 md:min-h-[260px] md:rounded-[24px] md:bg-card/45 md:p-8">
+                <div className={cn("order-3 flex flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 md:order-1 md:min-h-[260px] md:rounded-[24px] md:bg-card/45 md:p-8", REPORT_CARD_SHADOW_CLASS)}>
                     <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:gap-2.5 md:text-[18px]">
                         <span className="flex h-4 w-4 shrink-0 items-center justify-center text-brand-azure md:h-8 md:w-8 md:rounded-[10px] md:bg-brand-surface-warm/75">
                             <Sparkles className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -224,7 +225,7 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
                     </div>
                 </div>
 
-                <div className="order-1 flex flex-col rounded-[20px] border border-brand-warning/30 bg-card p-4 md:order-2 md:min-h-[260px] md:rounded-[24px] md:border-brand-warning/25 md:bg-brand-surface-warm/65 md:p-8">
+                <div className={cn("order-1 flex flex-col rounded-[20px] border border-brand-warning/30 bg-[linear-gradient(155deg,#FFFDF8_0%,#FBF1E2_100%)] p-4 md:order-2 md:min-h-[260px] md:rounded-[24px] md:border-brand-warning/25 md:bg-brand-surface-warm/65 md:p-8", REPORT_CARD_SHADOW_CLASS)}>
                     <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:gap-2.5 md:text-[18px]">
                         <span className="flex h-4 w-4 shrink-0 items-center justify-center text-brand-warning md:h-8 md:w-8 md:rounded-[10px] md:bg-brand-surface-warm/75">
                             <Target className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -259,7 +260,7 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
                     )}
                 </div>
 
-                <div className="order-2 flex flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 md:order-3 md:min-h-[260px] md:rounded-[24px] md:bg-brand-surface-warm/50 md:p-8">
+                <div className={cn("order-2 flex flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 md:order-3 md:min-h-[260px] md:rounded-[24px] md:bg-brand-surface-warm/50 md:p-8", REPORT_CARD_SHADOW_CLASS)}>
                     <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:gap-2.5 md:text-[18px]">
                         <span className="flex h-4 w-4 shrink-0 items-center justify-center text-brand-bronze-dark md:h-8 md:w-8 md:rounded-[10px] md:bg-brand-surface-warm/75">
                             <ListChecks className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

@@ -26,7 +26,7 @@ export function ConclusionSafety({ notes }: ConclusionSafetyProps) {
 
     return (
         <section aria-label="安全摘要" className="mx-auto mt-6 w-full max-w-[1200px] px-4 sm:px-6 md:mt-16 md:px-10">
-            <div className={cn("overflow-hidden rounded-[20px] border border-brand-border/50 bg-card md:rounded-[24px] max-md:shadow-none", REPORT_CARD_SHADOW_CLASS)}>
+            <div className={cn("overflow-hidden rounded-[20px] border border-brand-border/50 bg-card md:rounded-[24px]", REPORT_CARD_SHADOW_CLASS)}>
                 <button
                     type="button"
                     onClick={() => setOpen((value) => !value)}

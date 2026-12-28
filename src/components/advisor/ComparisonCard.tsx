@@ -8,6 +8,7 @@ import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import { getSkinTypeByIpKey } from "@/lib/result-content";
 import { SCORE_NOISE_THRESHOLD } from "@/lib/score-bands";
 import { cn } from "@/lib/utils";
+import { REPORT_CARD_SHADOW_CLASS } from "./report/ReportPanel";
 
 interface ComparisonCardProps {
     prev: PreviousTestSummary;
@@ -186,7 +187,7 @@ export default function ComparisonCard({
                     return (
                         <div
                             key={metric.label}
-                            className="flex flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5"
+                            className={cn("flex flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}
                         >
                             <div className="flex items-center justify-between gap-3">
                                 <div className="flex min-w-0 items-center gap-1.5">

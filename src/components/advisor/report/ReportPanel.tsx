@@ -12,7 +12,7 @@ interface ReportPanelProps {
 }
 
 export const REPORT_CARD_SHADOW_CLASS =
-    "shadow-[0_1px_2px_rgba(23,62,85,0.05),0_10px_24px_-22px_rgba(23,62,85,0.18)]";
+    "shadow-[0_1px_2px_rgba(23,62,85,0.04),0_12px_28px_-24px_rgba(23,62,85,0.28)]";
 
 /**
  * 报告内容面板：设计稿的“文件夹页签 + 大圆角浅色卡片”。

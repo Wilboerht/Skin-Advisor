@@ -295,7 +295,7 @@ export function ReportHeader({
                                                 ? "min-w-0 px-1.5 text-[12.5px] sm:text-[13px]"
                                                 : "shrink-0 px-4 text-[13px]",
                                             selected
-                                                ? "bg-brand-selected text-brand-charcoal"
+                                                ? "bg-brand-selected text-brand-charcoal shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_2px_rgba(23,62,85,0.08)]"
                                                 : "text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal",
                                         )}
                                     >

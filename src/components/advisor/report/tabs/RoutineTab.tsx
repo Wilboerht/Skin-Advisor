@@ -5,6 +5,7 @@ import { AlertCircle, ChevronDown, FlaskConical, Info, Moon, Package, Sparkles, 
 import type { ConsultantIssue } from "@/lib/advisor-utils";
 import type { RoutinePlan as RoutinePlanData, RoutineStep } from "@/lib/routine-plan";
 import { cn } from "@/lib/utils";
+import { REPORT_CARD_SHADOW_CLASS } from "../ReportPanel";
 
 interface RoutineTabProps {
     plan: RoutinePlanData | null;
@@ -129,7 +130,7 @@ export function RoutineTab({
             <div className="space-y-6 md:space-y-8">
             {plan ? (
                 <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-                    <section className="rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5">
+                    <section className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
                         <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-border/45 pb-3">
                             <p className="flex items-center gap-2 text-[15px] font-semibold leading-[1.5] text-brand-primary md:text-[16px]">
                                 <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-brand-surface-warm/75 text-brand-bronze-dark">
@@ -143,7 +144,7 @@ export function RoutineTab({
                         </div>
                         <StepList steps={plan.morning} tone="morning" />
                     </section>
-                    <section className="rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5">
+                    <section className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
                         <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-border/45 pb-3">
                             <p className="flex items-center gap-2 text-[15px] font-semibold leading-[1.5] text-brand-primary md:text-[16px]">
                                 <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-brand-azure/10 text-brand-azure">
@@ -161,7 +162,7 @@ export function RoutineTab({
             ) : (
                 <div className="space-y-3">
                     {fallbackPlans.map((issue, index) => (
-                        <div key={`${issue.title}-${index}`} className="rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-6">
+                        <div key={`${issue.title}-${index}`} className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-6", REPORT_CARD_SHADOW_CLASS)}>
                             <p className="text-[15px] font-medium leading-[1.6] text-brand-charcoal">{issue.title}</p>
                             <p className="mt-2 text-[13.5px] leading-[1.8] text-brand-charcoal-light">{issue.skincarePlan}</p>
                         </div>
@@ -170,7 +171,7 @@ export function RoutineTab({
             )}
 
             {(routineNote || formulaItems.length > 0) && (
-                <section className="rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5">
+                <section className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
                     {routineNote && (
                         <div className="flex items-start gap-2.5">
                             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark" strokeWidth={1.8} aria-hidden="true" />
