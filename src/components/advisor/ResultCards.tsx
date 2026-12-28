@@ -137,42 +137,30 @@ export default function ResultCards({
                     </div>
                 </div>
 
-                {/* 下排：肤质类型 / 主要关注，关注项拆成短标签避免断字 */}
-                <div className="grid grid-cols-2 divide-x divide-brand-border/45 border-t border-brand-border/45">
-                    <div className="min-w-0 p-4 md:p-5">
-                        <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肤质类型</p>
-                        <p className="mt-3 text-[16px] font-semibold leading-[1.5] text-brand-charcoal md:text-[17px]">
-                            {skinTypeLabel ? (
-                                skinTypeLabel.includes(" · ") ? (
-                                    skinTypeLabel.split(" · ").map((part, index, parts) => (
-                                        <span key={`${part}-${index}`} className="block">
-                                            {part}{index < parts.length - 1 ? " ·" : ""}
-                                        </span>
-                                    ))
-                                ) : (
-                                    skinTypeLabel
-                                )
-                            ) : (
-                                '-'
-                            )}
+                {/* 下排：手机端用紧凑的键值行（避免两列里标签竖排、左列大片留白）；sm 以上恢复两列 */}
+                <div className="grid grid-cols-1 divide-y divide-brand-border/45 border-t border-brand-border/45 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                    <div className="flex min-w-0 items-center justify-between gap-4 p-4 sm:block md:p-5">
+                        <p className="shrink-0 text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肤质类型</p>
+                        <p className="min-w-0 text-right text-[15px] font-semibold leading-[1.5] text-brand-charcoal sm:mt-3 sm:text-left sm:text-[16px] md:text-[17px]">
+                            {skinTypeLabel || '-'}
                         </p>
                     </div>
 
-                    <div className="min-w-0 p-4 md:p-5">
-                        <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">主要关注</p>
+                    <div className="flex min-w-0 items-center justify-between gap-4 p-4 sm:block md:p-5">
+                        <p className="shrink-0 text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">主要关注</p>
                         {concerns.length > 0 ? (
-                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            <div className="flex min-w-0 flex-wrap justify-end gap-1.5 sm:mt-2.5 sm:justify-start">
                                 {concerns.map((concern, index) => (
                                     <span
                                         key={`${concern}-${index}`}
-                                        className="inline-flex max-w-full items-center rounded-full border border-brand-border/55 bg-white/60 px-2.5 py-1 text-[13px] font-medium leading-[1.45] text-brand-charcoal"
+                                        className="inline-flex max-w-full items-center rounded-full border border-brand-border/55 bg-white/60 px-2.5 py-1 text-[12.5px] font-medium leading-[1.45] text-brand-charcoal"
                                     >
                                         <span className="break-words">{concern}</span>
                                     </span>
                                 ))}
                             </div>
                         ) : (
-                            <p className="mt-3 text-[15px] leading-[1.5] text-brand-ink-soft">暂无重点</p>
+                            <p className="text-[14px] leading-[1.5] text-brand-ink-soft">暂无重点</p>
                         )}
                     </div>
                 </div>
