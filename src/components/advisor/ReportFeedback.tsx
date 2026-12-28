@@ -7,6 +7,8 @@ import { useToast } from "@/components/ui/Toast";
 import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { FeedbackReasonDialog } from "./FeedbackReasonDialog";
 import { Spinner } from "@/components/ui/Spinner";
+import { cn } from "@/lib/utils";
+import { REPORT_CARD_SHADOW_CLASS } from "./report/ReportPanel";
 
 interface ReportFeedbackProps {
     sessionId?: string;
@@ -15,6 +17,12 @@ interface ReportFeedbackProps {
 }
 
 type Verdict = "accurate" | "inaccurate" | "unsure";
+
+const COMPACT_OPTIONS = [
+    { value: "accurate", label: "准确", Icon: Check, iconClass: "text-brand-success/80" },
+    { value: "inaccurate", label: "不准确", Icon: X, iconClass: "text-brand-danger/75" },
+    { value: "unsure", label: "不确定", Icon: CircleHelp, iconClass: "text-brand-ink-soft" },
+] as const;
 
 function readStoredVerdict(sessionId: string): Verdict | null {
     try {
