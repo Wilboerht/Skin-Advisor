@@ -173,7 +173,10 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                         >
                                             <div className="space-y-4 border-t border-brand-border/45 px-4 pb-5 pt-4 md:space-y-5 md:px-5">
                                                 <div>
-                                                    <p className="text-[13.5px] leading-[1.8] text-brand-charcoal">
+                                                    <p className="text-[12px] font-medium leading-[1.5] tracking-[0.02em] text-brand-ink-soft">
+                                                        表现与依据
+                                                    </p>
+                                                    <p className="mt-1.5 text-[13.5px] leading-[1.8] text-brand-charcoal">
                                                         {stripConsultantStepLabels(issue.observation)}
                                                     </p>
                                                     <EvidencePills issue={issue} dimensions={faceAnalysis?.dimensions} />
@@ -209,7 +212,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                                 <PlanLines text={issue.skincarePlan} />
                                                             </div>
                                                         </div>
-                                                        <div>
+                                                        <div className="border-t border-brand-border/35 pt-4 md:border-0 md:pt-0">
                                                             <p className="text-[13.5px] font-medium leading-[1.5] text-brand-primary">生活调整</p>
                                                             <div className="mt-2">
                                                                 <PlanLines text={issue.lifestylePlan} />
