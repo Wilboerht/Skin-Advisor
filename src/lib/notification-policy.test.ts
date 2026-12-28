@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+    ACTIVE_NOTIFICATION_TOPICS,
     buildPrimaryConcern,
+    isActiveNotificationTopic,
     isNotificationEnabled,
     releaseNotificationQuota,
     reserveNotificationQuota,
@@ -8,6 +10,14 @@ import {
 import type { NotificationDb } from "./notifications";
 
 describe("notification policy", () => {
+    it("仅启用报告完成与定期复测两个核心主题", () => {
+        expect(ACTIVE_NOTIFICATION_TOPICS).toEqual(["report_ready", "retest"]);
+        expect(isActiveNotificationTopic("report_ready")).toBe(true);
+        expect(isActiveNotificationTopic("retest")).toBe(true);
+        expect(isActiveNotificationTopic("lifecycle_day1")).toBe(false);
+        expect(isActiveNotificationTopic("season_change")).toBe(false);
+    });
+
     it("将报告关注点限制在主站允许的 100 字符内", () => {
         const concerns = Array.from({ length: 20 }, (_, index) => `关注问题${index}`.repeat(20));
         expect(buildPrimaryConcern(concerns).length).toBeLessThanOrEqual(100);

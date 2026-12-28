@@ -87,6 +87,7 @@ describe("scheduleSeasonChangeCampaign", () => {
             { userId: "u2", sessionId: "s2" },
         ]);
         mocks.enqueueBatch.mockImplementation(async (tasks: unknown[]) => tasks.length);
+        vi.stubEnv("SEASON_CHANGE_ENABLED", "true");
     });
 
     afterEach(() => {
@@ -100,6 +101,13 @@ describe("scheduleSeasonChangeCampaign", () => {
         });
         expect(result.skippedReason).toBe("outside_send_hour");
         expect(mocks.loadAvailability).not.toHaveBeenCalled();
+        expect(mocks.queryRaw).not.toHaveBeenCalled();
+    });
+
+    it("默认未显式启用时跳过调度", async () => {
+        vi.stubEnv("SEASON_CHANGE_ENABLED", "");
+        const result = await scheduleSeasonChangeCampaign();
+        expect(result.skippedReason).toBe("disabled");
         expect(mocks.queryRaw).not.toHaveBeenCalled();
     });
 

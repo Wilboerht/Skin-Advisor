@@ -107,6 +107,14 @@ describe("notification outbox", () => {
         });
     });
 
+    it("已停用的通知类型直接取消，不校验偏好也不调用上游", async () => {
+        const { db } = database([task({ type: "lifecycle_day3" })]);
+        const stats = await processNotificationTasks({ limit: 1 }, db);
+        expect(stats.cancelled).toBe(1);
+        expect(db.notificationPreference.findUnique).not.toHaveBeenCalled();
+        expect(delivery).not.toHaveBeenCalled();
+    });
+
     it("用户关闭通知类型时标记 CANCELLED，不调用上游", async () => {
         const { db } = database();
         db.notificationPreference.findUnique = vi.fn().mockResolvedValue({ enabled: false });

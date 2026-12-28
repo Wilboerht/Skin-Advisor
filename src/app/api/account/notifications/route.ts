@@ -5,21 +5,21 @@ import { getSessionUser, isSubsiteAccountDisabled } from "@/lib/sso-auth";
 import { rateLimit } from "@/lib/ratelimit";
 import { loadNotificationAvailability } from "@/lib/notification-availability";
 import {
+    ACTIVE_NOTIFICATION_TOPICS,
     DEFAULT_NOTIFICATION_PREFERENCES,
     NOTIFICATION_TOPIC_LABELS,
-    NOTIFICATION_TOPICS,
-    type NotificationTopic,
+    type ActiveNotificationTopic,
 } from "@/lib/notification-policy";
 
 const UNAVAILABLE_REASON = "该通知渠道暂未开通";
 const UNKNOWN_REASON = "暂时无法确认通知渠道状态，请稍后重试";
 
-const topicSchema = z.enum(NOTIFICATION_TOPICS);
+const topicSchema = z.enum(ACTIVE_NOTIFICATION_TOPICS);
 const updateSchema = z.object({
     preferences: z.array(z.object({
         topic: topicSchema,
         enabled: z.boolean(),
-    })).min(1).max(NOTIFICATION_TOPICS.length),
+    })).min(1).max(ACTIVE_NOTIFICATION_TOPICS.length),
 });
 
 async function preferenceResponse(userId: string) {
@@ -35,7 +35,7 @@ async function preferenceResponse(userId: string) {
     return {
         success: true,
         availabilityKnown,
-        preferences: NOTIFICATION_TOPICS.map((topic) => {
+        preferences: ACTIVE_NOTIFICATION_TOPICS.map((topic) => {
             const available = availabilityKnown && availability[topic] !== false;
             return {
                 topic,
@@ -84,7 +84,7 @@ export async function PUT(request: NextRequest) {
     if (!parsed.success) {
         return NextResponse.json({ error: "通知偏好参数无效" }, { status: 400 });
     }
-    const unique = new Map<NotificationTopic, boolean>();
+    const unique = new Map<ActiveNotificationTopic, boolean>();
     for (const preference of parsed.data.preferences) {
         unique.set(preference.topic, preference.enabled);
     }

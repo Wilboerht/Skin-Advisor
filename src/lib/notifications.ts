@@ -3,6 +3,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { deliverWechatTemplate, type NotificationDeliveryResult } from "@/lib/notification-delivery";
 import {
+    isActiveNotificationTopic,
     isNotificationEnabled,
     isNotificationTopic,
     nextShanghaiDay,
@@ -166,6 +167,8 @@ export async function processNotificationTasks(
         let result: NotificationDeliveryResult;
         if (!isNotificationTopic(task.type)) {
             result = { success: false, retryable: false, error: `不支持的通知类型: ${task.type}` };
+        } else if (!isActiveNotificationTopic(task.type)) {
+            result = { success: false, retryable: false, cancelled: true, error: "该通知类型已停用" };
         } else if (!(await isNotificationEnabled(task.userId, task.type, db))) {
             result = { success: false, retryable: false, cancelled: true, error: "用户已关闭此类通知" };
         } else if (task.type === "retest" && await hasNewerRetestSession(task, db)) {

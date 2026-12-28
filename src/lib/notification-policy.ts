@@ -12,6 +12,13 @@ export const NOTIFICATION_TOPICS = [
 
 export type NotificationTopic = (typeof NOTIFICATION_TOPICS)[number];
 
+/**
+ * 当前线上仅开启两个核心服务通知；其余主题（生命周期回顾/产品建议/反馈邀请/换季推荐）
+ * 保留类型与历史数据兼容，但不再展示、不再允许保存偏好，也不会被排期或投递。
+ */
+export const ACTIVE_NOTIFICATION_TOPICS = ["report_ready", "retest"] as const;
+export type ActiveNotificationTopic = (typeof ACTIVE_NOTIFICATION_TOPICS)[number];
+
 export const NOTIFICATION_TOPIC_LABELS: Record<NotificationTopic, string> = {
     report_ready: "报告完成通知",
     lifecycle_day1: "报告回顾提醒",
@@ -41,6 +48,10 @@ const QUOTAS: Record<NotificationTopic, { key: string; limit: number }> = {
 
 export function isNotificationTopic(type: string): type is NotificationTopic {
     return (NOTIFICATION_TOPICS as readonly string[]).includes(type);
+}
+
+export function isActiveNotificationTopic(type: string): type is ActiveNotificationTopic {
+    return (ACTIVE_NOTIFICATION_TOPICS as readonly string[]).includes(type);
 }
 
 export async function isNotificationEnabled(

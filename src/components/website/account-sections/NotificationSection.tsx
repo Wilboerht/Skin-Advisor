@@ -15,13 +15,7 @@ interface NotificationSectionProps {
     onCancel: () => void;
 }
 
-type Topic =
-    | "report_ready"
-    | "lifecycle_day1"
-    | "lifecycle_day3"
-    | "lifecycle_day7"
-    | "season_change"
-    | "retest";
+type Topic = "report_ready" | "retest";
 
 interface Preference {
     topic: Topic;
@@ -34,10 +28,6 @@ interface Preference {
 
 const DESCRIPTIONS: Record<Topic, string> = {
     report_ready: "测肤报告生成后，通过微信通知你及时查看。",
-    lifecycle_day1: "报告生成次日，回顾报告与护理建议。",
-    lifecycle_day3: "接收产品与护肤建议，默认关闭。",
-    lifecycle_day7: "测肤一周后，邀请你反馈使用感受。",
-    season_change: "接收换季护肤与活动推荐，默认关闭。",
     retest: "建议复测周期到达时，提醒你关注肌肤变化。",
 };
 
@@ -46,13 +36,7 @@ const TOPIC_GROUPS: Array<{ key: string; title: string; hint: string; topics: To
         key: "service",
         title: "服务与提醒",
         hint: "默认开启",
-        topics: ["report_ready", "lifecycle_day1", "lifecycle_day7", "retest"],
-    },
-    {
-        key: "marketing",
-        title: "产品与活动",
-        hint: "默认关闭",
-        topics: ["lifecycle_day3", "season_change"],
+        topics: ["report_ready", "retest"],
     },
 ];
 
@@ -174,9 +158,9 @@ export function NotificationSection({ onSessionExpired, onCancel }: Notification
                 />
                 <p className={ACCOUNT_FORM_HINT_CLASS}>
                     <span className="font-normal text-brand-charcoal">
-                        服务类通知默认开启，营销推荐默认关闭。
+                        当前仅提供报告完成通知与定期复测提醒。
                     </span>
-                    关闭后尚未发送的同类提醒也会停止。小程序用户需在小程序内完成订阅授权（一次性授权，用完后可重新授权）；网页端账号需绑定已关注公众号并配置公众号模板。
+                    关闭后尚未发送的同类提醒也会停止。通知通过微信小程序订阅消息发送：小程序用户需完成订阅授权（一次性授权，用完后可重新授权）；网页端纯账号暂不支持公众号通知。
                 </p>
             </div>
 

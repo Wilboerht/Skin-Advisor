@@ -168,7 +168,8 @@ export function buildSeasonChangeTasks(
 }
 
 /**
- * 换季营销通知调度：
+ * 换季营销通知调度（保留代码，默认不启用）：
+ * - 仅显式设置 SEASON_CHANGE_ENABLED=true 后才运行；
  * - 默认在 3/6/9/12 月 1 日 10:00（北京时间）触发，可通过环境变量覆盖；
  * - 只触达近 180 天有已完成测肤且显式开启 season_change 偏好的活跃用户；
  * - 同一用户同一季节+年份仅入队一次；主站模板未配置时直接跳过，不写无效任务。
@@ -176,7 +177,7 @@ export function buildSeasonChangeTasks(
 export async function scheduleSeasonChangeCampaign(
     options: { now?: Date } = {}
 ): Promise<SeasonChangeScheduleResult> {
-    if (process.env.SEASON_CHANGE_ENABLED === "false") {
+    if (process.env.SEASON_CHANGE_ENABLED !== "true") {
         return { scheduled: 0, candidates: 0, skippedReason: "disabled" };
     }
     const now = options.now ?? new Date();

@@ -61,28 +61,44 @@ beforeEach(() => {
 });
 
 describe("account notification preferences", () => {
-    it("返回默认通知偏好，营销类型默认关闭", async () => {
+    it("仅返回两个核心服务通知且默认开启", async () => {
         const res = await GET(request("GET"));
         const body = await res.json();
         expect(res.status).toBe(200);
-        expect(body.preferences).toHaveLength(6);
-        expect(body.preferences.find((item: { topic: string }) => item.topic === "lifecycle_day3").enabled).toBe(false);
-        expect(body.preferences.find((item: { topic: string }) => item.topic === "season_change").enabled).toBe(false);
+        expect(body.preferences).toHaveLength(2);
+        expect(body.preferences.map((item: { topic: string }) => item.topic)).toEqual([
+            "report_ready",
+            "retest",
+        ]);
+        for (const item of body.preferences) {
+            expect(item.enabled).toBe(true);
+            expect(item.available).toBe(true);
+        }
     });
 
     it("保存用户偏好并返回更新结果", async () => {
-        mocks.preferenceFindMany.mockResolvedValue([{ topic: "lifecycle_day3", enabled: true }]);
+        mocks.preferenceFindMany.mockResolvedValue([{ topic: "retest", enabled: true }]);
         const res = await PUT(request("PUT", {
-            preferences: [{ topic: "lifecycle_day3", enabled: true }],
+            preferences: [{ topic: "retest", enabled: true }],
         }));
         expect(res.status).toBe(200);
         expect(mocks.preferenceUpsert).toHaveBeenCalledWith({
-            where: { userId_topic: { userId: "user-1", topic: "lifecycle_day3" } },
-            create: { userId: "user-1", topic: "lifecycle_day3", enabled: true },
+            where: { userId_topic: { userId: "user-1", topic: "retest" } },
+            create: { userId: "user-1", topic: "retest", enabled: true },
             update: { enabled: true },
         });
         const body = await res.json();
-        expect(body.preferences.find((item: { topic: string }) => item.topic === "lifecycle_day3").enabled).toBe(true);
+        expect(body.preferences.find((item: { topic: string }) => item.topic === "retest").enabled).toBe(true);
+    });
+
+    it("拒绝已停用的生命周期或换季主题", async () => {
+        for (const topic of ["lifecycle_day1", "lifecycle_day3", "lifecycle_day7", "season_change"]) {
+            const res = await PUT(request("PUT", {
+                preferences: [{ topic, enabled: true }],
+            }));
+            expect(res.status).toBe(400);
+        }
+        expect(mocks.transaction).not.toHaveBeenCalled();
     });
 
     it("拒绝无效主题", async () => {
@@ -101,26 +117,25 @@ describe("account notification preferences", () => {
     it("主站未配置模板的主题返回不可用，并强制保持关闭", async () => {
         mocks.loadAvailability.mockResolvedValue({
             ...ALL_AVAILABLE,
-            lifecycle_day1: false,
-            season_change: false,
+            retest: false,
         });
-        mocks.preferenceFindMany.mockResolvedValue([{ topic: "lifecycle_day1", enabled: true }]);
+        mocks.preferenceFindMany.mockResolvedValue([{ topic: "retest", enabled: true }]);
 
         const getRes = await GET(request("GET"));
         const getBody = await getRes.json();
-        const day1 = getBody.preferences.find((item: { topic: string }) => item.topic === "lifecycle_day1");
+        const retest = getBody.preferences.find((item: { topic: string }) => item.topic === "retest");
         expect(getBody.availabilityKnown).toBe(true);
-        expect(day1.available).toBe(false);
-        expect(day1.enabled).toBe(false);
-        expect(day1.unavailableReason).toBe("该通知渠道暂未开通");
+        expect(retest.available).toBe(false);
+        expect(retest.enabled).toBe(false);
+        expect(retest.unavailableReason).toBe("该通知渠道暂未开通");
 
         const putRes = await PUT(request("PUT", {
-            preferences: [{ topic: "lifecycle_day1", enabled: true }],
+            preferences: [{ topic: "retest", enabled: true }],
         }));
         expect(putRes.status).toBe(200);
         expect(mocks.preferenceUpsert).toHaveBeenCalledWith({
-            where: { userId_topic: { userId: "user-1", topic: "lifecycle_day1" } },
-            create: { userId: "user-1", topic: "lifecycle_day1", enabled: false },
+            where: { userId_topic: { userId: "user-1", topic: "retest" } },
+            create: { userId: "user-1", topic: "retest", enabled: false },
             update: { enabled: false },
         });
     });
@@ -132,7 +147,7 @@ describe("account notification preferences", () => {
         const getBody = await getRes.json();
         expect(getRes.status).toBe(200);
         expect(getBody.availabilityKnown).toBe(false);
-        expect(getBody.preferences).toHaveLength(6);
+        expect(getBody.preferences).toHaveLength(2);
         for (const item of getBody.preferences) {
             expect(item.available).toBe(false);
             expect(item.enabled).toBe(false);

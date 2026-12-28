@@ -12,19 +12,16 @@ export interface ReportNotificationSchedulingInput {
     product?: ProductRecommendation;
 }
 
+/**
+ * 当前仅保留两个核心服务通知：
+ * - report_ready：报告生成后立即入队并即时投递；
+ * - retest：由主站每日 cron 通过 /api/internal/retest-due 按最近一次测肤扫描发送。
+ * 生命周期回顾/产品建议/反馈邀请/换季推荐已停用，不再按报告排期。
+ */
 export function buildReportNotificationTasks(
     input: ReportNotificationSchedulingInput
 ): EnqueueNotificationInput[] {
-    const {
-        userId,
-        sessionId,
-        completedAt,
-        userName,
-        score,
-        primaryConcern,
-        reportUrl,
-        product,
-    } = input;
+    const { userId, sessionId, score, primaryConcern, reportUrl } = input;
     return [
         {
             type: "report_ready",
@@ -40,53 +37,5 @@ export function buildReportNotificationTasks(
                 sessionId,
             },
         },
-        {
-            type: "lifecycle_day1",
-            userId,
-            sessionId,
-            dedupeKey: `lifecycle:day1:${sessionId}:${userId}`,
-            nextAttemptAt: new Date(completedAt.getTime() + 86_400_000),
-            payload: {
-                userId,
-                templateType: "lifecycle_day1",
-                score,
-                primaryConcern,
-                reportUrl,
-                sessionId,
-                userName,
-            },
-        },
-        {
-            type: "lifecycle_day3",
-            userId,
-            sessionId,
-            dedupeKey: `lifecycle:day3:${sessionId}:${userId}`,
-            nextAttemptAt: new Date(completedAt.getTime() + 3 * 86_400_000),
-            payload: {
-                userId,
-                sessionId,
-                templateType: "lifecycle_day3",
-                userName,
-                reportUrl,
-                productName: product?.name || "推荐产品",
-            },
-        },
-        {
-            type: "lifecycle_day7",
-            userId,
-            sessionId,
-            dedupeKey: `lifecycle:day7:${sessionId}:${userId}`,
-            nextAttemptAt: new Date(completedAt.getTime() + 7 * 86_400_000),
-            payload: {
-                userId,
-                sessionId,
-                templateType: "lifecycle_day7",
-                userName,
-                reportUrl,
-                feedbackUrl: reportUrl,
-            },
-        },
-        // 复测提醒统一由主站 cron 通过 /api/internal/retest-due 按“用户最近一次测肤”扫描发送，
-        // 子站不再按 session 排期，避免重复发送、已复测仍提醒以及绕过主站偏好/幂等键。
     ];
 }
