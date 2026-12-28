@@ -27,7 +27,7 @@ function SummaryProductThumb({ product, onOpen }: { product: ProductCardData; on
             onClick={onOpen}
             title={product.name}
             aria-label={`查看${product.name}详情`}
-            className="group relative aspect-square w-full cursor-pointer overflow-hidden rounded-[12px] bg-card/55 transition-[transform,opacity] duration-200 hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
+            className="group relative aspect-square w-full cursor-pointer overflow-hidden rounded-[12px] bg-brand-surface-warm/60 transition-[transform,opacity] duration-200 hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/30"
         >
             {imageError ? (
                 <span className="flex h-full w-full items-center justify-center text-brand-ink-soft/50">
@@ -208,9 +208,9 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
         <section aria-label="报告结论摘要">
             {/* 手机阅读顺序：最需关注 → 接下来先做 → 整体底子；桌面三列仍保持「整体底子 / 最需关注 / 接下来先做」 */}
             <div className="flex flex-col gap-2.5 md:grid md:grid-cols-[1.08fr_1fr_0.92fr] md:gap-3">
-                <div className="order-3 flex flex-col rounded-[20px] border border-brand-border/50 bg-card/45 p-4 md:order-1 md:min-h-[260px] md:rounded-[24px] md:p-8">
+                <div className="order-3 flex flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 md:order-1 md:min-h-[260px] md:rounded-[24px] md:bg-card/45 md:p-8">
                     <p className="flex items-center gap-2.5 text-[14px] font-medium leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-card/75 text-brand-azure">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-brand-surface-warm/75 text-brand-azure">
                             <Sparkles className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         </span>
                         整体底子
@@ -224,9 +224,9 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
                     </div>
                 </div>
 
-                <div className="order-1 flex flex-col rounded-[20px] border border-brand-warning/25 bg-brand-surface-warm/65 p-4 md:order-2 md:min-h-[260px] md:rounded-[24px] md:p-8">
+                <div className="order-1 flex flex-col rounded-[20px] border border-brand-warning/30 bg-card p-4 md:order-2 md:min-h-[260px] md:rounded-[24px] md:border-brand-warning/25 md:bg-brand-surface-warm/65 md:p-8">
                     <p className="flex items-center gap-2.5 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-card/75 text-brand-warning">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-brand-surface-warm/75 text-brand-warning">
                             <Target className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         </span>
                         最需关注
@@ -259,9 +259,9 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
                     )}
                 </div>
 
-                <div className="order-2 flex flex-col rounded-[20px] border border-brand-border/55 bg-brand-surface-warm/50 p-4 md:order-3 md:min-h-[260px] md:rounded-[24px] md:p-8">
+                <div className="order-2 flex flex-col rounded-[20px] border border-brand-border/55 bg-card p-4 md:order-3 md:min-h-[260px] md:rounded-[24px] md:bg-brand-surface-warm/50 md:p-8">
                     <p className="flex items-center gap-2.5 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:text-[18px]">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-card/75 text-brand-bronze-dark">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-brand-surface-warm/75 text-brand-bronze-dark">
                             <ListChecks className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         </span>
                         接下来先做

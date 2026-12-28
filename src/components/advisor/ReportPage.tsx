@@ -43,6 +43,15 @@ const TAB_LABELS: Record<ReportTabId, string> = {
     advisor: "顾问服务",
 };
 
+const TAB_SHORT_LABELS: Record<ReportTabId, string> = {
+    conclusion: "结论",
+    evidence: "检测",
+    diagnosis: "诊断",
+    routine: "方案",
+    products: "产品",
+    advisor: "顾问",
+};
+
 export default function ReportPage({
     result,
     faceAnalysis,
@@ -80,13 +89,17 @@ export default function ReportPage({
 
     const tabs = useMemo<ReportTabItem[]>(() => {
         const available: ReportTabItem[] = [
-            { id: "conclusion", label: TAB_LABELS.conclusion },
-            { id: "evidence", label: TAB_LABELS.evidence },
+            { id: "conclusion", label: TAB_LABELS.conclusion, shortLabel: TAB_SHORT_LABELS.conclusion },
+            { id: "evidence", label: TAB_LABELS.evidence, shortLabel: TAB_SHORT_LABELS.evidence },
         ];
-        if (isV2Report) available.push({ id: "diagnosis", label: TAB_LABELS.diagnosis });
-        available.push({ id: "routine", label: TAB_LABELS.routine });
-        if (productData.length > 0) available.push({ id: "products", label: TAB_LABELS.products });
-        available.push({ id: "advisor", label: TAB_LABELS.advisor });
+        if (isV2Report) {
+            available.push({ id: "diagnosis", label: TAB_LABELS.diagnosis, shortLabel: TAB_SHORT_LABELS.diagnosis });
+        }
+        available.push({ id: "routine", label: TAB_LABELS.routine, shortLabel: TAB_SHORT_LABELS.routine });
+        if (productData.length > 0) {
+            available.push({ id: "products", label: TAB_LABELS.products, shortLabel: TAB_SHORT_LABELS.products });
+        }
+        available.push({ id: "advisor", label: TAB_LABELS.advisor, shortLabel: TAB_SHORT_LABELS.advisor });
         return available;
     }, [isV2Report, productData.length]);
 

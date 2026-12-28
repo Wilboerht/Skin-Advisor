@@ -16,6 +16,8 @@ export type ReportTabId =
 export interface ReportTabItem {
     id: ReportTabId;
     label: string;
+    /** 手机端短标签：全部分区尽量一行等分展示，避免横向截断 */
+    shortLabel?: string;
 }
 
 interface ReportHeaderProps {
@@ -82,6 +84,8 @@ export function ReportHeader({
     const fadeMask = scrollFade.left || scrollFade.right
         ? `linear-gradient(to right, ${fadeStops})`
         : undefined;
+    // 手机端 3～6 个页签用短标签等分铺满，避免最后一个页签被横向滚动遮罩截断；更多页签再启用横向滚动
+    const fitTabs = tabs.length <= 6;
 
     // 监听尺寸/字体变化，及时更新遮罩显隐（窗口旋转、标签增减、字体加载完成）
     useEffect(() => {
@@ -192,8 +196,20 @@ export function ReportHeader({
                             role="tablist"
                             aria-label="报告分区"
                             onScroll={updateScrollFade}
-                            style={fadeMask ? { maskImage: fadeMask, WebkitMaskImage: fadeMask } : undefined}
-                            className="flex w-full gap-1 overflow-x-auto overscroll-x-contain scrollbar-hide md:gap-0"
+                            style={{
+                                ...(fitTabs
+                                    ? { gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }
+                                    : {}),
+                                ...(!fitTabs && fadeMask
+                                    ? { maskImage: fadeMask, WebkitMaskImage: fadeMask }
+                                    : {}),
+                            }}
+                            className={cn(
+                                "w-full gap-1",
+                                fitTabs
+                                    ? "grid md:flex md:gap-0"
+                                    : "flex overflow-x-auto overscroll-x-contain scrollbar-hide md:gap-0",
+                            )}
                         >
                             {tabs.map((tab) => {
                                 const selected = activeTab === tab.id;
@@ -204,6 +220,7 @@ export function ReportHeader({
                                         id={`report-tab-${tab.id}`}
                                         type="button"
                                         role="tab"
+                                        aria-label={tab.label}
                                         aria-selected={selected}
                                         aria-controls={`report-panel-${tab.id}`}
                                         tabIndex={selected ? 0 : -1}
@@ -214,13 +231,17 @@ export function ReportHeader({
                                             moveTab(event.key === "ArrowRight" ? 1 : -1);
                                         }}
                                         className={cn(
-                                            "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:h-10 md:flex-1 md:px-4 md:text-[14px]",
+                                            "inline-flex h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-full font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40 md:h-10 md:flex-1 md:px-4 md:text-[14px]",
+                                            fitTabs
+                                                ? "min-w-0 px-1.5 text-[12.5px] sm:text-[13px]"
+                                                : "shrink-0 px-4 text-[13px]",
                                             selected
                                                 ? "bg-brand-selected text-brand-charcoal"
                                                 : "text-brand-ink-soft hover:bg-brand-surface-warm/70 hover:text-brand-charcoal",
                                         )}
                                     >
-                                        {tab.label}
+                                        <span className="md:hidden">{tab.shortLabel ?? tab.label}</span>
+                                        <span className="hidden md:inline">{tab.label}</span>
                                     </button>
                                 );
                             })}

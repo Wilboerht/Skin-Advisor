@@ -76,9 +76,9 @@ export default function ResultCards({
         .filter(Boolean);
 
     return (
-        <section className="grid gap-4 md:gap-6 lg:grid-cols-[0.9fr_1.8fr] lg:items-center lg:gap-14" aria-label={`${nickname || '用户'}的肤质检测结果`}>
+        <section className="grid gap-3 md:gap-6 lg:grid-cols-[0.9fr_1.8fr] lg:items-center lg:gap-14" aria-label={`${nickname || '用户'}的肤质检测结果`}>
             <div className="max-w-none md:max-w-[280px]">
-                <p className="text-[13.5px] leading-[1.8] text-brand-charcoal md:text-[14px]">
+                <p className="text-[13px] leading-[1.75] text-brand-ink-soft md:text-[14px] md:leading-[1.8] md:text-brand-charcoal">
                     {isQuestionnaireOnly
                         ? '基于问卷回答，梳理你的肤质类型与护理重点。'
                         : '基于面部影像与问卷数据，综合评估你的肌肤状态。'}
@@ -88,7 +88,7 @@ export default function ResultCards({
             {/* 三个独立信息块：两张评分卡 + 一张结论卡，彼此留出间距，不再拼接成同一张面板 */}
             <div className="space-y-2.5 md:space-y-3">
                 <div className="grid grid-cols-2 gap-2.5 md:gap-3">
-                    <div className="min-w-0 rounded-[20px] border border-brand-border/55 bg-brand-surface-warm/50 p-4 md:rounded-[24px] md:p-5">
+                    <div className="min-w-0 rounded-[20px] border border-brand-border/55 bg-card p-4 md:rounded-[24px] md:bg-brand-surface-warm/50 md:p-5">
                         <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">综合评分</p>
                         <div className="mt-3.5 flex h-8 items-baseline gap-1">
                             <span className="text-[30px] font-semibold leading-none tabular-nums text-brand-charcoal">
@@ -106,7 +106,7 @@ export default function ResultCards({
                         )}
                     </div>
 
-                    <div className="min-w-0 rounded-[20px] border border-brand-border/55 bg-brand-surface-warm/50 p-4 md:rounded-[24px] md:p-5">
+                    <div className="min-w-0 rounded-[20px] border border-brand-border/55 bg-card p-4 md:rounded-[24px] md:bg-brand-surface-warm/50 md:p-5">
                         <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肌肤年龄</p>
                         <div
                             className="mt-3.5 flex h-8 items-baseline gap-1"
@@ -137,7 +137,7 @@ export default function ResultCards({
                 </div>
 
                 {/* 结论卡：手机端为紧凑键值行（避免两列里标签竖排/留白）；sm 以上恢复两列 */}
-                <div className="overflow-hidden rounded-[20px] border border-brand-border/55 bg-brand-surface-warm/50 md:rounded-[24px]">
+                <div className="overflow-hidden rounded-[20px] border border-brand-border/55 bg-card md:rounded-[24px] md:bg-brand-surface-warm/50">
                     <div className="grid grid-cols-1 divide-y divide-brand-border/45 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                         <div className="flex min-w-0 items-center justify-between gap-4 p-4 sm:block md:p-5">
                             <p className="shrink-0 text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肤质类型</p>
