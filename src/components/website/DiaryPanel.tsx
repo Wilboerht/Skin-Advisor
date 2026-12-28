@@ -25,7 +25,6 @@ import { DiaryTimeline, STATE_META, type DiaryEntry } from "@/components/website
 import { TrendChart, type TrendsData, type TrendMetric } from "@/components/website/TrendChart";
 import { CheckInTrend } from "@/components/website/CheckInTrend";
 import { CheckInModal } from "@/components/website/CheckInModal";
-import { SpecularButton } from "@/components/ui/SpecularButton";
 import {
   ProductFeedbackEntry,
   ProductFeedbackSection,
@@ -41,7 +40,7 @@ import {
     isConsentRequiredResponse,
     redirectToConsentFlow,
 } from "@/lib/consent-storage";
-import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { useIsDesktop, useIsMobile } from "@/hooks/useMediaQuery";
 
 /** 登录状态过期（GET 401）：与网络错误区分，统一走登录引导而非"重试" */
 class AuthExpiredError extends Error {
@@ -609,7 +608,7 @@ export function DiaryPanel({
   // 桌面端由标题行 headerExtra 承载（滚动时常驻可见），移动端在「打卡记录」标题下方单独一行、内容宽度；
   // 仅有过打卡记录时显示（新用户由时间线空态引导，避免同屏重复 CTA）
   const actionPillClass =
-    "shrink-0 inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98]";
+    "shrink-0 inline-flex h-10 cursor-pointer items-center gap-1 rounded-full border border-brand-border/70 bg-card/60 px-3.5 text-[12.5px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm active:scale-[0.98]";
   const goTestLink = (
     <Link href={testEntryHref} className={actionPillClass}>
       去测肤
@@ -623,7 +622,7 @@ export function DiaryPanel({
         pendingScrollResetRef.current = true;
         onHistoryViewChange(true);
       }}
-      className="group inline-flex h-7 shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1 text-[12px] font-normal text-brand-charcoal-light transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25"
+      className="group inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1.5 text-[12.5px] font-normal text-brand-charcoal-light transition-colors hover:text-brand-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25"
     >
       查看全部记录
       <ChevronRight
@@ -662,54 +661,38 @@ export function DiaryPanel({
   );
 
   const isDesktop = useIsDesktop();
+  const isMobile = useIsMobile();
   const nextCheckinPoints = checkinPointsForStreak((summary?.currentStreak ?? 0) + 1);
 
-  const mobileCheckInButton = !isDesktop && showCheckInSection ? (
-    <SpecularButton
+  // 仅手机端（<768）渲染正文大按钮；平板/桌面使用标题栏操作区（或桌面打卡卡片），避免平板重复出现两个打卡入口
+  const mobileCheckInButton = isMobile && showCheckInSection ? (
+    <button
       type="button"
       onClick={() => setCheckIn({ open: true, existing: manualTodayEntry, dateStr: todayStr })}
-      aria-label={manualTodayEntry ? "编辑今日打卡" : "今日打卡"}
-      radius={20}
-      lineColor="#FFFFFF"
-      baseColor="#FFFFFF"
-      intensity={0.9}
-      idleIntensity={0.35}
-      shineSize={10}
-      shineFade={34}
-      thickness={1.2}
-      glow={0.9}
-      speed={0.35}
-      followMouse
-      autoAnimate
-      proximity={250}
-      labelClassName="gap-2"
-      className={`h-10 w-fit shrink-0 gap-2 rounded-full border border-white/70 bg-[#C8D1DE] px-4 shadow-[0_1px_2px_rgba(23,62,85,0.08)] ${
-        manualTodayEntry ? "opacity-90" : ""
-      }`}
+      aria-label={manualTodayEntry ? "编辑今日记录" : "今日打卡"}
+      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-selected px-5 text-[13.5px] font-medium tracking-[0.02em] text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 focus-visible:ring-offset-2"
     >
-      <span className="flex items-center gap-1.5 text-brand-primary">
+      <span className="inline-flex items-center gap-1.5">
         {manualTodayEntry ? (
           <Check className="h-4 w-4" strokeWidth={2} />
         ) : (
           <CalendarCheck className="h-4 w-4" strokeWidth={1.8} />
         )}
-        <span className="text-[13px] font-medium tracking-[0.02em]">
-          {manualTodayEntry ? "已打卡" : "今日打卡"}
-        </span>
+        {manualTodayEntry ? "编辑今日记录" : "今日打卡"}
       </span>
       {manualTodayEntry ? (
-        <ChevronRight className="h-3.5 w-3.5 text-brand-primary/55" strokeWidth={1.8} />
+        <ChevronRight className="h-3.5 w-3.5 text-brand-charcoal/55" strokeWidth={1.8} />
       ) : (
-        <span className="inline-flex h-5 items-center rounded-full bg-white/55 px-2 text-[11px] font-medium tabular-nums text-brand-primary">
-          +{nextCheckinPoints}
+        <span className="inline-flex h-6 items-center rounded-full bg-white/55 px-2.5 text-[11.5px] font-medium tabular-nums text-brand-charcoal">
+          +{nextCheckinPoints} 积分
         </span>
       )}
-    </SpecularButton>
+    </button>
   ) : null;
 
   const rangeTabs = aggregatedTrends ? (
     <div
-      className="flex h-8 shrink-0 items-center gap-3"
+      className="flex h-10 shrink-0 items-center gap-0.5 rounded-full border border-brand-border/70 bg-card/55 p-1"
       role="group"
       aria-label="趋势时间范围"
     >
@@ -721,30 +704,14 @@ export function DiaryPanel({
             type="button"
             onClick={() => switchTrendRange(r)}
             aria-pressed={selected}
-            className={`relative inline-flex h-full cursor-pointer items-end gap-0.5 whitespace-nowrap pb-[8px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
-              selected ? "text-brand-charcoal" : "text-brand-ink-soft/80 hover:text-brand-charcoal"
+            className={`inline-flex h-full cursor-pointer items-center gap-0.5 whitespace-nowrap rounded-full px-2.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 ${
+              selected
+                ? "bg-brand-selected font-medium text-brand-charcoal"
+                : "font-normal text-brand-ink-soft hover:text-brand-charcoal"
             }`}
           >
-            <span
-              className={`text-[14px] leading-none tabular-nums ${
-                selected ? "font-medium" : "font-normal"
-              }`}
-            >
-              {r}
-            </span>
-            <span
-              className={`text-[11px] leading-none ${
-                selected ? "font-medium" : "font-normal"
-              }`}
-            >
-              天
-            </span>
-            {selected && (
-              <span
-                aria-hidden="true"
-                className="absolute bottom-0 left-1/2 h-[1.5px] w-3 -translate-x-1/2 rounded-full bg-brand-bronze/70"
-              />
-            )}
+            <span className="text-[13px] leading-none tabular-nums">{r}</span>
+            <span className="text-[11px] leading-none">天</span>
           </button>
         );
       })}
@@ -757,7 +724,7 @@ export function DiaryPanel({
         aria-label="趋势指标"
         value={selectedTrendMetric?.key ?? ""}
         onChange={(e) => setTrendMetric(e.target.value)}
-        className="h-8 cursor-pointer appearance-none rounded-full border border-brand-border/70 bg-card/60 pl-3.5 pr-8 text-[12px] font-normal text-brand-charcoal outline-none transition-colors hover:bg-brand-surface-warm focus-visible:ring-2 focus-visible:ring-brand-charcoal/15"
+        className="h-10 cursor-pointer appearance-none rounded-full border border-brand-border/70 bg-card/60 pl-3.5 pr-8 text-[12.5px] font-normal text-brand-charcoal outline-none transition-colors hover:bg-brand-surface-warm focus-visible:ring-2 focus-visible:ring-brand-charcoal/15"
       >
         {trendMetricOptions.map((metric) => (
           <option key={metric.key} value={metric.key}>
@@ -774,36 +741,36 @@ export function DiaryPanel({
   ) : null;
 
   const sectionTitleClass =
-    "flex items-center gap-2 text-[15px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal sm:text-[16px] pc:text-[17px]";
+    "flex items-center gap-2 text-[16px] font-medium leading-[1.5] tracking-[0.01em] text-brand-charcoal pc:text-[17px]";
 
   const checkInStats = summary ? (
-    <div className="grid grid-cols-3 divide-x divide-brand-bronze/15 rounded-[14px] bg-brand-selected/70 py-3">
+    <div className="grid grid-cols-3 divide-x divide-brand-bronze/15 rounded-[16px] bg-white/45 py-3">
       <div className="flex flex-col items-center gap-1 px-2">
-        <p className="flex items-baseline gap-1 font-sans text-[19px] font-normal leading-none tabular-nums text-brand-charcoal">
+        <p className="flex items-baseline gap-1 font-sans text-[20px] font-normal leading-none tabular-nums text-brand-charcoal">
           {summary.currentStreak}
-          <span className="text-[11px] font-light text-brand-ink-soft">天</span>
+          <span className="text-[11.5px] font-light text-brand-ink-soft">天</span>
         </p>
-        <p className="flex items-center gap-1 text-[11.5px] font-light text-brand-ink-soft">
+        <p className="flex items-center gap-1 text-[12px] text-brand-ink-soft">
           <Flame className="h-3 w-3 text-brand-ember/80" strokeWidth={1.7} />
           连续打卡
         </p>
       </div>
       <div className="flex flex-col items-center gap-1 px-2">
-        <p className="flex items-baseline gap-1 font-sans text-[19px] font-normal leading-none tabular-nums text-brand-charcoal">
+        <p className="flex items-baseline gap-1 font-sans text-[20px] font-normal leading-none tabular-nums text-brand-charcoal">
           {summary.totalCheckins}
-          <span className="text-[11px] font-light text-brand-ink-soft">次</span>
+          <span className="text-[11.5px] font-light text-brand-ink-soft">次</span>
         </p>
-        <p className="flex items-center gap-1 text-[11.5px] font-light text-brand-ink-soft">
+        <p className="flex items-center gap-1 text-[12px] text-brand-ink-soft">
           <CalendarCheck className="h-3 w-3 text-brand-ink-soft/70" strokeWidth={1.7} />
           累计打卡
         </p>
       </div>
       <div className="flex flex-col items-center gap-1 px-2">
-        <p className="flex items-baseline gap-1 font-sans text-[19px] font-normal leading-none tabular-nums text-brand-charcoal">
+        <p className="flex items-baseline gap-1 font-sans text-[20px] font-normal leading-none tabular-nums text-brand-charcoal">
           {summary.longestStreak}
-          <span className="text-[11px] font-light text-brand-ink-soft">天</span>
+          <span className="text-[11.5px] font-light text-brand-ink-soft">天</span>
         </p>
-        <p className="flex items-center gap-1 text-[11.5px] font-light text-brand-ink-soft">
+        <p className="flex items-center gap-1 text-[12px] text-brand-ink-soft">
           <Trophy className="h-3 w-3 text-brand-gold/80" strokeWidth={1.7} />
           最长连续
         </p>
@@ -830,14 +797,14 @@ export function DiaryPanel({
 
   const trendFilterBar =
     metricSelect || rangeTabs ? (
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">{metricSelect}</div>
         {rangeTabs && <div className="shrink-0">{rangeTabs}</div>}
       </div>
     ) : null;
 
   const trendSection = (
-    <section className="mb-7 pc:mb-0">
+    <section className="mb-6 pc:mb-0">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className={sectionTitleClass}>
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-brand-azure/12 text-brand-azure">
@@ -851,13 +818,13 @@ export function DiaryPanel({
         trendLoadingState
       ) : trendsError ? (
         <div className="flex items-center justify-between gap-3 rounded-[24px] bg-brand-surface-warm/65 px-4 py-3">
-          <span className="text-[13px] font-light leading-relaxed text-brand-ink-soft">
+          <span className="text-[13px] leading-[1.7] text-brand-ink-soft">
             肌肤变化加载失败，请稍后重试
           </span>
           <button
             type="button"
             onClick={retryTrends}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-brand-border/70 bg-card/60 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm"
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-brand-border/70 bg-card/60 px-4 text-[12.5px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm"
           >
             <RefreshCw className="h-3 w-3" strokeWidth={1.8} />
             重试
@@ -883,14 +850,14 @@ export function DiaryPanel({
               <div className="mb-3 border-b border-brand-border/45 pb-2.5">{trendFilterBar}</div>
             )}
             <div className="flex min-h-[140px] w-full flex-col items-center justify-center gap-3 text-center">
-              <p className="text-[13px] font-light text-brand-ink-soft">
+              <p className="text-[13px] leading-[1.7] text-brand-ink-soft">
                 近 {trendRange} 天内测肤不足 2 次，暂无趋势可看
               </p>
               {trendRange !== 90 && (
                 <button
                   type="button"
                   onClick={() => switchTrendRange(90)}
-                  className="inline-flex h-8 cursor-pointer items-center rounded-full border border-brand-border/70 bg-card/60 px-4 text-[12px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm"
+                  className="inline-flex h-10 cursor-pointer items-center rounded-full border border-brand-border/70 bg-card/60 px-4 text-[12.5px] font-normal text-brand-charcoal transition-colors hover:bg-brand-surface-warm"
                 >
                   查看近 90 天
                 </button>
@@ -899,11 +866,11 @@ export function DiaryPanel({
           </div>
         )
       ) : (
-        <div className="rounded-[24px] bg-brand-surface-warm/65 p-4 py-8 text-center">
-          <p className="mb-1.5 text-[13px] font-light leading-[1.8] tracking-[0.04em] text-brand-charcoal">
+        <div className="rounded-[24px] bg-brand-surface-warm/65 px-4 py-7 text-center">
+          <p className="mb-1.5 text-[13.5px] leading-[1.8] text-brand-charcoal">
             完成两次不同日期的测肤后解锁肌肤变化
           </p>
-          <p className="text-[12.5px] font-light leading-[1.8] tracking-[0.04em] text-brand-ink-soft">
+          <p className="text-[12.5px] leading-[1.8] text-brand-ink-soft">
             定期测肤，看见肌肤的真实变化
           </p>
         </div>
@@ -954,8 +921,8 @@ export function DiaryPanel({
   ) : null;
 
   const checkInRecordsSection = showCheckInSection && summary ? (
-    <section className="mb-7">
-      <div className="mb-4 flex items-center">
+    <section className="mb-6">
+      <div className="mb-3 flex items-center">
         <h3 className={`${sectionTitleClass} whitespace-nowrap`}>
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-brand-warning/12 text-brand-ember">
             <Flame className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -966,30 +933,32 @@ export function DiaryPanel({
           </span>
         </h3>
       </div>
-      {mobileCheckInButton && <div className="mb-4 flex justify-center">{mobileCheckInButton}</div>}
-      <p className="mb-3 text-center text-[12px] font-light text-brand-ink-soft">
-        每日打卡领取积分，使用积分可兑换护肤礼品
-      </p>
+      <div className="rounded-[24px] bg-brand-surface-warm/65 p-4">
+        {mobileCheckInButton && <div className="mb-3">{mobileCheckInButton}</div>}
+        <p className="mb-3 text-center text-[12.5px] leading-[1.7] text-brand-ink-soft">
+          每日打卡领取积分，使用积分可兑换护肤礼品
+        </p>
 
-      {recentCheckInCount > 0 ? (
-        <div className="rounded-[24px] bg-brand-surface-warm/65 p-4">
+        {recentCheckInCount > 0 ? (
           <CheckInTrend
             entries={entries}
             todayStr={todayStr}
             onCheckIn={(existing, dateStr) => setCheckIn({ open: true, existing, dateStr })}
           />
-        </div>
-      ) : (
-        <div className="flex aspect-[640/92] w-full items-center justify-center rounded-[24px] bg-brand-surface-warm/65 px-4 text-center">
-          <p className="text-[12.5px] font-light leading-relaxed text-brand-ink-soft">
-            {summary.totalCheckins === 0
-              ? "还没有手动打卡记录，测肤记录不计入打卡"
-              : "近 7 天暂无手动打卡记录"}
-          </p>
-        </div>
-      )}
+        ) : (
+          <div className="flex min-h-[96px] w-full items-center justify-center rounded-[16px] bg-white/35 px-4 text-center">
+            <p className="text-[13px] leading-[1.7] text-brand-ink-soft">
+              {summary.totalCheckins === 0
+                ? "还没有手动打卡记录，测肤记录不计入打卡"
+                : "近 7 天暂无手动打卡记录"}
+            </p>
+          </div>
+        )}
 
-      {summary.totalCheckins > 0 && <div className="mt-3">{checkInStats}</div>}
+        {summary.totalCheckins > 0 && (
+          <div className="mt-4 border-t border-brand-charcoal/[0.06] pt-3.5">{checkInStats}</div>
+        )}
+      </div>
     </section>
   ) : null;
 
@@ -1085,7 +1054,11 @@ export function DiaryPanel({
           内容区可滚动：各视图淡出/淡入切换，同一面板内完成 */}
       <PanelShell
         title={historyView ? "测肤记录" : feedbackView ? "产品使用反馈" : "护肤档案"}
-        headerExtra={!isDesktop && !historyView && !feedbackView && showCheckInSection ? panelActions : undefined}
+        headerExtra={
+        !isDesktop && !historyView && !feedbackView && showCheckInSection
+          ? panelActions
+          : undefined
+      }
         scrollRef={scrollRef}
         scrollClassName="min-h-0"
       >
@@ -1257,7 +1230,7 @@ export function DiaryPanel({
                     </div>
                     <div className="min-w-0">
                       {timelineSection}
-                      <div className="mt-7">
+                      <div className="mt-6">
                         <ProductFeedbackEntry onClick={openFeedbackView} />
                       </div>
                     </div>

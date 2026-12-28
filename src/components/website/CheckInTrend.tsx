@@ -82,6 +82,7 @@ export function CheckInTrend({
       >
         {days.map(({ dateStr, entry }, i) => {
           const meta = entry ? STATE_META[entry.skinState] : null;
+          const StateIcon = meta?.icon;
           const label = entry
             ? `${fmtShort(dateStr)} · ${meta ? meta.label : entry.skinState}`
             : `${fmtShort(dateStr)} · 未打卡`;
@@ -150,6 +151,12 @@ export function CheckInTrend({
                   strokeWidth={1.8}
                 />
               )}
+              {StateIcon && (
+                <StateIcon
+                  className="pointer-events-none absolute inset-0 m-auto h-3.5 w-3.5 text-white/90 drop-shadow-[0_1px_1px_rgba(23,62,85,0.2)]"
+                  strokeWidth={1.9}
+                />
+              )}
             </button>
           );
         })}
@@ -158,23 +165,23 @@ export function CheckInTrend({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <div className="flex items-center gap-1.5">
-            <span className="mr-0.5 text-[11.5px] font-light text-brand-ink-soft">很好</span>
+            <span className="mr-0.5 text-[12px] text-brand-ink-soft">很好</span>
             {(["great", "good", "normal", "bad", "terrible"] as const).map((key) => (
               <span
                 key={key}
-                className="h-2 w-2 rounded-full"
+                className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: STATE_META[key].color }}
               />
             ))}
-            <span className="ml-0.5 text-[11.5px] font-light text-brand-ink-soft">很差</span>
+            <span className="ml-0.5 text-[12px] text-brand-ink-soft">很差</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-brand-charcoal/10" />
-            <span className="text-[11.5px] font-light text-brand-ink-soft">未打卡</span>
+            <span className="h-2.5 w-2.5 rounded-full border border-brand-charcoal/10 bg-white/70" />
+            <span className="text-[12px] text-brand-ink-soft">未打卡</span>
           </div>
         </div>
         <p
-          className="shrink-0 text-[11.5px] font-light tabular-nums"
+          className="shrink-0 text-[12px] tabular-nums"
           style={activeInfo && activeMeta ? { color: activeMeta.color } : undefined}
           aria-live="polite"
         >

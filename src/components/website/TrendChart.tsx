@@ -278,7 +278,7 @@ export function TrendChart({
         {/* 最新/选中指标摘要胶囊 */}
         <div className="mt-2.5 flex items-center justify-between gap-3 rounded-full border border-brand-bronze/15 bg-brand-selected/70 py-2.5 pl-4 pr-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1px_2px_rgba(23,62,85,0.04)]">
           <p
-            className="min-w-0 truncate text-[11.5px] font-light tracking-[0.03em] text-brand-ink-soft"
+            className="min-w-0 truncate text-[12.5px] tracking-[0.02em] text-brand-ink-soft"
             aria-live="polite"
           >
             {activePoint ? `${fmtDay(activePoint.date)} 测` : `最新${label}`}
