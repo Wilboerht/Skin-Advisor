@@ -161,12 +161,15 @@ export function PosterSaveModal({
             description={
                 isDesktop
                     ? "右键点击下方图片，选择「图片另存为」即可保存到电脑"
-                    : "长按下方图片，选择「保存图片」即可存入相册"
+                    : "长按图片选择「保存图片」；若无反应，可截屏保存"
             }
             size="md"
+            headerClassName="border-b-0 pb-1 pt-5"
+            bodyClassName="px-6 pb-4 pt-3"
+            footerClassName="border-t-0 px-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-2"
             footer={
                 <DialogActionButton
-                    className="sm:flex-none"
+                    className="w-full sm:w-auto sm:flex-none"
                     onClick={() => {
                         onSaved?.();
                         onClose();
@@ -177,15 +180,19 @@ export function PosterSaveModal({
             }
         >
             {imageUrl && (
-                <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-lg border bg-muted">
-                    <Image
-                        src={imageUrl}
-                        alt="肌智派证书海报"
-                        width={720}
-                        height={960}
-                        unoptimized
-                        className="h-auto w-full"
-                    />
+                <div className="mx-auto w-full max-w-[320px]">
+                    <div className="rounded-[22px] border border-brand-border/55 bg-card/70 p-2 shadow-[0_16px_40px_-28px_rgba(23,62,85,0.4)]">
+                        <div className="overflow-hidden rounded-[15px] bg-brand-surface-warm/45">
+                            <Image
+                                src={imageUrl}
+                                alt="肌智派证书海报"
+                                width={720}
+                                height={960}
+                                unoptimized
+                                className="block h-auto w-full"
+                            />
+                        </div>
+                    </div>
                 </div>
             )}
         </ResponsiveDialog>
