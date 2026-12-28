@@ -85,11 +85,10 @@ export default function ResultCards({
                 </p>
             </div>
 
-            {/* 一体化摘要卡：内部用细线分区，避免多个白盒子堆叠 */}
-            <div className="overflow-hidden rounded-[22px] border border-brand-border/55 bg-brand-surface-warm/45 md:rounded-[24px]">
-                {/* 上排：综合评分 / 肌肤年龄 */}
-                <div className="grid grid-cols-2 divide-x divide-brand-border/45">
-                    <div className="min-w-0 p-4 md:p-5">
+            {/* 三个独立信息块：两张评分卡 + 一张结论卡，彼此留出间距，不再拼接成同一张面板 */}
+            <div className="space-y-2.5 md:space-y-3">
+                <div className="grid grid-cols-2 gap-2.5 md:gap-3">
+                    <div className="min-w-0 rounded-[20px] border border-brand-border/55 bg-brand-surface-warm/50 p-4 md:rounded-[24px] md:p-5">
                         <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">综合评分</p>
                         <div className="mt-3.5 flex h-8 items-baseline gap-1">
                             <span className="text-[30px] font-semibold leading-none tabular-nums text-brand-charcoal">
@@ -107,7 +106,7 @@ export default function ResultCards({
                         )}
                     </div>
 
-                    <div className="min-w-0 p-4 md:p-5">
+                    <div className="min-w-0 rounded-[20px] border border-brand-border/55 bg-brand-surface-warm/50 p-4 md:rounded-[24px] md:p-5">
                         <p className="text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肌肤年龄</p>
                         <div
                             className="mt-3.5 flex h-8 items-baseline gap-1"
@@ -137,31 +136,33 @@ export default function ResultCards({
                     </div>
                 </div>
 
-                {/* 下排：手机端用紧凑的键值行（避免两列里标签竖排、左列大片留白）；sm 以上恢复两列 */}
-                <div className="grid grid-cols-1 divide-y divide-brand-border/45 border-t border-brand-border/45 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-                    <div className="flex min-w-0 items-center justify-between gap-4 p-4 sm:block md:p-5">
-                        <p className="shrink-0 text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肤质类型</p>
-                        <p className="min-w-0 text-right text-[15px] font-semibold leading-[1.5] text-brand-charcoal sm:mt-3 sm:text-left sm:text-[16px] md:text-[17px]">
-                            {skinTypeLabel || '-'}
-                        </p>
-                    </div>
+                {/* 结论卡：手机端为紧凑键值行（避免两列里标签竖排/留白）；sm 以上恢复两列 */}
+                <div className="overflow-hidden rounded-[20px] border border-brand-border/55 bg-brand-surface-warm/50 md:rounded-[24px]">
+                    <div className="grid grid-cols-1 divide-y divide-brand-border/45 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                        <div className="flex min-w-0 items-center justify-between gap-4 p-4 sm:block md:p-5">
+                            <p className="shrink-0 text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">肤质类型</p>
+                            <p className="min-w-0 text-right text-[15px] font-semibold leading-[1.5] text-brand-charcoal sm:mt-3 sm:text-left sm:text-[16px] md:text-[17px]">
+                                {skinTypeLabel || '-'}
+                            </p>
+                        </div>
 
-                    <div className="flex min-w-0 items-center justify-between gap-4 p-4 sm:block md:p-5">
-                        <p className="shrink-0 text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">主要关注</p>
-                        {concerns.length > 0 ? (
-                            <div className="flex min-w-0 flex-wrap justify-end gap-1.5 sm:mt-2.5 sm:justify-start">
-                                {concerns.map((concern, index) => (
-                                    <span
-                                        key={`${concern}-${index}`}
-                                        className="inline-flex max-w-full items-center rounded-full border border-brand-border/55 bg-white/60 px-2.5 py-1 text-[12.5px] font-medium leading-[1.45] text-brand-charcoal"
-                                    >
-                                        <span className="break-words">{concern}</span>
-                                    </span>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-[14px] leading-[1.5] text-brand-ink-soft">暂无重点</p>
-                        )}
+                        <div className="flex min-w-0 items-center justify-between gap-4 p-4 sm:block md:p-5">
+                            <p className="shrink-0 text-[12px] font-medium leading-[1.5] tracking-[0.01em] text-brand-ink-soft">主要关注</p>
+                            {concerns.length > 0 ? (
+                                <div className="flex min-w-0 flex-wrap justify-end gap-1.5 sm:mt-2.5 sm:justify-start">
+                                    {concerns.map((concern, index) => (
+                                        <span
+                                            key={`${concern}-${index}`}
+                                            className="inline-flex max-w-full items-center rounded-full border border-brand-border/55 bg-white/60 px-2.5 py-1 text-[12.5px] font-medium leading-[1.45] text-brand-charcoal"
+                                        >
+                                            <span className="break-words">{concern}</span>
+                                        </span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-[14px] leading-[1.5] text-brand-ink-soft">暂无重点</p>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
