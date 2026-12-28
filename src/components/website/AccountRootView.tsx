@@ -933,7 +933,7 @@ export function AccountRootView({
                       <p className="text-left text-[13.5px] font-light tracking-[0.02em] text-brand-ink-soft">通知偏好</p>
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-[14px] font-medium text-brand-charcoal">管理</p>
+                      <p className="truncate text-[14px] font-medium text-brand-charcoal">2 项服务通知</p>
                     </div>
                   </div>
                   <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-control bg-transparent text-brand-ink-soft/75 transition-colors group-hover:border-brand-charcoal/35 group-hover:text-brand-charcoal">
