@@ -53,7 +53,6 @@ interface ProductDrawerProps {
   /** 隐藏标价（积分商城等以积分兑换的场景，改由 actionArea 展示参考价） */
   hidePrice?: boolean;
   /** 商品图填充方式：礼品默认 cover，报告推荐产品用 contain 完整展示商品图 */
-  imageFit?: "cover" | "contain";
   /** 点击购买渠道链接时回调（用于报告端购买埋点） */
   onPurchaseClick?: (link: PurchaseLink) => void;
 }
@@ -71,7 +70,6 @@ export function ProductDrawer({
   zIndexClassName = "z-[var(--z-modal)]",
   actionArea,
   hidePrice = false,
-  imageFit = "cover",
   onPurchaseClick,
 }: ProductDrawerProps) {
   const mounted = useMounted();
@@ -204,7 +202,7 @@ export function ProductDrawer({
                           src={product.images[currentImageIndex].url}
                           alt={product.images[currentImageIndex].alt || product.name}
                           fill
-                          className={imageFit === "contain" ? "object-contain p-4" : "object-cover"}
+                          className="object-cover"
                           sizes="(max-width: 1024px) 100vw, 40vw"
                           quality={90}
                           priority

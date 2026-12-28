@@ -225,7 +225,6 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
                 isOpen={isDrawerOpen}
                 onClose={() => setIsDrawerOpen(false)}
                 product={drawerProduct}
-                imageFit="contain"
                 onPurchaseClick={(link) => trackEvent("purchase_click", {
                     productId: selectedProduct?.id,
                     productName: selectedProduct?.name,

@@ -192,7 +192,6 @@ export function ProductRecommendationSection({
                     isOpen={isModalOpen}
                     onClose={() => setIsModalOpen(false)}
                     product={drawerProduct}
-                    imageFit="contain"
                     onPurchaseClick={(link) => trackEvent("purchase_click", {
                         productId: selectedProduct?.id,
                         productName: selectedProduct?.name,
@@ -308,7 +307,6 @@ export function ProductRecommendationSection({
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 product={drawerProduct}
-                imageFit="contain"
                 onPurchaseClick={(link) => trackEvent("purchase_click", {
                     productId: selectedProduct?.id,
                     productName: selectedProduct?.name,

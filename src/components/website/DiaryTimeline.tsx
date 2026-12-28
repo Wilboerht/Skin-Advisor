@@ -248,14 +248,18 @@ export function DiaryTimeline({
           <div key={group.dateStr}>
             {monthDivider && (
               <div className="mb-3 mt-4 first:mt-0">
-                <span className="px-1 text-[12px] font-light tracking-[0.06em] text-brand-ink-soft">
+                <span className="text-[12px] font-light tracking-[0.06em] text-brand-ink-soft">
                   {monthDivider}
                 </span>
               </div>
             )}
-            <div className="flex gap-3 md:gap-4">
-              {/* 左轴：日号（极简，无星期）；今天以「今日」字面标注 */}
-              <div className={`relative w-10 shrink-0 text-center ${testsOnly ? "pt-3" : "pt-0.5"}`}>
+            <div className={testsOnly ? "flex gap-2" : "flex gap-3 md:gap-4"}>
+              {/* 左轴：仅测肤模式宽 28px，与标题图标同宽同轴，卡片左缘与标题文字对齐 */}
+              <div
+                className={`relative shrink-0 text-center ${
+                  testsOnly ? "w-7 pt-3" : "w-10 pt-0.5"
+                }`}
+              >
                 {testsOnly && (
                   <span
                     aria-hidden="true"
@@ -263,7 +267,7 @@ export function DiaryTimeline({
                   />
                 )}
                 <div
-                  className={`relative z-10 font-sans leading-tight ${
+                  className={`relative z-10 whitespace-nowrap font-sans leading-tight ${
                     testsOnly ? "text-[14px]" : "text-base"
                   } ${isToday ? "font-medium text-brand-charcoal" : "font-normal text-brand-ink-soft"}`}
                 >
