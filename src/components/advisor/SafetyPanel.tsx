@@ -107,10 +107,10 @@ export function SafetyPanel({ notes }: SafetyPanelProps) {
     return (
         <section aria-label="安全与成分" className="space-y-4">
             {notes.excluded.length > 0 && (
-                <div className="flex items-start gap-2.5 rounded-[14px] bg-[#F1ECE3] px-3.5 py-3 text-[12.5px] leading-[1.7] text-brand-bronze-dark">
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark" strokeWidth={1.8} aria-hidden="true" />
+                <div className="flex items-start gap-2.5 rounded-[16px] border border-brand-success/15 bg-brand-success/[0.06] px-3.5 py-3 text-[12.5px] leading-[1.7] text-brand-charcoal">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-success" strokeWidth={1.8} aria-hidden="true" />
                     <span>
-                        <span className="font-medium">已为你避开 {notes.excluded.length} 项风险成分：</span>
+                        <span className="font-medium text-brand-success">已为你避开 {notes.excluded.length} 项风险成分：</span>
                         {notes.excluded.join("、")}
                     </span>
                 </div>

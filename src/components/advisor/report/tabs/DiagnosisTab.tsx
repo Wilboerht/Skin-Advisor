@@ -100,7 +100,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
             {issues.length > 0 && (
                 <section
                     aria-label="问题诊断列表"
-                    className={cn("divide-y divide-brand-border/45 overflow-hidden rounded-[20px] border border-brand-border/50 bg-card md:rounded-[24px]", REPORT_CARD_SHADOW_CLASS)}
+                    className="space-y-3 md:space-y-4"
                 >
                     {issues.map((issue, issueIndex) => {
                         const isExpanded = expandedIndex === issueIndex;
@@ -111,8 +111,9 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                             <article
                                 key={`${issue.title}-${issueIndex}`}
                                 className={cn(
-                                    "overflow-hidden transition-colors duration-200 motion-reduce:transition-none",
-                                    isExpanded && "bg-brand-surface-warm/40",
+                                    "overflow-hidden rounded-[20px] border border-brand-border/50 bg-card transition-[border-color,background-color] duration-200 motion-reduce:transition-none md:rounded-[24px]",
+                                    REPORT_CARD_SHADOW_CLASS,
+                                    isExpanded && "border-brand-bronze/25 bg-[linear-gradient(155deg,#FFFDF8_0%,#FBF5EC_100%)]",
                                 )}
                             >
                                 <h3 className="min-w-0">

@@ -259,7 +259,7 @@ function ReportProductCard({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05, duration: reduceMotion ? 0 : 0.3 }}
             onClick={openDetail}
-            className={cn("flex h-full min-w-0 cursor-pointer flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 transition-colors active:bg-brand-surface-warm sm:active:bg-transparent md:rounded-[24px] md:bg-brand-surface-warm/65 md:p-5", REPORT_CARD_SHADOW_CLASS)}
+            className={cn("flex h-full min-w-0 cursor-pointer flex-row gap-3 rounded-[20px] border border-brand-border/50 bg-card p-3 transition-colors active:bg-brand-surface-warm sm:active:bg-transparent md:flex-col md:gap-0 md:rounded-[24px] md:bg-brand-surface-warm/65 md:p-5", REPORT_CARD_SHADOW_CLASS)}
         >
             <button
                 type="button"
@@ -267,7 +267,7 @@ function ReportProductCard({
                     e.stopPropagation();
                     openDetail();
                 }}
-                className="group relative aspect-square w-full shrink-0 cursor-pointer overflow-hidden rounded-[16px] border border-brand-border/40 bg-brand-surface-warm/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:rounded-[20px]"
+                className="group relative h-[104px] w-[104px] shrink-0 cursor-pointer self-start overflow-hidden rounded-[16px] border border-brand-border/40 bg-brand-surface-warm/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:aspect-square md:h-auto md:w-full md:self-auto md:rounded-[20px]"
                 aria-label={`查看${product.name}详情`}
             >
                 <ProductImage
@@ -277,28 +277,28 @@ function ReportProductCard({
                     compact
                     fit="cover"
                     priority={index < 3}
-                    sizes="(max-width: 639px) 90vw, (max-width: 1023px) 46vw, 33vw"
+                    sizes="(max-width: 767px) 112px, (max-width: 1023px) 46vw, 33vw"
                 />
             </button>
 
-            <div className="mt-3.5 flex min-w-0 flex-1 flex-col md:mt-4">
-                <h4 className="line-clamp-2 text-[16px] font-semibold leading-[1.45] text-brand-primary md:text-[17px] pc:text-[18px]">
+            <div className="flex min-w-0 flex-1 flex-col md:mt-4 md:flex-none">
+                <h4 className="line-clamp-2 text-[15px] font-semibold leading-[1.4] text-brand-primary md:text-[17px] md:leading-[1.45] pc:text-[18px]">
                     {product.name}
                 </h4>
 
                 {product.dimensionLink && (
-                    <span className="mt-2 inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border border-brand-bronze/30 bg-brand-surface-warm/55 px-2.5 py-1 text-[11px] font-medium leading-none text-brand-bronze-dark">
+                    <span className="mt-1.5 inline-flex w-fit max-w-full items-center gap-1 overflow-hidden rounded-full border border-brand-bronze/30 bg-brand-surface-warm/55 px-2 py-0.5 text-[10.5px] font-medium leading-[1.5] text-brand-bronze-dark md:mt-2 md:gap-1.5 md:px-2.5 md:py-1 md:text-[11px] md:leading-none">
                         <span className="truncate">针对 {product.dimensionLink.dimension}</span>
                         <span className="shrink-0 font-semibold tabular-nums">{product.dimensionLink.score} 分</span>
                     </span>
                 )}
 
-                <p className="mt-1.5 line-clamp-3 text-[13px] leading-[1.75] text-brand-ink-soft md:line-clamp-4 md:text-[13px]">
+                <p className="mt-1.5 line-clamp-3 text-[12.5px] leading-[1.65] text-brand-ink-soft md:line-clamp-4 md:text-[13px] md:leading-[1.75]">
                     {product.reason}
                 </p>
 
-                <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-                    <span className="text-[18px] font-semibold leading-none tabular-nums text-brand-charcoal md:text-[20px]">
+                <div className="mt-auto flex items-center justify-between gap-2 pt-3 md:gap-3 md:pt-4">
+                    <span className="min-w-0 truncate text-[17px] font-semibold leading-none tabular-nums text-brand-charcoal md:text-[20px]">
                         {formatPrice(product.price)}
                     </span>
                     <button
@@ -307,7 +307,7 @@ function ReportProductCard({
                             e.stopPropagation();
                             openDetail();
                         }}
-                        className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full bg-brand-selected px-4 text-[13px] font-medium text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-brand-selected px-2.5 text-[12px] font-medium text-brand-charcoal transition-colors hover:bg-brand-selected/85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-11 md:gap-1 md:px-4 md:text-[13px]"
                     >
                         查看详情
                         <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
