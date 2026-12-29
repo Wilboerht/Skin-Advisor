@@ -20,34 +20,31 @@ export const REPORT_CARD_SHADOW_CLASS =
 export function ReportPanel({ id, title, children, className }: ReportPanelProps) {
     const isEvidence = id === "evidence";
     const isRoutine = id === "routine";
-
-    if (isEvidence) {
-        return (
-            <div className={cn("relative mx-auto mt-4 w-full max-w-[1200px] px-4 sm:px-6 md:mt-6 md:px-10", className)}>
-                <div className="max-md:rounded-[28px] max-md:border max-md:border-brand-border/45 max-md:bg-brand-dialog max-md:px-5 max-md:pb-7 max-md:pt-6 max-md:shadow-[0_1px_2px_rgba(23,62,85,0.04),0_12px_28px_-24px_rgba(23,62,85,0.28)]">
-                    {children}
-                </div>
-            </div>
-        );
-    }
-
-    const outerSpacing = isRoutine ? "mt-4 md:mt-10" : "mt-4 md:mt-16";
+    const outerSpacing = isRoutine || isEvidence ? "mt-6 md:mt-10" : "mt-6 md:mt-16";
     const contentPadding = isRoutine
         ? "pt-6 md:pt-8 lg:pt-10"
-        : "pt-6 md:pt-20 lg:pt-24";
+        : isEvidence
+            ? "pt-6 md:pt-10 lg:pt-12"
+            : "pt-6 md:pt-20 lg:pt-24";
 
     return (
         <div
             className={cn("relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-10", outerSpacing, className)}
         >
             <div className={cn(
-                // 与小程序的报告面板一致：手机端统一用大圆角浅色卡片包裹内容，桌面端沿用文件夹面板
+                // 与小程序的报告面板一致：统一使用大圆角浅色卡片，所有断点都带左上书签标题
                 "relative rounded-[28px] border border-brand-border/45 bg-brand-dialog px-5 pb-7 md:rounded-[48px] md:px-12 md:pb-14 lg:px-12 lg:pb-16",
                 REPORT_CARD_SHADOW_CLASS,
                 contentPadding,
             )}>
-                <div className="absolute left-10 top-0 hidden -translate-y-1/2 rounded-t-[20px] bg-brand-dialog px-9 py-3.5 text-[22px] font-semibold tracking-[0.02em] text-brand-primary md:block">
-                    {title}
+                <div
+                    aria-hidden="true"
+                    className="absolute left-5 top-0 z-10 -translate-y-1/2 select-none md:left-10"
+                >
+                    <span className="relative inline-flex h-8 items-center rounded-t-[14px] bg-brand-dialog pl-4 pr-5 text-[15px] font-semibold leading-none tracking-[0.02em] text-brand-bronze-dark md:h-11 md:rounded-t-[20px] md:pl-8 md:pr-7 md:text-[21px]">
+                        {title}
+                        <span className="absolute left-full top-0 h-full w-3 bg-brand-dialog [clip-path:polygon(0_0,100%_100%,0_100%)] md:w-4" />
+                    </span>
                 </div>
                 {children}
             </div>

@@ -186,8 +186,8 @@ function ScorePill({
             aria-expanded={expanded}
             aria-controls={expanded ? controlsId : undefined}
             className={cn(
-                "flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-full border border-brand-border/50 bg-card px-5 py-2.5 text-left transition-colors hover:bg-brand-surface-warm/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40",
-                expanded && "border-brand-bronze/25 bg-brand-surface-warm/60 ring-1 ring-brand-bronze/20",
+                "flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-full border border-brand-border/40 bg-[#F4EFE7] px-5 py-2.5 text-left transition-colors hover:bg-[#EFE8DD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/40",
+                expanded && "border-brand-bronze/25 bg-[#EFE8DD] ring-1 ring-brand-bronze/20",
             )}
         >
             <span className="truncate text-[13px] text-brand-charcoal">{label}</span>
@@ -480,7 +480,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                     transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
                                     className="hidden overflow-hidden md:block"
                                 >
-                                    <div className="mt-4 rounded-[20px] border border-brand-border/50 bg-card px-5 py-4">
+                                    <div className="mt-4 rounded-[20px] border border-brand-border/40 bg-[#F4EFE7] px-5 py-4">
                                         <p className="mb-2 flex items-center gap-2 text-[13px] font-medium leading-[1.5] text-brand-charcoal">
                                             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-bronze/70" />
                                             {expandedRow.label}
@@ -576,7 +576,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
             {regionScores.length > 0 && (
                 <section aria-labelledby="region-score-title">
                     <h3 id="region-score-title" className="text-center text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">区域评分</h3>
-                    <div className={cn("mt-3 rounded-[20px] border border-brand-border/40 bg-[#EFEAE2] px-4 py-2 md:rounded-[24px] md:border-brand-border/50 md:bg-card md:px-6 md:py-4", REPORT_CARD_SHADOW_CLASS)}>
+                    <div className={cn("mt-3 rounded-[20px] border border-brand-border/40 bg-[#EFEAE2] px-4 py-2 md:rounded-[24px] md:px-6 md:py-4", REPORT_CARD_SHADOW_CLASS)}>
                         <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2 sm:gap-y-2 lg:grid-cols-3">
                             {regionScores.map((item) => {
                                 const band = getScoreBand(item.score ?? undefined);
@@ -612,7 +612,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                         {conditions.map((condition, index) => {
                             const severity = CONDITION_SEVERITY[condition.severity] ?? CONDITION_SEVERITY.mild;
                             return (
-                                <div key={`${condition.condition}-${index}`} className={cn("rounded-[20px] border border-brand-border/40 bg-[#F1EEE9] px-4 py-4 md:rounded-[24px] md:border-brand-border/50 md:bg-card md:px-6 md:py-5", REPORT_CARD_SHADOW_CLASS)}>
+                                <div key={`${condition.condition}-${index}`} className={cn("rounded-[20px] border border-brand-border/40 bg-[#F1EEE9] px-4 py-4 md:rounded-[24px] md:px-6 md:py-5", REPORT_CARD_SHADOW_CLASS)}>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <p className="text-[15px] font-medium leading-[1.6] text-brand-charcoal">{condition.condition}</p>
                                         <span className={cn("ml-auto rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none", severity.className)}>
@@ -634,7 +634,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                     <h3 id="zone-map-title" className="text-center text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">区域皮肤地图</h3>
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
                         {zoneEntries.map(({ key, label, data, attentionCount }) => (
-                            <article key={key} className={cn("rounded-[20px] border border-brand-border/40 bg-[#F4EFE7] p-4 md:rounded-[24px] md:border-brand-border/50 md:bg-card md:p-5", REPORT_CARD_SHADOW_CLASS)}>
+                            <article key={key} className={cn("rounded-[20px] border border-brand-border/40 bg-[#F4EFE7] p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <h4 className="text-[15px] font-medium leading-[1.5] text-brand-primary">{label}</h4>
@@ -659,7 +659,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
                                                 "flex items-baseline justify-between gap-2 rounded-[14px] px-3 py-2.5",
                                                 tile.attention
                                                     ? "bg-brand-warning/10 ring-1 ring-inset ring-brand-warning/25"
-                                                    : "bg-card/70 md:bg-brand-surface-warm/60",
+                                                    : "bg-card/70",
                                             )}
                                         >
                                             <span className={cn(
