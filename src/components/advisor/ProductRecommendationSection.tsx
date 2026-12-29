@@ -130,20 +130,19 @@ export function ProductRecommendationSection({
                 className={cn("relative w-full", className)}
             >
                 <div className="w-full">
-                <div className="mb-4 flex items-end justify-between gap-3 md:mb-5">
-                    <div className="min-w-0">
+                <div className="mb-4 md:mb-5">
+                    <div className="px-0.5 text-center">
                         <h3
                             id="product-recommendation-title"
-                            className="text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]"
+                            className="min-w-0 text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]"
                         >
                             为你甄选的护理组合
                         </h3>
-                        <p className="mt-1.5 text-[13px] leading-[1.7] text-brand-ink-soft">方案中的每一步护理，都为你对应好了具体选择</p>
                     </div>
-                    {!isLoading && processedProducts.length > 0 && (
-                        <span className="shrink-0 pb-0.5 text-[12px] tabular-nums text-brand-ink-soft">
-                            共 {processedProducts.length} 款
-                        </span>
+                    {(isLoading || processedProducts.length > 0) && (
+                        <p className="mt-1.5 px-0.5 text-center text-[12.5px] leading-[1.7] text-brand-ink-soft">
+                            方案中的每一步护理，都为你对应好了具体选择
+                        </p>
                     )}
                 </div>
 

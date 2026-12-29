@@ -120,15 +120,15 @@ export function RoutineTab({
 
     return (
         <div className="w-full">
-            <div className="mb-5 flex items-start gap-2">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
-                <p className="min-w-0 text-[12.5px] leading-[1.7] tracking-[0.01em] text-brand-ink-soft">
-                    根据你的肤质派系与推荐产品定制；问题卡中的护理方案是针对性补充，
-                    <span className="font-medium text-brand-charcoal-light">实际执行顺序以这里为准</span>。
-                </p>
-            </div>
             <div className="space-y-6 md:space-y-8">
-            {plan ? (
+            <section aria-label="每日方案" className="space-y-3 md:space-y-4">
+                <div className="flex items-end justify-between gap-3 px-0.5">
+                    <h2 className="text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">
+                        每日方案
+                    </h2>
+                    <span className="pb-0.5 shrink-0 text-[12px] text-brand-ink-soft">早晚分时护理</span>
+                </div>
+                {plan ? (
                 <div className="grid gap-3 md:grid-cols-2 md:gap-4">
                     <section className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
                         <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-border/45 pb-3">
@@ -169,6 +169,7 @@ export function RoutineTab({
                     ))}
                 </div>
             )}
+            </section>
 
             {(routineNote || formulaItems.length > 0) && (
                 <section className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
@@ -212,6 +213,14 @@ export function RoutineTab({
                     )}
                 </section>
             )}
+            </div>
+
+            <div className="mt-4 flex items-start gap-2">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
+                <p className="min-w-0 text-[12px] leading-[1.7] tracking-[0.01em] text-brand-ink-soft">
+                    根据你的肤质派系与推荐产品定制；问题卡中的护理方案是针对性补充，
+                    <span className="font-medium text-brand-charcoal-light">实际执行顺序以这里为准</span>。
+                </p>
             </div>
         </div>
     );

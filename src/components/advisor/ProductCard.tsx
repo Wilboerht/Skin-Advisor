@@ -267,7 +267,7 @@ function ReportProductCard({
                     e.stopPropagation();
                     openDetail();
                 }}
-                className="group relative h-[128px] w-[128px] shrink-0 cursor-pointer self-start overflow-hidden rounded-[18px] border border-brand-border/40 bg-brand-surface-warm/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:aspect-square md:h-auto md:w-full md:self-auto md:rounded-[20px]"
+                className="group relative h-[128px] w-[128px] shrink-0 cursor-pointer self-start overflow-hidden rounded-[16px] border border-brand-border/40 bg-brand-surface-warm/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-[359px]:h-[112px] max-[359px]:w-[112px] md:aspect-square md:h-auto md:w-full md:self-auto md:rounded-[20px]"
                 aria-label={`查看${product.name}详情`}
             >
                 <ProductImage
@@ -277,12 +277,12 @@ function ReportProductCard({
                     compact
                     fit="cover"
                     priority={index < 3}
-                    sizes="(max-width: 767px) 136px, (max-width: 1023px) 46vw, 33vw"
+                    sizes="(max-width: 359px) 120px, (max-width: 767px) 136px, (max-width: 1023px) 46vw, 33vw"
                 />
             </button>
 
             <div className="flex min-w-0 flex-1 flex-col md:mt-4 md:flex-none">
-                <h4 className="line-clamp-2 text-[15px] font-semibold leading-[1.4] text-brand-primary md:text-[17px] md:leading-[1.45] pc:text-[18px]">
+                <h4 className="line-clamp-2 break-words text-[15px] font-semibold leading-[1.4] text-brand-primary md:text-[17px] md:leading-[1.45] pc:text-[18px]">
                     {product.name}
                 </h4>
 
@@ -293,12 +293,12 @@ function ReportProductCard({
                     </span>
                 )}
 
-                <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-[1.65] text-brand-ink-soft md:mt-2 md:line-clamp-4 md:text-[13px] md:leading-[1.75]">
+                <p className="mt-1.5 line-clamp-2 break-words text-[12.5px] leading-[1.65] text-brand-ink-soft md:mt-2 md:line-clamp-4 md:text-[13px] md:leading-[1.75]">
                     {product.reason}
                 </p>
 
                 <div className="mt-auto flex items-center justify-between gap-2 pt-3 md:gap-3 md:pt-4">
-                    <span className="min-w-0 truncate text-[16px] font-semibold leading-none tabular-nums text-brand-charcoal md:text-[20px]">
+                    <span className="min-w-0 truncate text-[17px] font-semibold leading-none tabular-nums text-brand-charcoal md:text-[20px]">
                         {formatPrice(product.price)}
                     </span>
                     <button

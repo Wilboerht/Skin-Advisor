@@ -336,7 +336,9 @@ export function AccountModal({ isOpen, onClose, initialTab, onTabChange, onLogin
               ? "性别"
               : profileSubView === "birthday"
                 ? "生日"
-                : null;
+                : profileSubView === "notifications"
+                  ? "通知设置"
+                  : null;
   const headerTitle =
     activeTab === "profile" && profileSubTitle
       ? profileSubTitle

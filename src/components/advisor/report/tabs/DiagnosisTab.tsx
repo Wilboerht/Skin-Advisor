@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { ChevronDown, HeartHandshake, HelpCircle, Sparkles, Stethoscope } from "lucide-react";
+import { ChevronDown, HeartHandshake, Stethoscope } from "lucide-react";
 import type { ConsultantIssue, ConsultantReport } from "@/lib/advisor-utils";
 import type { FaceAnalysisResult } from "@/lib/advisor-utils";
 import { DIMENSION_LABELS } from "@/lib/advisor-labels";
@@ -80,6 +80,8 @@ function EvidencePills({
     );
 }
 
+type IssueDetailTab = "plan" | "causes" | "caution";
+
 export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProps) {
     const issues = Array.isArray(report.issues) ? report.issues : [];
     const strengths = Array.isArray(report.strengths) ? report.strengths : [];
@@ -90,9 +92,16 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
     const reduceMotion = useReducedMotion();
     // 手风琴单开：默认展开第一项，点击当前项收起；与检测数据维度列表的交互口径一致
     const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
+    // 展开后用分段切换查看详情，默认先看可执行的调理方案，降低长文阅读压力
+    const [detailTab, setDetailTab] = useState<IssueDetailTab>("plan");
 
     const toggleIssue = (index: number) => {
-        setExpandedIndex((prev) => (prev === index ? null : index));
+        if (expandedIndex === index) {
+            setExpandedIndex(null);
+            return;
+        }
+        setDetailTab("plan");
+        setExpandedIndex(index);
     };
 
     return (
@@ -102,6 +111,14 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                     aria-label="问题诊断列表"
                     className="space-y-3 md:space-y-4"
                 >
+                    <div className="flex items-end justify-between gap-3 px-0.5">
+                        <h2 className="text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">
+                            问题诊断
+                        </h2>
+                        <span className="pb-0.5 shrink-0 text-[12px] tabular-nums text-brand-ink-soft">
+                            共 {issues.length} 项
+                        </span>
+                    </div>
                     {issues.map((issue, issueIndex) => {
                         const isExpanded = expandedIndex === issueIndex;
                         const bodyId = `diagnosis-issue-${issueIndex}`;
@@ -171,65 +188,101 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                             transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                                             className="overflow-hidden"
                                         >
-                                            <div className="space-y-4 border-t border-brand-border/45 px-4 pb-5 pt-4 md:space-y-5 md:px-5">
+                                            <div className="space-y-4 border-t border-brand-border/45 px-4 pb-5 pt-4 md:px-5">
                                                 <div>
-                                                    <p className="text-[12px] font-medium leading-[1.5] tracking-[0.02em] text-brand-ink-soft">
-                                                        表现与依据
-                                                    </p>
-                                                    <p className="mt-1.5 text-[13.5px] leading-[1.8] text-brand-charcoal">
+                                                    <div className="flex items-center gap-2">
+                                                        <span aria-hidden="true" className="h-3.5 w-[3px] rounded-full bg-brand-bronze/60" />
+                                                        <p className="text-[12px] font-semibold leading-[1.4] tracking-[0.04em] text-brand-bronze-dark">
+                                                            表现与依据
+                                                        </p>
+                                                    </div>
+                                                    <p className="mt-2 text-[13.5px] leading-[1.8] text-brand-charcoal">
                                                         {stripConsultantStepLabels(issue.observation)}
                                                     </p>
                                                     <EvidencePills issue={issue} dimensions={faceAnalysis?.dimensions} />
                                                 </div>
 
-                                                <section className="border-t border-brand-border/45 pt-4">
-                                                    <h4 className="flex items-center gap-2 text-[14px] font-semibold leading-[1.5] text-brand-primary">
-                                                        <HelpCircle className="h-4 w-4 text-brand-bronze-dark" strokeWidth={1.7} aria-hidden="true" />
-                                                        为什么会出现这个问题
-                                                    </h4>
-                                                    <p className="mt-2.5 text-[13.5px] leading-[1.8] text-brand-charcoal">
-                                                        {stripConsultantStepLabels(issue.directCauses)}
-                                                    </p>
-                                                    {issue.indirectCauses?.trim() && (
-                                                        <div className="mt-3.5 border-t border-brand-border/40 pt-3.5">
-                                                            <p className="text-[12px] font-medium leading-[1.5] tracking-[0.02em] text-brand-ink-soft">间接诱因 · 生活习惯</p>
-                                                            <p className="mt-1 text-[13.5px] leading-[1.8] text-brand-charcoal-light">
-                                                                {stripConsultantStepLabels(issue.indirectCauses)}
-                                                            </p>
-                                                        </div>
-                                                    )}
-                                                </section>
-
-                                                <section className="border-t border-brand-border/45 pt-4">
-                                                    <h4 className="flex items-center gap-2 text-[14px] font-semibold leading-[1.5] text-brand-primary">
-                                                        <Sparkles className="h-4 w-4 text-brand-bronze-dark" strokeWidth={1.7} aria-hidden="true" />
-                                                        怎么办
-                                                    </h4>
-                                                    <div className="mt-3 grid gap-4 md:grid-cols-2 md:gap-6">
-                                                        <div>
-                                                            <p className="text-[13.5px] font-medium leading-[1.5] text-brand-primary">护理方案</p>
-                                                            <div className="mt-2">
-                                                                <PlanLines text={issue.skincarePlan} />
-                                                            </div>
-                                                        </div>
-                                                        <div className="border-t border-brand-border/35 pt-4 md:border-0 md:pt-0">
-                                                            <p className="text-[13.5px] font-medium leading-[1.5] text-brand-primary">生活调整</p>
-                                                            <div className="mt-2">
-                                                                <PlanLines text={issue.lifestylePlan} />
-                                                            </div>
-                                                        </div>
+                                                <div className="overflow-hidden rounded-[16px] border border-brand-border/45 bg-card/65">
+                                                    <div
+                                                        role="group"
+                                                        aria-label="诊断详情分类"
+                                                        className="flex w-full gap-1 border-b border-brand-border/40 bg-brand-surface-warm/55 p-1.5"
+                                                    >
+                                                        {([
+                                                            { key: "plan" as const, label: "调理方案" },
+                                                            { key: "causes" as const, label: "原因" },
+                                                            ...(issue.medicalBoundary?.trim()
+                                                                ? [{ key: "caution" as const, label: "注意事项" }]
+                                                                : []),
+                                                        ]).map((tab) => {
+                                                            const selected = detailTab === tab.key;
+                                                            return (
+                                                                <button
+                                                                    key={tab.key}
+                                                                    type="button"
+                                                                    aria-pressed={selected}
+                                                                    onClick={() => setDetailTab(tab.key)}
+                                                                    className={cn(
+                                                                        "inline-flex h-9 flex-1 cursor-pointer items-center justify-center rounded-full px-2 text-[12.5px] leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/30",
+                                                                        selected
+                                                                            ? "bg-card font-medium text-brand-charcoal"
+                                                                            : "font-normal text-brand-ink-soft hover:text-brand-charcoal",
+                                                                    )}
+                                                                >
+                                                                    {tab.label}
+                                                                </button>
+                                                            );
+                                                        })}
                                                     </div>
-                                                </section>
 
-                                                {issue.medicalBoundary?.trim() && (
-                                                    <p className="flex items-start gap-2 border-t border-brand-border/45 pt-4 text-[12.5px] leading-[1.75] text-brand-ink-soft">
-                                                        <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
-                                                        <span>
-                                                            <span className="font-medium">就医边界 · </span>
-                                                            {stripConsultantStepLabels(issue.medicalBoundary)}
-                                                        </span>
-                                                    </p>
-                                                )}
+                                                    <div id={`diagnosis-issue-detail-${issueIndex}`} className="p-4">
+                                                        {detailTab === "plan" && (
+                                                            <div className="grid gap-4 md:grid-cols-2 md:gap-6">
+                                                                <div>
+                                                                    <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-ink-soft">护理方案</p>
+                                                                    <div className="mt-2">
+                                                                        <PlanLines text={issue.skincarePlan} />
+                                                                    </div>
+                                                                </div>
+                                                                <div className="border-t border-brand-border/35 pt-4 md:border-0 md:pt-0">
+                                                                    <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-ink-soft">生活调整</p>
+                                                                    <div className="mt-2">
+                                                                        <PlanLines text={issue.lifestylePlan} />
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        {detailTab === "causes" && (
+                                                            <div className="space-y-4">
+                                                                <div>
+                                                                    <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-ink-soft">直接诱因</p>
+                                                                    <div className="mt-2">
+                                                                        <PlanLines text={issue.directCauses} />
+                                                                    </div>
+                                                                </div>
+                                                                {issue.indirectCauses?.trim() && (
+                                                                    <div className="border-t border-brand-border/35 pt-4">
+                                                                        <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-ink-soft">间接诱因 · 生活习惯</p>
+                                                                        <p className="mt-1.5 text-[13.5px] leading-[1.8] text-brand-charcoal-light">
+                                                                            {stripConsultantStepLabels(issue.indirectCauses)}
+                                                                        </p>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+
+                                                        {detailTab === "caution" && issue.medicalBoundary?.trim() && (
+                                                            <p className="flex items-start gap-2 text-[13px] leading-[1.8] text-brand-ink-soft">
+                                                                <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
+                                                                <span>
+                                                                    <span className="font-medium text-brand-charcoal">就医边界 · </span>
+                                                                    {stripConsultantStepLabels(issue.medicalBoundary)}
+                                                                </span>
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
                                             </div>
                                         </m.div>
                                     )}

@@ -394,7 +394,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
     return (
         <div className="w-full space-y-6 md:space-y-12">
             <section aria-labelledby="dimension-overview-title">
-                <h3 id="dimension-overview-title" className="text-left text-[16px] font-medium leading-[1.5] text-brand-primary md:text-center md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">
+                <h3 id="dimension-overview-title" className="text-center text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">
                     十维数据总览
                 </h3>
                 {faceAnalysis?.dimensions ? (
@@ -575,7 +575,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
 
             {regionScores.length > 0 && (
                 <section aria-labelledby="region-score-title">
-                    <h3 id="region-score-title" className="text-[16px] font-medium leading-[1.5] text-brand-primary">区域评分</h3>
+                    <h3 id="region-score-title" className="text-center text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">区域评分</h3>
                     <div className={cn("mt-3 rounded-[20px] border border-brand-border/50 bg-card px-4 py-2 md:rounded-[24px] md:px-6 md:py-4", REPORT_CARD_SHADOW_CLASS)}>
                         <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2 sm:gap-y-2 lg:grid-cols-3">
                             {regionScores.map((item) => {
@@ -607,7 +607,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
 
             {conditions.length > 0 && (
                 <section aria-labelledby="visible-conditions-title">
-                    <h3 id="visible-conditions-title" className="text-[16px] font-medium leading-[1.5] text-brand-primary">可见皮肤表现</h3>
+                    <h3 id="visible-conditions-title" className="text-center text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">可见皮肤表现</h3>
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
                         {conditions.map((condition, index) => {
                             const severity = CONDITION_SEVERITY[condition.severity] ?? CONDITION_SEVERITY.mild;
@@ -631,7 +631,7 @@ export function EvidenceTab({ faceAnalysis }: EvidenceTabProps) {
 
             {zoneEntries.length > 0 && (
                 <section aria-labelledby="zone-map-title">
-                    <h3 id="zone-map-title" className="text-[16px] font-medium leading-[1.5] text-brand-primary">区域皮肤地图</h3>
+                    <h3 id="zone-map-title" className="text-center text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">区域皮肤地图</h3>
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
                         {zoneEntries.map(({ key, label, data, attentionCount }) => (
                             <article key={key} className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>

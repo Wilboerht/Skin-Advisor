@@ -516,7 +516,9 @@ export function AccountRootView({
               ? "性别"
               : subView === "birthday"
                 ? "生日"
-                : "个人信息";
+                : subView === "notifications"
+                  ? "通知设置"
+                  : "个人信息";
   const birthdayDisplay = profile?.birthday
     ? profile.birthday.slice(0, 10)
     : birthdayLockedHint
