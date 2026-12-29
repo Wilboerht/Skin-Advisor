@@ -32,7 +32,7 @@ function PlanLines({ text }: { text: string }) {
         <div className="space-y-2">
             {splitConsultantSentences(stripConsultantStepLabels(text)).map((line, index) => (
                 <p key={index} className="flex gap-2 text-[13.5px] leading-[1.8] text-brand-charcoal">
-                    <span aria-hidden="true" className="mt-[0.7em] h-1 w-1 shrink-0 rounded-full bg-brand-bronze/70" />
+                    <span aria-hidden="true" className="mt-[0.7em] h-1 w-1 shrink-0 rounded-full bg-brand-bronze/85" />
                     <span>{line}</span>
                 </p>
             ))}
@@ -194,11 +194,11 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                     <EvidencePills issue={issue} dimensions={faceAnalysis?.dimensions} />
                                                 </div>
 
-                                                <div className="overflow-hidden rounded-[16px] border border-brand-border/45 bg-card/65">
+                                                <div className="overflow-hidden rounded-[16px] border border-brand-border/60 bg-[#FFFDF9]">
                                                     <div
                                                         role="group"
                                                         aria-label="诊断详情分类"
-                                                        className="flex w-full gap-1 border-b border-brand-border/40 bg-brand-surface-warm/55 p-1.5"
+                                                        className="flex w-full gap-1 border-b border-brand-border/55 bg-[#EDE5D8] p-1.5"
                                                     >
                                                         {([
                                                             { key: "plan" as const, label: "调理方案" },
@@ -217,8 +217,8 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                                     className={cn(
                                                                         "inline-flex h-9 flex-1 cursor-pointer items-center justify-center rounded-full px-2 text-[12.5px] leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bronze/30",
                                                                         selected
-                                                                            ? "bg-card font-medium text-brand-charcoal"
-                                                                            : "font-normal text-brand-ink-soft hover:text-brand-charcoal",
+                                                                            ? "bg-[#FFFDF9] font-semibold text-brand-charcoal shadow-[0_1px_2px_rgba(23,62,85,0.08)]"
+                                                                            : "font-normal text-brand-charcoal-light hover:bg-card/40 hover:text-brand-charcoal",
                                                                     )}
                                                                 >
                                                                     {tab.label}
@@ -231,13 +231,13 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                         {detailTab === "plan" && (
                                                             <div className="grid gap-4 md:grid-cols-2 md:gap-6">
                                                                 <div>
-                                                                    <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-ink-soft">护理方案</p>
+                                                                    <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-bronze-dark">护理方案</p>
                                                                     <div className="mt-2">
                                                                         <PlanLines text={issue.skincarePlan} />
                                                                     </div>
                                                                 </div>
-                                                                <div className="border-t border-brand-border/35 pt-4 md:border-0 md:pt-0">
-                                                                    <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-ink-soft">生活调整</p>
+                                                                <div className="border-t border-brand-border/50 pt-4 md:border-0 md:pt-0">
+                                                                    <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-bronze-dark">生活调整</p>
                                                                     <div className="mt-2">
                                                                         <PlanLines text={issue.lifestylePlan} />
                                                                     </div>
@@ -248,14 +248,14 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                                                         {detailTab === "causes" && (
                                                             <div className="space-y-4">
                                                                 <div>
-                                                                    <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-ink-soft">直接诱因</p>
+                                                                    <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-bronze-dark">直接诱因</p>
                                                                     <div className="mt-2">
                                                                         <PlanLines text={issue.directCauses} />
                                                                     </div>
                                                                 </div>
                                                                 {issue.indirectCauses?.trim() && (
-                                                                    <div className="border-t border-brand-border/35 pt-4">
-                                                                        <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-ink-soft">间接诱因 · 生活习惯</p>
+                                                                    <div className="border-t border-brand-border/50 pt-4">
+                                                                        <p className="text-[12px] font-semibold leading-[1.5] tracking-[0.03em] text-brand-bronze-dark">间接诱因 · 生活习惯</p>
                                                                         <p className="mt-1.5 text-[13.5px] leading-[1.8] text-brand-charcoal-light">
                                                                             {stripConsultantStepLabels(issue.indirectCauses)}
                                                                         </p>

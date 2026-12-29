@@ -126,26 +126,10 @@ export function ProductRecommendationSection({
         return (
             <section
                 id="product-recommendation"
-                aria-labelledby="product-recommendation-title"
+                aria-label="产品推荐"
                 className={cn("relative w-full", className)}
             >
                 <div className="w-full">
-                <div className="mb-4 md:mb-5">
-                    <div className="px-0.5 text-center">
-                        <h3
-                            id="product-recommendation-title"
-                            className="min-w-0 text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]"
-                        >
-                            为你甄选的护理组合
-                        </h3>
-                    </div>
-                    {(isLoading || processedProducts.length > 0) && (
-                        <p className="mt-1.5 px-0.5 text-center text-[12.5px] leading-[1.7] text-brand-ink-soft">
-                            方案中的每一步护理，都为你对应好了具体选择
-                        </p>
-                    )}
-                </div>
-
                 {isLoading ? (
                     <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-8">
                         {[0, 1, 2].map((i) => (
