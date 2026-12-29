@@ -39,7 +39,7 @@ export function ReportPanel({ id, title, children, className }: ReportPanelProps
             )}>
                 <div
                     aria-hidden="true"
-                    className="absolute bottom-full left-0 z-10 translate-y-px select-none"
+                    className="absolute bottom-full -left-px z-10 translate-y-px select-none"
                 >
                     <span className="inline-flex h-12 items-center justify-center rounded-t-[16px] rounded-b-none border border-b-0 border-brand-border/45 bg-brand-dialog px-5 text-[15px] font-semibold leading-none tracking-[0.02em] text-brand-bronze-dark shadow-[0_-1px_2px_rgba(23,62,85,0.04),0_-10px_24px_-22px_rgba(23,62,85,0.2)] md:h-16 md:rounded-t-[22px] md:rounded-b-none md:px-8 md:text-[22px]">
                         {title}
