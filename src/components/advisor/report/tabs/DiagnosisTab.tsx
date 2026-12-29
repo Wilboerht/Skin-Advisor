@@ -111,14 +111,6 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                     aria-label="问题诊断列表"
                     className="space-y-3 md:space-y-4"
                 >
-                    <div className="px-0.5 text-center">
-                        <h2 className="text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">
-                            问题诊断及分析
-                        </h2>
-                        <p className="mt-1.5 text-[12.5px] leading-[1.7] text-brand-ink-soft">
-                            逐项拆解问题成因，并给出对应调理建议
-                        </p>
-                    </div>
                     {issues.map((issue, issueIndex) => {
                         const isExpanded = expandedIndex === issueIndex;
                         const bodyId = `diagnosis-issue-${issueIndex}`;
