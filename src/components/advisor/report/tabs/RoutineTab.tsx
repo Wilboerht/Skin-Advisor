@@ -122,14 +122,6 @@ export function RoutineTab({
         <div className="w-full">
             <div className="space-y-6 md:space-y-8">
             <section aria-label="每日方案" className="space-y-3 md:space-y-4">
-                <div className="px-0.5 text-center">
-                    <h2 className="text-[16px] font-medium leading-[1.5] text-brand-primary md:text-[20px] md:leading-[1.45] md:tracking-[0.02em]">
-                        每日护理方案
-                    </h2>
-                    <p className="mt-1.5 text-[12.5px] leading-[1.7] text-brand-ink-soft">
-                        早晚分时护理，按顺序执行
-                    </p>
-                </div>
                 {plan ? (
                 <div className="grid gap-3 md:grid-cols-2 md:gap-4">
                     <section className={cn("rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>

@@ -15,6 +15,7 @@ import {
   User,
   Volume2,
   VolumeX,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FaceScanOverlay } from "./FaceScanOverlay";
@@ -1961,16 +1962,26 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
             )}
           />
         ) : (
-          /* 拍摄完成后显示模糊的正面照作为背景 */
-          <div className="relative h-full w-full">
-            <m.img
-              src={capturedImages.front || capturedImages.chin || ""}
-              className="h-full w-full object-cover opacity-45 scale-110"
+          /* 拍摄完成后不再回放用户照片，改用品牌分析背景，保护隐私并减少尴尬 */
+          <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-brand-primary">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(139,115,85,0.34),transparent_56%),radial-gradient(circle_at_50%_100%,rgba(91,124,174,0.22),transparent_62%)]"
             />
             {!submitError && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
-                <div className="h-16 w-16 mb-6 rounded-full border-4 border-white/20 border-t-white animate-spin" />
-                <p className="text-xl font-medium text-white tracking-widest">正在分析</p>
+              <div
+                role="status"
+                aria-live="polite"
+                className="relative z-10 flex flex-col items-center px-8 text-center"
+              >
+                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/15 bg-white/10">
+                  <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+                </div>
+                <p className="mt-6 text-xl font-medium tracking-[0.12em] text-white">正在分析肌肤状态</p>
+                <p className="mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] leading-[1.7] text-white/70">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                  照片仅用于本次肌肤分析，请稍候
+                </p>
               </div>
             )}
           </div>
