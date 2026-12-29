@@ -143,6 +143,11 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         effectiveUserIdRef.current = effectiveUserId;
     }, [effectiveUserId]);
 
+    const searchParams = useSearchParams();
+    // Mock 预览仅本地开发可用；mock=done 为 mock 数据注入后的 URL 标记
+    const isMock = process.env.NODE_ENV !== "production" &&
+        (searchParams.get('mock') === 'true' || searchParams.get('mock') === 'done');
+
     // 入口守卫：必须通过首页引导弹窗后才能查看结果
     // 历史报告页面（/reports/:id）会传入 id 与 initialData，跳过此守卫
     // SSR 水合安全：初始值 null 表示未判定（服务端无 localStorage），挂载后再判定，
@@ -150,6 +155,10 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     const [accessDenied, setAccessDenied] = useState<boolean | null>((id || initialData) ? false : null);
     useEffect(() => {
         if (id || initialData) return;
+        if (isMock) {
+            setAccessDenied(false);
+            return;
+        }
         // 登录态未就绪且没有 SSR 用户时保持"判定中"，不要先放行缓存再等 user 到达。
         if (!effectiveUserId && !authInitialized) {
             setAccessDenied(null);
@@ -191,17 +200,11 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
         } catch {
             setAccessDenied(true);
         }
-    }, [id, initialData, effectiveUserId, authInitialized]);
+    }, [id, initialData, effectiveUserId, authInitialized, isMock]);
     const { trackResultView, trackResultShare, trackResultFlip, trackProductClick } = useAdvisorAnalytics();
     const { openAuthModal } = useAuthModal();
-    const searchParams = useSearchParams();
     const { runAnalysis, analysisState, recoverSession, reset, startMock, cancelAnalysis } =
         useAsyncAnalysis({ userId: effectiveUserId });
-
-    // Mock 预览仅本地开发可用（与 face-scan 入口的门控一致），生产环境忽略 mock 参数走正常流程；
-    // mock=done 是 mock 数据注入后的 URL 标记，同样按 mock 会话处理（不写趋势快照/不上报埋点/不发起 session claim）
-    const isMock = process.env.NODE_ENV !== "production" &&
-        (searchParams.get('mock') === 'true' || searchParams.get('mock') === 'done');
 
     // Session ID state
     const [sessionId, setSessionId] = useState<string | undefined>(id);
@@ -254,7 +257,7 @@ function ResultClientContent({ id, initialData, user: serverUser, previousSummar
     useEffect(() => {
         // 历史报告由服务端校验归属；这里只处理 /result 的本地缓存
         if (id || initialData) return;
-        if (!result) return;
+        if (!result || isMock) return;
         // 登录态未就绪时先不判定，避免把刚渲染的有效结果误清掉
         if (!effectiveUserId && !authInitialized) return;
         const ownerValue = (result as unknown as { userId?: unknown }).userId;

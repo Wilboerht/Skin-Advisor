@@ -20,12 +20,12 @@ export const REPORT_CARD_SHADOW_CLASS =
 export function ReportPanel({ id, title, children, className }: ReportPanelProps) {
     const isEvidence = id === "evidence";
     const isRoutine = id === "routine";
-    const outerSpacing = isRoutine || isEvidence ? "mt-7 md:mt-10" : "mt-7 md:mt-16";
+    const outerSpacing = "mt-14 md:mt-20";
     const contentPadding = isRoutine
-        ? "pt-7 md:pt-8 lg:pt-10"
+        ? "pt-6 md:pt-8 lg:pt-10"
         : isEvidence
-            ? "pt-7 md:pt-10 lg:pt-12"
-            : "pt-7 md:pt-20 lg:pt-24";
+            ? "pt-6 md:pt-10 lg:pt-12"
+            : "pt-6 md:pt-20 lg:pt-24";
 
     return (
         <div
@@ -39,11 +39,10 @@ export function ReportPanel({ id, title, children, className }: ReportPanelProps
             )}>
                 <div
                     aria-hidden="true"
-                    className="absolute left-0 top-0 z-10 -translate-y-1/2 select-none"
+                    className="absolute bottom-full left-0 z-10 translate-y-px select-none"
                 >
-                    <span className="relative inline-flex h-11 items-center rounded-t-[16px] bg-brand-dialog pl-4 pr-5 text-[15px] font-semibold leading-none tracking-[0.02em] text-brand-bronze-dark md:h-14 md:rounded-t-[22px] md:pl-8 md:pr-8 md:text-[22px]">
+                    <span className="inline-flex h-12 items-center justify-center rounded-t-[16px] rounded-b-none bg-brand-dialog px-5 text-[15px] font-semibold leading-none tracking-[0.02em] text-brand-bronze-dark md:h-16 md:rounded-t-[22px] md:rounded-b-none md:px-8 md:text-[22px]">
                         {title}
-                        <span className="absolute left-full top-0 h-full w-3 bg-brand-dialog [clip-path:polygon(0_0,100%_100%,0_100%)] md:w-5" />
                     </span>
                 </div>
                 {children}
