@@ -28,7 +28,7 @@ function StepItem({ step, index, tone }: { step: RoutineStep; index: number; ton
                     "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold tabular-nums",
                     isNight
                         ? "bg-brand-azure/10 text-brand-ink-soft"
-                        : "bg-brand-surface-warm/75 text-brand-bronze-dark",
+                        : "bg-card/80 text-brand-bronze-dark",
                 )}
             >
                 {index + 1}
@@ -129,10 +129,10 @@ export function RoutineTab({
                 </div>
                 {plan ? (
                 <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-                    <section className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
+                    <section className={cn("rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
                         <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-border/45 pb-3">
                             <p className="flex items-center gap-2 text-[15px] font-semibold leading-[1.5] text-brand-primary md:text-[16px]">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-brand-surface-warm/75 text-brand-bronze-dark">
+                                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-card/80 text-brand-bronze-dark">
                                     <Sun className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                                 </span>
                                 晨间
@@ -143,7 +143,7 @@ export function RoutineTab({
                         </div>
                         <StepList steps={plan.morning} tone="morning" />
                     </section>
-                    <section className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
+                    <section className={cn("rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
                         <div className="mb-4 flex items-center justify-between gap-3 border-b border-brand-border/45 pb-3">
                             <p className="flex items-center gap-2 text-[15px] font-semibold leading-[1.5] text-brand-primary md:text-[16px]">
                                 <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-brand-azure/10 text-brand-azure">
@@ -161,7 +161,7 @@ export function RoutineTab({
             ) : (
                 <div className="space-y-3">
                     {fallbackPlans.map((issue, index) => (
-                        <div key={`${issue.title}-${index}`} className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-6", REPORT_CARD_SHADOW_CLASS)}>
+                        <div key={`${issue.title}-${index}`} className={cn("rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 p-4 md:rounded-[24px] md:p-6", REPORT_CARD_SHADOW_CLASS)}>
                             <p className="text-[15px] font-medium leading-[1.6] text-brand-charcoal">{issue.title}</p>
                             <p className="mt-2 text-[13.5px] leading-[1.8] text-brand-charcoal-light">{issue.skincarePlan}</p>
                         </div>
@@ -171,7 +171,7 @@ export function RoutineTab({
             </section>
 
             {(routineNote || formulaItems.length > 0) && (
-                <section className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
+                <section className={cn("rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 p-4 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
                     {routineNote && (
                         <div className="flex items-start gap-2.5">
                             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-bronze-dark" strokeWidth={1.8} aria-hidden="true" />

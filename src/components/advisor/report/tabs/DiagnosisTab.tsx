@@ -125,9 +125,9 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
                             <article
                                 key={`${issue.title}-${issueIndex}`}
                                 className={cn(
-                                    "overflow-hidden rounded-[20px] border border-brand-border/50 bg-card transition-[border-color,background-color] duration-200 motion-reduce:transition-none md:rounded-[24px]",
+                                    "overflow-hidden rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 transition-[border-color,background-color] duration-200 motion-reduce:transition-none md:rounded-[24px]",
                                     REPORT_CARD_SHADOW_CLASS,
-                                    isExpanded && "border-brand-bronze/25 bg-[linear-gradient(155deg,#FFFDF8_0%,#FBF5EC_100%)]",
+                                    isExpanded && "border-brand-bronze/25 bg-[#F5EFE5]",
                                 )}
                             >
                                 <h3 className="min-w-0">
@@ -291,7 +291,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
             )}
 
             {issues.length === 0 && (
-                <div className={cn("flex flex-col items-center rounded-[20px] border border-brand-border/50 bg-card px-4 py-7 text-center md:rounded-[24px]", REPORT_CARD_SHADOW_CLASS)}>
+                <div className={cn("flex flex-col items-center rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 px-4 py-7 text-center md:rounded-[24px]", REPORT_CARD_SHADOW_CLASS)}>
                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-selected text-brand-bronze-dark">
                         <HeartHandshake className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
                     </span>
@@ -303,7 +303,7 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
             {(strengths.length > 0 || fallbackStrength) && (
                 <section
                     aria-labelledby="diagnosis-strengths-title"
-                    className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:p-6", REPORT_CARD_SHADOW_CLASS)}
+                    className={cn("rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 p-4 md:rounded-[24px] md:p-6", REPORT_CARD_SHADOW_CLASS)}
                 >
                     <h3
                         id="diagnosis-strengths-title"

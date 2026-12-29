@@ -149,8 +149,8 @@ export function ProductRecommendationSection({
                 {isLoading ? (
                     <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-8">
                         {[0, 1, 2].map((i) => (
-                        <div key={i} className="flex flex-col rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:bg-brand-surface-warm/65 md:p-5">
-                            <div className="aspect-square w-full animate-pulse rounded-[16px] bg-brand-surface-warm/55 md:rounded-[20px]" />
+                        <div key={i} className="flex flex-col rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 p-4 md:rounded-[24px] md:p-5">
+                            <div className="aspect-square w-full animate-pulse rounded-[16px] bg-card/70 md:rounded-[20px]" />
                                 <div className="mt-4 space-y-2">
                                     <div className="h-5 w-2/3 animate-pulse rounded bg-brand-charcoal/[0.06]" />
                                     <div className="h-3 w-1/2 animate-pulse rounded bg-brand-charcoal/[0.05]" />
@@ -165,7 +165,7 @@ export function ProductRecommendationSection({
                         ))}
                     </div>
                 ) : processedProducts.length === 0 ? (
-                    <div className="rounded-[20px] border border-brand-border/50 bg-card px-5 py-7 text-center text-[13px] leading-[1.85] text-brand-ink-soft md:rounded-[24px]">
+                    <div className="rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 px-5 py-7 text-center text-[13px] leading-[1.85] text-brand-ink-soft md:rounded-[24px]">
                         本次暂未匹配到合适的产品，可先咨询专属顾问。
                     </div>
                 ) : (

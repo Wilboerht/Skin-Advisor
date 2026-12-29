@@ -159,7 +159,7 @@ export function AdvisorServiceSection({
                             )}
                         </div>
                         {embedded ? (
-                            <div className={cn("w-[264px] max-w-full shrink-0 rounded-[24px] border border-brand-border/50 bg-card p-3.5", REPORT_CARD_SHADOW_CLASS)}>
+                            <div className={cn("w-[264px] max-w-full shrink-0 rounded-[24px] border border-brand-border/40 bg-[#F5F0E7]/60 p-3.5", REPORT_CARD_SHADOW_CLASS)}>
                                 <AdvisorQr
                                     variant={hasAccess ? "placeholder" : "locked"}
                                     caption=""

@@ -259,7 +259,7 @@ function ReportProductCard({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05, duration: reduceMotion ? 0 : 0.3 }}
             onClick={openDetail}
-            className={cn("flex h-full min-w-0 cursor-pointer flex-row gap-2.5 rounded-[20px] border border-brand-border/50 bg-card p-2.5 transition-colors active:bg-brand-surface-warm sm:active:bg-transparent md:flex-col md:gap-0 md:rounded-[24px] md:bg-brand-surface-warm/65 md:p-5", REPORT_CARD_SHADOW_CLASS)}
+            className={cn("flex h-full min-w-0 cursor-pointer flex-row gap-2.5 rounded-[20px] border border-brand-border/40 bg-[#F5F0E7]/70 p-2.5 transition-colors active:bg-[#EFE8DD] sm:active:bg-transparent md:flex-col md:gap-0 md:rounded-[24px] md:p-5", REPORT_CARD_SHADOW_CLASS)}
         >
             <button
                 type="button"
@@ -267,7 +267,7 @@ function ReportProductCard({
                     e.stopPropagation();
                     openDetail();
                 }}
-                className="group relative h-[128px] w-[128px] shrink-0 cursor-pointer self-start overflow-hidden rounded-[16px] border border-brand-border/40 bg-brand-surface-warm/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-[359px]:h-[112px] max-[359px]:w-[112px] md:aspect-square md:h-auto md:w-full md:self-auto md:rounded-[20px]"
+                className="group relative h-[128px] w-[128px] shrink-0 cursor-pointer self-start overflow-hidden rounded-[16px] border border-brand-border/40 bg-card/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-[359px]:h-[112px] max-[359px]:w-[112px] md:aspect-square md:h-auto md:w-full md:self-auto md:rounded-[20px]"
                 aria-label={`查看${product.name}详情`}
             >
                 <ProductImage

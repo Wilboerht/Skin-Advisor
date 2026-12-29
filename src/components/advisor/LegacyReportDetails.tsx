@@ -25,7 +25,7 @@ export function LegacyReportDetails({ result }: LegacyReportDetailsProps) {
             </h4>
             <div className="grid gap-3 md:grid-cols-2 md:gap-4">
                 {details.length > 0 && (
-                    <div className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:border-0 md:bg-[#EFEAE2] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
+            <div className={cn("rounded-[20px] border border-brand-border/40 bg-[#F4EFE7] p-4 md:rounded-[24px] md:border-0 md:bg-[#EFEAE2] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
                 <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium leading-[1.5] text-brand-primary">
                             <BookOpen className="h-4 w-4 text-brand-bronze-dark" strokeWidth={1.7} aria-hidden="true" />
                             分析详情
@@ -40,7 +40,7 @@ export function LegacyReportDetails({ result }: LegacyReportDetailsProps) {
                     </div>
                 )}
                 {tips.length > 0 && (
-            <div className={cn("rounded-[20px] border border-brand-border/50 bg-card p-4 md:rounded-[24px] md:border-0 md:bg-[#EFEAE2] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
+                    <div className={cn("rounded-[20px] border border-brand-border/40 bg-[#F4EFE7] p-4 md:rounded-[24px] md:border-0 md:bg-[#EFEAE2] md:p-5", REPORT_CARD_SHADOW_CLASS)}>
                         <p className="mb-2 text-[13px] font-medium leading-[1.5] text-brand-primary">生活建议</p>
                         <ul className="space-y-2">
                             {tips.map((item, index) => (
