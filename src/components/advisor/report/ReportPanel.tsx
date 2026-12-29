@@ -33,7 +33,7 @@ export function ReportPanel({ id, title, children, className }: ReportPanelProps
         >
             <div className={cn(
                 // 与小程序的报告面板一致：统一使用大圆角浅色卡片，所有断点都带左上书签标题
-                "relative rounded-[28px] border border-brand-border/45 bg-brand-dialog px-5 pb-7 md:rounded-[48px] md:px-12 md:pb-14 lg:px-12 lg:pb-16",
+                "relative rounded-tr-[28px] rounded-br-[28px] rounded-bl-[28px] rounded-tl-none border border-brand-border/45 bg-brand-dialog px-5 pb-7 md:rounded-tr-[48px] md:rounded-br-[48px] md:rounded-bl-[48px] md:rounded-tl-none md:px-12 md:pb-14 lg:px-12 lg:pb-16",
                 REPORT_CARD_SHADOW_CLASS,
                 contentPadding,
             )}>
@@ -41,10 +41,7 @@ export function ReportPanel({ id, title, children, className }: ReportPanelProps
                     aria-hidden="true"
                     className="absolute bottom-full left-0 z-10 translate-y-px select-none"
                 >
-                    <span className={cn(
-                        "inline-flex h-12 items-center justify-center rounded-t-[16px] rounded-b-none border border-b-0 border-brand-border/45 bg-brand-dialog px-5 text-[15px] font-semibold leading-none tracking-[0.02em] text-brand-bronze-dark md:h-16 md:rounded-t-[22px] md:rounded-b-none md:px-8 md:text-[22px]",
-                        REPORT_CARD_SHADOW_CLASS,
-                    )}>
+                    <span className="inline-flex h-12 items-center justify-center rounded-t-[16px] rounded-b-none border border-b-0 border-brand-border/45 bg-brand-dialog px-5 text-[15px] font-semibold leading-none tracking-[0.02em] text-brand-bronze-dark shadow-[0_-1px_2px_rgba(23,62,85,0.04),0_-10px_24px_-22px_rgba(23,62,85,0.2)] md:h-16 md:rounded-t-[22px] md:rounded-b-none md:px-8 md:text-[22px]">
                         {title}
                     </span>
                 </div>
