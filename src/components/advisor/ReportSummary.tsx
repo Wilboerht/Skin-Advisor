@@ -225,7 +225,7 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
                     </div>
                 </div>
 
-                <div className={cn("order-1 flex flex-col rounded-[20px] border border-brand-bronze/20 bg-[linear-gradient(160deg,#FFFDF9_0%,#FAF3E8_100%)] p-4 md:order-2 md:min-h-[260px] md:rounded-[24px] md:p-8", REPORT_CARD_SHADOW_CLASS)}>
+                <div className={cn("order-1 flex flex-col rounded-[20px] border border-brand-bronze/20 bg-[#FBF4E8] p-4 md:order-2 md:min-h-[260px] md:rounded-[24px] md:p-8", REPORT_CARD_SHADOW_CLASS)}>
                     <p className="flex items-center gap-2 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:gap-2.5 md:text-[18px]">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-brand-bronze/10 text-brand-bronze-dark md:h-8 md:w-8 md:rounded-[10px]">
                             <Target className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
