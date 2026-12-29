@@ -49,7 +49,7 @@ export function ResultPageTabs({ pageIndex, onSwitchPage }: { pageIndex: 0 | 1; 
 
 export function ResultFooter() {
     return (
-        <div className="flex flex-col items-center gap-1.5 text-center">
+        <div className="flex flex-col items-center gap-1.5 pr-12 text-center md:pr-0">
             <p className="flex w-full items-start justify-start gap-1.5 text-left text-xs font-normal leading-[1.6] tracking-[0.02em] text-muted-foreground">
                 <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
                 <span>AI 图像分析结果仅供参考，不构成医疗诊断、治疗建议或处方</span>

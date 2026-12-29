@@ -41,7 +41,7 @@ export function ConclusionSafety({ notes }: ConclusionSafetyProps) {
     ].filter(Boolean).join(" · ");
 
     return (
-        <section aria-label="安全摘要" className="mx-auto mt-6 w-full max-w-[1200px] px-4 sm:px-6 md:mt-16 md:px-10">
+        <section aria-label="安全摘要" className="mx-auto mt-4 w-full max-w-[1200px] px-4 sm:px-6 md:mt-16 md:px-10">
             <div className={cn("overflow-hidden rounded-[20px] border border-brand-success/15 bg-[linear-gradient(155deg,#FFFDF8_0%,#F6F5EC_100%)] md:rounded-[24px]", REPORT_CARD_SHADOW_CLASS)}>
                 <button
                     type="button"

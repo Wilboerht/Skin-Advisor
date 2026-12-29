@@ -8,7 +8,6 @@ import { useAdvisorAnalytics } from "@/hooks/useAdvisorAnalytics";
 import { FeedbackReasonDialog } from "./FeedbackReasonDialog";
 import { Spinner } from "@/components/ui/Spinner";
 import { cn } from "@/lib/utils";
-import { REPORT_CARD_SHADOW_CLASS } from "./report/ReportPanel";
 
 interface ReportFeedbackProps {
     sessionId?: string;
@@ -19,9 +18,9 @@ interface ReportFeedbackProps {
 type Verdict = "accurate" | "inaccurate" | "unsure";
 
 const COMPACT_OPTIONS = [
-    { value: "accurate", label: "准确", Icon: Check, iconClass: "text-brand-success/80" },
-    { value: "inaccurate", label: "不准确", Icon: X, iconClass: "text-brand-danger/75" },
-    { value: "unsure", label: "不确定", Icon: CircleHelp, iconClass: "text-brand-ink-soft" },
+    { value: "accurate", label: "准确" },
+    { value: "inaccurate", label: "不准确" },
+    { value: "unsure", label: "不确定" },
 ] as const;
 
 function readStoredVerdict(sessionId: string): Verdict | null {
@@ -97,33 +96,25 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                 <div
                     role="group"
                     aria-label="报告准确性反馈"
-                    className={cn(
-                        "w-full rounded-[20px] border border-brand-border/50 bg-card p-3.5 md:flex md:items-center md:justify-between md:gap-6 md:rounded-[24px] md:px-5 md:py-4",
-                        REPORT_CARD_SHADOW_CLASS,
-                    )}
+                    className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2.5 rounded-[20px] border border-brand-border/40 bg-card/70 px-3.5 py-2.5"
                 >
-                    <div className="flex min-w-0 items-start gap-2.5 md:items-center">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-brand-surface-warm/75 text-brand-bronze-dark">
-                            <MessageCircleHeart className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-                        </span>
+                    <div className="flex min-w-0 items-center gap-2">
+                        <MessageCircleHeart className="h-4 w-4 shrink-0 text-brand-bronze-dark/75" strokeWidth={1.7} aria-hidden="true" />
                         <div className="min-w-0">
-                            <p className="text-[13.5px] font-medium leading-[1.5] text-brand-charcoal">这份报告准确吗？</p>
+                            <p className="text-[13px] font-medium leading-[1.5] text-brand-charcoal">这份报告准确吗？</p>
                             {submitted ? (
-                                <p role="status" className="mt-0.5 inline-flex items-center gap-1 text-[11.5px] leading-[1.6] text-brand-success">
+                                <p role="status" className="mt-0.5 inline-flex items-center gap-1 text-[11px] leading-[1.5] text-brand-success">
                                     <Check className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                                     已收到反馈，感谢
                                 </p>
                             ) : (
-                                <p className="mt-0.5 text-[11.5px] leading-[1.6] text-brand-ink-soft md:whitespace-nowrap">
-                                    你的反馈会帮助我们改进分析
-                                </p>
+                                <p className="mt-0.5 text-[11px] leading-[1.5] text-brand-ink-soft">帮助我们改进分析</p>
                             )}
                         </div>
                     </div>
-                    <div className="mt-3 grid w-full grid-cols-3 gap-1 rounded-full bg-brand-selected/45 p-1 md:mt-0 md:w-[300px] md:shrink-0">
+                    <div className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full bg-brand-selected/50 p-1">
                         {COMPACT_OPTIONS.map((option) => {
                             const selected = submitted === option.value;
-                            const Icon = option.Icon;
                             const isPending = pending === option.value;
                             return (
                                 <button
@@ -133,17 +124,13 @@ export function ReportFeedback({ sessionId, compact = false }: ReportFeedbackPro
                                     onClick={() => submit(option.value)}
                                     aria-pressed={selected}
                                     className={cn(
-                                        "inline-flex h-11 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-[12.5px] leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:cursor-wait disabled:opacity-60 md:h-10",
+                                        "inline-flex h-10 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[12px] leading-none tracking-[0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-charcoal/25 disabled:cursor-wait disabled:opacity-60",
                                         selected
                                             ? "bg-card font-medium text-brand-charcoal"
                                             : "font-normal text-brand-ink-soft hover:bg-card/60 hover:text-brand-charcoal",
                                     )}
                                 >
-                                    {isPending ? (
-                                        <Spinner size="xs" />
-                                    ) : (
-                                        <Icon className={cn("h-3.5 w-3.5 shrink-0", option.iconClass)} strokeWidth={2} aria-hidden="true" />
-                                    )}
+                                    {isPending && <Spinner size="xs" />}
                                     {isPending ? "提交中" : option.label}
                                 </button>
                             );
