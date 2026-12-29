@@ -225,9 +225,9 @@ export function ReportSummary({ result, sessionId, onProductClick, onViewAllProd
                     </div>
                 </div>
 
-                <div className={cn("order-1 flex flex-col rounded-[20px] border border-brand-warning/30 bg-[linear-gradient(155deg,#FFFDF8_0%,#FBF1E2_100%)] p-4 md:order-2 md:min-h-[260px] md:rounded-[24px] md:border-brand-warning/25 md:bg-brand-surface-warm/65 md:p-8", REPORT_CARD_SHADOW_CLASS)}>
-                    <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-primary md:gap-2.5 md:text-[18px]">
-                        <span className="flex h-4 w-4 shrink-0 items-center justify-center text-brand-warning md:h-8 md:w-8 md:rounded-[10px] md:bg-brand-surface-warm/75">
+                <div className={cn("order-1 flex flex-col rounded-[20px] border border-brand-bronze/35 bg-[linear-gradient(160deg,#FBF3E6_0%,#F4E6D2_100%)] p-4 md:order-2 md:min-h-[260px] md:rounded-[24px] md:p-8", REPORT_CARD_SHADOW_CLASS)}>
+                    <p className="flex items-center gap-2 text-[15px] font-semibold leading-[1.45] tracking-[0.01em] text-brand-bronze-dark md:gap-2.5 md:text-[18px]">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-brand-bronze text-white md:h-8 md:w-8 md:rounded-[10px]">
                             <Target className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         </span>
                         最需关注
