@@ -23,7 +23,7 @@ export interface SessionPhaseInput {
     retryInProgress?: boolean;
     retryStale?: boolean;
     now?: number;
-    /** 扫脸/文本僵尸阈值，默认 5 分钟 */
+    /** 扫脸占位僵尸阈值，默认 110s（略大于单次路由最大耗时） */
     staleMs?: number;
 }
 
@@ -35,7 +35,7 @@ function toMs(value: Date | string | null | undefined): number | null {
 
 export function deriveSessionPhase(input: SessionPhaseInput): SessionPhase {
     const now = input.now ?? Date.now();
-    const staleMs = input.staleMs ?? 5 * 60 * 1000;
+    const staleMs = input.staleMs ?? 110 * 1000;
 
     if (input.hasReport && (!input.retryInProgress || input.retryStale)) {
         return "completed";

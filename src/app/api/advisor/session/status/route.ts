@@ -10,6 +10,8 @@ import { logger } from "@/lib/logger";
 import { SessionIdSchema } from "@/lib/schemas";
 
 export const maxDuration = 10;
+/** 占位僵尸阈值：略大于单次 face/analyze 路由最大耗时（自超时 82s/80s + 清理） */
+const SESSION_STALE_MS = 110 * 1000;
 
 export async function GET(request: NextRequest) {
     try {
@@ -71,23 +73,32 @@ export async function GET(request: NextRequest) {
         // completedAt 是展示/排序字段；拆步后它可能短暂为空，但报告已经可读。
         const rawResult = session.analysisResult as Record<string, unknown> | null;
         const hasReport = isCompletedAnalysisResult(rawResult);
+        const nowMs = Date.now();
+        const analysisStartedMs = session.analysisStartedAt
+            ? new Date(session.analysisStartedAt).getTime()
+            : NaN;
+        // 进程被杀/请求异常中断后 analysisStartedAt 可能长期残留：超过 110s 视为僵尸，
+        // 不再返回 text_analyzing，避免客户端重试一直拿到 202 并空等。
+        const analysisStale = Number.isFinite(analysisStartedMs)
+            && nowMs - analysisStartedMs > SESSION_STALE_MS;
         // 免费重试进行中：completedAt 保留旧报告，analysisStartedAt 被更新为本次重试开始时间。
         // 此时必须返回 text_analyzing，否则轮询会立刻拿到旧报告，前端误以为重试已完成。
         const retryInProgress = !!session.completedAt
             && !!session.analysisStartedAt
             && new Date(session.analysisStartedAt).getTime() > new Date(session.completedAt).getTime();
-        // 重试超过 5 分钟视为僵尸：回落到旧报告，避免前端无限轮询
-        const retryStale = retryInProgress
-            && Date.now() - new Date(session.analysisStartedAt!).getTime() > 5 * 60 * 1000;
+        // 重试超时同样视为僵尸：回落到旧报告，避免前端无限轮询
+        const retryStale = retryInProgress && analysisStale;
 
         const phase = deriveSessionPhase({
             faceScanStartedAt: session.faceScanStartedAt,
             faceScanCompletedAt: session.faceScanCompletedAt,
-            analysisStartedAt: session.analysisStartedAt,
+            analysisStartedAt: analysisStale && !session.completedAt ? null : session.analysisStartedAt,
             completedAt: session.completedAt,
             hasReport,
             retryInProgress,
             retryStale,
+            now: nowMs,
+            staleMs: SESSION_STALE_MS,
         });
         const status = phaseToStatus(phase);
 

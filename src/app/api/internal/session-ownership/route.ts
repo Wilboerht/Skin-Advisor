@@ -38,10 +38,11 @@ export async function GET(request: NextRequest) {
     const subjectKey = userIdParam || phone;
 
     // 限流分两层：
-    // 1. IP 级严格桶（30/min），防密钥泄漏后被批量扫描 sessionId/手机号；
-    // 2. 手机号级桶（30/min），防止针对单一手机号暴力枚举 sessionId。
+    // 1. IP 级桶（600/min）：主站 BFF 经 127.0.0.1 调用时无转发头，所有用户共享 "unknown" 桶，
+    //    不能用 30/min 的严格值，否则高并发时会把全站报告归属校验打满并静默丢弃报告上下文；
+    // 2. 手机号/用户级桶（30/min），防止针对单一账号暴力枚举 sessionId。
     const ip = getClientIP(request);
-    const ipLimitResult = await rateLimit(`internal-session-ownership-ip-${ip}`, "default", { maxRequests: 30, windowMs: 60 * 1000 });
+    const ipLimitResult = await rateLimit(`internal-session-ownership-ip-${ip}`, "default", { maxRequests: 600, windowMs: 60 * 1000 });
     if (!ipLimitResult.success) {
         logger.warn("internal session-ownership ip rate limited", { ip });
         return NextResponse.json({ error: "Too many requests" }, { status: 429 });

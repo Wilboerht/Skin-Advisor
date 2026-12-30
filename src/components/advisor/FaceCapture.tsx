@@ -344,12 +344,23 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
     lastFaceDetectedRef.current = Date.now();
   }, []);
 
+  /** 解除当前轨道的 mute/unmute/ended 监听，避免切换摄像头后旧轨道误杀新流 */
+  const detachTrackListeners = useCallback(() => {
+    const listeners = trackMuteListenersRef.current;
+    if (!listeners) return;
+    try { listeners.track.removeEventListener("mute", listeners.onMute); } catch { /* ignore */ }
+    try { listeners.track.removeEventListener("unmute", listeners.onUnmute); } catch { /* ignore */ }
+    try { listeners.track.removeEventListener("ended", listeners.onEnded); } catch { /* ignore */ }
+    trackMuteListenersRef.current = null;
+  }, []);
+
   /** 彻底停止摄像头与检测循环（错误态/断开时避免后台继续抓拍与相机常亮） */
   const stopCameraStream = useCallback(() => {
     if (faceDetectionRef.current) {
       window.clearTimeout(faceDetectionRef.current);
       faceDetectionRef.current = null;
     }
+    detachTrackListeners();
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -358,7 +369,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
       videoRef.current.srcObject = null;
     }
     setStream(null);
-  }, []);
+  }, [detachTrackListeners]);
 
   /**
    * 初始化摄像头
@@ -391,7 +402,8 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
     }
 
     try {
-      // 先停止现有流
+      // 先解除旧监听并停止现有流
+      detachTrackListeners();
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
@@ -400,58 +412,88 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         videoRef.current.srcObject = null;
       }
 
-      let mediaStream: MediaStream;
-
-      // 构建基础约束 + 可选 facingMode
-      const baseConstraints = (withFacingMode: boolean, mode?: "user" | "environment") => ({
-        video: withFacingMode
-          ? { facingMode: mode || facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, min: 15 } }
-          : { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, min: 15 } },
+      // 构建基础约束：优先 exact 保证前后摄像头真的切过去，失败再降级到 ideal
+      const withFacing = (mode: "user" | "environment", width: number, height: number, exact = false) => ({
+        video: {
+          facingMode: exact ? { exact: mode } : { ideal: mode },
+          width: { ideal: width },
+          height: { ideal: height },
+          frameRate: { ideal: 30, min: 15 },
+        },
+      });
+      const withoutFacing = (width: number, height: number) => ({
+        video: {
+          width: { ideal: width },
+          height: { ideal: height },
+          frameRate: { ideal: 30, min: 15 },
+        },
       });
 
       const oppositeFacingMode = facingMode === "user" ? "environment" : "user";
 
-      // 尝试多组分辨率，从优到劣；优先带 facingMode，失败时移除 facingMode 或尝试反向摄像头，再降级到任意摄像头
-      const constraintsList = [
-        baseConstraints(true, facingMode),
-        { video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, min: 15 } } },
-        { video: { facingMode, width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30, min: 15 } } },
-        baseConstraints(true, oppositeFacingMode),
-        { video: { facingMode: oppositeFacingMode, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, min: 15 } } },
-        { video: { facingMode: oppositeFacingMode, width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30, min: 15 } } },
-        { video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, min: 15 } } },
-        { video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, min: 15 } } },
-        { video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30, min: 15 } } },
+      // 尝试多组分辨率，从优到劣；优先 exact facingMode，失败时降级到 ideal / 反向摄像头 / 任意摄像头
+      const constraintsList: MediaStreamConstraints[] = [
+        withFacing(facingMode, 1280, 720, true),
+        withFacing(facingMode, 640, 480, true),
+        withFacing(facingMode, 320, 240, true),
+        withFacing(facingMode, 1280, 720),
+        withFacing(facingMode, 640, 480),
+        withFacing(facingMode, 320, 240),
+        withFacing(oppositeFacingMode, 1280, 720, true),
+        withFacing(oppositeFacingMode, 640, 480, true),
+        withFacing(oppositeFacingMode, 320, 240, true),
+        withFacing(oppositeFacingMode, 640, 480),
+        withFacing(oppositeFacingMode, 320, 240),
+        withoutFacing(1280, 720),
+        withoutFacing(640, 480),
+        withoutFacing(320, 240),
         { video: true },
       ];
 
+      const isTransientCameraError = (name: string) =>
+        name === "NotReadableError" || name === "TrackStartError" || name === "AbortError";
+
+      let mediaStream: MediaStream | null = null;
       let lastError: Error | null = null;
-      for (const constraints of constraintsList) {
-        try {
-          mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-          lastError = null;
-          if (DEBUG) {
-            console.log("Camera constraints matched:", JSON.stringify(constraints));
+      for (let attempt = 0; attempt < 3 && !mediaStream; attempt++) {
+        for (const constraints of constraintsList) {
+          try {
+            mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+            lastError = null;
+            if (DEBUG) {
+              console.log("Camera constraints matched:", JSON.stringify(constraints));
+            }
+            break;
+          } catch (e) {
+            lastError = e as Error;
+            const errorName = (e as Error)?.name ?? "";
+            if (errorName === "OverconstrainedError") {
+              // 继续尝试更低要求
+              continue;
+            }
+            if (isTransientCameraError(errorName) && attempt < 2) {
+              // 前后摄像头切换瞬间旧硬件可能尚未释放，短暂等待后重试整个约束列表
+              await new Promise((resolve) => setTimeout(resolve, 250));
+              break;
+            }
+            throw e;
           }
-          break;
-        } catch (e) {
-          lastError = e as Error;
-          if ((e as Error)?.name !== 'OverconstrainedError') throw e;
-          // 继续尝试更低要求
         }
+        if (lastError && lastError.name === "OverconstrainedError") break;
       }
 
-      if (lastError) throw lastError;
+      if (!mediaStream) throw lastError ?? new Error("无法访问摄像头");
 
       // 竞态保护：如果 facingMode 已变化或组件已卸载，立即释放本次流
       if (!isMountedRef.current || callId !== initCallIdRef.current) {
-        mediaStream!.getTracks().forEach(t => t.stop());
+        mediaStream.getTracks().forEach(t => t.stop());
         return;
       }
 
-      const videoTrack = mediaStream!.getVideoTracks()[0];
+      const acquiredStream = mediaStream;
+      const videoTrack = acquiredStream.getVideoTracks()[0];
       if (DEBUG) {
-        console.log("Camera stream obtained:", mediaStream!.id, videoTrack?.label, "muted:", videoTrack?.muted);
+        console.log("Camera stream obtained:", acquiredStream.id, videoTrack?.label, "muted:", videoTrack?.muted);
       }
 
       // 安全地关闭非标准美颜/增强约束，避免部分设备黑屏；仅当设备明确支持时才应用
@@ -490,6 +532,8 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         };
         const onEnded = () => {
           if (!isMountedRef.current) return;
+          // 只处理当前正在使用的流：切换摄像头时旧轨道结束不能把新流停掉
+          if (streamRef.current !== acquiredStream) return;
           stopCameraStream();
           setError("摄像头已断开，请检查设备连接后重试");
           setIsLoading(false);
@@ -500,8 +544,8 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         trackMuteListenersRef.current = { track: videoTrack, onMute, onUnmute, onEnded };
       }
 
-      streamRef.current = mediaStream!;
-      setStream(mediaStream!);
+      streamRef.current = acquiredStream;
+      setStream(acquiredStream);
       // 设备 fallback 可能实际启用了反向/任意摄像头：以 track settings 为准，
       // 否则镜像预览与左右转头判定会与实际画面相反。
       const actualFacing = videoTrack?.getSettings?.().facingMode;
@@ -551,7 +595,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
       setIsLoading(false);
       setIsSwitchingCamera(false);
     }
-  }, [facingMode, isSwitchingCamera, stopCameraStream]);
+  }, [facingMode, isSwitchingCamera, stopCameraStream, detachTrackListeners]);
 
   // 始终指向最新的 initCamera，避免将 initCamera 放入 effect 依赖导致循环触发
   const initCameraRef = useRef(initCamera);
@@ -1726,26 +1770,95 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
 
   // 视频流绑定到 video 元素；授权成功后重新枚举设备以获取带标签的摄像头列表
   useEffect(() => {
-    if (stream && videoRef.current) {
-      videoRef.current.srcObject = stream;
-      videoRef.current.play().catch(e => {
+    const video = videoRef.current;
+    if (!stream || !video) return;
+
+    video.srcObject = stream;
+    let cancelled = false;
+    let retryTimer: number | null = null;
+    let retryCount = 0;
+    let deniedShown = false;
+
+    const clearRetry = () => {
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+    };
+
+    const tryPlay = () => {
+      if (cancelled) return;
+      if (!video.paused && video.readyState >= 2) return;
+      let playResult: Promise<void> | undefined;
+      try {
+        playResult = video.play();
+      } catch {
+        return;
+      }
+      if (!playResult || typeof playResult.catch !== "function") return;
+      playResult.catch((e) => {
+        if (cancelled) return;
+        const name = (e as Error)?.name;
         if (DEBUG) {
           console.warn("Video play error (handled):", e);
         }
+        // 切换摄像头/替换 srcObject 后 iOS 常见 AbortError：等 canplay 或稍后重试 play
+        if ((name === "AbortError" || name === "NotReadableError") && retryCount < 5) {
+          retryCount += 1;
+          clearRetry();
+          retryTimer = window.setTimeout(tryPlay, 200);
+          return;
+        }
         // iOS 低电量模式/自动播放策略可能拒绝 play()：给出可见提示，避免黑屏无反馈
-        if (isMountedRef.current && (e as Error)?.name === "NotAllowedError") {
-          setError("浏览器阻止了摄像头预览，请点击页面后重试或切换摄像头");
-          setIsLoading(false);
+        if (name === "NotAllowedError" && !deniedShown) {
+          deniedShown = true;
+          if (isMountedRef.current) {
+            setError("浏览器阻止了摄像头预览，请点击页面后重试或切换摄像头");
+            setIsLoading(false);
+          }
         }
       });
-      // 重新枚举设备，通常在授权后标签可用
-      navigator.mediaDevices.enumerateDevices().then(devices => {
-        const videoInputs = devices.filter(d => d.kind === 'videoinput');
-        setHasMultipleCameras(videoInputs.length > 1);
-      }).catch(() => {
-        // 保持移动端默认显示
-      });
-    }
+    };
+
+    const handleReady = () => {
+      retryCount = 0;
+      tryPlay();
+    };
+    const handlePlaying = () => {
+      retryCount = 0;
+      clearRetry();
+    };
+
+    video.addEventListener("loadedmetadata", handleReady);
+    video.addEventListener("canplay", handleReady);
+    video.addEventListener("playing", handlePlaying);
+
+    tryPlay();
+
+    // 兜底巡检：iOS 切换摄像头后偶发 play() 静默未生效，自动重试避免卡在无画面/“正在检测光线”
+    const watchdog = window.setInterval(() => {
+      if (cancelled) return;
+      if (video.readyState >= 2 && !video.paused) return;
+      if (retryCount >= 5) return;
+      tryPlay();
+    }, 800);
+
+    // 重新枚举设备，通常在授权后标签可用
+    void navigator.mediaDevices.enumerateDevices().then(devices => {
+      const videoInputs = devices.filter(d => d.kind === 'videoinput');
+      setHasMultipleCameras(videoInputs.length > 1);
+    }).catch(() => {
+      // 保持移动端默认显示
+    });
+
+    return () => {
+      cancelled = true;
+      clearRetry();
+      window.clearInterval(watchdog);
+      video.removeEventListener("loadedmetadata", handleReady);
+      video.removeEventListener("canplay", handleReady);
+      video.removeEventListener("playing", handlePlaying);
+    };
   }, [stream]);
 
   // 初始化摄像头：仅在 facingMode 变化时重新初始化（通过 ref 调用避免 initCamera 引用变化导致重复触发）

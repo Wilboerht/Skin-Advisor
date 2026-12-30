@@ -31,7 +31,7 @@ import { readJsonWithLimit } from "@/lib/http-body";
 
 import { visionQueue } from "@/lib/ai-queue";
 
-export const maxDuration = 100; // 保留 10s 缓冲给 90s serverTimeout，防止平台先杀掉
+export const maxDuration = 95; // 服务端 82s 自超时 + 清理余量，整体低于 Cloudflare 100s 上限
 
 /**
  * 只允许服务端签发的 guest/ 上传对象，且远程 URL 必须来自配置的 OSS 域名。
@@ -126,13 +126,14 @@ async function setCachedResult(key: string, sessionId: string, result: Record<st
 
 export async function POST(request: NextRequest) {
     // 创建 AbortController 用于服务端超时和客户端断开取消 AI 请求
-    // 视觉内部超时 70s + 队列 15s = 85s，路由 90s 留 5s 清理；Cloudflare 100s 上限内
+    // 视觉内部超时 65s + 队列 10s = 75s，路由 82s 留出清理与响应余量，
+    // 须明显早于客户端 97s 超时与 Cloudflare 100s 上限，避免客户端先断开导致服务端误判取消。
     const abortController = new AbortController();
     let serverTimedOut = false;
     const serverTimeout = setTimeout(() => {
         serverTimedOut = true;
         abortController.abort();
-    }, 90 * 1000);
+    }, 82 * 1000);
 
     const onClientAbort = () => {
         clearTimeout(serverTimeout);
@@ -257,10 +258,11 @@ export async function POST(request: NextRequest) {
         const ipHash = hashIP(ip);
 
         // 清理僵尸会话：库中 ip 存的是 hashIP 哈希值，必须用哈希后查询才能命中。
-        // 阈值 5 分钟 > 最坏耗时（队列等待 60s + maxDuration 100s），避免误杀在途分析
-        const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+        // 阈值 110s 略大于单次路由最大耗时（82s 自超时 + 清理），进程被平台杀掉后
+        // 用户重试可在约 2 分钟内自动恢复，而不是被 5 分钟旧阈值长期卡在 analyzing。
+        const staleClaimBefore = new Date(Date.now() - 110 * 1000);
         await prisma.advisorSession.updateMany({
-            where: { ip: ipHash, analysisStartedAt: { lt: fiveMinutesAgo }, completedAt: null },
+            where: { ip: ipHash, analysisStartedAt: { lt: staleClaimBefore }, completedAt: null },
             data: { analysisStartedAt: null },
         });
 
@@ -275,6 +277,13 @@ export async function POST(request: NextRequest) {
                 ip: ipHash,
                 faceScanUsed: false,
             },
+        });
+
+        // 该会话若残留过期的文本分析占位（例如上一步被进程中断），先清理，
+        // 否则后续 claim 条件 analysisStartedAt: null 永远不满足，重试会一直收到 202。
+        await prisma.advisorSession.updateMany({
+            where: { sessionId: faceSessionId, analysisStartedAt: { lt: staleClaimBefore } },
+            data: { analysisStartedAt: null },
         });
 
         const existingSession = await prisma.advisorSession.findUnique({
@@ -309,7 +318,7 @@ export async function POST(request: NextRequest) {
             return apiError("ANALYSIS_COMPLETED", "该会话已完成分析，请开始新的测试", 409);
         }
         // 文本分析已在进行：不要同时启动视觉，避免报告用的 face 结果与文本结果错位
-        if (existingSession.analysisStartedAt && existingSession.analysisStartedAt > fiveMinutesAgo) {
+        if (existingSession.analysisStartedAt && existingSession.analysisStartedAt > staleClaimBefore) {
             return NextResponse.json(
                 { status: "analyzing", phase: "face_analyzing", sessionId: faceSessionId, message: "分析正在进行中，请稍候" },
                 { status: 202, headers: rateLimitHeaders }
@@ -327,7 +336,7 @@ export async function POST(request: NextRequest) {
                 AND: [
                     // 未归属游客会话只能由同一 IP 哈希认领，避免知道 sessionId 即可抢占
                     { OR: [{ userId: authUser.id }, { userId: null, ip: ipHash }] },
-                    { OR: [{ faceScanStartedAt: null }, { faceScanStartedAt: { lt: fiveMinutesAgo } }] },
+                    { OR: [{ faceScanStartedAt: null }, { faceScanStartedAt: { lt: staleClaimBefore } }] },
                 ],
             },
             data: {
@@ -709,10 +718,17 @@ export async function POST(request: NextRequest) {
                 ) as Record<string, unknown>;
             } catch (e: unknown) {
                 const err = e as Error;
-                if (err.message?.includes("cancelled") || err.name === 'AbortError') {
-                    // 服务端 90s 预算耗尽可重试/退款；只有客户端主动断开才按 499 处理
+                if (
+                    err.message?.includes("cancelled") ||
+                    err.message?.includes("Queue acquire aborted") ||
+                    err.name === 'AbortError'
+                ) {
+                    // 服务端 82s 预算耗尽可重试/退款；客户端在排队阶段断开时 AI 尚未调用，需回滚预占
                     if (serverTimedOut) {
                         throw new Error("[Timeout] Face analysis aborted by server timeout");
+                    }
+                    if (err.message?.includes("Queue acquire aborted")) {
+                        throw new Error("Face analysis cancelled during queue wait");
                     }
                     throw new Error("Face analysis cancelled (client disconnect)");
                 }
@@ -867,14 +883,24 @@ export async function POST(request: NextRequest) {
                 return response;
             }
 
+            // 排队阶段被客户端取消：AI 尚未调用，零消耗，回滚预占
+            if (err.message?.includes("during queue wait")) {
+                if (reserved) await rollbackUsage(request, faceSessionId, reservationUserId, reservationLeaseToken);
+                return apiError(ErrorCode.INTERNAL_ERROR, "分析请求已取消", 499);
+            }
+
             // 客户端取消（AI 调用进行中）：Provider 可能已处理并计费，不回滚
             const isClientCancel = err.message?.includes("cancelled") || err.message?.includes("client timeout");
             if (isClientCancel) {
                 return apiError(ErrorCode.INTERNAL_ERROR, "分析请求已取消", 499);
             }
 
-            // 队列超时特有错误（AI 未被调用，零消耗）
-            if (err.message?.includes("Queue timeout") || err.message?.includes("Server busy")) {
+            // 队列超时特有错误（AI 未被调用，零消耗）；ai-queue 实际报错文案为 "Queue acquire timed out after Xms"
+            if (
+                err.message?.includes("Queue timeout") ||
+                err.message?.includes("Queue acquire timed out") ||
+                err.message?.includes("Server busy")
+            ) {
                 if (reserved) await rollbackUsage(request, faceSessionId, reservationUserId, reservationLeaseToken);
                 const response = apiError("SERVER_BUSY", "服务器繁忙，请稍后再试", 503);
                 response.headers.set("Retry-After", "30");

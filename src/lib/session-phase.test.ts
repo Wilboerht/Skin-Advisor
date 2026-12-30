@@ -30,6 +30,17 @@ describe("deriveSessionPhase", () => {
             faceScanStartedAt: new Date(now - 6 * 60 * 1000),
             now,
         })).toBe("pending");
+        // 僵尸阈值收紧到 110s：90s 仍在合理窗口内，111s 才判定失效
+        expect(deriveSessionPhase({
+            hasReport: false,
+            faceScanStartedAt: new Date(now - 90 * 1000),
+            now,
+        })).toBe("face_analyzing");
+        expect(deriveSessionPhase({
+            hasReport: false,
+            faceScanStartedAt: new Date(now - 111 * 1000),
+            now,
+        })).toBe("pending");
     });
 
     it("文本进行中 → text_analyzing", () => {

@@ -180,7 +180,15 @@ export async function POST(request: NextRequest) {
   }
   const chatImage = imageCheck && imageCheck.ok ? imageCheck : null;
 
-  const bodyHash = createHash("sha256").update(rawBody).digest("hex").slice(0, 32);
+  // 幂等缓存 key 排除每次请求都会变化的 serverTime/weekday，否则主站重试永远无法命中缓存
+  const hashableBody =
+    parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)
+      ? { ...(parsedBody as Record<string, unknown>), serverTime: null, weekday: null }
+      : parsedBody;
+  const bodyHash = createHash("sha256")
+    .update(JSON.stringify(hashableBody))
+    .digest("hex")
+    .slice(0, 32);
   const cached = await getAdvisorChatResponseDistributed(userId, requestId, bodyHash);
   if (cached) {
     return NextResponse.json(cached);

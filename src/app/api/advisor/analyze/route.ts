@@ -116,8 +116,14 @@ async function resolvePrivacyConsentFields(
     return {};
 }
 
-// 服务端最长执行时间：匹配 90s 客户端/服务端超时上限
+// 服务端最长执行时间：需明显低于客户端 99s 超时与 Cloudflare 100s 上限
 export const maxDuration = 90;
+/** 路由自超时（含清理与响应余量，须早于客户端 99s / Cloudflare 100s） */
+const ANALYSIS_ROUTE_TIMEOUT_MS = 80_000;
+/** 给文本 AI 留出的收尾余量（构造兜底、落库与响应） */
+const TEXT_BUDGET_MARGIN_MS = 5_000;
+/** 分析占位僵尸阈值：略大于单次路由最大耗时，进程被杀后重试可在约 2 分钟内自愈 */
+const STALE_CLAIM_MS = 110_000;
 
 /** 清理推荐理由中的英文词汇，确保对用户友好 */
 function sanitizeReason(reason: string): string {
@@ -332,13 +338,13 @@ export async function POST(request: NextRequest) {
         safetyMs: 0,
         persistMs: 0,
     };
-    // 区分“服务端 85s 超时”与“客户端主动断开”：前者可重试/退款，后者不能
+    // 区分“服务端 80s 超时”与“客户端主动断开”：前者可重试/退款，后者不能
     let serverTimedOut = false;
-    // 比 maxDuration(90s) 少 5s：保证平台杀进程前有机会走 catch/finally 清理
+    // 比 maxDuration(90s) 少 10s，也早于客户端 99s / Cloudflare 100s：保证清理与响应能完整返回
     const serverTimeout = setTimeout(() => {
         serverTimedOut = true;
         abortController.abort();
-    }, 85 * 1000);
+    }, ANALYSIS_ROUTE_TIMEOUT_MS);
 
     const onClientAbort = () => {
         clearTimeout(serverTimeout);
@@ -485,7 +491,7 @@ export async function POST(request: NextRequest) {
             const hasFace = !!priorSession?.faceScanCompletedAt || !!persistedFace;
             if (!hasFace) {
                 const faceInProgress = !!priorSession?.faceScanStartedAt
-                    && Date.now() - new Date(priorSession.faceScanStartedAt).getTime() <= 5 * 60 * 1000;
+                    && Date.now() - new Date(priorSession.faceScanStartedAt).getTime() <= STALE_CLAIM_MS;
                 if (faceInProgress) {
                     return NextResponse.json(
                         { status: "analyzing", phase: "face_analyzing", sessionId, message: "面部分析进行中，请稍候" },
@@ -522,12 +528,12 @@ export async function POST(request: NextRequest) {
         }
 
         if (!isFreeRetryAllowed) {
-            // 清理僵尸会话：超过阈值仍未完成的 analysis（服务器崩溃、网络中断等）
-            // 不清除则这些会话的 analysisStartedAt 会持续占用配额。
-            // 阈值 5 分钟 > 最坏耗时（队列等待 60s + face 100s + LLM 90s），避免误杀在途分析。
+            // 清理僵尸会话：超过阈值仍未完成的 analysis（服务器崩溃、网络中断、进程被杀等）
+            // 不清除则这些会话的 analysisStartedAt 会持续占用配额，且重试会一直收到 202 analyzing。
+            // 阈值 110s 略大于单次路由最大耗时（80s 自超时 + 清理），避免误杀在途分析。
             // 游客已被下方限额预检 401 拦截，不再按 userId: null + IP 哈希清理历史游客会话。
             if (user) {
-                const staleBefore = new Date(Date.now() - 5 * 60 * 1000);
+                const staleBefore = new Date(Date.now() - STALE_CLAIM_MS);
                 await prisma.advisorSession.updateMany({
                     where: { userId: user.id, analysisStartedAt: { lt: staleBefore }, completedAt: null },
                     data: { analysisStartedAt: null },
@@ -584,6 +590,21 @@ export async function POST(request: NextRequest) {
             const realIp = request.headers.get("x-real-ip");
             const userAgent = request.headers.get("user-agent");
             const jobBody = { ...(body as Record<string, unknown>), sessionId: jobSessionId, async: false };
+
+            // 先确保会话占位行存在：客户端收到 202 后会立即轮询 /api/advisor/session/status，
+            // 若等 after() 内的自请求才开始创建，首次轮询可能命中 404 被误判为会话不存在。
+            await prisma.advisorSession.upsert({
+                where: { sessionId: jobSessionId },
+                update: {},
+                create: {
+                    sessionId: jobSessionId,
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    answers: answers as any,
+                    ip: ipHash,
+                    userId: user?.id || null,
+                    faceScanUsed: false,
+                },
+            });
 
             // 只负责“点火”，不 await 自请求：after 回调不应占用原路由的 maxDuration，
             // 否则自请求可能被原请求的超时截断。fetch 的 open handle 会继续跑完。
@@ -667,12 +688,20 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        // 清理该 session 的僵尸分析标记（免费重试同样适用）：
-        // 5 分钟 > 队列等待 + 视觉/文本最坏耗时，避免误杀在途请求。
-        const staleAnalysisBefore = new Date(Date.now() - 5 * 60 * 1000);
+        // 清理该 session 的僵尸分析/扫脸占位（免费重试同样适用）：
+        // 110s 略大于单次路由最大耗时，避免误杀在途请求，同时让被杀进程的会话可快速重试恢复。
+        const staleAnalysisBefore = new Date(Date.now() - STALE_CLAIM_MS);
         await prisma.advisorSession.updateMany({
             where: { sessionId: effectiveSessionId, analysisStartedAt: { lt: staleAnalysisBefore } },
             data: { analysisStartedAt: null },
+        });
+        await prisma.advisorSession.updateMany({
+            where: {
+                sessionId: effectiveSessionId,
+                faceScanCompletedAt: null,
+                faceScanStartedAt: { lt: staleAnalysisBefore },
+            },
+            data: { faceScanStartedAt: null },
         });
 
         // 并发保护：先插入占位行，再对 analysisStartedAt 做条件 claim。
@@ -1087,8 +1116,8 @@ export async function POST(request: NextRequest) {
             try {
             // P3: 请求队列处理 - 申请令牌（防止并发过高打爆 LLM API）
             // 透传 userId 使队列的 maxConcurrentPerUser 生效
-            // 队列等待计入总预算：最多等 30s，给文本 AI 留出约 50s
-            // （原默认 60s 会让生成阶段只剩 25-30s，必然撞 85s 路由超时）
+            // 队列等待计入总预算：最多等 15s，其余时间留给文本 AI 与兜底/落库
+            // （路由自超时 80s，需早于客户端 99s / Cloudflare 100s 返回）
             const queueStartedAt = Date.now();
             await analysisQueue.acquire({ timeoutMs: 15_000, signal: abortController.signal, userId: user?.id });
             queueAcquired = true;
@@ -1110,8 +1139,11 @@ export async function POST(request: NextRequest) {
                 throw new Error(`[CircuitBreaker] Text AI service ${provider} is temporarily unavailable`);
             }
 
-            // 队列等待已消耗预算：给文本模型传剩余时间，避免内层 80s 超时晚于路由 85s abort
-            const remainingTextBudgetMs = () => Math.max(5_000, 85_000 - (Date.now() - requestStartedAt) - 5_000);
+            // 队列等待已消耗预算：给文本模型传剩余时间，避免内层超时晚于路由 80s abort
+            const remainingTextBudgetMs = () => Math.max(
+                5_000,
+                ANALYSIS_ROUTE_TIMEOUT_MS - (Date.now() - requestStartedAt) - TEXT_BUDGET_MARGIN_MS
+            );
             textStartedAt = Date.now();
             rawAiOutput = await generateText(
                 systemPrompt,
@@ -1127,8 +1159,8 @@ export async function POST(request: NextRequest) {
                 consultantReport = finalizeConsultantReport(rawAiOutput);
             } catch (parseErr: unknown) {
                 // 一次 JSON 修复重试：把解析失败原因回传模型，要求只输出完整 JSON。
-                // 仅在剩余时间预算充足时重试：路由总预算 90s（serverTimeout），
-                // 若首次生成已耗时较多，再跑一次会撞上 90s 超时反而不如直接走可重试错误
+                // 仅在剩余时间预算充足时重试：路由自超时 80s（ANALYSIS_ROUTE_TIMEOUT_MS），
+                // 若首次生成已耗时较多，再跑一次会撞上 80s 超时反而不如直接走兜底/可重试错误
                 const elapsedMs = Date.now() - requestStartedAt;
                 const REPAIR_RETRY_DEADLINE_MS = 40 * 1000;
                 const reason = parseErr instanceof Error ? parseErr.message : String(parseErr);
@@ -1162,6 +1194,10 @@ export async function POST(request: NextRequest) {
             }
             } catch (aiErr: unknown) {
                 const err = aiErr instanceof Error ? aiErr : new Error(String(aiErr));
+                // 排队阶段被客户端取消：AI 尚未调用，按取消处理（外层会回滚预占）
+                if (err.message?.includes("Queue acquire aborted by signal")) {
+                    throw new Error("Request cancelled during queue wait.");
+                }
                 // 客户端取消 / 服务端超时不走兜底：前者用户已离开，后者外层有明确重试语义
                 if (err.message?.includes("cancelled") || err.name === "AbortError") {
                     throw err;
@@ -1223,7 +1259,7 @@ export async function POST(request: NextRequest) {
             const err = e instanceof Error ? e : new Error(String(e));
             if (err.message?.includes("cancelled") || err.name === 'AbortError') {
                 if (serverTimedOut) {
-                    // 服务端 85s 预算耗尽不是客户端取消，必须允许重试并退还未被 AI 消费的额度
+                    // 服务端 80s 预算耗尽不是客户端取消，必须允许重试并退还未被 AI 消费的额度
                     logger.warn("Text analysis aborted by server timeout");
                     const [visionConsumed, textConsumed] = await Promise.all([
                         hasSuccessfulFaceAnalysis(effectiveSessionId),
