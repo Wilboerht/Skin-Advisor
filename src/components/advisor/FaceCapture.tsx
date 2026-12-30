@@ -2063,17 +2063,21 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
       {/* ⚠️ 沉浸式全屏视频流 */}
       <div className="absolute inset-0 z-0">
         {!isAllCaptured ? (
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted
-            aria-label="摄像头预览"
-            className={cn(
-              "h-full w-full object-cover",
-              facingMode === "user" && "scale-x-[-1]"
-            )}
-          />
+          /* 镜像变换放在外层容器：iOS Safari 对 <video> 自身加 transform/scale 时
+             会与 object-fit: cover 冲突，导致预览错位/缩到角落 */
+          <div
+            className="h-full w-full"
+            style={facingMode === "user" ? { transform: "scaleX(-1)" } : undefined}
+          >
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              aria-label="摄像头预览"
+              className="block h-full w-full object-cover"
+            />
+          </div>
         ) : (
           /* 拍摄完成后不再回放用户照片，改用品牌分析背景，保护隐私并减少尴尬 */
           <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-brand-primary">
