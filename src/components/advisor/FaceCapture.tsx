@@ -418,14 +418,16 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
           facingMode: exact ? { exact: mode } : { ideal: mode },
           width: { ideal: width },
           height: { ideal: height },
-          frameRate: { ideal: 30, min: 15 },
+          // 不用 min 硬约束：低端设备/旧摄像头帧率不足时会直接 OverconstrainedError，
+          // 反而导致 facingMode 切换失败并回落到错误镜头
+          frameRate: { ideal: 30 },
         },
       });
       const withoutFacing = (width: number, height: number) => ({
         video: {
           width: { ideal: width },
           height: { ideal: height },
-          frameRate: { ideal: 30, min: 15 },
+          frameRate: { ideal: 30 },
         },
       });
 
@@ -474,6 +476,10 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
             if (isTransientCameraError(errorName) && attempt < 2) {
               // 前后摄像头切换瞬间旧硬件可能尚未释放，短暂等待后重试整个约束列表
               await new Promise((resolve) => setTimeout(resolve, 250));
+              if (!isMountedRef.current || callId !== initCallIdRef.current) {
+                clearTimeout(initTimeout);
+                return;
+              }
               break;
             }
             throw e;
@@ -486,6 +492,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
 
       // 竞态保护：如果 facingMode 已变化或组件已卸载，立即释放本次流
       if (!isMountedRef.current || callId !== initCallIdRef.current) {
+        clearTimeout(initTimeout);
         mediaStream.getTracks().forEach(t => t.stop());
         return;
       }
@@ -518,6 +525,13 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         }
       }
 
+      // applyConstraints 期间可能发生卸载/重开摄像头，再次校验避免泄漏轨道
+      if (!isMountedRef.current || callId !== initCallIdRef.current) {
+        clearTimeout(initTimeout);
+        acquiredStream.getTracks().forEach(t => t.stop());
+        return;
+      }
+
       // 监听 track muted 状态（如摄像头被其他应用抢占时给出提示）
       if (videoTrack) {
         const onMute = () => {
@@ -543,6 +557,15 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         videoTrack.addEventListener("ended", onEnded);
         trackMuteListenersRef.current = { track: videoTrack, onMute, onUnmute, onEnded };
       }
+
+      // 新流就绪后重置检测中间态，避免沿用上一路摄像头的进度/人脸框
+      stableCountRef.current = 0;
+      faceBoxRef.current = null;
+      isFrameSharpRef.current = true;
+      lastFaceDetectedRef.current = Date.now();
+      setStabilityProgress(0);
+      setFaceStatus("none");
+      setQualityHint(null);
 
       streamRef.current = acquiredStream;
       setStream(acquiredStream);
@@ -879,6 +902,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
         const videoHeight = video.videoHeight;
         const displayWidth = video.clientWidth;
         const displayHeight = video.clientHeight;
+        if (!videoWidth || !videoHeight || !displayWidth || !displayHeight) return;
 
         // 保存面部检测框用于裁剪（保持原始视频坐标）
         faceBoxRef.current = { x: box.x, y: box.y, width: box.width, height: box.height };
@@ -937,8 +961,8 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
           const faceRight = positions[16];
           const eyesCenterX = (leftEyeOuter.x + rightEyeOuter.x) / 2;
           const faceWidth = faceRight.x - faceLeft.x;
-          let noseOffsetRatio = (noseTip.x - eyesCenterX) / faceWidth;
-          if (facingModeRef.current === "user") noseOffsetRatio = -noseOffsetRatio;
+          // 与 calculateHeadPose 保持一致：不区分 facingMode，统一反转符号
+          const noseOffsetRatio = -((noseTip.x - eyesCenterX) / faceWidth);
           setDebugInfo({
             headPose,
             noseOffsetRatio: Math.round(noseOffsetRatio * 1000) / 1000,
@@ -1176,6 +1200,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
     justCapturedRef.current = null;
     setShowSuccessForStep(null);
     setStabilityProgress(0);
+    setQualityHint(null);
     stableCountRef.current = 0;
     cooldownRef.current = false;
     setIsInCooldown(false);
@@ -1246,6 +1271,14 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
 
       const videoWidth = video.videoWidth;
       const videoHeight = video.videoHeight;
+      // 视频帧尚未就绪（切换摄像头/黑屏恢复中）时不要拍出空白图或卡死冷却
+      if (video.readyState < 2 || !videoWidth || !videoHeight) {
+        cooldownRef.current = false;
+        setIsInCooldown(false);
+        setIsCapturing(false);
+        setQualityHint("摄像头画面尚未就绪，请稍后重试");
+        return;
+      }
 
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) {
@@ -1751,6 +1784,8 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
    * 切换过程中显示切换状态，并清除之前的错误提示
    */
   const toggleCamera = useCallback(() => {
+    if (isSwitchingCameraRef.current) return;
+    isSwitchingCameraRef.current = true;
     setIsSwitchingCamera(true);
     setError(null);
     setFacingMode((prev) => (prev === "user" ? "environment" : "user"));
@@ -1787,8 +1822,11 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
     };
 
     const tryPlay = () => {
-      if (cancelled) return;
+      if (cancelled || deniedShown) return;
+      // 切换摄像头期间旧流 effect 尚未清理时，避免对已清空的 video 重复 play()
+      if (video.srcObject !== stream) return;
       if (!video.paused && video.readyState >= 2) return;
+      video.muted = true;
       let playResult: Promise<void> | undefined;
       try {
         playResult = video.play();
@@ -2025,9 +2063,16 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
   useEffect(() => {
     if (!stream || isAllCaptured || typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
 
+    let cancelled = false;
+
     const requestWakeLock = async () => {
       try {
         const sentinel = await (navigator as unknown as { wakeLock: { request: (type: 'screen') => Promise<WakeLockSentinel> } }).wakeLock.request('screen');
+        if (cancelled) {
+          void sentinel.release().catch(() => {});
+          return;
+        }
+        wakeLockRef.current?.release().catch(() => {});
         wakeLockRef.current = sentinel;
       } catch (e) {
         if (DEBUG) {
@@ -2045,6 +2090,7 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
+      cancelled = true;
       document.removeEventListener("visibilitychange", onVisibilityChange);
       wakeLockRef.current?.release().catch(() => {});
       wakeLockRef.current = null;
@@ -2069,7 +2115,10 @@ export function FaceCapture({ onCapture, onRequestExit }: FaceCaptureProps) {
             className="h-full w-full"
             style={facingMode === "user" ? { transform: "scaleX(-1)" } : undefined}
           >
+            {/* 每路新流重建 video 元素：iOS Safari 复用同一 video 替换 srcObject 时
+                偶发冻结/错位/黑屏，重建元素可彻底规避 */}
             <video
+              key={stream?.id ?? "pending"}
               ref={videoRef}
               autoPlay
               playsInline
