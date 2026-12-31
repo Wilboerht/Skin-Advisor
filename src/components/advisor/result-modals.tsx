@@ -185,7 +185,7 @@ export function PosterSaveModal({
                         <div className="overflow-hidden rounded-[15px] bg-brand-surface-warm/45">
                             <Image
                                 src={imageUrl}
-                                alt="肌智派证书海报"
+                                alt="肌智派证书"
                                 width={720}
                                 height={960}
                                 unoptimized

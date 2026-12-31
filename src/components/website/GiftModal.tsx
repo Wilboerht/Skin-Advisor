@@ -20,8 +20,8 @@ interface GiftModalProps {
 }
 
 const steps = [
-    { title: "登录完成测肤", desc: "获取您的肌智派测肤结果及所属派系形象海报" },
-    { title: "分享肌智派形象海报", desc: "发布海报并 @NIHPLOD" },
+    { title: "登录完成测肤", desc: "获取您的肌智派测肤结果及所属派系形象证书" },
+    { title: "分享肌智派形象证书", desc: "发布证书并 @NIHPLOD" },
     { title: "赢取好礼", desc: "参与活动即可获得抽奖机会" },
 ];
 
@@ -207,7 +207,7 @@ export function GiftModal({ isOpen, onClose, onStartTest }: GiftModalProps) {
                 if (!open) onClose();
             }}
             title="肌智派送好礼"
-            description="完成测肤并分享形象海报，赢取好礼"
+            description="完成测肤并分享形象证书，赢取好礼"
             size="lg"
             bodyClassName="px-6 pb-6 pt-3.5"
         >

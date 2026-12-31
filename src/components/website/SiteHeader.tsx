@@ -46,7 +46,7 @@ export function SiteHeader({
                       kind: "button" as const,
                       key: "gift",
                       label: "测肤分享赢好礼",
-                      description: "分享测肤海报，赢取专属好礼",
+                      description: "分享测肤证书，赢取专属好礼",
                       icon: <Gift className={iconClass} strokeWidth={1.75} />,
                       onClick: onOpenGift,
                       ariaHasPopup: true,

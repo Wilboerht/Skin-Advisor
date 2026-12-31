@@ -13,9 +13,9 @@ async function blobToDataUrl(blob: Blob): Promise<string> {
         const reader = new FileReader();
         reader.onload = () => {
             if (typeof reader.result === "string") resolve(reader.result);
-            else reject(new Error("读取海报图片失败"));
+            else reject(new Error("读取证书图片失败"));
         };
-        reader.onerror = () => reject(reader.error ?? new Error("读取海报图片失败"));
+        reader.onerror = () => reject(reader.error ?? new Error("读取证书图片失败"));
         reader.readAsDataURL(blob);
     });
 }
