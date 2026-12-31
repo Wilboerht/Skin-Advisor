@@ -36,7 +36,7 @@ interface BuildRoutineInput {
 }
 
 const CATEGORY_KEYWORDS: Array<{ keywords: string[]; category: string }> = [
-    { keywords: ["卸妆", "洁面", "清洁"], category: "洁面" },
+    { keywords: ["卸妆", "卸除", "洁面", "清洁"], category: "洁面" },
     { keywords: ["精华", "安瓶"], category: "精华露" },
     { keywords: ["面霜", "乳液", "封层", "保湿"], category: "面霜" },
     { keywords: ["防晒"], category: "防晒" },

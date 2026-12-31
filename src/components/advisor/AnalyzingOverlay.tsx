@@ -57,7 +57,7 @@ const PERSONAS: Record<PersonaKey, AnalysisPersona> = {
     sensitive: {
         key: "sensitive",
         name: "敏敏派",
-        desc: ["阶段性应激，肌肤易泛红", "先稳屏障，再谈功效。"],
+        desc: ["肌肤正在应激，容易泛红", "先稳屏障，再谈功效。"],
         icon: getFactionIcon("sensitive"),
     },
     minimalist: {
@@ -69,19 +69,19 @@ const PERSONAS: Record<PersonaKey, AnalysisPersona> = {
     luxury: {
         key: "luxury",
         name: "奢华派",
-        desc: ["追求高阶护理，看重功效", "也享受取悦自己的仪式感。"],
+        desc: ["追求高阶护理，看重功效", "也享受取悦自己的仪式。"],
         icon: getFactionIcon("luxury"),
     },
     ageless: {
         key: "ageless",
         name: "冻龄派",
-        desc: ["抗老不靠玄学，只信机理", "看成分，也看渗透与坚持。"],
+        desc: ["抗初老不靠玄学，只信机理", "也看重渗透与坚持。"],
         icon: getFactionIcon("ageless"),
     },
     combination: {
         key: "combination",
         name: "混合派",
-        desc: ["T 区偏油、两颊偏干", "分区护理，水油更平衡。"],
+        desc: ["T 区偏油、两颊偏干", "分区护理，状态更稳定。"],
         icon: getFactionIcon("combination"),
     },
 };
