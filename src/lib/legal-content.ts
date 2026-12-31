@@ -49,7 +49,7 @@ export const PRIVACY_DOC: LegalDoc = {
       heading: "四、存储与删除",
       paragraphs: [
         DATA_RETENTION_TEXT.photo,
-        `${DATA_RETENTION_TEXT.report}${DATA_RETENTION_TEXT.coldSummary}账户注销后相关信息将在 30 日内删除或匿名化。`,
+        `${DATA_RETENTION_TEXT.report}${DATA_RETENTION_TEXT.coldSummary}护肤日记（含手动打卡与测肤自动生成记录）在账户存续期间保留，可随时在「护肤档案」中自助删除。账户注销后相关信息将在 30 日内删除或匿名化。`,
         `面部照片不会用于身份识别；我们不会主动将面部照片纳入长期业务备份，技术备份将在合理期限内覆盖清除。分析结果中的敏感问卷字段在进入冷层摘要前会被清除。`,
         "您的个人信息存储于中华人民共和国境内的服务器。",
       ],

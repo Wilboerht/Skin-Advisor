@@ -23,6 +23,16 @@ describe("advisor prompt data boundaries", () => {
     expect(SKINCARE_ADVISOR_PROMPT).toContain("【当前会员与人工】");
   });
 
+  it("顾问 Prompt 包含人工交接事实边界规则", () => {
+    expect(SKINCARE_ADVISOR_PROMPT).toContain("【人工交接上下文】");
+    expect(SKINCARE_ADVISOR_PROMPT).toContain("【人工交接摘要】");
+    expect(SKINCARE_ADVISOR_PROMPT).toContain("人工顾问推荐的产品、给出的方案、做出的承诺不等于客户自述事实");
+    expect(SKINCARE_ADVISOR_PROMPT).toContain("不得假装看过图片");
+    expect(SKINCARE_ADVISOR_PROMPT).toContain("不得静默推翻人工建议");
+    expect(SKINCARE_ADVISOR_PROMPT).toContain("人工顾问单方面给出的建议、推荐的产品、方案与承诺不得当作用户事实写入");
+    expect(SKINCARE_ADVISOR_PROMPT).toContain("按【人工交接上下文】承接人工顾问已确认的信息与建议");
+  });
+
   it("wraps report content and strips report delimiter injection", () => {
     const block = buildReportBlock({
       found: true,

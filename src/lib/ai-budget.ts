@@ -329,7 +329,7 @@ export async function checkAIBudget(
     requestType?: AIRequestType,
     estimatedCost?: number,
     userId?: string | null,
-    options: { userDailyLimit?: number; userUsageRequestType?: AIRequestType; skipAdminOverride?: boolean } = {}
+    options: { userDailyLimit?: number; userUsageRequestType?: AIRequestType; skipAdminOverride?: boolean; skipUserLimit?: boolean } = {}
 ): Promise<AIBudgetStatus> {
     // 本地开发环境不限制 AI 预算
     if (process.env.NODE_ENV !== "production") {
@@ -347,7 +347,7 @@ export async function checkAIBudget(
         const effectiveMonthlyCost = stats.monthlyCost + pendingCost;
 
         // 单用户每日 AI 调用硬上限（防止单用户无限刷额度）
-        if (userId) {
+        if (userId && !options.skipUserLimit) {
             const userLimitCheck = await checkUserAILimit(userId, {
                 limit: options.userDailyLimit,
                 requestType: options.userUsageRequestType,

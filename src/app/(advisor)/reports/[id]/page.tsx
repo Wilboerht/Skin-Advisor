@@ -175,7 +175,7 @@ function ReportArchived() {
                 <div className="text-5xl mb-4">🗂️</div>
                 <h2 className="text-xl font-bold text-brand-charcoal-light mb-2">报告已归档</h2>
                 <p className="text-sm text-brand-ink-soft mb-6">
-                    每用户保留最近 10 份、且不超过 365 天的完整报告；更早的报告已归档为脱敏统计数据，最长保留 3 年。您的肤质趋势对比不受影响。
+                    每用户保留最近 10 份、且不超过 365 天的完整报告；更早的报告已归档为脱敏统计摘要（不含过敏史、孕期、医美等敏感问卷信息），最长保留 3 年。您的肤质趋势对比不受影响。
                 </p>
                 <div className="flex flex-col items-center gap-3">
                     <Link

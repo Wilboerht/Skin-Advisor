@@ -22,7 +22,7 @@ model AdvisorSession {
   analysisCompletedAt     DateTime? // 分析完成时间
   resultViewedAt          DateTime? // 结果查看时间
   completedAt             DateTime? // 完成时间
-  expiresAt               DateTime? // "当前档案"有效期（注册用户 90 天滚动 / 游客 1 小时）；过期仅提示复测，注册用户历史报告长期保留不删除
+  expiresAt               DateTime? // "当前档案"有效期（注册用户 90 天 / 游客 1 小时）；过期仅提示复测，注册用户历史报告按冷热分层留存（最近 10 份且最长 365 天完整，更早脱敏统计摘要最长 3 年）
   
   // ===== 问卷数据 =====
   answers         Json?     // 问卷答案

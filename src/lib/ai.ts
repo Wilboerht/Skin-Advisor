@@ -381,6 +381,7 @@ export interface GenerateTextOptions {
     budgetUserUsageRequestType?: "text" | "vision" | "advisor_chat";
     /** 是否跳过管理员自定义测肤额度的豁免逻辑 */
     skipAdminOverride?: boolean;
+    skipUserLimit?: boolean;
     /** 提示词总长度上限；顾问聊天需要容纳 prompt + 知识库 + 历史 */
     maxPromptChars?: number;
 }
@@ -431,6 +432,7 @@ export async function generateText(
         userDailyLimit: options.budgetUserDailyLimit,
         userUsageRequestType: options.budgetUserUsageRequestType,
         skipAdminOverride: options.skipAdminOverride,
+        skipUserLimit: options.skipUserLimit,
     });
     if (!budgetStatus.allowed) {
         // 单用户日限与全局预算分开标记：用户侧限额走 [AIUserLimit]（路由返回 429+原因），
