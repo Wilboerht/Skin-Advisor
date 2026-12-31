@@ -206,7 +206,7 @@ export function SkinTypeModal({
                                 {(renderedData.m5?.advantages?.length ?? 0) > 0 && (
                                     <section>
                                         <SectionTitle accent={accent}>
-                                            {renderedData.m5?.title || "优势高光"}
+                                            {renderedData.m5?.title || "派系特征"}
                                         </SectionTitle>
                                         <div className="divide-y divide-border/60">
                                             {renderedData.m5!.advantages.map((advantage, index) => (
@@ -277,7 +277,7 @@ export function SkinTypeModal({
                                     <section>
                                         <SectionTitle accent={accent}>
                                             {renderedData.m7.title ||
-                                                `${renderedData.typeName}的精准护肤公式`}
+                                                `${renderedData.typeName}的护肤心法`}
                                         </SectionTitle>
                                         {renderedData.m7.formulaCore && (
                                             <div className="mb-4 flex flex-wrap gap-2">

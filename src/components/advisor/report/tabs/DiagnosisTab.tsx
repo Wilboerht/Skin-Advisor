@@ -86,9 +86,10 @@ export function DiagnosisTab({ report, faceAnalysis, persona }: DiagnosisTabProp
     const issues = Array.isArray(report.issues) ? report.issues : [];
     const strengths = Array.isArray(report.strengths) ? report.strengths : [];
     const personaData = persona ? getSkinTypeByIpKey(persona) : undefined;
-    const fallbackStrength = personaData?.m5?.advantages?.find(
-        (advantage) => !NEGATIVE_STRENGTH_PATTERN.test(advantage.title),
-    );
+    const advantages = personaData?.m5?.advantages ?? [];
+    const fallbackStrength =
+        advantages.find((advantage) => advantage.highlight) ??
+        advantages.find((advantage) => !NEGATIVE_STRENGTH_PATTERN.test(advantage.title));
     const reduceMotion = useReducedMotion();
     // 手风琴单开：默认展开第一项，点击当前项收起；与检测数据维度列表的交互口径一致
     const [expandedIndex, setExpandedIndex] = useState<number | null>(0);

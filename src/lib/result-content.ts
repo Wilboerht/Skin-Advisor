@@ -24,6 +24,8 @@ export interface M4Data {
 export interface Advantage {
   title: string;
   content: string;
+  /** 是否为正面特征（用于结果页「你的优势」兜底优先展示，与小程序端 highlight 对齐） */
+  highlight?: boolean;
 }
 
 export interface M5Data {
