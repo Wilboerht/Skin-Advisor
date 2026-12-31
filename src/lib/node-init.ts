@@ -1,6 +1,7 @@
 import { registerInstance, unregisterInstance, stopHeartbeat } from './instance-check';
 import prisma from './prisma';
 import { logger } from './logger';
+import { sendAlert } from './alerting';
 
 export async function initNode() {
     logger.info('[init] Application starting...');
@@ -34,6 +35,29 @@ export async function initNode() {
 
     process.on('SIGTERM', () => { gracefulShutdown('SIGTERM'); });
     process.on('SIGINT', () => { gracefulShutdown('SIGINT'); });
+
+    // 兜底未处理异常 / Promise 拒绝：Node 22 默认会因 unhandledRejection 退出进程，
+    // 进程重启期间边缘会返回 Cloudflare 520；这里记录日志并告警，不让单个后台任务异常拖垮整站。
+    const reportProcessError = (kind: string, err: unknown) => {
+        const detail = err instanceof Error ? (err.stack || err.message) : String(err);
+        try {
+            logger.error(`[process] ${kind}`, { error: detail.slice(0, 1500) });
+        } catch {
+            /* ignore logging failure */
+        }
+        try {
+            void sendAlert({
+                key: `process-${kind}`,
+                level: 'error',
+                title: `服务进程异常：${kind}`,
+                message: detail.slice(0, 800),
+            });
+        } catch {
+            /* ignore alert failure */
+        }
+    };
+    process.on('unhandledRejection', (reason) => reportProcessError('unhandledRejection', reason));
+    process.on('uncaughtException', (error) => reportProcessError('uncaughtException', error));
 
     logger.info('[init] Node initialization complete');
 }
