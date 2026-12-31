@@ -183,6 +183,7 @@ export const FaceAnalyzeRequestSchema = z.object({
     // 分析图片用途：front_only = 四角度拍摄但只允许正脸进入 AI；缺省按旧客户端兼容
     imageUsage: z.enum(["front_only", "multi"]).optional(),
     skinState: z.string().max(30).optional(), // 拍摄时肌肤状态（bare/sunscreen/washed/light_makeup/heavy_makeup）
+    ageRange: z.string().max(20).optional(), // 问卷年龄段（under20/20-25/.../above50），用于锚定肌龄估算
     // 性别不一致免费重试：复用已完成会话的服务端面部结果，不重复调用视觉模型
     freeRetry: z.boolean().optional(),
 }).refine(data => {

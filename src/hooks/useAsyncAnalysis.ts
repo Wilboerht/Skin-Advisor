@@ -431,6 +431,8 @@ export function useAsyncAnalysis(options?: { userId?: string | null }) {
                                     sessionId,
                                     images: visionImages,
                                     skinState,
+                                    // 年龄段用于锚定肌龄估算，避免 40+ 用户被视觉模型估成 20 多岁
+                                    ...(typeof answers?.ageRange === "string" ? { ageRange: answers.ageRange } : {}),
                                     // 四角度仅用于拍摄引导；进入 AI 的只有正脸单图
                                     imageUsage: "front_only",
                                 }),

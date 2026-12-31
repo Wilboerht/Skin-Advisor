@@ -15,7 +15,9 @@ import {
     VISION_PROMPT_VERSION,
     QWEN_VISION_PROMPT,
     REGISTERED_USER_DEEP_ANALYSIS_INSTRUCTION,
+    buildAgeRangeVisionNote,
 } from "@/config/ai-prompts";
+import { clampSkinAgeInAnalysis } from "@/lib/skin-age";
 import { getSessionUser, isSubsiteAccountDisabled } from "@/lib/sso-auth";
 import { rateLimit, getClientIP } from "@/lib/ratelimit";
 import { markUsageConsumed, reserveUsage, rollbackUsage } from "@/lib/usage-limit";
@@ -201,6 +203,8 @@ export async function POST(request: NextRequest) {
         if (!result.success) {
             return apiError(ErrorCode.VALIDATION_ERROR, "无效的请求数据", 400, result.error.flatten());
         }
+        // 问卷年龄段（旧客户端可能不传，缺省时仅做 10-80 全局钳制）
+        const ageRange = typeof result.data.ageRange === "string" ? result.data.ageRange : undefined;
 
         // 图片数量硬上限：4 个角度（正脸/左侧/右侧/下巴）。
         // 2026-10 起 H5/小程序均为四角度拍摄、只发正脸 1 张；此处保留 4 作为旧客户端兼容上限。
@@ -310,6 +314,8 @@ export async function POST(request: NextRequest) {
                 return apiError(ErrorCode.NOT_FOUND, "报告会话不存在或无权访问", 404);
             }
             // 服务端已有结果：重复请求 / 免费重试直接复用，不扣次、不调 AI
+            // 兼容修复前落库的旧结果：返回前按本次年龄段再做一次肌龄钳制
+            clampSkinAgeInAnalysis(existingFace, ageRange);
             return NextResponse.json(existingFace, {
                 headers: { ...rateLimitHeaders, "X-Cache": "SESSION" },
             });
@@ -355,6 +361,7 @@ export async function POST(request: NextRequest) {
                 | Record<string, unknown>
                 | undefined;
             if (afterFace && after?.userId === authUser.id) {
+                clampSkinAgeInAnalysis(afterFace, ageRange);
                 return NextResponse.json(afterFace, {
                     headers: { ...rateLimitHeaders, "X-Cache": "SESSION" },
                 });
@@ -657,6 +664,12 @@ export async function POST(request: NextRequest) {
             systemPrompt += `\n\n${skinStateVisionNote}`;
             aiLogger.info(`[FaceAnalyze] Skin state conditioning applied: ${skinState}`);
         }
+        // 肌龄估算锚定用户年龄段，避免视觉模型脱离实际年龄给出 20 多岁的极端结果
+        const ageRangeVisionNote = buildAgeRangeVisionNote(ageRange);
+        if (ageRangeVisionNote) {
+            systemPrompt += `\n\n${ageRangeVisionNote}`;
+            aiLogger.info(`[FaceAnalyze] Age range conditioning applied: ${ageRange}`);
+        }
         // --------------------------------------------------------
 
         let acquired = false;
@@ -673,6 +686,7 @@ export async function POST(request: NextRequest) {
             const cachedResult = await getCachedResult(cacheKey);
             if (cachedResult) {
                 aiLogger.info(`[FaceAnalyze] Cache hit, returning cached result`);
+                clampSkinAgeInAnalysis(cachedResult, ageRange);
                 // 缓存命中不写 provider="cache" 的合成 AI 日志（会污染成本/成功率口径、
                 // 并占用用户 AI 调用次数）。persistFaceResult 会写 faceScanCompletedAt，
                 // analyze 端以服务端已持久化的面部结果判断额度是否已产生。
@@ -817,6 +831,8 @@ export async function POST(request: NextRequest) {
                 return apiError("VALIDATION_FAILED", "图片验证失败", 400, validation.message || "未检测到清晰人脸，请重新拍摄");
             }
 
+            // 代码层兜底：即使模型忽略提示词，也按用户年龄段钳制肌龄并同步 range
+            clampSkinAgeInAnalysis(analysisResult, ageRange);
             analysisResult.promptVersion = VISION_PROMPT_VERSION;
             // 视觉 AI 已成功并计费：立即把预占标记为 consumed，后续任何失败路径都不得回滚额度
             if (faceSessionId && reservationUserId) {

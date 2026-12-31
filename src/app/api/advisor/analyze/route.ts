@@ -33,6 +33,7 @@ import { buildFallbackConsultantReport } from "@/lib/report/fallback";
 import { selectRoutedTextModel } from "@/lib/report/model-routing";
 import { compileReportV3 } from "@/lib/report/compile";
 import { buildSkinAssessment } from "@/lib/report/assessment";
+import { clampSkinAgeInAnalysis, resolveClampedSkinAge } from "@/lib/skin-age";
 import type { ReportNarrativeSource } from "@/lib/report/types";
 
 import { checkUsageLimit, markUsageConsumed, renewUsageLease, reserveUsage, rollbackUsage, GUEST_REQUIRE_LOGIN_MESSAGE, type ReserveUsageResult } from "@/lib/usage-limit";
@@ -954,6 +955,8 @@ export async function POST(request: NextRequest) {
         const faceAnalysis = lockResult.faceAnalysis;
         if (faceAnalysis) {
             enforceZoneAdviceIngredients(faceAnalysis.zoneAnalysis, answers.allergies);
+            // 兼容旧客户端/旧缓存面部结果：统一按问卷年龄段钳制肌龄，保证脸部分析、报告 meta、V3 视图口径一致
+            clampSkinAgeInAnalysis(faceAnalysis as unknown as Record<string, unknown>, answers.ageRange);
         }
 
         // 5. 构建 AI 提示词与调用
@@ -1500,7 +1503,7 @@ export async function POST(request: NextRequest) {
                 concerns: concerns,
                 // 无真实面部分析时不落肌龄假数（undefined 经 JSON 序列化后字段缺失，
                 // 前端 ResultCards 的 skinAge !== undefined 判断会正确隐藏）
-                skinAge: faceAnalysis?.skinAge?.estimated
+                skinAge: resolveClampedSkinAge(faceAnalysis?.skinAge?.estimated, answers.ageRange)
             },
             analysis: {
                 summary: consultantReport.overview,
